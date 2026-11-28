@@ -7,7 +7,7 @@
  "creator": {
   "@id": "https://blakezuniga.com/#blake"
  },
- "collectionSize": 113,
+ "collectionSize": 114,
  "hasPart": [
   {
    "@type": "MusicAlbum",
@@ -1587,6 +1587,20 @@
    "datePublished": "1977",
    "image": "https://blakezuniga.com/apps/vinyl-vault/covers/113-billy-joel-the-stranger.jpg",
    "description": "Billy Joel – The Stranger (1977) vinyl record cover, from the folk blues vinyl vault of Blake Zuniga",
+   "isPartOf": {
+    "@id": "https://blakezuniga.com/#vinyl-vault"
+   }
+  },
+  {
+   "@type": "MusicAlbum",
+   "name": "They Only Come Out at Night",
+   "byArtist": {
+    "@type": "MusicGroup",
+    "name": "The Edgar Winter Group"
+   },
+   "datePublished": "1972",
+   "image": "https://blakezuniga.com/apps/vinyl-vault/covers/114-the-edgar-winter-group-they-only-come-out-at-night.jpg",
+   "description": "The Edgar Winter Group – They Only Come Out at Night (1972) vinyl record cover, from Blake Zuniga's record collection",
    "isPartOf": {
     "@id": "https://blakezuniga.com/#vinyl-vault"
    }

@@ -2,7 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://blakezuniga.com/</loc>
-    <lastmod>2026-11-27</lastmod>
+    <lastmod>2026-11-28</lastmod>
     <image:image>
       <image:loc>https://blakezuniga.com/assets/og/blake-zuniga-og.jpg</image:loc>
     </image:image>
@@ -571,6 +571,11 @@
       <image:loc>https://blakezuniga.com/apps/vinyl-vault/covers/113-billy-joel-the-stranger.jpg</image:loc>
       <image:title>Billy Joel – The Stranger (1977) vinyl, from the folk blues vinyl vault of Blake Zuniga</image:title>
       <image:caption>Billy Joel – The Stranger (1977) vinyl record cover, from the folk blues vinyl vault of Blake Zuniga</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://blakezuniga.com/apps/vinyl-vault/covers/114-the-edgar-winter-group-they-only-come-out-at-night.jpg</image:loc>
+      <image:title>The Edgar Winter Group – They Only Come Out at Night (1972) vinyl, from Blake Zuniga's record collection</image:title>
+      <image:caption>The Edgar Winter Group – They Only Come Out at Night (1972) vinyl record cover, from Blake Zuniga's record collection</image:caption>
     </image:image>
   </url>
 </urlset>

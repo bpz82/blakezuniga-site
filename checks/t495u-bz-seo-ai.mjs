@@ -15,13 +15,18 @@
 //      folk blues) without stuffing; no secrets.
 //   D. no visitor-visible or load-time change: same <script>/<link> tags as baseline except that one alternate link (not
 //      preloaded, not a script); index.html identical to baseline outside JSON-LD once the approved removals/addition are
-//      undone; CSS/JS/records/collection/sitemap files byte-identical; no hidden-text CSS anywhere in index.html, and no CSS
+//      undone; CSS/JS/CNAME/layout/vinyl-vault.js byte-identical; t545u: records/collection/sitemap may differ only by record 114;
+//      no hidden-text CSS anywhere in index.html, and no CSS
 //      file gains any; index.html gzip-6 / gzip-9 deltas reported and must each be < 1024 B.
 // MEASUREMENT METHOD: baseline = git object 58d2532 (live main when t495u started), read with `git show 58d2532:<path>`.
 // Evidence (new check: FAIL before, PASS after), logs under /workspace/website/seo-ai-fix-20261127-notes/logs/bz/:
 //   before (untouched 58d2532 worktree, first draft of this file): t495u-before.log -> FAIL (exit 1, 19 failing)
 //   before (58d2532 extract, final version of this file):          t495u-before-final.log -> FAIL (exit 1)
 //   after  (t495u implementation):                                 t495u-after.log  -> PASS (exit 0)
+// MEASUREMENT CHANGE (Blake t545u, Nov 28 2026): records.json, collection.jsonld and sitemap.xml
+//   may differ from 58d2532 only by appending Vinyl Vault record 114 (They Only Come Out at Night).
+//   vinyl-vault.js, CSS, JS, layout, 404, CNAME, robots stay byte-identical. Fail-before on 589a2eb:
+//   checks/logs/t495u-bz-seo-ai-t545u-before.log (exit 1). Pass-after: t495u-bz-seo-ai-t545u-after.log (exit 0).
 //   Draft fix disclosed: the first draft's "no second copy" test also scanned <head>, so the unchanged <title> / meta
 //   descriptions ("formerly of The Curl Tapes") failed it on the fixed tree too; it now scans <body> only (the hidden
 //   .seo-copy div lived there). Copies of these logs: checks/logs/t495u-bz-seo-ai-*.log.
@@ -197,10 +202,29 @@ const walkDir = (dd) => { for (const e of readdirSync(path.join(root, dd), { wit
 walkDir('');
 const cssGrew = cssFiles.filter((p) => { const b = base(p); return hideCount(rd(p)) > (b ? hideCount(b.toString('utf8')) : 0); });
 t('D. no CSS file gains hidden-text rules', cssGrew.length === 0, cssGrew.join(', '));
-for (const p of ['apps/vinyl-vault/records.json', 'apps/vinyl-vault/collection.jsonld', 'apps/vinyl-vault/vinyl-vault.js', 'sitemap.xml', 'robots.txt',
+for (const p of ['apps/vinyl-vault/vinyl-vault.js', 'robots.txt',
   'harness.css', 'harness.js', 'widgets.js', 'chrome.css', 'chrome.js', 'amp-chrome.css', 'amp-chrome.js', 'amp-transit.css', 'layout.json', '404.html', 'CNAME']) {
   const b = base(p), c = rdB(p);
   t(`D. ${p} byte-identical to baseline`, !!b && !!c && Buffer.compare(b, c) === 0);
+}
+// t545u MEASUREMENT CHANGE (Nov 28 2026): records.json, collection.jsonld and sitemap.xml may
+// differ from 58d2532 only by the addition of Vinyl Vault record 114 (They Only Come Out at Night).
+// JS/CSS/CNAME/layout and vinyl-vault.js stay byte-identical. Strength of those identity checks
+// is unchanged. Gate for the new album: checks/t545u-vv-edgar-winter.mjs.
+{
+  const recB = JSON.parse((base('apps/vinyl-vault/records.json') || Buffer.from('null')).toString('utf8'));
+  const recA = JSON.parse(rd('apps/vinyl-vault/records.json'));
+  t('D. records 001–113 identical to baseline', Array.isArray(recB) && recB.length === 113 && JSON.stringify(recA.slice(0, 113)) === JSON.stringify(recB));
+  t('D. records.json adds only id 114 The Edgar Winter Group — They Only Come Out at Night',
+    Array.isArray(recA) && recA.length === 114 && recA[113] && recA[113].id === '114' && recA[113].artist === 'The Edgar Winter Group' && recA[113].album === 'They Only Come Out at Night' && recA[113].year === 1972);
+  const collA = JSON.parse(rd('apps/vinyl-vault/collection.jsonld'));
+  const parts = Array.isArray(collA.hasPart) ? collA.hasPart : [];
+  t('D. collection.jsonld is 114 MusicAlbums including They Only Come Out at Night',
+    collA.collectionSize === 114 && parts.length === 114 && parts.some((p) => p && p.name === 'They Only Come Out at Night' && p.byArtist && p.byArtist.name === 'The Edgar Winter Group'));
+  const sm = rd('sitemap.xml');
+  t('D. sitemap.xml lists the new 114 cover plus the OG image',
+    sm.includes('https://blakezuniga.com/apps/vinyl-vault/covers/114-the-edgar-winter-group-they-only-come-out-at-night.jpg') &&
+    (sm.match(/<image:loc>/g) || []).length === 115);
 }
 const gz = (s, level) => gzipSync(Buffer.from(s), { level }).length;
 const rawB = Buffer.byteLength(baseHtml), rawA = Buffer.byteLength(html);

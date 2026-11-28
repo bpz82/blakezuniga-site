@@ -1,6 +1,6 @@
 // t479u-vv-seo (Blake t479u / t482u): Vinyl Vault SEO with ZERO visitor-visible change and ZERO load-time change.
 // Every cover gets a descriptive alt (artist, album, year + ONE of six collection-phrase families, rotated by id % 6),
-// all 113 covers are in the image sitemap (loc + title + caption), a generated schema.org Collection of MusicAlbum lives in
+// all 114 covers are in the image sitemap (loc + title + caption), a generated schema.org Collection of MusicAlbum lives in
 // apps/vinyl-vault/collection.jsonld (not linked from any page), and index.html gains at most one tiny Collection node linked to #blake.
 // Runs: Node (no browser, source / static checks). Runtime < 2 s. Exits nonzero on fail (2 = ENV, e.g. git missing).
 // MEASUREMENT METHOD (disclosed):
@@ -38,6 +38,14 @@
 //   Evidence: checks/logs/t479u-vv-seo-t495u-base.log (old file, 58d2532 tree: PASS exit 0),
 //             checks/logs/t479u-vv-seo-t495u-oldfile-after.log (old file, t495u tree: FAIL exit 1, only the four assertions above),
 //             checks/logs/t479u-vv-seo-t495u-after.log (this file, t495u tree: PASS exit 0).
+// MEASUREMENT CHANGE (Blake t545u, Nov 28 2026): Vinyl Vault gained record 114, The Edgar Winter
+//   Group — They Only Come Out at Night. Catalog size assertions move from 113 to 114 (alts, six
+//   family counts, image sitemap = 114 covers + OG, collection.jsonld collectionSize / hasPart).
+//   records.json may differ from ba754ae only by appending id 114; records 001–113 stay deep-equal
+//   to the ba754ae list (was: byte-identical, delta 0). Strength of the alt / sitemap / collection
+//   shape checks is unchanged. Gate for the new album itself: checks/t545u-vv-edgar-winter.mjs.
+//   Fail-before on 589a2eb: checks/logs/t479u-vv-seo-t545u-before.log (exit 1).
+//   Pass-after: checks/logs/t479u-vv-seo-t545u-after.log (exit 0).
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -93,7 +101,8 @@ function classify(r, text, prefix) {
 }
 
 const records = JSON.parse(rd('apps/vinyl-vault/records.json'));
-t('records.json has 113 records', Array.isArray(records) && records.length === 113, `${records.length}`);
+const N = 114; // t545u MEASUREMENT CHANGE: catalog gained They Only Come Out at Night
+t('records.json has 114 records', Array.isArray(records) && records.length === N, `${records.length}`);
 
 // ---------- a/b/c: alts ----------
 const vvPath = 'apps/vinyl-vault/vinyl-vault.js';
@@ -116,10 +125,10 @@ for (const r of records) {
   const f = alt ? classify(r, alt, head(r) + ' vinyl record cover') : -1;
   if (has && f >= 0 && f === famOfId(r.id)) { altOk++; counts[f]++; } else altBad.push(r.id);
 }
-t('a. all 113 records get a non-empty alt', records.every((r) => alts.get(r.id)), `${[...alts.values()].filter(Boolean).length}/113`);
-t('b. every alt has artist, album, year and exactly one family (= id % 6)', altOk === 113, altBad.length ? 'bad ids: ' + altBad.slice(0, 10).join(',') : '113/113');
+t('a. all 114 records get a non-empty alt', records.every((r) => alts.get(r.id)), `${[...alts.values()].filter(Boolean).length}/${N}`);
+t('b. every alt has artist, album, year and exactly one family (= id % 6)', altOk === N, altBad.length ? 'bad ids: ' + altBad.slice(0, 10).join(',') : `${N}/${N}`);
 info('family counts [Blake Zuniga, Blake Z Music, Zuniga, Zuniga Music, Blake Zuniga guitar, folk blues] = ' + JSON.stringify(counts));
-t('c. six families equal (max - min <= 1)', Math.max(...counts) - Math.min(...counts) <= 1 && counts.reduce((a, b) => a + b, 0) === 113);
+t('c. six families equal (max - min <= 1)', Math.max(...counts) - Math.min(...counts) <= 1 && counts.reduce((a, b) => a + b, 0) === N);
 const alt002 = alts.get('002');
 if (alt002) info('example 002: ' + alt002);
 
@@ -155,8 +164,8 @@ for (const r of records) {
     classify(r, e.title, head(r) + ' vinyl') === f && classify(r, e.caption, head(r) + ' vinyl record cover') === f;
   if (good) smOk++; else smBad.push(r.id);
 }
-t('d. all 113 covers in the image sitemap with loc, title, caption (artist, album, year, family)', smOk === 113, smBad.length ? `${smOk}/113, bad: ${smBad.slice(0, 10).join(',')}` : '113/113');
-t('d. sitemap image count = 113 covers + OG', imgs.size === 114, `${imgs.size}`);
+t('d. all 114 covers in the image sitemap with loc, title, caption (artist, album, year, family)', smOk === N, smBad.length ? `${smOk}/${N}, bad: ${smBad.slice(0, 10).join(',')}` : `${N}/${N}`);
+t('d. sitemap image count = 114 covers + OG', imgs.size === N + 1, `${imgs.size}`);
 
 // ---------- e: JSON-LD ----------
 const ldBlocks = (html) => [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => m[1]);
@@ -175,7 +184,7 @@ if (coll) {
     if (a && a['@type'] === 'MusicAlbum' && a.name === r.album && a.byArtist && a.byArtist.name === r.artist &&
       a.datePublished === String(r.year) && a.isPartOf && a.isPartOf['@id'] === COLL) ok++;
   }
-  t('e. 113 MusicAlbum entries with name, byArtist, datePublished, image, isPartOf #vinyl-vault', ok === 113 && parts.length === 113 && coll.collectionSize === 113, `${ok}/${parts.length}`);
+  t('e. 114 MusicAlbum entries with name, byArtist, datePublished, image, isPartOf #vinyl-vault', ok === N && parts.length === N && coll.collectionSize === N, `${ok}/${parts.length}`);
 }
 const html = rd('index.html'), baseHtml = base('index.html').toString('utf8');
 const graphOf = (h) => { try { return ldBlocks(h).flatMap((b) => JSON.parse(b)['@graph'] || []); } catch (_) { return null; } };
@@ -235,7 +244,11 @@ info(`index.html raw ${rawB} -> ${rawA} (delta ${rawA - rawB} B); gzip-6 ${gz(ba
 t('g. index.html gzip delta < 2048 B', d6 < 2048 && d9 < 2048);
 const recB = base('apps/vinyl-vault/records.json'), recA = readFileSync(path.join(root, 'apps/vinyl-vault/records.json'));
 info(`records.json ${recB.length} -> ${recA.length} (delta ${recA.length - recB.length} B)`);
-t('g. records.json unchanged (delta 0, identical bytes)', Buffer.compare(recB, recA) === 0);
+// t545u MEASUREMENT CHANGE: 001–113 stay deep-equal to ba754ae; only id 114 may be appended.
+const recBList = JSON.parse(recB.toString('utf8'));
+const recAList = JSON.parse(recA.toString('utf8'));
+t('g. records 001–113 unchanged vs ba754ae', recBList.length === 113 && JSON.stringify(recAList.slice(0, 113)) === JSON.stringify(recBList));
+t('g. records.json adds only id 114 after the ba754ae list', recAList.length === 114 && recAList[113] && recAList[113].id === '114' && recAList[113].artist === 'The Edgar Winter Group' && recAList[113].album === 'They Only Come Out at Night');
 
 function firstPaintRefs(readF) {
   const refs = [];

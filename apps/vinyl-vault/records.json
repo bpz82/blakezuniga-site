@@ -9002,4 +9002,73 @@
       }
     }
   }
+,
+  {
+    "id": "114",
+    "artist": "The Edgar Winter Group",
+    "album": "They Only Come Out at Night",
+    "year": 1972,
+    "cover": "covers/114-the-edgar-winter-group-they-only-come-out-at-night.jpg",
+    "source": "itunes",
+    "confidence": 1.0,
+    "spotify": "https://open.spotify.com/album/4CNEJF5wYGqhOYEKq8ciu8",
+    "apple": "https://music.apple.com/us/album/they-only-come-out-at-night/157273658",
+    "youtube": "https://www.youtube.com/playlist?list=OLAK5uy_leM-T4nw999Gqj6jciZkx2QSkC_JvTSWE",
+    "copyText": "The Edgar Winter Group — They Only Come Out at Night",
+    "matchedAs": "The Edgar Winter Group — They Only Come Out at Night",
+    "tracks": [
+      "Hangin' Around",
+      "When It Comes",
+      "Alta Mira",
+      "Free Ride",
+      "Undercover Man",
+      "Round & Round",
+      "Rock 'N' Roll Boogie Woogie Blues",
+      "Autumn",
+      "We All Had a Real Good Time",
+      "Frankenstein"
+    ],
+    "trackLinks": {
+      "Hangin' Around": {
+        "apple": "https://music.apple.com/us/album/they-only-come-out-at-night/157273658?i=157273696",
+        "spotify": "https://open.spotify.com/track/6OgjxwgHIV3wkV5Ob1QnUN"
+      },
+      "When It Comes": {
+        "apple": "https://music.apple.com/us/album/they-only-come-out-at-night/157273658?i=157273781",
+        "spotify": "https://open.spotify.com/track/0ioBPWjycIjuOsgkR1pGuN"
+      },
+      "Alta Mira": {
+        "apple": "https://music.apple.com/us/album/they-only-come-out-at-night/157273658?i=157273862",
+        "spotify": "https://open.spotify.com/track/5IMKUqcjzYxOFEXqnJNBiE"
+      },
+      "Free Ride": {
+        "apple": "https://music.apple.com/us/album/they-only-come-out-at-night/157273658?i=157273940",
+        "spotify": "https://open.spotify.com/track/4DhbiXEuV7JxSR0wuqetTa"
+      },
+      "Undercover Man": {
+        "apple": "https://music.apple.com/us/album/they-only-come-out-at-night/157273658?i=157273967",
+        "spotify": "https://open.spotify.com/track/42hzWCxyE5J3mbacF3cGsu"
+      },
+      "Round & Round": {
+        "apple": "https://music.apple.com/us/album/they-only-come-out-at-night/157273658?i=157274020",
+        "spotify": "https://open.spotify.com/track/0jEaUBrA2rWXftgxg9uYam"
+      },
+      "Rock 'N' Roll Boogie Woogie Blues": {
+        "apple": "https://music.apple.com/us/album/they-only-come-out-at-night/157273658?i=157274126",
+        "spotify": "https://open.spotify.com/track/4v8E3P2nP4f0mDo9dxUaND"
+      },
+      "Autumn": {
+        "apple": "https://music.apple.com/us/album/they-only-come-out-at-night/157273658?i=157274181",
+        "spotify": "https://open.spotify.com/track/6SNlTf6KerUekcoOFABvBE"
+      },
+      "We All Had a Real Good Time": {
+        "apple": "https://music.apple.com/us/album/they-only-come-out-at-night/157273658?i=157274240",
+        "spotify": "https://open.spotify.com/track/2MPi4nlrTKNBWO16RVVcpi"
+      },
+      "Frankenstein": {
+        "apple": "https://music.apple.com/us/album/they-only-come-out-at-night/157273658?i=157274264",
+        "spotify": "https://open.spotify.com/track/2l0Z9fY1E8Bep8opmhmDhq"
+      }
+    }
+  }
 ]
