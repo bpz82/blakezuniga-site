@@ -11,6 +11,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { neonLevel, NEON_DELAY_MS } from './neon-flicker.js';
 import { inlaySign } from './sign-inlay.js';
 import { steadyPanel } from './panel-pose.js';
+import { createSlideshowQueue } from './slideshow-order.js';
 
 const now = () => Math.round(performance.now());
 const reduced = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -864,9 +865,11 @@ export async function mountPhotoTV(opts) {
   let fadeK = 0; setFade(0);
 
   // photo texture loading: one small thumbnail at a time
+  // t547u: featured ids (if any) shuffle first on the first pass; later passes mix everything.
+  // Empty featured keeps the old behavior: one full shuffle, then that order repeats.
   let dead = false;
-  const order = photos.map((_, i) => i); for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
-  let pos = 0;
+  const featuredIds = Array.isArray(man.featured) ? man.featured : [];
+  const queue = createSlideshowQueue(photos, featuredIds);
   const isActive = () => !document.hidden && !S.browserOpen && !document.querySelector('.zg-panel');
   const untilActive = () => new Promise((res) => { const chk = () => { if (dead) return res(); if (isActive()) res(); else setTimeout(chk, 300); }; chk(); });
   async function loadTex(idx) {
@@ -887,8 +890,9 @@ export async function mountPhotoTV(opts) {
   async function loadNext() {   // next in the shuffled order, skipping failures
     for (let tries = 0; tries < 6 && !dead; tries++) {
       await untilActive();
-      const i = pos % order.length; pos++;
-      try { return await loadTex(order[i]); } catch (e) { console.warn('[photo-tv] thumbnail failed', photos[order[i]].id, e); }
+      const i = queue.nextIndex();
+      if (i == null) return null;
+      try { return await loadTex(i); } catch (e) { console.warn('[photo-tv] thumbnail failed', photos[i].id, e); }
     }
     return null;
   }

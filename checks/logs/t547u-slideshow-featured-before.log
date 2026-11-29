@@ -1,0 +1,14 @@
+ok   photos.json parses as an object
+ok   photos.json lists 164 slideshow photos — 164
+ok   every photo has a unique id
+ok   dummy check picks exist in the manifest
+FAIL photos.json has a featured array — missing (type undefined)
+FAIL photo-tv/slideshow-order.js exists
+FAIL helper exports buildSlideshowOrder and createSlideshowQueue
+ok   photo-tv.js is readable
+FAIL photo-tv.js imports the slideshow-order helper
+FAIL photo-tv.js no longer uses the old inline Fisher-Yates as the cycle order
+FAIL photo-tv.js reads man.featured for the cycle
+ok   photo-tv.js still loads the photos manifest and filters to p.tv + p.id
+FAIL 6 assertion(s)
+exit 1
