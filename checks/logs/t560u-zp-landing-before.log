@@ -1,0 +1,78 @@
+FAIL file zuniga-philosophy/index.html exists
+FAIL file zuniga-philosophy/zp-landing.js exists
+FAIL file zuniga-philosophy/zp-landing.css exists
+FAIL file zuniga-philosophy/zp-scene.js exists
+FAIL file zuniga-philosophy/zp-entrance.js exists
+FAIL file zuniga-philosophy/icon.svg exists
+FAIL file zuniga-philosophy/zp-title.typeface.json exists
+FAIL importmap three version equals index.html — no importmap
+FAIL stage ACES tone mapping equals the home's — missing
+FAIL stage exposure equals the home's — missing
+FAIL stage VSM shadows equals the home's — missing
+FAIL stage clear colour equals the home's — missing
+FAIL stage scene background equals the home's — missing
+FAIL stage fog equals the home's — missing
+FAIL stage environmentIntensity equals the home's — missing
+FAIL stage PMREM sigma equals the home's — missing
+FAIL stage floor glow stops equals the home's — missing
+FAIL stage floor falloff stops equals the home's — missing
+FAIL stage floor material equals the home's — missing
+FAIL stage shadow catcher equals the home's — missing
+FAIL stage key light equals the home's — missing
+FAIL HOME_L equals the home L (index.html)
+FAIL stage focus radius L * 0.55 (home: radius: L * 0.55)
+FAIL title typeface is zuniga-philosophy/zp-title.typeface.json (FONT_URL), not the shared json
+FAIL zp-title.typeface.json has every glyph of "ZUNIGA" and "PHILOSOPHY" (with outlines) — ZUNIGAPHLOSY
+FAIL zp-title Z glyph equals the shared assets/fonts json's Z glyph
+FAIL every glyph both fonts have is identical (same TTF + generator)
+FAIL font metrics (resolution, ascender, boundingBox, family...) equal the shared json — (no title font)
+ok   no other font files in zuniga-philosophy/ (woff2 stays shared in ../assets/fonts)
+FAIL zp-title.typeface.json is small (<= 6 KB)
+FAIL title words 'ZUNIGA' + 'PHILOSOPHY' passed to buildTitle
+FAIL buildTitle uses TextGeometry for the word and the tagline
+FAIL title size L * 0.16 like the home
+FAIL title geometry + material values match the home ZUNIGA / tagline
+FAIL zp-landing.css: Zuniga Mission only on title selectors
+FAIL @font-face points at ../assets/fonts/ZunigaMission-Regular-v3.woff2
+FAIL body text is system-ui
+ok   no Zuniga Mission in page HTML / JS styles
+FAIL zp-entrance.js imports in Node (pure) — Cannot find module '/workspace/website/blakezuniga-zp-landing/.t560u-before-origin-main-8bfcc9f/zuniga-philosophy/zp-entrance.js' imported from /workspace/website/blakezuniga-zp-landing/checks/t560u-zp-landing.mjs
+FAIL zp-entrance.js has no three / DOM imports
+FAIL <title>Zuniga Philosophy</title>
+FAIL meta robots noindex (preview)
+ok   no Home link / pill (pass 2: nothing from the home page but the background)
+FAIL #zp-copy exists with data-copy-slot + aria-label
+FAIL #zp-copy contains only "Copy goes here" — null
+FAIL no invented copy: visible page text is only ZUNIGA PHILOSOPHY (no-JS fallback) / Copy goes here — ""
+ok   no hidden-text CSS / attributes in the page
+FAIL fallback built only on failure (showFallback on catch)
+ok   zp-landing.js has no static three import (failure isolation)
+ok   home index.html does not link the ZP page (preview tile only)
+FAIL widget-ids ACTIVE has 'zuniga-philosophy' (not retired)
+FAIL widgets.js lists Zuniga Philosophy with href 'zuniga-philosophy/'
+FAIL icon.svg: 48x48 legal pad (yellow, maroon binding, blue lines, red margin)
+FAIL harness href validators present
+FAIL same-origin tile renders as <a> without target=_blank
+ok   https tile keeps target=_blank rel=noopener
+FAIL snapshot marks same-origin hrefs sameTab; tap uses location.assign for them (no window.open)
+FAIL Collaborative Projects still an https new-tab tile
+FAIL no chrome.css / amp-chrome.css or other home stylesheet
+FAIL no imports / src / href of home modules (harness, widgets, widget-ids, chrome, title, layout/, photo-tv/, apps/)
+FAIL JS imports only zp-*.js, three, TextGeometry, FontLoader
+ok   no post-processing (EffectComposer / passes / FXAA / RoundedBox addons)
+FAIL zuniga-philosophy/*.js+*.css+*.html+*.json total < 45 KB — 0 B over 0 files
+FAIL preload zp-title.typeface.json (as=fetch crossorigin)
+FAIL preload the woff2 (as=font type=font/woff2 crossorigin)
+FAIL modulepreload three + TextGeometry + FontLoader (importmap URLs)
+FAIL importmap precedes every modulepreload
+FAIL font json fetched in parallel with the module imports (Promise.all)
+FAIL pixel ratio capped at 2 desktop / 1.5 phone
+FAIL phone pad texture 1024 px wide (1536 desktop)
+FAIL renderer draws directly with MSAA (antialias: true), black clear kept
+FAIL soft shadows kept (VSM, key castShadow, shadow radius / blurSamples)
+FAIL vignette + film grain as one CSS overlay on #zp-hero (radial gradient + inline SVG noise, no extra request)
+FAIL grain animation off under prefers-reduced-motion
+FAIL performance.mark('zp-scene-ready') + data-zp-ready=1 right after the first frame renders
+FAIL performance.mark('zp-entrance-done') + data-zp-done=1 when the entrance finishes
+FAIL t560u-zp-landing (68)
+exit 1
