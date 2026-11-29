@@ -1,0 +1,28 @@
+FAIL apps-row.js exists and exports rowLayout / activeDot
+FAIL rowLayout checks (no module)
+FAIL harness.js no longer shrinks tiles (no `size = Math.max(... fit)`, no `size > fit`)
+ok   harness.js still has the phone / desktop tile size formulas
+FAIL harness.js imports rowLayout from apps-row.js and calls it in layout()
+FAIL harness.js no JS scroll offset var (`let scroll`) any more; tiles live in the native track
+FAIL wheel handler maps deltaY to horizontal only while overflowing (maxScroll > 0), non-passive, preventDefault
+FAIL keyboard focus scrolls the focused tile into view
+FAIL a mouse drag scrolls the track and never clicks (lastDrag guard)
+FAIL dots element has an aria-label, buttons have aria-labels, click scrolls to the tile
+FAIL reduced motion: dot jump uses behavior 'auto' (no smooth animation)
+FAIL fades and dots only while overflowing: zg-more-left / zg-more-right gated on lay.overflow && maxScroll > 0; dots hidden when it fits
+FAIL active dot updates on scroll (scroll listener -> updateScrollState)
+FAIL CSS .zg-track has scroll-snap-type x (mandatory / proximity)
+FAIL CSS .zg-track hides the scrollbar (scrollbar-width none + ::-webkit-scrollbar display none)
+FAIL CSS .zg-track overscroll-behavior-x contain + touch-action pan-x
+FAIL CSS overflow-x auto/scroll on the row only when .zg-scrollable
+FAIL CSS scroll-snap-align start on tiles (when scrollable) and tiles use touch-action pan-x then
+FAIL CSS mask-image fade classes .zg-more-right / .zg-more-left (and both) live on the NON-scrolling .zg-trackwrap, never on the scroller .zg-track
+FAIL pass4: .zg-trackwrap has explicit mask-size 100% 100% + mask-repeat no-repeat
+FAIL pass4: track fills the wrapper (height 100%), wrapper is pointer-events none
+FAIL pass4: both-sides fade is a valid 4-stop gradient with an opaque middle and non-zero alpha ends
+FAIL pass4: harness.js puts the fade classes on trackWrap (not the scroller) and appends track inside it
+FAIL pass4: apps-row.js exports dotsPlacement; harness.js uses it for the dots top
+FAIL CSS dots: .zg-dots, .zg-dot (>= 24 px hit area), active .zg-dot-on, hidden attribute respected
+FAIL CSS reduced motion: no dot transition, scroll-behavior auto
+ok   CSS: tile look untouched (white glass, 1px #fff border, radius 22%, glimmer ::after, no scroll-behavior smooth)
+FAIL (25)

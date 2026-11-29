@@ -2,6 +2,9 @@
 // legible on phone and desktop, in Zuniga Mission, without overflowing, clipping, or wrapping
 // mid-word. Tile size, layout and the rest of the look stay unchanged. Labels may wrap at
 // spaces (e.g. "Collaborative Projects" on two lines).
+// t560u: extended to 4 tiles (MEASUREMENT CHANGE: tightened, not loosened). Zuniga Philosophy is measured too, at the FULL tile
+//   size (pass 3, Blake t560u 3:24 PM ET: tiles no longer shrink to fit 4 on a phone, so the size model has no shrink and a new
+//   assertion requires harness.js to have none); every earlier assertion and minimum is unchanged.
 // Runs: Node (no browser; CSS + layout-formula source checks + Zuniga Mission v3 text-width
 // estimate). Runtime < 1 s. Exits nonzero on fail.
 // Evidence (new check: FAIL before the fix, PASS after):
@@ -14,7 +17,7 @@ import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const root = path.resolve(process.argv[2] || process.env.CHECK_ROOT || path.join(path.dirname(fileURLToPath(import.meta.url)), '..'));   // t560u: optional root for the before run
 const css = readFileSync(path.join(root, 'harness.css'), 'utf8');
 const js = readFileSync(path.join(root, 'harness.js'), 'utf8');
 const widgets = readFileSync(path.join(root, 'widgets.js'), 'utf8');
@@ -37,6 +40,7 @@ const MIN_PHONE = 14;
 const MIN_DESK = 16;
 const TILE_BORDER = 1; // .zg-tile border: 1px, box-sizing: border-box
 const LIVE_TITLES = ['Contact', 'Collaborative Projects', 'Vinyl Vault'];
+const TILE_TITLES = [...LIVE_TITLES, 'Zuniga Philosophy'];   // t560u: all 4 home tiles are measured
 
 function stripComments(s) {
   return s.replace(/\/\*[\s\S]*?\*\//g, '');
@@ -126,14 +130,12 @@ t('desktop tile size formula still vw * 0.168, clamp 106..129',
   /Math\.min\(\s*129\s*,\s*Math\.max\(\s*106\s*,\s*vw\s*\*\s*0\.168\s*\)\s*\)/.test(js));
 t('phone breakpoint still vw < 600', /const phone = vw < 600/.test(js) && /const margin = vw < 600 \? 16 : 24/.test(js));
 
-function tileSize(vw, nTiles, sc, sl = 0) {
+function tileSize(vw) {
+  // t560u pass 3: no shrink-to-fit any more (the row scrolls instead): exactly the harness.js formula for any tile count
   const phone = vw < 600;
-  const margin = phone ? 16 : 24;
-  let size = phone
+  const size = phone
     ? Math.max(56, Math.min(100, Math.round(vw * 0.225)))
     : Math.round(Math.min(129, Math.max(106, vw * 0.168)));
-  const fit = Math.floor((vw - 2 * Math.max(margin, sl + margin) - (nTiles - 1) * 16) / (nTiles * (phone ? sc : 1)));
-  if (size > fit) size = Math.max(phone ? 56 : 72, fit);
   return { size, phone };
 }
 
@@ -183,13 +185,13 @@ t('parsed desktop .zg-label font-size: ' + deskDecl, !!deskDecl);
 t('parsed phone .zg-label font-size: ' + phoneDecl, !!phoneDecl);
 
 for (const c of cases) {
-  const { size, phone } = tileSize(c.vw, LIVE_TITLES.length, c.sc);
+  const { size, phone } = tileSize(c.vw);
   const fs = evalFontSize(c.decl, size);
   const okFs = Number.isFinite(fs) && fs + 1e-9 >= c.min;
   t(`${c.name}: tile size ${size}px, label font-size ${Number.isFinite(fs) ? fs.toFixed(2) : 'NaN'}px >= ${c.min}px`, okFs);
   if (!Number.isFinite(fs)) continue;
   const box = labelBox(size, c.pct);
-  for (const title of LIVE_TITLES) {
+  for (const title of TILE_TITLES) {
     const fit = fitsWidth(title, fs, c.track, box);
     t(`${c.name}: ${JSON.stringify(title)} fits in ${box.toFixed(1)}px at ${fs.toFixed(2)}px (longest word, wrap at spaces ok)`,
       fit.ok);
@@ -198,6 +200,10 @@ for (const c of cases) {
     }
   }
 }
+
+// t560u pass 3: no shrink-to-fit in harness.js; the 4th tile exists in the preview.
+t('harness.js has no shrink-to-fit (no `size > fit`)', !/size\s*>\s*fit/.test(js.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')));
+t('widgets.js has the 4th tile Zuniga Philosophy', /title:\s*'Zuniga Philosophy'/.test(widgets));
 
 // Live titles still the three public apps (no ZP tile).
 for (const title of LIVE_TITLES) {
