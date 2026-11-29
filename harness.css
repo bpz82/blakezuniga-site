@@ -66,6 +66,98 @@ body[data-mode="walk"] .zg-ring {
   cursor: grabbing;
 }
 
+/* ---------- t560u pass 3 (Blake 3:24 PM ET: "make it so the customer can see you can scroll the apps list") ----------
+   The tiles sit in a native horizontal scroller. It only scrolls when the row is wider than the viewport (harness.js adds
+   .zg-scrollable then); a row that fits is centred exactly as before with no fade, no dots, no peek. Tiles never shrink. */
+.zg-track {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  top: 0;
+  height: 100%;
+  overflow-x: hidden;
+  overflow-y: hidden;
+  pointer-events: none;   /* only the tiles and dots take the pointer, so the band never blocks the scene or Explore */
+  touch-action: pan-x;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.zg-track::-webkit-scrollbar { display: none; width: 0; height: 0; }
+.zg-ring.zg-scrollable .zg-track { overflow-x: auto; }
+.zg-track-end { position: absolute; top: 0; width: 1px; height: 100%; pointer-events: none; }
+.zg-ring.zg-scrollable .zg-tile {
+  scroll-snap-align: start;
+  touch-action: pan-x;   /* the browser pans the row; a pan cancels the tap */
+}
+/* edge fades: on a NON-scrolling wrapper around the track (a mask on the scroller itself blanked the row mid-scroll in Chromium); only on
+   the side(s) that still have more tiles (classes set by harness.js on .zg-trackwrap, only while scrollable) */
+.zg-trackwrap {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  top: 0;
+  height: 0;
+  pointer-events: none;
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+.zg-trackwrap.zg-more-right {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 26px), rgba(0, 0, 0, 0.25) 100%);
+  mask-image: linear-gradient(to right, #000 calc(100% - 26px), rgba(0, 0, 0, 0.25) 100%);
+}
+.zg-trackwrap.zg-more-left {
+  -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 26px), rgba(0, 0, 0, 0.25) 100%);
+  mask-image: linear-gradient(to left, #000 calc(100% - 26px), rgba(0, 0, 0, 0.25) 100%);
+}
+.zg-trackwrap.zg-more-left.zg-more-right {
+  -webkit-mask-image: linear-gradient(to right, rgba(0, 0, 0, 0.25) 0, #000 26px, #000 calc(100% - 26px), rgba(0, 0, 0, 0.25) 100%);
+  mask-image: linear-gradient(to right, rgba(0, 0, 0, 0.25) 0, #000 26px, #000 calc(100% - 26px), rgba(0, 0, 0, 0.25) 100%);
+}
+/* indicator dots under the row (one per tile; the active one is solid white; tap / click jumps to that tile) */
+.zg-dots {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 24px;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+.zg-dots[hidden] { display: none; }
+.zg-dot {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+}
+.zg-dot::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  margin: -3.5px 0 0 -3.5px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.4);
+  transition: background-color 0.2s ease, transform 0.2s ease;
+}
+.zg-dot.zg-dot-on::before { background: #fff; transform: scale(1.3); }
+.zg-dot:focus-visible { outline: 2px solid var(--zg-accent); outline-offset: -2px; border-radius: 50%; }
+@media (prefers-reduced-motion: reduce) {
+  .zg-track { scroll-behavior: auto; }
+  .zg-dot::before { transition: none; }
+}
+
 /* ---------- tiles ---------- */
 
 .zg-tile {

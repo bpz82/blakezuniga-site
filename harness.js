@@ -43,6 +43,7 @@
  */
 import { ACTIVE, RETIRED } from './widget-ids.js';
 import { widgets, brokenWidget } from './widgets.js';
+import { GAP, rowLayout, activeDot, pagePositions, dotsPlacement } from './apps-row.js';   // t560u pass 3: pure row maths (no shrink, peek, dots)
 
 const ID_RE = /^[a-z][a-z0-9-]{1,31}$/;
 const MAX_TITLE = 32;
@@ -52,7 +53,6 @@ const TAP_PX = 10; // movement below this is a tap, not a swipe
 const INTRO_MS = 900; // slide-in window reported as data-state="intro"
 const REVEAL_FALLBACK_MS = 8000;
 const REVEAL_PENDING_MAX_MS = 180000; // intro-polish: cap on waiting for a live word (phase 'wait') before assuming it hung
-const GAP = 16; // px between tiles in the row
 
 const entries = new Map(); // id -> entry
 const order = []; // entries that have a tile, in registration order
@@ -79,8 +79,14 @@ let lastSc = 1;
 let sizeH = 129; // tile height (phone: slimmer than the width)
 let rowX = 24; // left edge of the first tile
 let rowY = 647; // top of the row
-let scroll = 0; // px the row is scrolled left (only when the tiles overflow)
-let maxScroll = 0;
+let dotPos = []; // t560u pass 5: reachable snap positions, one dot each
+let maxScroll = 0; // t560u pass 3: track.scrollWidth - clientWidth (native scroll); > 0 only when the tiles overflow
+let trackWrap = null; // non-scrolling wrapper carrying the edge-fade mask (a mask on the scroller itself blanked the row mid-scroll)
+let track = null; // native horizontal scroller (overflow-x:auto + scroll-snap) holding the tiles
+let dotsEl = null; // indicator dots under the row (only when overflowing)
+let lay = null; // last rowLayout() result
+let end = null; // 1 px marker at the end of the track content (gives the scroll width incl. the right pad)
+let trackUp = 8; // px from the track top to the tile top
 
 
 function reject(msg) {
@@ -269,7 +275,7 @@ function addTile(entry) {
     if (hovered.delete(el)) sync();
   });
   el.style.setProperty('--zg-i', String(order.length));   // amp11 (Blake t206u) 11a: stagger index for the glimmer delay
-  ring.appendChild(el);
+  (track || ring).appendChild(el);
   order.push(entry);
   render();
 }
@@ -346,13 +352,14 @@ function onTap(el, fn, pressSet) {
 // when the tiles overflow the row (maxScroll > 0). No inertia, no snapping, no angle.
 function bindRowPointer(el, fn) {
   let lastTap = -1e9;
+  let lastDrag = -1e9;
 
   el.addEventListener('pointerdown', (e) => {
     e.stopPropagation();
     if (e.button > 0) return;
     if (current || walking) return;
     if (drag && drag.id !== e.pointerId) return;
-    drag = { id: e.pointerId, x: e.clientX, scroll: scroll, moved: false, maxDist: 0, y: e.clientY };
+    drag = { id: e.pointerId, x: e.clientX, scroll: track ? track.scrollLeft : 0, moved: false, maxDist: 0, y: e.clientY, mouse: e.pointerType === 'mouse' };
     try {
       el.setPointerCapture(e.pointerId);
     } catch (_) {
@@ -368,10 +375,11 @@ function bindRowPointer(el, fn) {
     const dx = e.clientX - s.x;
     const dist = Math.hypot(dx, e.clientY - s.y);
     if (dist > s.maxDist) s.maxDist = dist;
-    if (!s.moved && dist >= TAP_PX && maxScroll > 0) s.moved = true;
+    // touch / pen scroll natively (touch-action: pan-x -> the browser pans the track and sends pointercancel);
+    // a mouse drag scrolls the same native track by hand, snap off while dragging, back on at release
+    if (!s.moved && s.mouse && track && dist >= TAP_PX && maxScroll > 0) { s.moved = true; track.style.scrollSnapType = 'none'; }
     if (!s.moved) return;
-    scroll = Math.max(0, Math.min(maxScroll, s.scroll - dx));
-    render();
+    track.scrollLeft = s.scroll - dx;
     if (ring && !ring.classList.contains('zg-dragging')) ring.classList.add('zg-dragging');
     sync();
   });
@@ -382,6 +390,7 @@ function bindRowPointer(el, fn) {
     if (!s || s.id !== e.pointerId) return;
     drag = null;
     if (ring) ring.classList.remove('zg-dragging');
+    if (s.moved) { lastDrag = performance.now(); if (track) track.style.scrollSnapType = ''; }
     const isTap = allow && !s.moved && s.maxDist < TAP_PX;
     sync();
     if (isTap && fn) {
@@ -398,7 +407,7 @@ function bindRowPointer(el, fn) {
     e.stopPropagation();
     if (el.tagName === 'A') {
       // Pointer tap already called window.open; prevent a second tab. Keyboard uses the real <a> default.
-      if (performance.now() - lastTap < 800) e.preventDefault();
+      if (performance.now() - lastTap < 800 || performance.now() - lastDrag < 400) e.preventDefault();   // a drag is never a click
       return;
     }
     if (e.detail !== 0) return;
@@ -407,16 +416,12 @@ function bindRowPointer(el, fn) {
   });
 
   // keyboard focus on a tile scrolled out of view: scroll the row so it is visible (and undo the browser's own scroll)
+  // t560u pass 3: the native track scrolls the focused tile in (scroll-padding keeps the margin); scrollIntoView makes it explicit
   el.addEventListener('focus', () => {
     if (ring) { ring.scrollLeft = 0; ring.scrollTop = 0; }
-    const i = order.findIndex((q) => q.el === el);
-    if (i < 0 || maxScroll <= 0) return;
-    const tw = vw < 600 ? size * tileScale() : size;
-    const x = i * (tw + GAP) - scroll;
-    const room = vw - rowX * 2;
-    if (x < 0) scroll = Math.max(0, i * (tw + GAP));
-    else if (x + tw > room) scroll = Math.min(maxScroll, i * (tw + GAP) + tw - room);
-    render();
+    if (track && maxScroll > 0) {
+      try { el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'auto' }); } catch (_) { /* ignore */ }
+    }
   });
 }
 
@@ -581,7 +586,7 @@ function closePanel(session) {
 /* row layout                                                          */
 /* ------------------------------------------------------------------ */
 
-// amp11 (Blake t206u) 11a: one straight row, tile i at x = rowX + i * (size + GAP) - scroll, every tile at the same top y.
+// amp11 (Blake t206u) 11a: one straight row, tile i at left = leftPad + i * (size + GAP) inside the scroll track, every tile at the same top y.
 function tileScale() {
   const off = (window.__homeLayout && window.__homeLayout.tiles) || {};
   let sc = off.s != null ? +off.s : 1;
@@ -598,21 +603,67 @@ function render() {
   const off = (window.__homeLayout && window.__homeLayout.tiles) || {};
   const ox = +off.x || 0, oy = +off.y || 0;
   const sc = tileScale();
-  // phone (vw < 600): the gap is measured AFTER the scale (visual pitch = size * s + GAP) so the tiles never touch; the
-  // scale is about the tile's centre-bottom, so the left edge is shifted by half the growth. Desktop keeps the old math.
+  // phone (vw < 600): the gap is measured AFTER the scale (visual pitch = size * s + GAP) so the tiles never touch.
+  // t560u pass 3: tiles are real layout children of the native scroll track (left / top, scaled about their left-bottom corner,
+  // so the layout box = the visual box and scroll-snap lines up); scrolling is the browser's, not a JS offset.
   const ph = vw < 600;
   if (ph && sc !== lastSc) { lastSc = sc; layout(); return; }   // tiles.s arrived/changed after layout(): re-centre + re-fit once
-  const vwid = ph ? size * sc : size, dx = ph ? -(size - vwid) / 2 : 0;
-  // phone: tiles.x may push the row past an edge; keep the whole row inside the viewport (4 px) when it fits, else leave it (it scrolls)
+  const vwid = ph ? size * sc : size;
+  const x0 = lay ? lay.leftPad : rowX;
+  // phone: tiles.x may push the row past an edge; keep the whole row inside the viewport (4 px) when it fits (it never scrolls then)
   let cx = 0;
-  if (ph) {
-    const l0 = rowX - scroll + ox + dx, span = n * vwid + (n - 1) * GAP;
+  if (ph && !(lay && lay.overflow)) {
+    const l0 = x0 + ox, span = n * vwid + (n - 1) * GAP;
     if (span <= vw - 8) cx = l0 < 4 ? 4 - l0 : (l0 + span > vw - 4 ? vw - 4 - (l0 + span) : 0);
   }
   for (let i = 0; i < n; i++) {
     const e = order[i];
-    const tf = 'translate3d(' + (rowX + i * (vwid + GAP) - scroll + ox + dx + cx).toFixed(1) + 'px,' + (rowY + oy).toFixed(1) + 'px,0)' + (sc !== 1 ? ' scale(' + sc.toFixed(3) + ')' : '');
-    if (tf !== e.tf) { e.tf = tf; e.el.style.transform = tf; e.el.style.transformOrigin = 'center bottom'; }
+    const lf = (x0 + i * (vwid + GAP) + ox + cx).toFixed(1) + 'px', tp = (trackUp + oy).toFixed(1) + 'px';
+    const tf = sc !== 1 ? 'scale(' + sc.toFixed(3) + ')' : 'none';
+    const key = lf + '|' + tp + '|' + tf;
+    if (key !== e.tf) { e.tf = key; e.el.style.left = lf; e.el.style.top = tp; e.el.style.transform = tf; e.el.style.transformOrigin = 'left bottom'; }
+  }
+}
+
+// t560u pass 3: scroll affordance state (edge fades + active dot); runs on every track scroll and after layout
+function updateScrollState() {
+  if (!track || !trackWrap || !lay) return;
+  const sl = track.scrollLeft;
+  const more = lay.overflow && maxScroll > 0;
+  trackWrap.classList.toggle('zg-more-left', more && sl > 1);
+  trackWrap.classList.toggle('zg-more-right', more && sl < maxScroll - 1);
+  if (dotsEl && more) {
+    const a = activeDot({ scrollLeft: sl, positions: dotPos });
+    const kids = dotsEl.children;
+    for (let i = 0; i < kids.length; i++) {
+      const on = i === a;
+      if (kids[i].classList.contains('zg-dot-on') !== on) kids[i].classList.toggle('zg-dot-on', on);
+      kids[i].setAttribute('aria-current', on ? 'true' : 'false');
+    }
+  }
+}
+
+function buildDots() {
+  if (!dotsEl) return;
+  const pos = lay && lay.overflow ? pagePositions({ maxScroll, pitch: lay.pitch, count: order.length }) : [];
+  const n = pos.length;
+  const same = n === dotPos.length && pos.every((v, i) => Math.abs(v - dotPos[i]) < 0.5);
+  dotPos = pos;
+  if (same && dotsEl.children.length === n) return;
+  dotsEl.textContent = '';
+  for (let i = 0; i < n; i++) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'zg-dot';
+    b.setAttribute('aria-label', 'Show page ' + (i + 1) + ' of ' + n);
+    b.addEventListener('pointerdown', (e) => e.stopPropagation());
+    b.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (!track || !lay) return;
+      // reduced motion: instant jump (behavior 'auto'), no smooth animation
+      track.scrollTo({ left: Math.max(0, Math.min(maxScroll, dotPos[i])), behavior: reduced ? 'auto' : 'smooth' });
+    });
+    dotsEl.appendChild(b);
   }
 }
 
@@ -740,12 +791,10 @@ function layout() {
   // and the scaled row must fit the margins. The row's bottom edge does not depend on the height (scale is about centre-bottom),
   // so the pad below still clears Explore.
   size = phone ? Math.max(56, Math.min(100, Math.round(vw * 0.225))) : Math.round(Math.min(129, Math.max(106, vw * 0.168))); // desktop mirrors CSS clamp
-  // Vinyl Vault (Blake, 23 Nov 2026): with 4+ tiles the row can overflow a narrow screen (4 x 106 + 3 x 16 > 393). Shrink the tiles
-  // only as much as needed so the row fits between the margins (and stays centered), never below 72. 3 tiles: unchanged (106 at 393).
-  const nTiles = Math.max(1, order.length);
-  const fit = Math.floor((vw - 2 * Math.max(margin, sl + margin) - (nTiles - 1) * GAP) / (nTiles * (phone ? sc : 1)));
-  if (size > fit) size = Math.max(phone ? 56 : 72, fit);
-  sizeH = size;   // square everywhere (phone was 0.74 x the width in 6cf3945)
+  // t560u pass 3 (Blake 3:24 PM ET): tiles never shrink to fit. A row wider than the viewport scrolls natively instead (apps-row.js
+  // rowLayout: overflow, peek of the next tile, dots, fades); a row that fits stays centred as before.
+  lay = rowLayout({ vw, count: Math.max(1, order.length), sc, sl, phone });
+  sizeH = size;  // square everywhere (phone was 0.74 x the width in 6cf3945)
   root.style.setProperty('--zg-size', size + 'px');
   root.style.setProperty('--zg-h', sizeH + 'px');
   // home-v2 (Blake, 23 Nov 2026): the apps row is CENTERED horizontally and always sits ABOVE the centered "Explore the Guitar"
@@ -753,16 +802,40 @@ function layout() {
   // When the row is wider than the viewport it starts at the left margin and scrolls (maxScroll below).
   // phone portrait: pad 136 (was 110) lifts the slim row clear of Explore even with Blake's tiles.y = +42 / explore.y = -15.
   const pad = vh > vw ? (phone ? 136 : 110) : 88;
-  const rowMin = Math.max(margin, sl + margin);
-  const vwid = phone ? size * sc : size;   // visual tile width (phone: after tiles.s)
-  const total0 = order.length * vwid + Math.max(0, order.length - 1) * GAP;
-  rowX = Math.max(rowMin, (vw - total0) / 2);
+  rowX = lay.leftPad;
   rowY = Math.max(0, vh - (sb + pad) - sizeH);
-  const total = total0;
-  maxScroll = Math.max(0, total - (vw - rowX * 2));
-  if (scroll > maxScroll) scroll = maxScroll;
+  maxScroll = lay.overflow ? Math.max(0, lay.contentW - vw) : 0;
+  applyTrack(sb, sc);
   render();
   fitTileLabels();
+  updateScrollState();
+}
+
+// t560u pass 3: size / place the native scroll track (a band around the row, tall enough for the tile shadow and the phone
+// scale) and the dots under it; the track only scrolls (and only shows fades / dots) when the row overflows.
+function applyTrack(sb, sc) {
+  if (!track || !trackWrap) return;
+  const off = (window.__homeLayout && window.__homeLayout.tiles) || {};
+  const oy = +off.y || 0;
+  trackUp = 8 + Math.max(0, sizeH * (sc - 1)) + Math.max(0, -oy);
+  const down = 40 + Math.max(0, oy);
+  trackWrap.style.top = (rowY - trackUp).toFixed(1) + 'px';
+  trackWrap.style.height = (trackUp + sizeH + down).toFixed(1) + 'px';
+  track.style.scrollPaddingLeft = lay.leftPad.toFixed(1) + 'px';
+  track.style.scrollPaddingRight = lay.rightPad.toFixed(1) + 'px';
+  if (end) end.style.left = Math.max(0, lay.contentW - 1).toFixed(1) + 'px';
+  ring.classList.toggle('zg-scrollable', lay.overflow);
+  if (!lay.overflow) { track.scrollLeft = 0; trackWrap.classList.remove('zg-more-left', 'zg-more-right'); }
+  buildDots();
+  if (dotsEl) {
+    dotsEl.hidden = !lay.overflow;
+    // t560u pass 4: dots never overlap Explore: in the gap under the tiles if it fits (>= 4 px clear), else just above the tiles
+    const ex = document.getElementById('zg-explore');
+    const er = ex && ex.getBoundingClientRect();
+    const exTop = er && er.height > 0 ? er.top : (vh - sb - 79);
+    const tBottom = rowY + sizeH + oy, tTop = tBottom - sizeH * sc;
+    dotsEl.style.top = dotsPlacement({ tilesTop: tTop, tilesBottom: tBottom, exploreTop: exTop }).y.toFixed(1) + 'px';
+  }
 }
 
 function fitTileLabels() {
@@ -808,6 +881,36 @@ function boot() {
   ring.setAttribute('aria-label', 'Apps');
   ring.dataset.layout = 'row';   // amp11 (Blake t206u) 11a
   root.appendChild(ring);
+  // t560u pass 3: native horizontal scroller for the tiles (overflow-x + scroll-snap in harness.css) + dots under it
+  track = document.createElement('div');
+  track.className = 'zg-track';
+  end = document.createElement('div');
+  end.className = 'zg-track-end';
+  end.setAttribute('aria-hidden', 'true');
+  track.appendChild(end);
+  trackWrap = document.createElement('div');
+  trackWrap.className = 'zg-trackwrap';
+  trackWrap.appendChild(track);
+  ring.appendChild(trackWrap);
+  dotsEl = document.createElement('div');
+  dotsEl.className = 'zg-dots';
+  dotsEl.setAttribute('role', 'group');
+  dotsEl.setAttribute('aria-label', 'Scroll the apps list');
+  dotsEl.hidden = true;
+  ring.appendChild(dotsEl);
+  track.addEventListener('scroll', updateScrollState, { passive: true });
+  // vertical mouse wheel over the row scrolls it sideways, only when the row overflows (a trackpad's own horizontal scroll is native)
+  let wheelSnapTimer = 0;
+  track.addEventListener('wheel', (e) => {
+    if (!(maxScroll > 0) || !track) return;
+    const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+    if (Math.abs(dy) <= Math.abs(e.deltaX)) return;
+    e.preventDefault();
+    track.style.scrollSnapType = 'none';   // snap would pull a small step back to the same tile; re-enable after the wheel settles
+    track.scrollLeft += dy;
+    clearTimeout(wheelSnapTimer);
+    wheelSnapTimer = setTimeout(() => { if (track) track.style.scrollSnapType = ''; }, 140);
+  }, { passive: false });
 
   // Each app is its own failure domain: one app's tile failing to build never stops the others.
   for (const e of entries.values()) {
