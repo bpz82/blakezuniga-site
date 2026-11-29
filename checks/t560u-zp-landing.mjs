@@ -15,6 +15,11 @@
 // imports; JS imports whitelisted to zp-*.js + three + TextGeometry + FontLoader (no post-processing); page files < 45 KB;
 // preload title json + woff2, modulepreload three + both addons; pixel ratio caps 2 / 1.5; grain + vignette = CSS overlay;
 // performance marks zp-scene-ready / zp-entrance-done + <html data-zp-ready / data-zp-done>.
+// Pass 7 (t564u, Blake pt564u: "Before we launch we need to make the copy for the bottom"): three preview copy options in
+// zuniga-philosophy/copy-options.json rendered by zp-copy.js only with ?copy=1|2|3 (static #zp-copy stays "Copy goes here");
+// plans $25/week, $150/month, $1,000 lifetime with disabled placeholder Join buttons (no links, no payment code); every number
+// sits inside a {{fact:}} marker (public-facts bylaw: Blake reads back); no "David"; size budget 45 -> 52 KB (measured change).
+// t564u evidence: checks/logs/t560u-zp-landing-t564u-before.log (FAIL) / -t564u-after.log (PASS).
 // Optional root: argv[2] or $CHECK_ROOT, else the repo root (parent of checks/).
 // Runs: Node (no browser). Runtime < 1 s. Exits nonzero on fail.
 // Evidence (new check: FAIL before, PASS after):
@@ -247,7 +252,8 @@ t('no post-processing (EffectComposer / passes / FXAA / RoundedBox addons)', !/p
 const ZP_EXT = /\.(js|css|html|json)$/;
 const sizeFiles = has(ZP) ? fs.readdirSync(path.join(root, ZP)).filter((f) => ZP_EXT.test(f)) : [];
 const total = sizeFiles.reduce((n, f) => n + fs.statSync(path.join(root, ZP, f)).size, 0);
-t('zuniga-philosophy/*.js+*.css+*.html+*.json total < 45 KB', sizeFiles.length >= 5 && total < 45 * 1024, `${total} B over ${sizeFiles.length} files`);
+// t564u MEASURED CHANGE: budget 45 KB -> 52 KB, measured total 51689 B after adding the copy-option renderer + 3 options (preview-only review scaffolding)
+t('zuniga-philosophy/*.js+*.css+*.html+*.json total < 52 KB', sizeFiles.length >= 5 && total < 52 * 1024, `${total} B over ${sizeFiles.length} files`);
 const linkTag = (re) => [...page.matchAll(/<link\b[^>]*>/g)].map((m) => m[0]).find((l) => re.test(l)) || '';
 const pFont = linkTag(/href="zp-title\.typeface\.json"/);
 t('preload zp-title.typeface.json (as=fetch crossorigin)', /rel="preload"/.test(pFont) && /as="fetch"/.test(pFont) && /\bcrossorigin\b/.test(pFont));
@@ -269,6 +275,53 @@ t('grain animation off under prefers-reduced-motion', /@media \(prefers-reduced-
 const fr = land.indexOf("mark('zp-scene-ready', 'zpReady')"), fstR = land.lastIndexOf('stage.render();', fr);
 t("performance.mark('zp-scene-ready') + data-zp-ready=1 right after the first frame renders", fr > 0 && fstR > 0 && fr - fstR < 40 && /performance\.mark\(name\)/.test(land) && /document\.documentElement\.dataset\[flag\] = '1'/.test(land));
 t("performance.mark('zp-entrance-done') + data-zp-done=1 when the entrance finishes", /if \(st\.done && !finalized\) \{\s*finalized = true;\s*mark\('zp-entrance-done', 'zpDone'\);/.test(land));
+
+// ---------------- 10. t564u: bottom copy options (preview-only, ?copy=1|2|3), placeholder plans, no payment code ----------------
+// Blake pt564u: "Before we launch we need to make the copy for the bottom and then set up the payment system."
+const cj = jparse(ZP + '/copy-options.json');
+const cjs = rd(ZP + '/zp-copy.js');
+const plans = cj && cj.plans;
+t('copy-options.json has exactly 3 options (ids 1..3)', !!cj && Array.isArray(cj.options) && cj.options.length === 3 && cj.options.map((o) => o.id).join() === '1,2,3');
+t('plans are exactly Weekly $25 per week, Monthly $150 per month, Lifetime $1,000 once',
+  !!plans && plans.length === 3 && plans[0].id === 'weekly' && plans[0].price === '$25' && plans[0].cadence === 'per week'
+  && plans[1].id === 'monthly' && plans[1].price === '$150' && plans[1].cadence === 'per month'
+  && plans[2].id === 'lifetime' && plans[2].price === '$1,000' && plans[2].cadence === 'once');
+const optStrings = (o) => [o.headline, o.lead, o.getTitle, o.plansTitle, ...(o.bullets || [])];
+const FACT = /\{\{fact:([^}]+)\}\}/g;
+if (cj && Array.isArray(cj.options)) {
+  for (const o of cj.options) {
+    const ss = optStrings(o);
+    const outside = ss.map((s) => String(s).replace(FACT, '')).join(' ');
+    t(`option ${o.id}: headline + lead + 3-4 bullets (short, organized)`, !!o.headline && !!o.lead && o.bullets.length >= 3 && o.bullets.length <= 4 && o.lead.length < 240);
+    t(`option ${o.id}: every number / count word is inside a fact marker`, !/\d/.test(outside) && !/\b(thirteen|thirty|hundred|thousand|million)\b/i.test(outside), outside.match(/\d+|thirteen|thirty|hundred|thousand/i) ? outside.match(/\d+|thirteen|thirty|hundred|thousand/i)[0] : '');
+    t(`option ${o.id}: has fact markers and no stray braces`, ss.join(' ').match(FACT) && !/[{}]/.test(outside));
+    t(`option ${o.id}: no quotation marks (no quoted book text), no song/book/author names`, !/["“”]/.test(ss.join(' ')) && !/dylan|ogilvy|hopkins|meditations|chronicles|atomic|willie|peart/i.test(ss.join(' ')));
+    t(`option ${o.id}: implies the songwriting foundation without saying it outright`, /song|music|legal pad|notebook/i.test(o.headline) && !/foundation of my songwriting/i.test(ss.join(' ')));
+  }
+}
+const zpAll = (has(ZP) ? fs.readdirSync(path.join(root, ZP)) : []).filter((f) => /\.(js|css|html|json|svg)$/.test(f)).map((f) => [f, rd(ZP + '/' + f)]);
+t('no stripe / paypal / checkout / payment-link strings anywhere in zuniga-philosophy/', zpAll.length > 0 && zpAll.every(([, s]) => !/stripe\.com|js\.stripe|buy\.stripe|paypal|checkout|venmo|cash\.app|payment[_ -]?link/i.test(s)), 'the bare word "stripe" is the pad-drawing margin stripe, not payments');
+t('no "David" anywhere in zuniga-philosophy/', zpAll.length > 0 && zpAll.every(([, s]) => !/david/i.test(s)));
+t('copy-options.json has no URLs / hrefs', !!cj && !/https?:|href|\/\//i.test(JSON.stringify(cj)));
+t('zp-copy.js exists, has no imports and no network beyond copy-options.json', cjs.length > 0 && !/\bimport\s*[({'"]/.test(cjs.replace(/import\.meta/g, '')) && /fetch\(new URL\('copy-options\.json', import\.meta\.url\)\)/.test(cjs) && (cjs.match(/fetch\(/g) || []).length === 1);
+t('Join buttons: type=button, disabled + aria-disabled, data-plan, no link / navigation / handlers',
+  /el\('button', 'zp-plan-join', 'Join'\)/.test(cjs) && /b\.type = 'button'/.test(cjs) && /b\.disabled = true/.test(cjs) && /b\.setAttribute\('aria-disabled', 'true'\)/.test(cjs) && /b\.dataset\.plan = p\.id/.test(cjs)
+  && !/<a\b|createElement\(['"]a['"]\)|setAttribute\(['"]href|\.href\s*=|location\.(assign|replace)|window\.open|form/i.test(cjs) && !/zp-plan-join[^\n]*addEventListener/.test(cjs));
+t('only ?copy=1|2|3 activates the renderer; failure = console.warn, placeholder stays', /want >= 1 && want <= 3/.test(cjs) && /console\.warn\('zp-copy:'/.test(cjs) && /render\(data, want\); \/\/ throws before any UI/.test(cjs));
+t('renders after window load (never competes with the 3D entrance)', /addEventListener\('load', run/.test(cjs));
+t('fact markers render dotted amber underline + "check" superscript with title "Needs Blake\'s read-back"',
+  /f\.title = "Needs Blake's read-back"/.test(cjs) && /el\('sup', 'zp-fact-mark', 'check'\)/.test(cjs) && /\.zp-fact\s*\{[^}]*underline dotted #f5a623/.test(cssNoC));
+t('review switcher "Option 1 | 2 | 3" with aria-label "Copy option preview", system-ui, >= 44 px buttons',
+  /'aria-label', 'Copy option preview'/.test(cjs) && /'Option ' \+ o\.id/.test(cjs) && /\.zp-review-btn\s*\{[^}]*min-height:\s*(4[4-9]|[5-9]\d)px/.test(cssNoC) && /\.zp-review\s*\{[^}]*position:\s*fixed[^}]*system-ui/.test(cssNoC));
+t('Join buttons >= 44 px tall; plan cards stack on phone (1 column) and sit in a row from 720 px', /\.zp-plan-join\s*\{[^}]*min-height:\s*(4[4-9]|[5-9]\d)px/.test(cssNoC)
+  && /\.zp-plans\s*\{[^}]*grid-template-columns:\s*1fr;/.test(cssNoC) && /@media \(min-width: 720px\)\s*\{\s*\.zp-plans\s*\{\s*grid-template-columns:\s*repeat\(3, 1fr\)/.test(cssNoC));
+t('Zuniga Mission only for the option headline + plan names (.zp-copy-title, .zp-plan-title); never in zp-copy.js / json',
+  zmRules.some((r) => /\.zp-copy-title/.test(r.sel)) && zmRules.some((r) => /\.zp-plan-title/.test(r.sel)) && !/Zuniga Mission/.test(cjs) && !/Zuniga Mission/.test(JSON.stringify(cj || {}))
+  && /\.zp-plan-price\s*\{[^}]*system-ui/.test(cssNoC) && /\.zp-plan-join\s*\{[^}]*system-ui/.test(cssNoC));
+const sTags = [...page.matchAll(/<script\b[^>]*>/g)].map((m) => m[0]);
+const iLand = sTags.findIndex((s) => /src="zp-landing\.js"/.test(s)), iCopy = sTags.findIndex((s) => /src="zp-copy\.js"/.test(s));
+t('index.html loads zp-copy.js as type=module + defer, after the 3D script (zp-landing.js)', iLand >= 0 && iCopy > iLand && /type="module"/.test(sTags[iCopy]) && /\bdefer\b/.test(sTags[iCopy]));
+t('static #zp-copy still only "Copy goes here" (placeholder unchanged without ?copy)', copyText === 'Copy goes here' && !/zp-copy-on|zp-plan/.test(page));
 
 console.log(fails ? `FAIL t560u-zp-landing (${fails})` : 'PASS t560u-zp-landing');
 process.exit(fails ? 1 : 0);

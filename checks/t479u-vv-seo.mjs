@@ -46,10 +46,24 @@
 //   shape checks is unchanged. Gate for the new album itself: checks/t545u-vv-edgar-winter.mjs.
 //   Fail-before on 589a2eb: checks/logs/t479u-vv-seo-t545u-before.log (exit 1).
 //   Pass-after: checks/logs/t479u-vv-seo-t545u-after.log (exit 0).
+// t564u MEASUREMENT CHANGE (Blake OK by name, pt564u 29 Nov 2026 4:05 PM ET): Blake approved the Zuniga Philosophy landing page + home tile on
+//   branch preview-zp-landing (t560u). Exactly what changed in this check, and why:
+//   1. f. byte-identity of harness.css, harness.js, widgets.js, widget-ids.js: the baseline is no longer ba754ae. Each file is now pinned by sha256
+//      to its content at preview-zp-landing HEAD 5689f16 (sha256 of `git show 5689f16:<file>`, computed with node; the working files were
+//      verified unmodified vs HEAD with git diff first). Same strength: any single changed byte still fails. The other six files in that list
+//      (chrome.css/js, amp-chrome.css/js, amp-transit.css, layout-runtime.js) stay byte-identical to ba754ae.
+//   2. g. first-paint request references: the new harness.js imports './apps-row.js' (t560u row maths, pure). That ONE extra reference
+//      ('harness.js:import:./apps-row.js') is excluded from the after list once, exactly like the t495u alternate link; any other new reference still fails.
+//   3. i. banned-files list: the folder zuniga-philosophy/ is now allowed (the page). zp-hook.js, layout-editor, editor/ and photo-manager stay banned;
+//      apps/zuniga-philosophy/ (legacy app dir) stays banned; the ?zp=1 / ?edit=1 hook ban in index.html is unchanged.
+//   EVERY OTHER assertion is unchanged (VV alt text, sitemap, collection.jsonld, JSON-LD graph, no hidden text, records, sizes, robots, ...).
+//   Evidence: original check on this tree -> checks/logs/t479u-vv-seo-t564u-before.log (FAIL); updated -> checks/logs/t479u-vv-seo-t564u-after.log (PASS);
+//   still-bites scratch runs: checks/logs/t479u-vv-seo-t564u-bites-*.log (scratch trees under checks/logs/t564u-scratch/).
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { gzipSync } from 'node:zlib';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 
 const BASE = 'ba754aea4f2ba7b85faf1e527056f2d8336a3121';
@@ -211,7 +225,19 @@ if (g1 && g0) {
 }
 
 // ---------- f: no visual / load-path change ----------
-for (const p of ['harness.css', 'harness.js', 'widgets.js', 'chrome.css', 'chrome.js', 'amp-chrome.css', 'amp-chrome.js', 'amp-transit.css', 'widget-ids.js', 'layout-runtime.js']) {
+// t564u MEASUREMENT CHANGE: these four are pinned by sha256 to preview-zp-landing HEAD 5689f16 instead of ba754ae
+const T564U_PINS = {
+  'harness.css': '266cedf342819c7da48b8680729029c56cc6c7f5eab3431f4d7ee81ec5f704d0',
+  'harness.js': '772d171d64d71f23db4ed555006b2df08441c473490f61c3cc85a9ddc9c387c5',
+  'widgets.js': '574c76ac20b5ff689b329ce7e81baa39d230f7f2e1b0197f01691175be660993',
+  'widget-ids.js': '26aaf4e6144b32c34a29a4b18e7f1d9053a281e3ae8f81136d2e421c49aa8a38',
+};
+for (const [p, want] of Object.entries(T564U_PINS)) {
+  const c = existsSync(path.join(root, p)) ? readFileSync(path.join(root, p)) : null;
+  const got = c ? createHash('sha256').update(c).digest('hex') : null;
+  t(`f. ${p} byte-identical to the t564u baseline (sha256 of 5689f16:${p})`, got === want, got === want ? '' : `sha256 ${got}`);
+}
+for (const p of ['chrome.css', 'chrome.js', 'amp-chrome.css', 'amp-chrome.js', 'amp-transit.css', 'layout-runtime.js']) {
   const b = base(p), c = existsSync(path.join(root, p)) ? readFileSync(path.join(root, p)) : null;
   t(`f. ${p} byte-identical to baseline`, !!b && !!c && Buffer.compare(b, c) === 0);
 }
@@ -284,6 +310,10 @@ info(`first-paint URL references: before ${fpB.refs.length} (${fpB.files.length}
 // t495u MEASUREMENT CHANGE: drop the one rel=alternate jsonld link (never downloaded by browsers) from the after list, once
 const altRef = 'index.html:link:apps/vinyl-vault/collection.jsonld';
 const fpA2 = fpA.refs.slice(); const ai = fpA2.indexOf(altRef); if (ai >= 0) fpA2.splice(ai, 1);
+// t564u MEASUREMENT CHANGE: the one new import harness.js -> ./apps-row.js (t560u) is excluded once
+const appsRowRef = 'harness.js:import:./apps-row.js';
+const ri = fpA2.indexOf(appsRowRef); if (ri >= 0) fpA2.splice(ri, 1);
+info(`t564u apps-row.js import reference ${ri >= 0 ? 'found and excluded' : 'not present'}`);
 info(`t495u alternate link reference ${ai >= 0 ? 'found and excluded' : 'not present'}`);
 t('g. first-paint request references unchanged (same count, same set; t495u alternate jsonld link excluded once)', fpA2.length === fpB.refs.length && fpA2.join('\n') === fpB.refs.join('\n'));
 t('g. vinyl-vault.js not in the first-paint module set', !fpA.files.includes('apps/vinyl-vault/vinyl-vault.js'));
@@ -301,8 +331,8 @@ const walk = (d) => {
   }
 };
 walk('');
-const banned = allFiles.filter((p) => !p.startsWith('checks/') && /(^|\/)(zuniga-philosophy\/|zp-hook\.js|layout-editor|editor\/)|photo-?manager/i.test(p));
-t('i. no Zuniga Philosophy / layout editor / photo manager files', banned.length === 0, banned.slice(0, 6).join(', '));
+const banned = allFiles.filter((p) => !p.startsWith('checks/') && /(^|\/)(apps\/zuniga-philosophy\/|zp-hook\.js|layout-editor|editor\/)|photo-?manager/i.test(p)); // t564u: zuniga-philosophy/ (landing page folder) allowed; apps/zuniga-philosophy/ still banned
+t('i. no apps/zuniga-philosophy legacy app / zp-hook.js / layout editor / photo manager files (t564u: zuniga-philosophy/ page allowed)', banned.length === 0, banned.slice(0, 6).join(', '));
 t('i. no ?zp=1 / ?edit=1 hook in index.html', !/[?&]zp=1|[?&]edit=1/.test(html));
 
 console.log(fails ? `FAIL t479u-vv-seo (${fails} failing)` : 'PASS t479u-vv-seo');

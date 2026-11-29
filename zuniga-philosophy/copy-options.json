@@ -1,0 +1,53 @@
+{
+  "note": "Preview copy drafts for #zp-copy. {{fact:...}} marks a public fact that needs Blake's read-back. No quotes, titles, or names.",
+  "options": [
+    {
+      "id": 1,
+      "angle": "The notebook",
+      "headline": "The notebook the songs come from.",
+      "lead": "Zuniga Philosophy is Blake Zuniga's reading notebook: {{fact:2,521 passages}} from {{fact:37 books}}, kept on {{fact:yellow legal pads}} and {{fact:typed up}} so you can search them.",
+      "getTitle": "What you get",
+      "bullets": [
+        "{{fact:Search any word, book or author}}.",
+        "A {{fact:shuffled Feed}}: a different line each time you open it.",
+        "{{fact:Books, one by one}}.",
+        "{{fact:Saved}}: the lines you want to come back to, in one place."
+      ],
+      "plansTitle": "Choose how you join"
+    },
+    {
+      "id": 2,
+      "angle": "The legal pad",
+      "headline": "Before the song, the legal pad.",
+      "lead": "This is the reading Blake Zuniga does first: notes from {{fact:thirteen legal pads}}, {{fact:typed up}} from his own handwriting.",
+      "getTitle": "What you get",
+      "bullets": [
+        "{{fact:Search any word, book or author}}.",
+        "A {{fact:shuffled Feed}} for a line you did not know you needed.",
+        "{{fact:Books, one by one}}, at your own pace.",
+        "{{fact:Saved}}: keep the ones worth a second read."
+      ],
+      "plansTitle": "Pick a plan"
+    },
+    {
+      "id": 3,
+      "angle": "The reading under the music",
+      "headline": "The reading under the music.",
+      "lead": "One line, again and again, until it is yours. A songwriter's reading notes, {{fact:2,521 passages}} from {{fact:37 books}}, open to members.",
+      "getTitle": "What you get",
+      "bullets": [
+        "{{fact:Search any word, book or author}}.",
+        "Open the {{fact:shuffled Feed}}, read one line, come back tomorrow.",
+        "{{fact:Books, one by one}}, in the order you choose.",
+        "{{fact:Saved}}: your own keepers, always one tap away."
+      ],
+      "plansTitle": "Join the notebook"
+    }
+  ],
+  "plans": [
+    { "id": "weekly", "name": "Weekly", "price": "$25", "cadence": "per week" },
+    { "id": "monthly", "name": "Monthly", "price": "$150", "cadence": "per month" },
+    { "id": "lifetime", "name": "Lifetime", "price": "$1,000", "cadence": "once" }
+  ],
+  "paymentsNote": "Payments coming soon"
+}
