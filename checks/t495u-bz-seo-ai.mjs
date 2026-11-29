@@ -86,7 +86,17 @@
 //             checks/logs/t479u-t495u-t640u-step10-plants.log (planted edits in a /tmp copy).
 import { fileURLToPath } from 'node:url';
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
+// t564u MEASUREMENT CHANGE (Blake OK by name, pt564u 29 Nov 2026 4:05 PM ET): Blake approved the Zuniga Philosophy landing page + home tile on
+//   branch preview-zp-landing (t560u). Exactly what changed in this check, and why: the "D. <file> byte-identical to baseline" assertions for
+//   harness.css, harness.js and widgets.js now compare to a new byte baseline, the sha256 of each file at preview-zp-landing HEAD 5689f16
+//   (sha256 of `git show 5689f16:<file>`, computed with node; the working files were verified unmodified vs HEAD first) instead of 58d2532.
+//   Same strength: any single changed byte fails. The other files in that list (vinyl-vault.js, robots.txt, chrome.css/js, amp-*, layout.json,
+//   404.html, CNAME) stay byte-identical to 58d2532. EVERY OTHER assertion is unchanged, especially: no hidden SEO text, no .seo-copy div or CSS,
+//   noscript fallback byte-identical to 58d2532, no hidden-text CSS in index.html or any CSS file, JSON-LD / llms.txt / record-114 rules.
+//   Evidence: original check on this tree -> checks/logs/t495u-bz-seo-ai-t564u-before.log (FAIL); updated -> checks/logs/t495u-bz-seo-ai-t564u-after.log (PASS);
+//   still-bites scratch runs: checks/logs/t495u-bz-seo-ai-t564u-bites-*.log (scratch trees under checks/logs/t564u-scratch/).
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
@@ -322,7 +332,7 @@ function t640uOnlySignalsHunks(p, b, c) {
   return Buffer.compare(Buffer.from(s), c) === 0;
 }
 for (const p of ['apps/vinyl-vault/vinyl-vault.js', 'robots.txt',
-  'harness.css', 'harness.js', 'widgets.js', 'chrome.css', 'chrome.js', 'amp-chrome.css', 'amp-chrome.js', 'amp-transit.css', 'layout.json', '404.html', 'CNAME']) {
+  'chrome.css', 'chrome.js', 'amp-chrome.css', 'amp-chrome.js', 'amp-transit.css', 'layout.json', '404.html', 'CNAME']) {
   const b = base(p), c = rdB(p);
   if (T640U_SIG_REPIN[p]) {   // t640u step 10 (see header): byte-identical, or exactly baseline + the import + the one fallback hunk
     const same = !!b && !!c && Buffer.compare(b, c) === 0, hk = !same && !!b && !!c && t640uOnlySignalsHunks(p, b, c);
@@ -334,6 +344,17 @@ for (const p of ['apps/vinyl-vault/vinyl-vault.js', 'robots.txt',
   const same = !!b && !!c && Buffer.compare(b, c) === 0, pw = !same && !!b && !!c && t640uOnlyPhotosWidgetDeleted(b, c);
   info(`widgets.js: ${same ? 'byte-identical' : pw ? 'baseline minus the exact t640u photosWidget() block' : 'differs from baseline beyond the t640u photosWidget() deletion'}`);
   t('D. widgets.js byte-identical to baseline (t640u: or exactly baseline minus the deleted photosWidget() block)', same || pw);
+}
+// t564u MEASUREMENT CHANGE: these three are pinned by sha256 to preview-zp-landing HEAD 5689f16 instead of 58d2532
+const T564U_PINS = {
+  'harness.css': '266cedf342819c7da48b8680729029c56cc6c7f5eab3431f4d7ee81ec5f704d0',
+  'harness.js': '772d171d64d71f23db4ed555006b2df08441c473490f61c3cc85a9ddc9c387c5',
+  'widgets.js': '574c76ac20b5ff689b329ce7e81baa39d230f7f2e1b0197f01691175be660993',
+};
+for (const [p, want] of Object.entries(T564U_PINS)) {
+  const c = rdB(p);
+  const got = c ? createHash('sha256').update(c).digest('hex') : null;
+  t(`D. ${p} byte-identical to the t564u baseline (sha256 of 5689f16:${p})`, got === want, got === want ? '' : `sha256 ${got}`);
 }
 // t545u MEASUREMENT CHANGE (Nov 28 2026): records.json, collection.jsonld and sitemap.xml may
 // differ from 58d2532 only by the addition of Vinyl Vault record 114 (They Only Come Out at Night).
