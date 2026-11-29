@@ -114,20 +114,31 @@ function snapshot(def) {
     return reject('unmount must be a function for "' + id + '"');
   }
   let href = '';
+  let sameTab = false;
   if (def.href !== undefined && def.href !== null && def.href !== '') {
-    if (!validHref(def.href)) return reject('href must be an https URL for "' + id + '"');
+    if (!validHref(def.href)) return reject('href must be an https URL or a same-origin page path for "' + id + '"');
     href = def.href;
+    sameTab = validPageHref(href);
   }
   // amp12 (Blake t208u): optional panel:'wide' (large panel, used by Photos); anything else = the normal panel
-  // intro-polish: optional href (https only) makes the tile a new-tab link and skips the in-page panel
-  return { id, title, icon: icon || '', iconSrc, href, mount, unmount: unmount || null, wide: def.panel === 'wide', full: def.panel === 'full' };
+  // intro-polish: optional href (https) makes the tile a new-tab link and skips the in-page panel
+  // t560u: a same-origin relative page path (e.g. 'zuniga-philosophy/') opens in the SAME tab instead
+  return { id, title, icon: icon || '', iconSrc, href, sameTab, mount, unmount: unmount || null, wide: def.panel === 'wide', full: def.panel === 'full' };
 }
 
 const ICON_SRC_RE = /^(\.\/)?[A-Za-z0-9._-]+(?:\/[A-Za-z0-9._-]+)*\.(png|webp|jpe?g|gif|svg)$/i;
 function validIconSrc(src) {
   return typeof src === 'string' && src.length <= 200 && !src.includes('..') && ICON_SRC_RE.test(src);
 }
-function validHref(h) {
+// t560u href validators begin (checks/t560u-zp-landing.mjs evaluates this block)
+// Same-origin page link: lowercase path segments [a-z0-9._-] with an optional trailing slash, no scheme, no leading / or //,
+// no '..', no backslash, no query or hash, <= 200 chars. e.g. 'zuniga-philosophy/'.
+const PAGE_HREF_RE = /^[a-z0-9][a-z0-9._-]*(?:\/[a-z0-9][a-z0-9._-]*)*\/?$/;
+function validPageHref(h) {
+  return typeof h === 'string' && h.length <= 200 && !h.includes('..') && !h.includes('\\') && !h.includes(':') &&
+    !h.startsWith('/') && PAGE_HREF_RE.test(h);
+}
+function validHttpsHref(h) {
   if (typeof h !== 'string' || h.length > 200) return false;
   try {
     const u = new URL(h);
@@ -136,6 +147,10 @@ function validHref(h) {
     return false;
   }
 }
+function validHref(h) {
+  return validHttpsHref(h) || validPageHref(h);
+}
+// t560u href validators end
 
 export function register(def) {
   let def2;
@@ -170,9 +185,11 @@ function span(cls, text) {
 }
 
 function buildTile(entry) {
-  const { id, title, icon, iconSrc, href } = entry.def;
+  const { id, title, icon, iconSrc, href, sameTab } = entry.def;
   const b = href ? document.createElement('a') : document.createElement('button');
-  if (href) {
+  if (href && sameTab) {
+    b.href = href;   // t560u: same-origin page, same tab (no target / rel)
+  } else if (href) {
     b.href = href;
     b.target = '_blank';
     b.rel = 'noopener noreferrer';
@@ -231,6 +248,10 @@ function addTile(entry) {
   }
   const el = entry.el;
   bindRowPointer(el, () => {
+    if (entry.def.href && entry.def.sameTab) {
+      try { window.location.assign(entry.def.href); } catch (_) { /* ignore */ }   // t560u: same-tab page link
+      return;
+    }
     if (entry.def.href) {
       // Synchronous window.open inside the tap/click gesture so iOS Safari does not block the tab.
       try { window.open(entry.def.href, '_blank', 'noopener,noreferrer'); } catch (_) { /* ignore */ }

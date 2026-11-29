@@ -284,11 +284,24 @@ function vinylVaultWidget() {
   };
 }
 
+// t560u preview (Blake): Zuniga Philosophy landing page. The tile is a same-tab <a> to the relative page zuniga-philosophy/
+// (harness validPageHref); mount is unused (the harness never opens a panel for an href tile).
+function zunigaPhilosophyWidget() {
+  return {
+    id: 'zuniga-philosophy',
+    title: 'Zuniga Philosophy',
+    iconSrc: 'zuniga-philosophy/icon.svg',
+    href: 'zuniga-philosophy/',
+    mount() { /* no in-page popup */ },
+  };
+}
+
 export const widgets = [
   contactWidget(),
   collaborativeProjectsWidget(),
   // photosWidget() retired t307u, unhooked, files kept (the 3D photo TV in photo-tv/ replaces it)
   vinylVaultWidget(),   // Vinyl Vault (Blake, 23 Nov 2026)
+  zunigaPhilosophyWidget(),   // t560u preview (Blake)
 
 ];
 
