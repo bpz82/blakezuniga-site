@@ -865,8 +865,8 @@ export async function mountPhotoTV(opts) {
   let fadeK = 0; setFade(0);
 
   // photo texture loading: one small thumbnail at a time
-  // t547u: featured ids (if any) shuffle first on the first pass; later passes mix everything.
-  // Empty featured keeps the old behavior: one full shuffle, then that order repeats.
+  // t547u/t549u: featured ids (if any) always shuffle first, every pass; the rest follow, also reshuffled.
+  // Empty featured keeps the original behavior: one full shuffle, then that order repeats.
   let dead = false;
   const featuredIds = Array.isArray(man.featured) ? man.featured : [];
   const queue = createSlideshowQueue(photos, featuredIds);

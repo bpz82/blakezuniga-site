@@ -1,7 +1,37 @@
 {
  "version": 1,
- "count": 164,
- "featured": [],
+ "count": 161,
+ "featured": [
+  "2g0a5608",
+  "2g0a5636",
+  "2g0a5683",
+  "acoustic-cb",
+  "back",
+  "bz-uglee",
+  "coleclear",
+  "cole-martin",
+  "cole-ryu",
+  "blake-8376b-16",
+  "f87a8451",
+  "f87a7985",
+  "f87a8565",
+  "ct-yarmouth-gig-iconic-cole-1",
+  "ct-yarmouth-gig-iconic-cole-2",
+  "ct-yarmouth-gig-mic-stand-view",
+  "ct-yarmouth-gig-peoples-view-of-cole-2",
+  "ediwnas-with-jonny-1",
+  "img-5918",
+  "red-guin-3",
+  "red-guin-1",
+  "blake-img-2307",
+  "sagg-ris-1",
+  "trio-bros-1",
+  "blake-img-6882",
+  "thomas-57c133",
+  "ir2a9046",
+  "maine-local-living-bros-5",
+  "vert-red-and-white-guits"
+ ],
  "photos": [
   {
    "id": "2g0a5608",
@@ -1064,33 +1094,6 @@
    "tv": "photo-tv/photos/tv/guits-1.webp",
    "full": "photo-tv/photos/full/guits-1.webp",
    "alt": "Stage with two guitars on stands in warm blue light, Blake Z music"
-  },
-  {
-   "id": "headphones",
-   "src": "thecurltapes.com",
-   "w": 1400,
-   "h": 957,
-   "tv": "photo-tv/photos/tv/headphones.webp",
-   "full": "photo-tv/photos/full/headphones.webp",
-   "alt": "Over-ear studio cans lying on hay, Blake Zuniga"
-  },
-  {
-   "id": "headphones-1",
-   "src": "thecurltapes.com",
-   "w": 750,
-   "h": 513,
-   "tv": "photo-tv/photos/tv/headphones-1.webp",
-   "full": "photo-tv/photos/full/headphones-1.webp",
-   "alt": "Headphones lying in hay, side view, Blake Z music"
-  },
-  {
-   "id": "headphones-2",
-   "src": "thecurltapes.com",
-   "w": 750,
-   "h": 513,
-   "tv": "photo-tv/photos/tv/headphones-2.webp",
-   "full": "photo-tv/photos/full/headphones-2.webp",
-   "alt": "Headphones resting on hay, close-up, Blake Zuniga"
   },
   {
    "id": "iconic-cole-1",

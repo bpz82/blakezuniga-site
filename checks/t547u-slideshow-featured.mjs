@@ -1,21 +1,19 @@
-// t547u-slideshow-featured (Blake t547u, 7:50 AM ET Nov 29 2026): Blake picks 12–15
-// photos that cycle first on the Precious Memories home slideshow, still in random
-// order; the rest follow after, also random.
+// t547u-slideshow-featured (Blake t547u / t549u, 8:08 AM ET Nov 29 2026):
+// Batch one — 29 featured photos always play first on the Precious Memories
+// home slideshow, still randomized, on EVERY pass; the rest follow, also
+// reshuffled each pass. Photos 119–121 (headphones, headphones-1, headphones-2)
+// are dropped from the manifest only (image files kept). Clicking the panel
+// opens the film browser on the full remaining list, not only featured.
 // Runs: Node, no browser, no deps. Runtime < 1 s. Exit 0 = PASS, 1 = FAIL.
-// Protects: photo-tv/photos.json has a featured id list (empty means today's
-// behavior: one full shuffle, then that order repeats); a pure helper builds
-// first-pass order as shuffled featured + shuffled rest, and later-pass order as
-// a full mix; photo-tv.js uses that helper for the cycle; unknown / duplicate
-// featured ids are skipped; dummy picks are used only in this check, never
-// written to the manifest.
-// Evidence (new check: FAIL before, PASS after), logs under
-// /workspace/website/slideshow-featured-notes/logs/ and checks/logs/:
-//   before (untouched 40a2fc2 tree): t547u-slideshow-featured-before.log -> FAIL
-//   after  (this change):            t547u-slideshow-featured-after.log  -> PASS
+// MEASUREMENT CHANGE (t549u): catalog 164→161; featured is the 29 batch-one
+// ids; every pass is featured-first (the previous later-pass full mix is retired);
+// film-browser scroll list = every remaining photo. Dummy picks stay check-only.
+// Evidence, logs under /workspace/website/slideshow-featured-notes/logs/ and checks/logs/:
+//   every-pass rule fail-before (0f62bfb tree): t547u-slideshow-featured-t549u-before.log -> FAIL
+//   after this change:                          t547u-slideshow-featured-t549u-after.log  -> PASS
 import { readFileSync, existsSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
+import { pathToFileURL, fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const rd = (p) => readFileSync(path.join(root, p), 'utf8');
@@ -26,12 +24,30 @@ const info = (s) => console.log(`     ${s}`);
 const manPath = 'photo-tv/photos.json';
 const helperPath = 'photo-tv/slideshow-order.js';
 const tvPath = 'photo-tv/photo-tv.js';
+const fbPath = 'photo-tv/film-browser.js';
 
-// Dummy picks for the check only (real ids from the 164, plus a fake and a dup).
-// Never written to photos.json.
+// Dummy picks for helper tests only (still in the remaining catalog). Never a substitute for the live featured list.
 const DUMMY = ['2g0a5608', 'blake-8376b-00', 'acoustic-cb', 'amp-1', 'back', 'band-c'];
 const DUMMY_UNKNOWN = 'not-a-real-photo-t547u';
 const OLD_SHUFFLE = 'const order = photos.map((_, i) => i); for (let i = order.length - 1; i > 0; i--)';
+
+// Blake t549u batch one, contact-sheet numbers, in the order he sent them.
+const BATCH_ONE = [
+  '2g0a5608', '2g0a5636', '2g0a5683', 'acoustic-cb', 'back', 'bz-uglee',
+  'coleclear', 'cole-martin', 'cole-ryu', 'blake-8376b-16',
+  'f87a8451', 'f87a7985', 'f87a8565',
+  'ct-yarmouth-gig-iconic-cole-1', 'ct-yarmouth-gig-iconic-cole-2',
+  'ct-yarmouth-gig-mic-stand-view', 'ct-yarmouth-gig-peoples-view-of-cole-2',
+  'ediwnas-with-jonny-1', 'img-5918', 'red-guin-3', 'red-guin-1', 'blake-img-2307',
+  'sagg-ris-1', 'trio-bros-1', 'blake-img-6882', 'thomas-57c133',
+  'ir2a9046', 'maine-local-living-bros-5', 'vert-red-and-white-guits',
+];
+const REMOVED = [
+  { id: 'headphones', tv: 'photo-tv/photos/tv/headphones.webp', full: 'photo-tv/photos/full/headphones.webp' },
+  { id: 'headphones-1', tv: 'photo-tv/photos/tv/headphones-1.webp', full: 'photo-tv/photos/full/headphones-1.webp' },
+  { id: 'headphones-2', tv: 'photo-tv/photos/tv/headphones-2.webp', full: 'photo-tv/photos/full/headphones-2.webp' },
+];
+const EXPECT_COUNT = 161;
 
 function lcg(seed) {
   let s = seed >>> 0;
@@ -45,19 +61,28 @@ let man = null;
 try { man = JSON.parse(rd(manPath)); } catch (e) { t('photos.json parses', false, String(e)); }
 t('photos.json parses as an object', !!(man && typeof man === 'object' && !Array.isArray(man)));
 const photos = man && Array.isArray(man.photos) ? man.photos : [];
-t('photos.json lists 164 slideshow photos', photos.length === 164, `${photos.length}`);
+const n = photos.length;
+t('photos.json lists 161 slideshow photos (count field and array)', n === EXPECT_COUNT && man && man.count === EXPECT_COUNT, `len ${n} count ${man && man.count}`);
 const ids = photos.map((p) => p && p.id);
-t('every photo has a unique id', ids.length === 164 && new Set(ids).size === 164);
-t('dummy check picks exist in the manifest', DUMMY.every((id) => ids.includes(id)), DUMMY.filter((id) => !ids.includes(id)).join(','));
+t('every photo has a unique id', ids.length === n && new Set(ids).size === n && n === EXPECT_COUNT);
+t('dummy check picks still exist in the manifest', DUMMY.every((id) => ids.includes(id)), DUMMY.filter((id) => !ids.includes(id)).join(','));
+t('batch-one featured ids all exist in the remaining photos', BATCH_ONE.every((id) => ids.includes(id)), BATCH_ONE.filter((id) => !ids.includes(id)).join(','));
+
+const removedIds = REMOVED.map((r) => r.id);
+t('removed photos 119–121 are not in the manifest', removedIds.every((id) => !ids.includes(id)), removedIds.filter((id) => ids.includes(id)).join(','));
+for (const r of REMOVED) {
+  t(`removed ${r.id}: tv and full image files still on disk (not deleted)`, existsSync(path.join(root, r.tv)) && existsSync(path.join(root, r.full)), `${r.tv} ${r.full}`);
+}
 
 const featuredOk = man && Array.isArray(man.featured);
-t('photos.json has a featured array', featuredOk, featuredOk ? `length ${man.featured.length}` : `missing (type ${man && man.featured})`);
+t('photos.json has a featured array of 29 batch-one ids', featuredOk && man.featured.length === 29, featuredOk ? `length ${man.featured.length}` : `missing`);
 if (featuredOk) {
   const unknown = man.featured.filter((id) => !ids.includes(id));
   const dups = man.featured.filter((id, i) => man.featured.indexOf(id) !== i);
-  t('live featured ids are all known photo ids (empty is ok)', unknown.length === 0, unknown.join(','));
-  t('live featured ids are unique and not longer than the photo list', dups.length === 0 && man.featured.length <= photos.length, `dups ${dups.join(',') || 'none'} length ${man.featured.length}`);
-  info(`live featured count: ${man.featured.length} (empty means the first-cycle list is not set yet)`);
+  t('live featured ids are all known and unique', unknown.length === 0 && dups.length === 0, `unknown ${unknown.join(',') || 'none'} dups ${dups.join(',') || 'none'}`);
+  t('live featured list is exactly Blake’s batch-one ids in the order he sent',
+    man.featured.length === BATCH_ONE.length && man.featured.every((id, i) => id === BATCH_ONE[i]));
+  info(`live featured count: ${man.featured.length}`);
 }
 
 const helperAbs = path.join(root, helperPath);
@@ -66,7 +91,7 @@ t('photo-tv/slideshow-order.js exists', existsSync(helperAbs));
 let helper = null;
 if (existsSync(helperAbs)) {
   try {
-    helper = await import(pathToFileURL(helperAbs).href);
+    helper = await import(pathToFileURL(helperAbs).href + '?t=' + Date.now());
   } catch (e) {
     t('slideshow-order.js imports in Node (no browser, no THREE)', false, String(e));
   }
@@ -76,69 +101,80 @@ t('helper exports buildSlideshowOrder and createSlideshowQueue', !!(helper && ty
 if (helper && typeof helper.buildSlideshowOrder === 'function') {
   const { buildSlideshowOrder, createSlideshowQueue } = helper;
   const sameArr = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
-  const isPerm = (order, n) => Array.isArray(order) && order.length === n && new Set(order).size === n && order.every((i) => Number.isInteger(i) && i >= 0 && i < n);
+  const isPerm = (order, len) => Array.isArray(order) && order.length === len && new Set(order).size === len && order.every((i) => Number.isInteger(i) && i >= 0 && i < len);
+  const startsFeatured = (order, featIdx) => order.slice(0, featIdx.length).every((i) => featIdx.includes(i)) && new Set(order.slice(0, featIdx.length)).size === featIdx.length && featIdx.every((i) => order.slice(0, featIdx.length).includes(i)) && order.slice(featIdx.length).every((i) => !featIdx.includes(i)) && order.slice(featIdx.length).length === n - featIdx.length;
 
-  const allIdx = photos.map((_, i) => i);
   const emptyA = buildSlideshowOrder(photos, [], { pass: 'first', random: lcg(1) });
   const emptyB = buildSlideshowOrder(photos, null, { pass: 'first', random: lcg(1) });
   const emptyC = buildSlideshowOrder(photos, undefined, { pass: 'first', random: lcg(1) });
-  t('empty featured, first pass: permutation of all photos', isPerm(emptyA, 164));
+  t('empty featured, first pass: permutation of all photos', isPerm(emptyA, n));
   t('empty / null / missing featured with the same seed match (full shuffle)', sameArr(emptyA, emptyB) && sameArr(emptyA, emptyC));
   const emptyLater = buildSlideshowOrder(photos, [], { pass: 'later', random: lcg(1) });
   t('empty featured, later pass: same full shuffle as first (no featured split)', sameArr(emptyA, emptyLater));
   const emptyOtherSeed = buildSlideshowOrder(photos, [], { pass: 'first', random: lcg(2) });
-  t('different seeds produce different full shuffles', !sameArr(emptyA, emptyOtherSeed) && isPerm(emptyOtherSeed, 164));
+  t('different seeds produce different full shuffles', !sameArr(emptyA, emptyOtherSeed) && isPerm(emptyOtherSeed, n));
 
-  const featIds = [...DUMMY, DUMMY_UNKNOWN, 'amp-1']; // unknown + duplicate
+  const featIds = [...DUMMY, DUMMY_UNKNOWN, 'amp-1'];
   const first = buildSlideshowOrder(photos, featIds, { pass: 'first', random: lcg(7) });
   const featIdx = DUMMY.map((id) => ids.indexOf(id));
-  t('dummy first pass is a full permutation', isPerm(first, 164));
-  t('dummy first pass starts with a permutation of the 6 dummy picks (unknown and dups skipped)',
-    first.slice(0, 6).every((i) => featIdx.includes(i)) && new Set(first.slice(0, 6)).size === 6 && featIdx.every((i) => first.slice(0, 6).includes(i)));
-  t('dummy first pass remainder is a permutation of the other 158 photos',
-    first.slice(6).every((i) => !featIdx.includes(i)) && first.slice(6).length === 158);
+  t('dummy first pass is a full permutation', isPerm(first, n));
+  t('dummy first pass starts with a permutation of the 6 dummy picks (unknown and dups skipped)', startsFeatured(first, featIdx));
+  t(`dummy first pass remainder is a permutation of the other ${n - 6} photos`, first.slice(6).length === n - 6 && first.slice(6).every((i) => !featIdx.includes(i)));
   const firstSameSeed = buildSlideshowOrder(photos, featIds, { pass: 'first', random: lcg(7) });
   t('dummy first pass is deterministic for a given seed', sameArr(first, firstSameSeed));
   const firstOther = buildSlideshowOrder(photos, featIds, { pass: 'first', random: lcg(8) });
-  t('dummy first pass still pins the same 6, but in a different shuffle, with another seed',
-    isPerm(firstOther, 164) && firstOther.slice(0, 6).every((i) => featIdx.includes(i)) && !sameArr(first.slice(0, 6), firstOther.slice(0, 6)));
+  t('dummy first pass still pins the same 6, but in a different shuffle, with another seed', isPerm(firstOther, n) && startsFeatured(firstOther, featIdx) && !sameArr(first.slice(0, 6), firstOther.slice(0, 6)));
 
+  // t549u every-pass rule: later passes are featured-first too, not a full mix.
   const later = buildSlideshowOrder(photos, featIds, { pass: 'later', random: lcg(7) });
-  t('dummy later pass is a full permutation (everything mixed)', isPerm(later, 164));
-  t('dummy later pass with the first-pass seed is the full-list shuffle, not featured-first',
-    sameArr(later, emptyA) === false && !first.slice(0, 6).every((i, k) => later[k] === i) && sameArr(later, buildSlideshowOrder(photos, [], { pass: 'first', random: lcg(7) })));
-  // later pass must ignore featured: same as shuffling all with that seed
-  const mixedSeed9 = buildSlideshowOrder(photos, [], { pass: 'first', random: lcg(9) });
+  t('dummy later pass is a full permutation', isPerm(later, n));
+  t('every-pass rule: later pass with the same seed is featured-first, identical to the first pass', sameArr(later, first) && startsFeatured(later, featIdx));
   const later9 = buildSlideshowOrder(photos, featIds, { pass: 'later', random: lcg(9) });
-  t('later pass ignores featured ids (matches an all-photo shuffle with the same seed)', sameArr(later9, mixedSeed9));
+  const first9 = buildSlideshowOrder(photos, featIds, { pass: 'first', random: lcg(9) });
+  const mixedSeed9 = buildSlideshowOrder(photos, [], { pass: 'first', random: lcg(9) });
+  t('every-pass rule: later pass matches first-pass featured-first, and is not a full-list mix', sameArr(later9, first9) && startsFeatured(later9, featIdx) && !sameArr(later9, mixedSeed9));
 
   if (typeof createSlideshowQueue === 'function') {
     const qEmpty = createSlideshowQueue(photos, [], lcg(11));
     const firstPassEmpty = [];
-    for (let i = 0; i < 164; i++) firstPassEmpty.push(qEmpty.nextIndex());
+    for (let i = 0; i < n; i++) firstPassEmpty.push(qEmpty.nextIndex());
     const secondPassEmpty = [];
-    for (let i = 0; i < 164; i++) secondPassEmpty.push(qEmpty.nextIndex());
-    t('empty featured queue: first pass is a permutation of all', isPerm(firstPassEmpty, 164));
-    t('empty featured queue: second pass repeats the same order (behavior unchanged)', sameArr(firstPassEmpty, secondPassEmpty));
+    for (let i = 0; i < n; i++) secondPassEmpty.push(qEmpty.nextIndex());
+    t('empty featured queue: first pass is a permutation of all', isPerm(firstPassEmpty, n));
+    t('empty featured queue: second pass repeats the same order', sameArr(firstPassEmpty, secondPassEmpty));
 
     const q = createSlideshowQueue(photos, featIds, lcg(13));
     const pass1 = [];
-    for (let i = 0; i < 164; i++) pass1.push(q.nextIndex());
+    for (let i = 0; i < n; i++) pass1.push(q.nextIndex());
     const pass2 = [];
-    for (let i = 0; i < 164; i++) pass2.push(q.nextIndex());
+    for (let i = 0; i < n; i++) pass2.push(q.nextIndex());
     const pass3 = [];
-    for (let i = 0; i < 164; i++) pass3.push(q.nextIndex());
-    t('dummy queue first pass: featured 6 then the rest', isPerm(pass1, 164) && pass1.slice(0, 6).every((i) => featIdx.includes(i)) && pass1.slice(6).every((i) => !featIdx.includes(i)));
-    t('dummy queue later passes: full mix, not featured-first, and not a repeat of pass 1',
-      isPerm(pass2, 164) && isPerm(pass3, 164) && !pass2.slice(0, 6).every((i) => featIdx.includes(i)) && !sameArr(pass1, pass2));
-    t('dummy queue later passes reshuffle again rather than repeating the second pass', !sameArr(pass2, pass3));
+    for (let i = 0; i < n; i++) pass3.push(q.nextIndex());
+    t('dummy queue first pass: featured 6 then the rest', isPerm(pass1, n) && startsFeatured(pass1, featIdx));
+    t('every-pass rule: dummy queue later passes still start with the 6 featured, then the rest',
+      isPerm(pass2, n) && isPerm(pass3, n) && startsFeatured(pass2, featIdx) && startsFeatured(pass3, featIdx));
+    t('every-pass rule: later passes reshuffle (pass 2 ≠ pass 1, pass 3 ≠ pass 2)', !sameArr(pass1, pass2) && !sameArr(pass2, pass3));
     info(`dummy first-pass ids: ${pass1.slice(0, 6).map((i) => ids[i]).join(', ')}`);
+
+    const liveIdx = BATCH_ONE.map((id) => ids.indexOf(id)).filter((i) => i >= 0);
+    if (liveIdx.length === 29 && n === EXPECT_COUNT) {
+      const qLive = createSlideshowQueue(photos, BATCH_ONE, lcg(17));
+      const live1 = [];
+      for (let i = 0; i < n; i++) live1.push(qLive.nextIndex());
+      const live2 = [];
+      for (let i = 0; i < n; i++) live2.push(qLive.nextIndex());
+      t('live batch-one queue: every pass starts with a shuffle of the 29, then the other 132',
+        isPerm(live1, n) && startsFeatured(live1, liveIdx) && isPerm(live2, n) && startsFeatured(live2, liveIdx) && !sameArr(live1, live2));
+      info(`live first-pass featured ids: ${live1.slice(0, 29).map((i) => ids[i]).join(', ')}`);
+    }
   }
 }
 
-let tvSrc = '';
+let tvSrc = '', fbSrc = '';
 try { tvSrc = rd(tvPath); } catch (e) { t('photo-tv.js is readable', false, String(e)); }
+try { fbSrc = rd(fbPath); } catch (e) { t('film-browser.js is readable', false, String(e)); }
 t('photo-tv.js is readable', tvSrc.length > 0);
+t('film-browser.js is readable', fbSrc.length > 0);
 if (tvSrc) {
   t('photo-tv.js imports the slideshow-order helper',
     /import\s*\{[^}]*createSlideshowQueue[^}]*\}\s*from\s*['"]\.\/slideshow-order\.js['"]/.test(tvSrc)
@@ -147,7 +183,23 @@ if (tvSrc) {
   t('photo-tv.js reads man.featured for the cycle', /man\.featured/.test(tvSrc) && /createSlideshowQueue\s*\(/.test(tvSrc));
   t('photo-tv.js still loads the photos manifest and filters to p.tv + p.id',
     /man\s*&&\s*man\.photos/.test(tvSrc) && /p\.tv/.test(tvSrc));
+  t('click opens the film browser with the full manifest photos list, not featured or the cycle queue',
+    /openFilmBrowser\(\s*\{\s*photos\s*,\s*startIndex/.test(tvSrc)
+    && !/openFilmBrowser\([^;]*featuredIds/.test(tvSrc)
+    && !/openFilmBrowser\([^;]*queue/.test(tvSrc));
 }
+if (fbSrc) {
+  t('film-browser walks every photo in the list it was given (N = photos.length, wrap)',
+    /const N = photos\.length/.test(fbSrc)
+    && /function go\(d\) \{\s*if \(!closed\) show\(idx \+ d/.test(fbSrc)
+    && /idx = \(\(i % N\) \+ N\) % N/.test(fbSrc));
+  t('film-browser count label is index in that full list', /count\.textContent = `\$\{idx \+ 1\} \/ \$\{N\}`/.test(fbSrc));
+}
+// Reachability: every remaining manifest id is in the list the browser would receive (same filter as photo-tv.js).
+const browserList = photos.filter((p) => p && p.tv && p.id);
+const browserIds = new Set(browserList.map((p) => p.id));
+t('film-browser scroll list includes every remaining slideshow photo (161), including all 29 featured',
+  browserList.length === EXPECT_COUNT && BATCH_ONE.every((id) => browserIds.has(id)) && removedIds.every((id) => !browserIds.has(id)));
 
 if (fails) {
   console.log(`FAIL ${fails} assertion(s)`);

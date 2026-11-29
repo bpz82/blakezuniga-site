@@ -1,9 +1,8 @@
-/* slideshow-order (Blake t547u): pure cycle order for the Precious Memories home
-   slideshow. No DOM, no THREE — the Node check imports this directly.
-   First pass: shuffle Blake's featured ids, then shuffle the rest, and play
-   featured then rest. Later passes: shuffle every photo together (featured is
-   not pinned first again). If featured is empty, one full shuffle is reused
-   on every pass — the same behavior as before this change. Unknown or
+/* slideshow-order (Blake t547u / t549u): pure cycle order for the Precious Memories
+   home slideshow. No DOM, no THREE — the Node check imports this directly.
+   When featured is set, EVERY pass shuffles those ids first, then shuffles the
+   rest, and reshuffles at each wrap (featured always plays first, still random).
+   If featured is empty, one full shuffle is reused on every pass. Unknown or
    duplicate featured ids are skipped. */
 export function fisherYates(arr, random = Math.random) {
   const out = arr.slice();
@@ -33,13 +32,13 @@ export function featuredIndexes(photos, featuredIds) {
 }
 
 /**
- * pass 'first': featured indexes shuffled, then the rest shuffled.
- * pass 'later' (or any other value): every photo shuffled together.
- * Empty / missing featured is a full shuffle in both cases.
+ * Featured-first order when featured ids resolve to at least one photo:
+ * shuffled featured, then shuffled rest. Empty / missing featured is a full shuffle.
+ * The `pass` option is accepted for compatibility and ignored — every pass uses
+ * the same featured-first rule (t549u).
  */
-export function buildSlideshowOrder(photos, featuredIds, { pass = 'first', random = Math.random } = {}) {
+export function buildSlideshowOrder(photos, featuredIds, { random = Math.random } = {}) {
   const all = photos.map((_, i) => i);
-  if (pass !== 'first') return fisherYates(all, random);
   const feat = featuredIndexes(photos, featuredIds);
   if (!feat.length) return fisherYates(all, random);
   const featSet = new Set(feat);
@@ -47,17 +46,17 @@ export function buildSlideshowOrder(photos, featuredIds, { pass = 'first', rando
   return fisherYates(feat, random).concat(fisherYates(rest, random));
 }
 
-/** Iterator used by photo-tv.js. Empty featured repeats the first shuffle; otherwise later passes mix everything. */
+/** Iterator used by photo-tv.js. Empty featured repeats the first shuffle; otherwise every wrap reshuffles featured-first. */
 export function createSlideshowQueue(photos, featuredIds, random = Math.random) {
   const hasFeatured = featuredIndexes(photos, featuredIds).length > 0;
-  let order = buildSlideshowOrder(photos, featuredIds, { pass: 'first', random });
+  let order = buildSlideshowOrder(photos, featuredIds, { random });
   let pos = 0;
   return {
     get order() { return order.slice(); },
     nextIndex() {
       if (!order.length) return null;
       if (pos >= order.length) {
-        if (hasFeatured) order = buildSlideshowOrder(photos, featuredIds, { pass: 'later', random });
+        if (hasFeatured) order = buildSlideshowOrder(photos, featuredIds, { random });
         pos = 0;
       }
       const i = order[pos];
