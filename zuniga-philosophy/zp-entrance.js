@@ -1,21 +1,18 @@
 /*
  * Zuniga Philosophy landing (Blake t560u, preview only): PURE entrance timing + legal pad spec.
- * No three.js, no DOM: Node checks (checks/t560u-zp-landing.mjs) import this file directly.
+ * No three.js, no DOM: Node checks (checks/t560u-zp-landing.mjs, t619u-zp-one-screen.mjs) import this file directly.
  *
- * Entrance: (a) the 3D ZUNIGA / PHILOSOPHY title pops up (scale 0.85 -> 1 with a gentle easeOutBack overshoot,
- * opacity fade-in, slight rise), then (b) the yellow legal pad pops up the same way, starting PAD_START_MS
- * (0.35 s before the title finishes). prefers-reduced-motion: no pop / overshoot / rise / float, both fade in
- * together within REDUCED_FADE_MS and land on the identical final pose.
+ * Entrance (t619u: ZUNIGA / PHILOSOPHY is printed on the pad now, so there is no separate title pop): the yellow legal
+ * pad pops up (scale 0.85 -> 1 with a gentle easeOutBack overshoot, opacity fade-in, slight rise) from PAD_START_MS.
+ * prefers-reduced-motion: no pop / overshoot / rise / float, it fades in within REDUCED_FADE_MS on the identical final pose.
  *
- * entranceState(tMs, { reduced }) -> { title: { opacity, scale, y }, pad: { opacity, scale, y }, done }
- *   opacity 0..1, scale (1 = final), y = rise offset as a fraction of the object's rise distance
+ * entranceState(tMs, { reduced }) -> { pad: { opacity, scale, y }, done }
+ *   opacity 0..1, scale (1 = final), y = rise offset as a fraction of the pad's rise distance
  *   (-1 = fully lowered, 0 = final). The builder multiplies y by its own world-unit rise.
  * floatOffset(tMs, { reduced }) -> { y, rx } idle float after landing, normalized (-1..1); 0 when reduced.
  */
 
-export const TITLE_START_MS = 0;
-export const TITLE_DUR_MS = 900;
-export const PAD_START_MS = TITLE_START_MS + TITLE_DUR_MS - 350; // right after: 0.35 s before the title lands
+export const PAD_START_MS = 0; // t619u: nothing pops before the pad any more
 export const PAD_DUR_MS = 900;
 export const ENTRANCE_END_MS = PAD_START_MS + PAD_DUR_MS;
 export const REDUCED_FADE_MS = 180;
@@ -24,8 +21,8 @@ export const OVERSHOOT = 1.70158; // standard easeOutBack constant: peak scale ~
 export const OPACITY_SPAN = 0.7; // opacity reaches 1 at 70% of each pop
 export const FLOAT_PERIOD_MS = 5200;
 export const FLOAT_RAMP_MS = 900;
-// t577u (Blake): smaller title + pad (fractions of the pass-1 sizes: title size L*0.16, pad 0.27 world units / inch)
-export const TITLE_SCALE = 0.62;
+// t577u (Blake): pad world size (fraction of the pass-1 0.27 world units / inch). t619u: the camera fits the pad into
+// whatever hero height the one-screen layout leaves (zp-fit.js padFit), so its on-screen size does not depend on this.
 export const PAD_SCALE = 0.68;
 // t577u: the pad turns like the home guitar (index.html AMP9_SPIN, SENS_TOUCH / SENS_MOUSE, showYaw -= dx * s * 1.2, damp(12, dt))
 export const SPIN = { radPerSec: 0.032, delayS: 3, easeS: 2, sensTouch: 0.0048, sensMouse: 0.0026, dragK: 1.2, damp: 12 };
@@ -53,10 +50,9 @@ export function entranceState(tMs, opts) {
   if (reduced) {
     const o = clamp01(t / REDUCED_FADE_MS);
     const s = { opacity: o, scale: 1, y: 0 };
-    return { title: { ...s }, pad: { ...s }, done: t >= REDUCED_FADE_MS };
+    return { pad: s, done: t >= REDUCED_FADE_MS };
   }
   return {
-    title: pop(t, TITLE_START_MS, TITLE_DUR_MS),
     pad: pop(t, PAD_START_MS, PAD_DUR_MS),
     done: t >= ENTRANCE_END_MS,
   };
