@@ -69,22 +69,30 @@ body {
   100% { transform: translate(0, 0); }
 }
 
-/* Empty copy slot, clearly marked, for Blake's copy later */
+/* t582u: final copy (static). Title = Zuniga Mission; body = Times New Roman, one sentence per line */
 #zp-copy {
   box-sizing: border-box;
-  width: min(880px, calc(100% - 32px));
-  min-height: 60vh;
+  width: min(760px, calc(100% - 32px));
   margin: 0 auto max(48px, env(safe-area-inset-bottom));
-  padding: 20px;
-  border: 2px dashed rgba(255, 255, 255, 0.28);
-  border-radius: 18px;
+  padding: 8px 4px 72px;
+  text-align: center;
+  color: #f1e9e6;
 }
-.zp-copy-label {
-  margin: 0;
-  font-size: 13px;
-  letter-spacing: 0.06em;
-  color: rgba(241, 233, 230, 0.55);
+.zp-copy-title {
+  margin: 0 0 22px;
+  font-family: 'Zuniga Mission', system-ui, sans-serif;
+  font-weight: 400;
+  font-size: clamp(34px, 8vw, 56px);
+  line-height: 1.05;
+  color: #fff;
 }
+.zp-copy-line {
+  margin: 0 0 14px;
+  font-family: 'Times New Roman', Times, serif;
+  font-size: 19px;
+  line-height: 1.45;
+}
+@media (min-width: 720px) { .zp-copy-line { font-size: 22px; } }
 
 /* ---- CSS fallback (WebGL / font failure, or no JS) ---- */
 .zp-fallback {
@@ -167,25 +175,3 @@ body {
     animation: none;
   }
 }
-
-/* ---- t564u preview: copy option renderer (zp-copy.js, only with ?copy=1|2|3). Zuniga Mission on title selectors only. ---- */
-#zp-copy.zp-copy-on { min-height: 0; border: 0; padding: 8px 4px 96px; }
-.zp-copy-live { color: #f1e9e6; line-height: 1.5; font-size: 17px; }
-.zp-copy-title { margin: 0 0 12px; font-family: 'Zuniga Mission', system-ui, sans-serif; font-weight: 400; font-size: clamp(34px, 8vw, 56px); line-height: 1.05; color: #fff; }
-.zp-copy-lead { margin: 0 0 24px; font-size: 19px; max-width: 40em; }
-.zp-copy-sub { margin: 0 0 10px; font: 600 13px/1.2 system-ui, sans-serif; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(241, 233, 230, 0.6); }
-.zp-copy-list { margin: 0 0 28px; padding-left: 22px; max-width: 40em; }
-.zp-copy-list li { margin: 0 0 8px; }
-.zp-fact { text-decoration: underline dotted #f5a623; text-underline-offset: 3px; text-decoration-thickness: 2px; }
-.zp-fact-mark { margin-left: 2px; font: 700 9px/1 system-ui, sans-serif; letter-spacing: 0.04em; color: #f5a623; text-transform: uppercase; }
-.zp-plans { display: grid; grid-template-columns: 1fr; gap: 14px; margin: 0 0 12px; }
-.zp-plan { border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 14px; padding: 18px; background: rgba(255, 255, 255, 0.04); text-align: center; }
-.zp-plan-title { margin: 0 0 6px; font-family: 'Zuniga Mission', system-ui, sans-serif; font-weight: 400; font-size: 30px; color: #fff; }
-.zp-plan-price { margin: 0; font: 700 34px/1.1 system-ui, sans-serif; }
-.zp-plan-cadence { margin: 2px 0 14px; font-size: 14px; color: rgba(241, 233, 230, 0.7); }
-.zp-plan-join { min-height: 48px; width: 100%; border: 1px solid rgba(247, 227, 107, 0.6); border-radius: 10px; background: rgba(247, 227, 107, 0.14); color: #f7e36b; font: 600 16px system-ui, sans-serif; opacity: 0.75; }
-.zp-pay-note { margin: 0; font-size: 13px; color: rgba(241, 233, 230, 0.6); text-align: center; }
-.zp-review { position: fixed; z-index: 10; left: 50%; bottom: max(10px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 6px; padding: 6px; border-radius: 12px; background: rgba(20, 20, 20, 0.92); border: 1px solid rgba(245, 166, 35, 0.6); font-family: system-ui, sans-serif; }
-.zp-review-btn { min-height: 44px; min-width: 44px; padding: 0 14px; border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 8px; background: transparent; color: #f1e9e6; font: 600 14px system-ui, sans-serif; }
-.zp-review-btn[aria-pressed="true"] { background: #f5a623; color: #000; border-color: #f5a623; }
-@media (min-width: 720px) { .zp-plans { grid-template-columns: repeat(3, 1fr); } }
