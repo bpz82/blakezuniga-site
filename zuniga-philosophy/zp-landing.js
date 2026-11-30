@@ -15,7 +15,7 @@
  * CSS fallback (ZUNIGA / PHILOSOPHY heading in Zuniga Mission + a CSS legal pad) is built instead. Errors are
  * console.warn'd; the copy section never depends on the 3D hero.
  */
-import { entranceState, floatOffset, padSpec } from './zp-entrance.js';
+import { ENTRANCE_END_MS, entranceState, floatOffset, padSpec, TITLE_SCALE, PAD_SCALE, spinStep, dragYaw, dampK } from './zp-entrance.js';
 
 // title-only typeface subset ("ZUNIGAPHLOSY "): the shared ../assets/fonts json has no P/H/L/O/S/Y
 const FONT_URL = 'zp-title.typeface.json';
@@ -210,7 +210,8 @@ async function start3D(reduced) {
     // world layout: the home title size, the pad scaled to sit under it, both floating over the floor like the home objects
     const L = S.HOME_L;
     const size = L * 0.16;
-    const k = size * 0.27; // world units per pad inch
+    const tsize = size * TITLE_SCALE; // t577u: smaller title (home size x TITLE_SCALE)
+    const k = size * 0.27 * PAD_SCALE; // world units per pad inch (t577u: smaller pad)
     const maxAniso = Math.min(renderer.capabilities.getMaxAnisotropy(), mobile ? 4 : 8);
     const pad = buildPad(THREE, k, maxAniso, mobile ? 1024 : 1536);
     const padBottom = 14;
@@ -219,8 +220,8 @@ async function start3D(reduced) {
     pad.group.rotation.set(pad.spec.pose.tiltX, pad.spec.pose.tiltY, pad.spec.pose.tiltZ);
     scene.add(pad.group);
 
-    const title = S.buildTitle(font, TITLE_WORD, TITLE_SUB, size);
-    const titleY = padY + pad.top + size * 0.42 - title.bottom;
+    const title = S.buildTitle(font, TITLE_WORD, TITLE_SUB, tsize);
+    const titleY = padY + pad.top + tsize * 0.42 - title.bottom;
     const titleZ = -6;
     title.mesh.position.set(0, titleY, titleZ);
     title.mesh.renderOrder = 2;
@@ -241,7 +242,7 @@ async function start3D(reduced) {
 
     // camera framing: fit the final composition (+ overshoot / float headroom) for the current aspect
     const box = new THREE.Box3().setFromObject(pad.group).union(new THREE.Box3().setFromObject(title.mesh));
-    box.expandByScalar(size * 0.12);
+    box.expandByScalar(size * 0.05);
     const corners = [];
     for (const x of [box.min.x, box.max.x]) for (const y of [box.min.y, box.max.y]) for (const z of [box.min.z, box.max.z]) corners.push(new THREE.Vector3(x, y, z));
     const target = box.getCenter(new THREE.Vector3());
@@ -263,26 +264,38 @@ async function start3D(reduced) {
       for (let i = 0; i < 30; i++) { const mid = (lo + hi) / 2; if (fits(mid)) hi = mid; else lo = mid; }
       fits(hi);
     }
+    // t577u: the hero is only as tall as title + pad need (the copy follows directly): height from the projected extent
     function resize() {
-      const w = Math.max(1, hero.clientWidth), h = Math.max(1, hero.clientHeight);
-      stage.resize(w, h);
-      frameCamera();
+      const w = Math.max(1, hero.clientWidth), cap = Math.max(360, Math.round(innerHeight * 0.92));
+      let h = Math.min(cap, Math.round(w * 1.25));
+      for (let i = 0; i < 3; i++) {
+        hero.style.height = h + 'px';
+        stage.resize(w, h);
+        frameCamera();
+        let lo = 1, hi = -1;
+        for (const c of corners) { v.copy(c).project(camera); lo = Math.min(lo, v.y); hi = Math.max(hi, v.y); }
+        const nh = Math.min(cap, Math.max(300, Math.round(h * (hi - lo) / 2 / 0.93)));
+        if (Math.abs(nh - h) < 3) break;
+        h = nh;
+      }
     }
     resize();
-    let rq = 0;
+    let rq = 0, rkey = hero.clientWidth + 'x' + innerHeight;
     // after a resize, draw once if the loop is idle (reduced motion stops it once everything has appeared)
-    const onResize = () => { if (!rq) rq = requestAnimationFrame(() => { rq = 0; resize(); if (!raf) stage.render(); }); };
+    const onResize = () => { const key = hero.clientWidth + 'x' + innerHeight; if (key === rkey) return; rkey = key; if (!rq) rq = requestAnimationFrame(() => { rq = 0; resize(); if (!raf) stage.render(); }); };
     if (window.ResizeObserver) new ResizeObserver(onResize).observe(hero); else window.addEventListener('resize', onResize);
 
     // compile every program before the clock starts so the pop-in has no first-use stall (parallel where supported)
     try { if (renderer.compileAsync) await renderer.compileAsync(scene, camera); else renderer.compile(scene, camera); } catch (_) { /* compiled lazily instead */ }
 
-    const TITLE_RISE = size * 0.35, PAD_RISE = size * 0.45, FLOAT_Y = size * 0.035, FLOAT_RX = 0.012;
+    const TITLE_RISE = tsize * 0.35, PAD_RISE = size * 0.3, FLOAT_Y = size * 0.025, FLOAT_RX = 0.012;
     const setOp = (mats, o) => {
       for (const m of mats) m.opacity = o * (m.userData.max != null ? m.userData.max : 1);
     };
     for (const m of title.mats) if (m !== title.mats[0]) m.userData.max = 0.55;
     let finalized = false;
+    const sp = { t: 0, yaw: 0 }; // t577u: spin clock + target yaw (the home guitar's showT / showYaw); `shown` follows with damp(12)
+    let shown = 0;
     function apply(t) {
       const st = entranceState(t, { reduced });
       const f = floatOffset(t, { reduced });
@@ -295,6 +308,7 @@ async function start3D(reduced) {
       pad.group.scale.setScalar(st.pad.scale);
       pad.group.position.y = padY + st.pad.y * PAD_RISE + f.y * FLOAT_Y;
       pad.group.rotation.x = pad.spec.pose.tiltX + f.rx * FLOAT_RX;
+      pad.group.rotation.y = pad.spec.pose.tiltY + shown;
       setOp(pad.mats, st.pad.opacity);
       padBlob.material.opacity = 0.85 * st.pad.opacity;
       stage.catcher.material.opacity = 0.5 * st.pad.opacity;
@@ -315,9 +329,12 @@ async function start3D(reduced) {
       const dt = last ? Math.min(50, now - last) : 0;
       last = now;
       elapsed += dt;
+      const sec = dt / 1000;
+      if (elapsed >= ENTRANCE_END_MS) spinStep(sp, sec, { reduced });
+      shown += (sp.yaw - shown) * dampK(sec);
       const done = apply(elapsed);
       stage.render();
-      if (done && stopAfterDone) return; // reduced motion: nothing moves once it has appeared
+      if (done && stopAfterDone && Math.abs(sp.yaw - shown) < 1e-4) return; // reduced motion: idle once it has appeared + a drag has settled
       schedule();
     }
     function schedule() {
@@ -331,6 +348,18 @@ async function start3D(reduced) {
         if (onScreen) schedule(); else pause();
       }).observe(hero);
     }
+    // t577u: drag to rotate the pad about its vertical axis (yaw only, like the home guitar); vertical pans stay with the page
+    let drag = null;
+    canvas.style.touchAction = 'pan-y';
+    canvas.style.cursor = 'grab';
+    canvas.addEventListener('pointerdown', (e) => { drag = { id: e.pointerId, x: e.clientX }; try { canvas.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ } });
+    canvas.addEventListener('pointermove', (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const dx = e.clientX - drag.x; drag.x = e.clientX;
+      sp.yaw += dragYaw(dx, e.pointerType); sp.t = 0;
+      schedule();
+    });
+    for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(ev, (e) => { if (drag && e.pointerId === drag.id) drag = null; });
     hero.dataset.state = '3d';
     // first frame right away (entrance t = 0: the stage + floor glow), then the entrance runs on the rAF clock
     apply(0);

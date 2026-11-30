@@ -101,7 +101,7 @@ t('font metrics (resolution, ascender, boundingBox, family...) equal the shared 
 const copiedFont = has(ZP) ? fs.readdirSync(path.join(root, ZP)).filter((f) => /typeface|\.woff2?$|\.ttf$|\.otf$/i.test(f) && f !== 'zp-title.typeface.json') : [];
 t('no other font files in zuniga-philosophy/ (woff2 stays shared in ../assets/fonts)', copiedFont.length === 0, copiedFont.join(', '));
 t('zp-title.typeface.json is small (<= 6 KB)', has(TITLE_FONT) && fs.statSync(path.join(root, TITLE_FONT)).size <= 6144);
-t("title words 'ZUNIGA' + 'PHILOSOPHY' passed to buildTitle", /TITLE_WORD = 'ZUNIGA'/.test(land) && /TITLE_SUB = 'PHILOSOPHY'/.test(land) && /buildTitle\(font, TITLE_WORD, TITLE_SUB, size\)/.test(land));
+t("title words 'ZUNIGA' + 'PHILOSOPHY' passed to buildTitle", /TITLE_WORD = 'ZUNIGA'/.test(land) && /TITLE_SUB = 'PHILOSOPHY'/.test(land) && /buildTitle\(font, TITLE_WORD, TITLE_SUB, t?size\)/.test(land)); // t577u MEASUREMENT CHANGE: the title is built at tsize (= size * TITLE_SCALE) now; the t577u section pins the scale
 t('buildTitle uses TextGeometry for the word and the tagline', /new TextGeometry\(word,/.test(sceneJs) && /new TextGeometry\(tagline,/.test(sceneJs));
 t('title size L * 0.16 like the home', /const size = L \* 0\.16;/.test(home) && /const size = L \* 0\.16;/.test(land));
 const TITLE_VALS = [/depth: size \* 0\.22/, /roughness: 0\.35/, /emissive: 0x222222/, /size \* 0\.44/, /-size \* 0\.86/, /bevelEnabled: true/];
@@ -253,7 +253,8 @@ const ZP_EXT = /\.(js|css|html|json)$/;
 const sizeFiles = has(ZP) ? fs.readdirSync(path.join(root, ZP)).filter((f) => ZP_EXT.test(f)) : [];
 const total = sizeFiles.reduce((n, f) => n + fs.statSync(path.join(root, ZP, f)).size, 0);
 // t564u MEASURED CHANGE: budget 45 KB -> 52 KB, measured total 51689 B after adding the copy-option renderer + 3 options (preview-only review scaffolding)
-t('zuniga-philosophy/*.js+*.css+*.html+*.json total < 52 KB', sizeFiles.length >= 5 && total < 52 * 1024, `${total} B over ${sizeFiles.length} files`);
+// t577u MEASURED CHANGE: budget 52 -> 56 KB (measured 55133 B + the pad spin / drag maths and the content-height hero; ceil 54 + 2 headroom, within ceil+3)
+t('zuniga-philosophy/*.js+*.css+*.html+*.json total < 56 KB', sizeFiles.length >= 5 && total < 56 * 1024, `${total} B over ${sizeFiles.length} files`);
 const linkTag = (re) => [...page.matchAll(/<link\b[^>]*>/g)].map((m) => m[0]).find((l) => re.test(l)) || '';
 const pFont = linkTag(/href="zp-title\.typeface\.json"/);
 t('preload zp-title.typeface.json (as=fetch crossorigin)', /rel="preload"/.test(pFont) && /as="fetch"/.test(pFont) && /\bcrossorigin\b/.test(pFont));
@@ -322,6 +323,51 @@ const sTags = [...page.matchAll(/<script\b[^>]*>/g)].map((m) => m[0]);
 const iLand = sTags.findIndex((s) => /src="zp-landing\.js"/.test(s)), iCopy = sTags.findIndex((s) => /src="zp-copy\.js"/.test(s));
 t('index.html loads zp-copy.js as type=module + defer, after the 3D script (zp-landing.js)', iLand >= 0 && iCopy > iLand && /type="module"/.test(sTags[iCopy]) && /\bdefer\b/.test(sTags[iCopy]));
 t('static #zp-copy still only "Copy goes here" (placeholder unchanged without ?copy)', copyText === 'Copy goes here' && !/zp-copy-on|zp-plan/.test(page));
+
+// ---------------- 11. t577u: smaller title + pad, pad spins / drags like the home guitar, copy directly under the pad ----------------
+// Blake pt577u: "The title needs to be smaller. The notebook needs to rotate like the other one and the notebook needs to be
+// smaller. The copy is going to go directly underneath the notebook on the same page."
+const SP = E.SPIN || {};
+const homeSpin = /AMP9_SPIN = window\.__amp9Spin = \{ homeRadPerSec: ([\d.]+), amp8RadPerSec: [\d.]+, easeS: ([\d.]+) \}/.exec(home);
+const homeSens = /SENS_TOUCH = \.(\d+), SENS_MOUSE = \.(\d+);/.exec(home);
+const homeLoop = /showT > (\d+)\) \{ const u = Math\.min\(1, \(showT - \d+\) \/ AMP9_SPIN\.easeS\); showYaw \+= dt \* AMP9_SPIN\.homeRadPerSec \* u \* u \* \(3 - 2 \* u\)/.exec(home);
+const homeDrag = /showYaw -= dx \* s \* ([\d.]+);/.exec(home), homeDamp = /sYaw \+= \(showYaw - sYaw\) \* damp\((\d+), dt\)/.exec(home);
+t('spin constants = the home guitar (0.032 rad/s, 3 s delay, 2 s ease, sens 0.0048 / 0.0026 x 1.2, damp 12), parsed from index.html',
+  !!homeSpin && !!homeSens && !!homeLoop && !!homeDrag && !!homeDamp && SP.radPerSec === +homeSpin[1] && SP.easeS === +homeSpin[2] && SP.delayS === +homeLoop[1]
+  && SP.sensTouch === +('0.' + homeSens[1]) && SP.sensMouse === +('0.' + homeSens[2]) && SP.dragK === +homeDrag[1] && SP.damp === +homeDamp[1] && SP.radPerSec === 0.032, JSON.stringify(SP));
+t('zp-entrance.js exports spinStep / dragYaw / dampK', typeof E.spinStep === 'function' && typeof E.dragYaw === 'function' && typeof E.dampK === 'function');
+if (typeof E.spinStep === 'function' && typeof E.dragYaw === 'function') {
+  const run = (secs, opts, st) => { st = st || { t: 0, yaw: 0 }; for (let i = 0; i < Math.round(secs * 100); i++) E.spinStep(st, 0.01, opts); return st; };
+  t('no idle spin before 3 s', run(2.99).yaw === 0);
+  const y4 = run(4).yaw, y5 = run(5).yaw, y6 = run(6).yaw;
+  t('eased ramp 3 s -> 5 s (slower than full speed, monotone)', y4 > 0 && y4 < 0.032 * 1 * 0.5 && y5 > y4 && y5 < 0.032 * 2, `y4 ${y4.toFixed(5)} y5 ${y5.toFixed(5)}`);
+  t('full 0.032 rad/s from 5 s on', Math.abs((y6 - y5) - 0.032) < 2e-4, (y6 - y5).toFixed(5));
+  t('yaw after 5 s = smoothstep integral (0.032 * 1 s)', Math.abs(y5 - 0.032 * 1) < 2e-3 + 0.0002, y5.toFixed(5)); // integral of u*u*(3-2u) over 2 s = 1 s at full speed
+  t('reduced motion: no idle spin ever', run(30, { reduced: true }).yaw === 0);
+  const d = E.dragYaw(100, 'touch'), dm = E.dragYaw(100, 'mouse');
+  t('drag yaw -= dx * s * 1.2 (touch 0.0048, mouse 0.0026), drag right turns the pad the guitar\'s way', Math.abs(d + 100 * 0.0048 * 1.2) < 1e-12 && Math.abs(dm + 100 * 0.0026 * 1.2) < 1e-12 && E.dragYaw(-50, 'touch') > 0);
+  const st = run(8); E.spinStep(st, 0.01); const was = st.t; st.t = 0; // what a drag does (landing code: sp.t = 0)
+  t('after a drag the clock restarts: no spin for 3 s again', run(2.9, undefined, { t: 0, yaw: 0 }).yaw === 0 && was > 3);
+  t('dampK(dt) = 1 - exp(-12 dt)', Math.abs(E.dampK(0.016) - (1 - Math.exp(-12 * 0.016))) < 1e-12);
+}
+t('landing code: drag resets the spin clock (sp.t = 0), yaw only, pointer capture, no click handler', /sp\.yaw \+= dragYaw\(dx, e\.pointerType\); sp\.t = 0;/.test(land) && /setPointerCapture/.test(land) && !/addEventListener\('click'/.test(land) && !/pitch/i.test(strip(land).replace(/tiltX/g, '')));
+t('landing code: spin starts after the entrance ends; reduced motion never calls the idle spin; pad yaw = tiltY + damped yaw; title untouched', /elapsed >= ENTRANCE_END_MS\) spinStep\(sp, sec, \{ reduced \}\)/.test(land) && /pad\.group\.rotation\.y = pad\.spec\.pose\.tiltY \+ shown/.test(land) && !/title\.mesh\.rotation/.test(land));
+t('canvas touch-action: pan-y (css + js), so vertical page scrolling still works', /#zp-hero canvas\s*\{[^}]*touch-action:\s*pan-y/.test(cssNoC) && /canvas\.style\.touchAction = 'pan-y'/.test(land));
+// sizes vs the pass-7 backup (HEAD 1c3a4a7): title size L * 0.16 -> x TITLE_SCALE, pad k 0.27 -> x PAD_SCALE
+t('title ~60-65% of the old size (TITLE_SCALE 0.60-0.65), built at size * TITLE_SCALE', typeof E.TITLE_SCALE === 'number' && E.TITLE_SCALE >= 0.6 && E.TITLE_SCALE <= 0.65 && /const tsize = size \* TITLE_SCALE;/.test(land) && /const titleY = padY \+ pad\.top \+ tsize \* 0\.42/.test(land), String(E.TITLE_SCALE));
+t('pad ~65-70% of the old size (PAD_SCALE 0.65-0.70), k = size * 0.27 * PAD_SCALE; pale cream colour unchanged', typeof E.PAD_SCALE === 'number' && E.PAD_SCALE >= 0.65 && E.PAD_SCALE <= 0.7 && /const k = size \* 0\.27 \* PAD_SCALE;/.test(land) && E.padSpec && E.padSpec().paper.color === '#f7e36b' && E.padSpec().pose.tiltX === -0.2, String(E.PAD_SCALE));
+// layout: hero as tall as title + pad, #zp-copy right after
+const heroRule = (/#zp-hero\s*\{([^}]*)\}/.exec(cssNoC) || [])[1] || '';
+t('#zp-hero is not 100vh / 100svh (no empty full-screen floor)', !!heroRule && !/(^|[;\s])height:\s*100(s|d|l)?vh/.test(heroRule) && !/min-height:\s*(100|9\d)(s|d|l)?vh/.test(heroRule), heroRule.replace(/\s+/g, ' ').trim().slice(0, 90));
+t('hero height set from title + pad extent (zp-landing.js resize), capped to the viewport', /hero\.style\.height = h \+ 'px'/.test(land) && /innerHeight \* 0\.92/.test(land));
+const fadeM = /#zp-hero::before\s*\{[^}]*linear-gradient\(\s*to bottom,\s*transparent\s+calc\(100%\s*-\s*(\d+)px\),\s*#000\s*\)/.exec(cssNoC);
+t('t577u: hero bottom fades into the page black (48-64 px linear-gradient transparent -> #000 on the pointer-events:none overlay), no seam above #zp-copy', !!fadeM && +fadeM[1] >= 48 && +fadeM[1] <= 64 && /#zp-hero::before,\s*#zp-hero::after\s*\{[^}]*pointer-events:\s*none/.test(cssNoC), fadeM ? fadeM[1] + ' px' : 'missing');
+const copyRule = (/#zp-copy\s*\{([^}]*)\}/.exec(cssNoC) || [])[1] || '';
+const mTop = /margin:\s*(\d+)(px)?\s+auto/.exec(copyRule);
+t('#zp-copy follows the hero directly in the same flow (top margin <= 24 px, not fixed / absolute)', !!mTop && +mTop[1] <= 24 && !/position:\s*(fixed|absolute)/.test(copyRule));
+const mainHtml = /<main>([\s\S]*)<\/main>/.exec(page);
+t('#zp-copy is the next sibling after #zp-hero in <main>', !!mainHtml && /<\/section>\s*<section id="zp-copy"/.test(mainHtml[1]));
+t('?copy=1..3 options still render in the slot under the pad (zp-copy.js targets #zp-copy)', /getElementById\('zp-copy'\)|querySelector\('#zp-copy'\)/.test(cjs));
 
 console.log(fails ? `FAIL t560u-zp-landing (${fails})` : 'PASS t560u-zp-landing');
 process.exit(fails ? 1 : 0);
