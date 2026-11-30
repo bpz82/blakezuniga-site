@@ -11,13 +11,14 @@ export const HOME_L = 118.54696740515774; // same as zp-scene.js (index.html L)
 export const PAD_K = HOME_L * 0.16 * 0.27 * PAD_SCALE; // world units per pad inch (zp-landing.js: k = size * 0.27 * PAD_SCALE)
 export const FOV = 36;
 export const ELEV = 0.11; // camera looks slightly down so the floor glow reads
-export const FIT_NDC = { x: 0.9, y: 0.88 };
+export const FIT_NDC = { x: 0.9, y: 0.88, yTop: 0.9, yBot: -0.92 }; // t621u: yTop / yBot = the pad's vertical window in the hero (NDC)
 export const MIN_HERO_FRAC = 0.38;
 
 // Title printed on the pad's top page (inches on the 8.5 x 11.75 sheet). The page draws it in Zuniga Mission once the font
 // has loaded; ZUNIGA spans mainWidthFrac of the page width, PHILOSOPHY is subScale x that font size.
 export const PAD_TITLE = {
-  family: "'Zuniga Mission'",
+  family: "'ZP Mission Pad'", // canvas family = the explicitly loaded FontFace (zp-font.js, t621u); CSS keeps 'Zuniga Mission'
+  familyName: 'ZP Mission Pad',
   main: 'ZUNIGA',
   sub: 'PHILOSOPHY',
   mainWidthFrac: 0.75,
@@ -156,14 +157,25 @@ export function fitDistance(points, aspect) {
   const lo3 = [Infinity, Infinity, Infinity], hi3 = [-Infinity, -Infinity, -Infinity];
   for (const p of points) for (let i = 0; i < 3; i++) { lo3[i] = Math.min(lo3[i], p[i]); hi3[i] = Math.max(hi3[i], p[i]); }
   const target = lo3.map((v, i) => (v + hi3[i]) / 2);
-  const fits = (d) => {
+  // t621u: asymmetric vertical window (air above, little below); the target slides along y to centre the pad in it
+  const extent = (d) => {
     const cam = makeCamera(target, d, aspect);
-    for (const p of points) { const q = cam.project(p); if (q.z <= 0 || Math.abs(q.x) > FIT_NDC.x || Math.abs(q.y) > FIT_NDC.y) return false; }
-    return true;
+    let lo = Infinity, hi = -Infinity, ax = 0, zmin = Infinity;
+    for (const p of points) { const q = cam.project(p); lo = Math.min(lo, q.y); hi = Math.max(hi, q.y); ax = Math.max(ax, Math.abs(q.x)); zmin = Math.min(zmin, q.z); }
+    return { lo, hi, ax, zmin, z: cam.project(target).z };
+  };
+  const ty = Math.tan((FOV * Math.PI) / 360), mid = (FIT_NDC.yTop + FIT_NDC.yBot) / 2;
+  const center = [target[0], target[1], target[2]];
+  const fits = (d) => {
+    target[1] = center[1];
+    for (let i = 0; i < 6; i++) { const e = extent(d); target[1] += ((e.lo + e.hi) / 2 - mid) * e.z * ty; }
+    const e = extent(d);
+    return e.zmin > 0 && e.ax <= FIT_NDC.x && e.hi <= FIT_NDC.yTop + 1e-4 && e.lo >= FIT_NDC.yBot - 1e-4;
   };
   let lo = 20, hi = 4000;
-  for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2; if (fits(mid)) hi = mid; else lo = mid; }
-  return { target, dist: hi };
+  for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (fits(m)) hi = m; else lo = m; }
+  fits(hi);
+  return { target: target.slice(), dist: hi };
 }
 
 // font size (inches) of the printed title lines; mainEm / subEm = advance widths in em of 'ZUNIGA' / 'PHILOSOPHY'

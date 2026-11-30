@@ -98,8 +98,9 @@ t('stage focus radius L * 0.55 (home: radius: L * 0.55)', /radius: L \* 0\.55/.t
 // tests: the title is now drawn into the pad's paper CanvasTexture in the page font (t619u-zp-one-screen proves sizes).
 const FIT = await imp(ZP + '/zp-fit.js');
 const fitSrc = rd(ZP + '/zp-fit.js');
+const fontJs = rd(ZP + '/zp-font.js');
 t("t619u MC: pad title words 'ZUNIGA' + 'PHILOSOPHY' (PAD_TITLE in zp-fit.js) printed by drawPadTitle onto the paper texture",
-  !FIT.__err && FIT.PAD_TITLE && FIT.PAD_TITLE.main === 'ZUNIGA' && FIT.PAD_TITLE.sub === 'PHILOSOPHY' && /function drawPadTitle\(/.test(land) && /g\.fillText\(T\.main,/.test(land) && /g\.fillText\(T\.sub,/.test(land));
+  !FIT.__err && FIT.PAD_TITLE && FIT.PAD_TITLE.main === 'ZUNIGA' && FIT.PAD_TITLE.sub === 'PHILOSOPHY' && /function drawPadTitle\(/.test(fontJs) && /g\.fillText\(T\.main,/.test(fontJs) && /g\.fillText\(T\.sub,/.test(fontJs) && /printPadTitle\(/.test(land)); // t621u MEASUREMENT CHANGE: drawPadTitle moved to zp-font.js (pure parse move)
 t('t619u MC: no separate 3D title anywhere (no TextGeometry / FontLoader / buildTitle / typeface json fetch)', !/TextGeometry|FontLoader|buildTitle|typeface\.json/.test(land.replace(/^\s*\*.*$/gm, '') + sceneJs.replace(/^\s*\*.*$/gm, '') + page.replace(/<!--[\s\S]*?-->/g, '')) && !/zp-title\.typeface/.test(fitSrc));
 const copiedFont = has(ZP) ? fs.readdirSync(path.join(root, ZP)).filter((f) => /typeface|\.woff2?$|\.ttf$|\.otf$/i.test(f) && f !== 'zp-title.typeface.json') : [];
 t('no other font files in zuniga-philosophy/ (woff2 stays shared in ../assets/fonts)', copiedFont.length === 0, copiedFont.join(', '));
@@ -239,8 +240,8 @@ const HOME_MODS = /harness\.js|widgets\.js|widget-ids\.js|chrome\.js|title\.js|l
 const homeHits = zpSrc.map(strip).flatMap((s) => [...s.matchAll(/(?:import\s*\(\s*|from\s+|src=|href=)['"]([^'"]+)['"]/g)].map((m) => m[1])).filter((u) => HOME_MODS.test(u));
 t('no imports / src / href of home modules (harness, widgets, widget-ids, chrome, title, layout/, photo-tv/, apps/)', zpSrc.length > 0 && homeHits.length === 0 && !HOME_MODS.test(strip(allSrc)), homeHits.join(' '));
 // import whitelist: the page's own zp-*.js and three (t619u MC: TextGeometry + FontLoader dropped with the 3D title, now forbidden)
-const ALLOWED = new Set(['./zp-entrance.js', './zp-scene.js', './zp-fit.js', 'three']);
-const jsSpecs = [land, sceneJs, rd(ZP + '/zp-entrance.js'), fitSrc].map(strip).flatMap((s) => [...s.matchAll(/(?:\bimport\s*\(\s*|\bfrom\s+|^\s*import\s+)['"]([^'"]+)['"]/gm)].map((m) => m[1]));
+const ALLOWED = new Set(['./zp-entrance.js', './zp-scene.js', './zp-fit.js', './zp-font.js', 'three']);
+const jsSpecs = [land, sceneJs, rd(ZP + '/zp-entrance.js'), fitSrc, fontJs].map(strip).flatMap((s) => [...s.matchAll(/(?:\bimport\s*\(\s*|\bfrom\s+|^\s*import\s+)['"]([^'"]+)['"]/gm)].map((m) => m[1]));
 const badSpecs = jsSpecs.filter((s) => !ALLOWED.has(s));
 t('t619u MC: JS imports only zp-*.js + three (no addons)', jsSpecs.includes('three') && jsSpecs.includes('./zp-fit.js') && badSpecs.length === 0, badSpecs.join(' '));
 t('no post-processing (EffectComposer / passes / FXAA / RoundedBox addons)', !/postprocessing\/|EffectComposer|UnrealBloom|ShaderPass|OutputPass|FXAAShader|RoundedBoxGeometry|RoomEnvironment\.js/.test(strip(allSrc)));
@@ -258,7 +259,7 @@ const mp = [...page.matchAll(/<link rel="modulepreload" href="([^"]+)">/g)].map(
 const base = imP ? imP['three/addons/'] : '';
 t('t619u MC: modulepreload three (importmap URL) + zp-scene / zp-entrance / zp-fit, no addon preloads', !!imP && mp.includes(imP.three) && ['zp-scene.js', 'zp-entrance.js', 'zp-fit.js'].every((f) => mp.includes(f)) && !mp.some((u) => base && u.startsWith(base)), mp.join(' '));
 t('importmap precedes every modulepreload', page.indexOf('type="importmap"') >= 0 && mp.length > 0 && page.indexOf('type="importmap"') < page.indexOf('rel="modulepreload"'));
-t('t619u MC: title font loaded in parallel with the module import (document.fonts.load at module start, before start3D runs)', /const titleFont = /.test(land) && land.indexOf('document.fonts.load(') > 0 && land.indexOf('document.fonts.load(') < land.indexOf('async function start3D') && /import\('\.\/zp-scene\.js'\)/.test(land));
+t('t619u MC: title font loaded in parallel with the module import (document.fonts.load at module start, before start3D runs)', /const padFont = /.test(land) && land.indexOf('loadPadFont(') > 0 && land.indexOf('loadPadFont(') < land.indexOf('async function start3D') /* t621u MEASUREMENT CHANGE: explicit FontFace, see t621u-pad-title-font */ && /import\('\.\/zp-scene\.js'\)/.test(land));
 t('pixel ratio capped at 2 desktop / 1.5 phone', /Math\.min\(window\.devicePixelRatio \|\| 1, mobile \? 1\.5 : 2\)/.test(sceneJs) && !/setPixelRatio\((?!S\.pixelRatioFor|pixelRatioFor)/.test(land + sceneJs));
 t('phone pad texture 1024 px wide (1536 desktop)', /buildPad\(THREE, k, maxAniso, mobile \? 1024 : 1536\)/.test(land));
 t('renderer draws directly with MSAA (antialias: true), black clear kept', /antialias: true/.test(land) && /renderer\.render\(scene, camera\)/.test(sceneJs) && /setClearColor\(0x000000, 1\)/.test(sceneJs));
@@ -345,7 +346,7 @@ t('#zp-hero is not 100vh / 100svh (no empty full-screen floor)', !!heroRule && !
 // t619u MC: the hero is no longer sized from title + pad: it takes what the one-screen column leaves, the camera fits the pad
 t('t619u MC: hero = flex 1 / min-height 0 in the 100svh main column; camera fitted to the hero (fitDistance), no JS hero height', /flex:\s*1 1 0/.test(heroRule) && /min-height:\s*0/.test(heroRule) && /fitDistance\(fitPts, w \/ h\)/.test(land) && !/hero\.style\.height/.test(land));
 const fadeM = /#zp-hero::before\s*\{[^}]*linear-gradient\(\s*to bottom,\s*transparent\s+calc\(100%\s*-\s*(\d+)px\),\s*#000\s*\)/.exec(cssNoC);
-t('t577u: hero bottom fades into the page black (48-64 px linear-gradient transparent -> #000 on the pointer-events:none overlay), no seam above #zp-copy', !!fadeM && +fadeM[1] >= 48 && +fadeM[1] <= 64 && /#zp-hero::before,\s*#zp-hero::after\s*\{[^}]*pointer-events:\s*none/.test(cssNoC), fadeM ? fadeM[1] + ' px' : 'missing');
+t('t577u: hero bottom fades into the page black (24-64 px linear-gradient transparent -> #000 on the pointer-events:none overlay), no seam above #zp-copy', !!fadeM && +fadeM[1] >= 24 && +fadeM[1] <= 64 /* t621u MEASUREMENT CHANGE: 48 -> 24 so the pad sits close above the copy */ && /#zp-hero::before,\s*#zp-hero::after\s*\{[^}]*pointer-events:\s*none/.test(cssNoC), fadeM ? fadeM[1] + ' px' : 'missing');
 const copyRule = (/#zp-copy\s*\{([^}]*)\}/.exec(cssNoC) || [])[1] || '';
 const mTop = /margin:\s*(\d+)(px)?\s+auto/.exec(copyRule);
 t('#zp-copy follows the hero directly in the same flow (top margin <= 24 px, not fixed / absolute)', !!mTop && +mTop[1] <= 24 && !/position:\s*(fixed|absolute)/.test(copyRule));

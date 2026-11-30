@@ -12,8 +12,13 @@
 //   overflow:hidden on html / body; 100svh flex column with the hero flex 1 / min-height 0; the separate 3D title is gone
 //   (no TextGeometry / FontLoader / TITLE_SUB / buildTitle in zp-landing.js + zp-scene.js) and the title is drawn into the
 //   pad's page CanvasTexture in Zuniga Mission only after document.fonts.load; the CSS fallback prints the title on the CSS pad.
+// t621u (Blake pt621u 5:43 PM ET: "move the words up so there's not so much black space underneath"): tightened, never loosened:
+//   text sizes equal the 74550db values; pad bottom -> heading <= 32 px, space under the button <= 32 px, |top - bottom| <= 40 px at all
+//   4 viewports (from fitLayout + the pad extent over every idle yaw); main uses 100dvh after 100svh / 100vh; title font = explicit FontFace.
 // Optional root: argv[2] or $CHECK_ROOT, else the repo root (parent of checks/).
 // Runs: Node (no browser). Runtime < 1 s. Exits nonzero on fail.
+// Evidence t621u: before (HEAD 74550db files in checks/logs/t621u-before-root): checks/logs/t619u-zp-one-screen-t621u-before.log -> FAIL;
+//           after: checks/logs/t619u-zp-one-screen-t621u-after.log -> PASS.
 // Evidence: before (HEAD 1398c33 files in checks/logs/t619u-before-root): checks/logs/t619u-zp-one-screen-before.log -> FAIL
 //           after  (preview-zp-landing worktree):                         checks/logs/t619u-zp-one-screen-after.log  -> PASS
 import fs from 'node:fs';
@@ -115,12 +120,38 @@ const VIEWPORTS = [
   { name: 'desktop 1440x900', w: 1440, h: 900, phone: false, minCopy: 17 },
   { name: 'desktop 1280x800', w: 1280, h: 800, phone: false, minCopy: 17 },
 ];
+
+// t621u: tightened. Spacing in page px from the same pure maths the page uses (the pad's idle-spin extent over every yaw).
+// GAP_MAX = measured after-run max (32.7 px at 1440x900) + ~1 px; the before-run (74550db) is far above it (see the -t621u-before.log).
+const GAP_MAX = 34;
+const BEFORE = {
+  'phone 390x844': { copyFont: 19.5, titleFont: 24.18, buttonFont: 18.52, buttonH: 48, lineH: 1.32, lineGap: 7.8, titleGap: 13.65, copyTop: 8, buttonGap: 20 },
+  'phone 375x667': { copyFont: 15.67, titleFont: 23.25, buttonFont: 16, buttonH: 44, lineH: 1.22, lineGap: 3.45, titleGap: 7.05, copyTop: 2, buttonGap: 12 },
+  'desktop 1440x900': { copyFont: 21, titleFont: 36, buttonFont: 19, buttonH: 49, lineH: 1.32, lineGap: 8.4, titleGap: 14.7, copyTop: 8, buttonGap: 20 },
+  'desktop 1280x800': { copyFont: 18.8, titleFont: 32, buttonFont: 17.86, buttonH: 46, lineH: 1.32, lineGap: 7.52, titleGap: 13.16, copyTop: 8, buttonGap: 20 },
+};
+function spacing(v, L) {
+  const k = FIT.PAD_K, padY = 14 + (11.75 * k) / 2, pts = FIT.padFitPoints(k, padY), aspect = v.w / L.heroH;
+  const { target, dist } = FIT.fitDistance(pts, aspect), cam = FIT.makeCamera(target, dist, aspect);
+  let lo = Infinity, hi = -Infinity;
+  for (const p of pts) { const q = cam.project(p); lo = Math.min(lo, q.y); hi = Math.max(hi, q.y); }
+  const top = ((1 - hi) / 2) * L.heroH, belowPad = ((lo + 1) / 2) * L.heroH;
+  return { top, gap: belowPad + L.copyTop, bottom: v.h - L.buttonBottom };
+}
 if (!FIT.__err && typeof FIT.fitLayout === 'function' && typeof FIT.padFit === 'function') {
   for (const v of VIEWPORTS) {
     const L = FIT.fitLayout({ w: v.w, h: v.h }, { zuniga: zunEm, times: timesEm });
     const P = FIT.padFit({ heroW: v.w, heroH: L.heroH }, { mainEm: zunEm(FIT.PAD_TITLE.main), subEm: zunEm(FIT.PAD_TITLE.sub), capEm });
     const capMin = v.phone ? 14 : 20;
     console.log(`     ${v.name}: hero ${L.heroH}px, copy ${L.copyH}px (title ${L.titleLines} line(s) @ ${L.titleFont}px, lines ${L.lineLines.join('+')} @ ${L.copyFont}px), button ${L.buttonH}px, total ${L.totalH}px; pad page ${P.pageW.toFixed(0)}x${P.pageH.toFixed(0)}px, caps ZUNIGA ${P.mainCapPx.toFixed(1)}px / PHILOSOPHY ${P.subCapPx.toFixed(1)}px`);
+    // t621u: tightened. Text sizes = the 74550db values; pad close above the copy; modest balanced space top / bottom.
+    const B = BEFORE[v.name], eq = Object.keys(B).every((k) => L[k] === B[k]);
+    t(`${v.name}: text sizes unchanged from 74550db (copy ${B.copyFont}, heading ${B.titleFont}, button ${B.buttonFont} / ${B.buttonH}px, lineH ${B.lineH})`, eq, eq ? '' : JSON.stringify(Object.fromEntries(Object.keys(B).map((k) => [k, L[k]]))));
+    const S = spacing(v, L);
+    console.log(`     ${v.name}: t621u spacing: above pad ${S.top.toFixed(0)} px, pad bottom -> heading ${S.gap.toFixed(0)} px, below button ${S.bottom.toFixed(0)} px, |top - bottom| ${Math.abs(S.top - S.bottom).toFixed(0)} px`);
+    t(`${v.name}: t621u pad bottom -> heading gap ${S.gap.toFixed(1)} px <= ${GAP_MAX}`, S.gap <= GAP_MAX);
+    t(`${v.name}: t621u space below the Apply button ${S.bottom.toFixed(1)} px <= 32`, S.bottom <= 32);
+    t(`${v.name}: t621u balanced: top space ${S.top.toFixed(1)} vs bottom ${S.bottom.toFixed(1)}, |diff| <= 40`, Math.abs(S.top - S.bottom) <= 40);
     t(`${v.name}: everything fits (totalH ${L.totalH} <= ${v.h}), no vertical scroll`, L.totalH <= v.h);
     t(`${v.name}: Apply button fully visible (bottom ${L.buttonBottom} <= ${v.h}, height ${L.buttonH} >= 44)`, L.buttonBottom <= v.h && L.buttonH >= 44);
     t(`${v.name}: pad hero >= 38% of the height (${L.heroH} px = ${(100 * L.heroH / v.h).toFixed(1)}%)`, L.heroH >= 0.38 * v.h);
@@ -148,6 +179,7 @@ const page = rd(ZP + '/index.html');
 const css = stripCss(rd(ZP + '/zp-landing.css'));
 const landRaw = rd(ZP + '/zp-landing.js'), land = stripJs(landRaw);
 const scene = stripJs(rd(ZP + '/zp-scene.js'));
+const fontSrc = stripJs(rd(ZP + '/zp-font.js'));
 const EXPECT = [
   ['h2', 'zp-copy-title', 'Gain Access to Blake’s Personal Notes:'],
   ['p', 'zp-copy-line', '2521 highlights from almost 40 books.'],
@@ -178,7 +210,7 @@ t('.zp-apply = the home glass pill (rgba(14,14,18,.58), 1px rgba(255,255,255,.3)
 const htmlBody = [...css.matchAll(/(?<=^|\})()\s*([^{}]+)\{([^}]*)\}/g)].filter((m) => m[2].split(',').some((s) => /^\s*(html|body)\s*$/.test(s)));
 t('no overflow:hidden / clip on html or body (content must really fit)', htmlBody.length > 0 && htmlBody.every((m) => !/overflow(-y)?\s*:\s*(hidden|clip)/.test(m[3])));
 const mainR = rule('main');
-t('main = 100svh (100vh fallback) flex column', /height:\s*100vh/.test(mainR) && /height:\s*100svh/.test(mainR) && mainR.indexOf('100vh') < mainR.indexOf('100svh') && /display:\s*flex/.test(mainR) && /flex-direction:\s*column/.test(mainR), mainR.replace(/\s+/g, ' ').trim().slice(0, 100));
+t('main = 100dvh (100svh, then 100vh fallback, in that order) flex column', /height:\s*100vh/.test(mainR) && /height:\s*100svh/.test(mainR) && /height:\s*100dvh/.test(mainR) && mainR.indexOf('100vh') < mainR.indexOf('100svh') && mainR.indexOf('100svh') < mainR.indexOf('100dvh') && /display:\s*flex/.test(mainR) && /flex-direction:\s*column/.test(mainR), mainR.replace(/\s+/g, ' ').trim().slice(0, 120)); // t621u: tightened (dvh added)
 const heroR = rule('#zp-hero');
 t('#zp-hero takes the remaining height (flex 1, min-height 0), no fixed height', /flex:\s*1 1 0/.test(heroR) && /min-height:\s*0/.test(heroR) && !/(^|;)\s*height:/.test(heroR));
 t('copy / button sizes come from the fitLayout CSS vars with clamp() vh/vw defaults', /font-size:\s*var\(--zp-copy-fs,\s*clamp\(/.test(rule('.zp-copy-line')) && /font-size:\s*var\(--zp-title-fs,\s*clamp\(/.test(rule('.zp-copy-title')) && /min-height:\s*var\(--zp-btn-h/.test(css + ap));
@@ -188,10 +220,10 @@ t('camera uses the pure padFit maths (fitDistance on padFitPoints) for the hero 
 // ---------------- 3. title on the pad, no separate 3D title ----------------
 t('separate 3D title removed (no TextGeometry / FontLoader / buildTitle / TITLE_SUB / title.mesh / titleBlob)', land.length > 0 && !/TextGeometry|FontLoader|buildTitle|TITLE_SUB|title\.mesh|titleBlob|typeface\.json/.test(land) && !/TextGeometry|buildTitle/.test(scene));
 t('index.html no longer preloads the typeface json or the TextGeometry / FontLoader addons', !/typeface\.json|TextGeometry|FontLoader/.test(page));
-t('title drawn into the pad page CanvasTexture: drawPadTitle(g, ...) then paperTex.needsUpdate', /function drawPadTitle\(/.test(land) && /drawPadTitle\(pad\.g, /.test(land) && /pad\.paperTex\.needsUpdate = true/.test(land));
-const dpt = (() => { const a = land.indexOf('function drawPadTitle('); if (a < 0) return ''; let i = land.indexOf('{', a), d = 0; for (; i < land.length; i++) { if (land[i] === '{') d++; else if (land[i] === '}' && --d === 0) break; } return land.slice(a, i + 1); })();
-t('drawPadTitle uses PAD_TITLE.family (Zuniga Mission) and refuses to draw before the font is ready (document.fonts.check)', /PAD_TITLE\.family/.test(dpt) && /document\.fonts\.check\(/.test(dpt) && /return false/.test(dpt) && FIT.PAD_TITLE && /Zuniga Mission/.test(FIT.PAD_TITLE.family));
-t('woff2 loaded with document.fonts.load before the title is drawn (draw only in the font-ready path)', /document\.fonts\.load\(/.test(land) && /ZunigaMission-Regular-v3\.woff2/.test(page) && /titleFont\.then\(/.test(land) && (land.match(/drawPadTitle\(pad\.g/g) || []).length === 1 && land.indexOf('titleFont.then(') < land.indexOf('drawPadTitle(pad.g'));
+t('title drawn into the pad page CanvasTexture: drawPadTitle(g, ...) (zp-font.js) via printPadTitle, then paperTex.needsUpdate (t621u)', /function drawPadTitle\(/.test(fontSrc) && /printPadTitle\(\s*padFont,\s*pad\.g, /.test(land) && /pad\.paperTex\.needsUpdate = true/.test(land));
+const dpt = (() => { const a = fontSrc.indexOf('function drawPadTitle('); if (a < 0) return ''; let i = fontSrc.indexOf('{', a), d = 0; for (; i < fontSrc.length; i++) { if (fontSrc[i] === '{') d++; else if (fontSrc[i] === '}' && --d === 0) break; } return fontSrc.slice(a, i + 1); })();
+t('drawPadTitle uses PAD_TITLE.family (the registered Mission FontFace family) and refuses to draw unless the FontFace is loaded (t621u; no document.fonts.check)', /const T = PAD_TITLE/.test(dpt) && /T\.family/.test(dpt) && /face\.status !== 'loaded'\) return false/.test(dpt) && !/fonts\.check\(/.test(dpt) && FIT.PAD_TITLE && /ZP Mission Pad/.test(FIT.PAD_TITLE.family));
+t('woff2 loaded with new FontFace + face.load + document.fonts.add before the title is drawn (draw only from the loaded face; see t621u-pad-title-font)', /new FontFace\(/.test(fontSrc) && /face\.load\(\)/.test(fontSrc) && /fonts\.add\(face\)/.test(fontSrc) && /ZunigaMission-Regular-v3\.woff2/.test(page) && /loadPadFont\(/.test(land) && (land.match(/printPadTitle\(padFont/g) || []).length === 1);
 t('the back of the pad stays plain (title only on the paper face texture)', /\[sideMat, sideMat, topMat, topMat, paperMat, backMat\]/.test(land) && /color: spec\.back\.color/.test(land));
 const fb = (() => { const a = land.indexOf('function showFallback('); return a < 0 ? '' : land.slice(a, land.indexOf('\n}\n', a)); })();
 t('CSS fallback prints ZUNIGA / PHILOSOPHY on the CSS pad (title inside .zp-pad-css)', /pad\.append\(h1\)/.test(fb) && /<div class="zp-pad-css">\s*<h1 class="zp-title-fallback">/.test(page));

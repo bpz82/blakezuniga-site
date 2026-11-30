@@ -1,0 +1,17 @@
+FAIL zp-landing.js resolves the shared woff2 with new URL('../assets/fonts/ZunigaMission-Regular-v3.woff2', import.meta.url)
+FAIL zp-landing.js starts loadPadFont({ FontFace, fonts: document.fonts, url }) at module start (before start3D)
+FAIL zp-font.js builds new FontFace(<family>, 'url(...) format("woff2")', { weight: '400', style: 'normal' })
+FAIL zp-font.js awaits face.load() (raced with the 8 s timeout), checks face.status === 'loaded', then fonts.add(face)
+FAIL one retry: on 'loadingdone' or after FONT_RETRY_MS (2 s), then null
+FAIL drawPadTitle returns false unless face.status === 'loaded' (before any fillText)
+FAIL drawPadTitle is NOT gated on document.fonts.check (nowhere in the page JS)
+FAIL drawPadTitle draws with PAD_TITLE.family only, and refuses when the canvas width equals plain serif (family not resolved)
+FAIL no generic / serif / Times family is ever used to draw the title (PAD_TITLE.family is one quoted Mission family, no fallback list)
+FAIL zp-landing.js has no direct draw path: the only way to the canvas title is printPadTitle(padFont, ...) (no drawPadTitle / fillText in landing)
+FAIL onDrawn sets pad.paperTex.needsUpdate = true and re-renders
+FAIL title not drawn when the font fails: printPadTitle resolves false on a null face (no fallback draw) and the page warns
+ok   index.html keeps the crossorigin woff2 preload (the FontFace fetch hits it)
+ok   CSS keeps the 'Zuniga Mission' @font-face (CSS fallback pad + heading + button)
+     zp-font.js not importable: Cannot find module '/workspace/website/blakezuniga-zp-landing/checks/logs/t621u-before-root/zuniga-p
+FAIL zp-font.js imports in Node and exports loadPadFont / drawPadTitle / printPadTitle
+FAIL t621u-pad-title-font (13)
