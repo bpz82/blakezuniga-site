@@ -23,13 +23,11 @@ export function applyPanelWorldPose(lock, pose) {
   return true;
 }
 // eslint-disable-next-line no-unused-vars
-// t623u: optional 6th arg `ver` (layout version). When it differs from state.ver the pose is re-baked once; undefined = old behaviour.
-export function steadyPanel(state, lock, liveCam, refReady, bake, ver) {
-  if (state.pose && (state.ver === ver || !refReady)) { applyPanelWorldPose(lock, state.pose); return 'applied'; }   // not ready for a re-bake: keep the old pose
+export function steadyPanel(state, lock, liveCam, refReady, bake) {
+  if (state.pose) { applyPanelWorldPose(lock, state.pose); return 'applied'; }
   if (!refReady) { if (lock.visible !== false) lock.visible = false; return 'wait'; }
   bake();
   state.pose = bakePanelPose(lock);
-  state.ver = ver;
   applyPanelWorldPose(lock, state.pose);
   lock.visible = true;
   return 'baked';
