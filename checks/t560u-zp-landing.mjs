@@ -1,3 +1,12 @@
+// t619u MEASUREMENT CHANGE (Blake pt619u: title onto the pad, new copy, Apply button, one screen): replaced, each marked
+// "t619u MC" below: the separate 3D title (zp-title.typeface.json glyph / metric / size tests, buildTitle + TextGeometry,
+// title material values, TITLE_SCALE, typeface preload + TextGeometry / FontLoader modulepreload + fetch-in-parallel), the
+// title-first entrance order (now pad-only from t = 0, same easing / overshoot / reduced-motion bars, plus "no title state"),
+// the t582u copy strings + fixed 18-22 px sizes (now the t619u copy + fitLayout vars; minima proven by t619u-zp-one-screen),
+// the content-height hero (now flex 1 in a 100svh column, camera fitted by zp-fit.js), Zuniga Mission also allowed on the
+// .zp-apply pill (the home pill buttons use it). Everything else and the 56 KB cap are unchanged.
+// t619u evidence: checks/logs/t560u-zp-landing-t619u-before.log (HEAD 1398c33 root in checks/logs/t619u-before-root, FAIL) /
+// -t619u-after.log (PASS).
 // t582u MEASUREMENT CHANGE (Blake chose the final copy, pt580u-pt582u): the t564u copy-option assertions (3 options, plans,
 // Join buttons, fact markers, switcher, "Copy goes here" only) are replaced by section 10: #zp-copy = title + 4 exact lines, static.
 // t582u evidence: checks/logs/t560u-zp-landing-t582u-before.log (FAIL) / -t582u-after.log (PASS).
@@ -46,7 +55,8 @@ const has = (rel) => fs.existsSync(path.join(root, rel));
 const imp = async (rel) => { try { return await import(pathToFileURL(path.join(root, rel)).href); } catch (e) { return { __err: e }; } };
 
 // ---------------- 1. files ----------------
-const FILES = ['index.html', 'zp-landing.js', 'zp-landing.css', 'zp-scene.js', 'zp-entrance.js', 'icon.svg', 'zp-title.typeface.json'].map((f) => ZP + '/' + f);
+// t619u MC: zp-title.typeface.json is no longer required (unused, Blake moves it); zp-fit.js (one-screen layout) is
+const FILES = ['index.html', 'zp-landing.js', 'zp-landing.css', 'zp-scene.js', 'zp-entrance.js', 'zp-fit.js', 'icon.svg'].map((f) => ZP + '/' + f);
 for (const f of FILES) t(`file ${f} exists`, has(f));
 const home = rd('index.html');
 const page = rd(ZP + '/index.html');
@@ -83,38 +93,24 @@ const homeL = /\bL = ([\d.]+);/.exec(home), zpL = /HOME_L = ([\d.]+);/.exec(scen
 t('HOME_L equals the home L (index.html)', !!homeL && !!zpL && +homeL[1] === +zpL[1]);
 t('stage focus radius L * 0.55 (home: radius: L * 0.55)', /radius: L \* 0\.55/.test(home) && /radius: L \* 0\.55/.test(land));
 
-// ---------------- 3. 3D title ----------------
-// t560u pass 2: the shared ../assets/fonts json is subset to "ZUNIGA FolkBues" (no P/H/L/O/S/Y), so the title uses a
-// title-only subset from the same TTF + generator; it must cover both words and be glyph-identical where they overlap.
-const TITLE_FONT = ZP + '/zp-title.typeface.json', SHARED_FONT = 'assets/fonts/zuniga-mission-v3.typeface.json';
-const jparse = (rel) => { try { return JSON.parse(rd(rel)); } catch { return null; } };
-const tf = jparse(TITLE_FONT), sf = jparse(SHARED_FONT);
-t('title typeface is zuniga-philosophy/zp-title.typeface.json (FONT_URL), not the shared json',
-  /const FONT_URL = 'zp-title\.typeface\.json';/.test(land) && /fetch\(FONT_URL\b/.test(land) && !land.includes('zuniga-mission-v3.typeface.json'));
-const needGlyphs = [...new Set('ZUNIGAPHILOSOPHY')];
-const missing = tf && tf.glyphs ? needGlyphs.filter((c) => !tf.glyphs[c] || typeof tf.glyphs[c].o !== 'string' || !tf.glyphs[c].o.length || !(tf.glyphs[c].ha > 0)) : needGlyphs;
-t('zp-title.typeface.json has every glyph of "ZUNIGA" and "PHILOSOPHY" (with outlines)', missing.length === 0, missing.join(''));
-t("zp-title Z glyph equals the shared assets/fonts json's Z glyph", !!tf && !!sf && !!sf.glyphs.Z && JSON.stringify(tf.glyphs.Z) === JSON.stringify(sf.glyphs.Z));
-const shared = tf && sf ? Object.keys(tf.glyphs).filter((c) => sf.glyphs[c]) : [];
-const diffG = shared.filter((c) => JSON.stringify(tf.glyphs[c]) !== JSON.stringify(sf.glyphs[c]));
-t('every glyph both fonts have is identical (same TTF + generator)', shared.length >= 6 && diffG.length === 0, diffG.join('') || shared.join(''));
-const metaKeys = sf ? Object.keys(sf).filter((k) => k !== 'glyphs') : [];
-const diffM = tf ? metaKeys.filter((k) => JSON.stringify(tf[k]) !== JSON.stringify(sf[k])) : ['(no title font)'];
-t('font metrics (resolution, ascender, boundingBox, family...) equal the shared json', metaKeys.length > 0 && diffM.length === 0, diffM.join(', '));
+// ---------------- 3. title (t619u MC: printed on the pad, no separate 3D title) ----------------
+// Replaces the pass-2 zp-title.typeface.json glyph / metric / size tests and the buildTitle / TextGeometry / title material
+// tests: the title is now drawn into the pad's paper CanvasTexture in the page font (t619u-zp-one-screen proves sizes).
+const FIT = await imp(ZP + '/zp-fit.js');
+const fitSrc = rd(ZP + '/zp-fit.js');
+t("t619u MC: pad title words 'ZUNIGA' + 'PHILOSOPHY' (PAD_TITLE in zp-fit.js) printed by drawPadTitle onto the paper texture",
+  !FIT.__err && FIT.PAD_TITLE && FIT.PAD_TITLE.main === 'ZUNIGA' && FIT.PAD_TITLE.sub === 'PHILOSOPHY' && /function drawPadTitle\(/.test(land) && /g\.fillText\(T\.main,/.test(land) && /g\.fillText\(T\.sub,/.test(land));
+t('t619u MC: no separate 3D title anywhere (no TextGeometry / FontLoader / buildTitle / typeface json fetch)', !/TextGeometry|FontLoader|buildTitle|typeface\.json/.test(land.replace(/^\s*\*.*$/gm, '') + sceneJs.replace(/^\s*\*.*$/gm, '') + page.replace(/<!--[\s\S]*?-->/g, '')) && !/zp-title\.typeface/.test(fitSrc));
 const copiedFont = has(ZP) ? fs.readdirSync(path.join(root, ZP)).filter((f) => /typeface|\.woff2?$|\.ttf$|\.otf$/i.test(f) && f !== 'zp-title.typeface.json') : [];
 t('no other font files in zuniga-philosophy/ (woff2 stays shared in ../assets/fonts)', copiedFont.length === 0, copiedFont.join(', '));
-t('zp-title.typeface.json is small (<= 6 KB)', has(TITLE_FONT) && fs.statSync(path.join(root, TITLE_FONT)).size <= 6144);
-t("title words 'ZUNIGA' + 'PHILOSOPHY' passed to buildTitle", /TITLE_WORD = 'ZUNIGA'/.test(land) && /TITLE_SUB = 'PHILOSOPHY'/.test(land) && /buildTitle\(font, TITLE_WORD, TITLE_SUB, t?size\)/.test(land)); // t577u MEASUREMENT CHANGE: the title is built at tsize (= size * TITLE_SCALE) now; the t577u section pins the scale
-t('buildTitle uses TextGeometry for the word and the tagline', /new TextGeometry\(word,/.test(sceneJs) && /new TextGeometry\(tagline,/.test(sceneJs));
-t('title size L * 0.16 like the home', /const size = L \* 0\.16;/.test(home) && /const size = L \* 0\.16;/.test(land));
-const TITLE_VALS = [/depth: size \* 0\.22/, /roughness: 0\.35/, /emissive: 0x222222/, /size \* 0\.44/, /-size \* 0\.86/, /bevelEnabled: true/];
-t('title geometry + material values match the home ZUNIGA / tagline', TITLE_VALS.every((re) => re.test(home) && re.test(sceneJs)));
+t('title size L * 0.16 like the home (the pad unit)', /const size = L \* 0\.16;/.test(home) && /const size = L \* 0\.16;/.test(land));
 
 // ---------------- 4. fonts: Zuniga Mission only on title selectors ----------------
 const rules = [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ sel: m[1].trim(), body: m[2] }));
 const zmRules = rules.filter((r) => /Zuniga Mission/.test(r.body) && !/^@font-face/.test(r.sel));
-const badSel = zmRules.filter((r) => !r.sel.split(',').every((s) => /title/.test(s)));
-t('zp-landing.css: Zuniga Mission only on title selectors', zmRules.length > 0 && badSel.length === 0, badSel.map((r) => r.sel).join(' | ') || zmRules.map((r) => r.sel).join(' | '));
+// t619u MC: the Apply pill (.zp-apply) also uses it, like the home's pill buttons (chrome.css #zg-explore / #zg-home)
+const badSel = zmRules.filter((r) => !r.sel.split(',').every((s) => /title/.test(s) || /^\s*\.zp-apply\s*$/.test(s)));
+t('zp-landing.css: Zuniga Mission only on title selectors + the .zp-apply pill',zmRules.length > 0 && badSel.length === 0, badSel.map((r) => r.sel).join(' | ') || zmRules.map((r) => r.sel).join(' | '));
 t('@font-face points at ../assets/fonts/ZunigaMission-Regular-v3.woff2', /@font-face\s*\{[^}]*url\('\.\.\/assets\/fonts\/ZunigaMission-Regular-v3\.woff2'\)/.test(css));
 t('body text is system-ui', rules.some((r) => /(^|,)\s*body\b/.test(r.sel) && /font-family:\s*system-ui/.test(r.body)));
 t('no Zuniga Mission in page HTML / JS styles', !/Zuniga Mission/.test(page) && !/Zuniga Mission/.test(land.replace(/^\s*\*.*$/gm, '')));
@@ -129,33 +125,33 @@ if (!E.__err && typeof E.entranceState === 'function') {
   const S = [];
   for (let ms = 0; ms <= END + 400; ms += 2) S.push([ms, E.entranceState(ms, { reduced: false })]);
   const first = (fn) => { const r = S.find(([, s]) => fn(s)); return r ? r[0] : Infinity; };
-  const tStart = first((s) => s.title.opacity > 0), pStart = first((s) => s.pad.opacity > 0);
-  const tEnd = first((s) => s.title.opacity === 1 && s.title.scale === 1 && s.title.y === 0);
-  t('title starts before the pad', tStart < pStart, `title ${tStart} ms, pad ${pStart} ms`);
-  t('pad starts no later than title end + 0.2 s', pStart <= tEnd + 200, `pad ${pStart} ms, title end ${tEnd} ms`);
-  t('pad starts after the title is under way (right after, not together)', pStart > tStart + 200);
+  // t619u MC: the title is printed on the pad, so the title-first order is replaced by: the pad pops on its own from t = 0
+  // (no title state at all, no waiting); every easing / overshoot / reduced-motion bar below applies to the pad unchanged.
+  const pStart = first((s) => s.pad.opacity > 0);
+  t('t619u MC: no separate title in the entrance state (title printed on the pad)', S.every(([, s]) => !('title' in s)) && E.TITLE_DUR_MS === undefined && E.TITLE_SCALE === undefined);
+  t('t619u MC: pad starts right away (opacity > 0 within 20 ms, PAD_START_MS 0)', pStart <= 20 && E.PAD_START_MS === 0, `pad ${pStart} ms`);
   const fin = E.entranceState(END, { reduced: false });
-  t('at done both reach opacity 1 / scale 1 / y 0', fin.done && [fin.title, fin.pad].every((o) => o.opacity === 1 && o.scale === 1 && o.y === 0));
+  t('at done the pad reaches opacity 1 / scale 1 / y 0', fin.done && fin.pad.opacity === 1 && fin.pad.scale === 1 && fin.pad.y === 0);
   t('not done before the end', !E.entranceState(END - 10, { reduced: false }).done);
   let mono = true; let monoY = true;
-  for (let i = 1; i < S.length; i++) for (const k of ['title', 'pad']) {
-    if (S[i][1][k].opacity < S[i - 1][1][k].opacity - 1e-12) mono = false;
-    if (S[i][1][k].y < S[i - 1][1][k].y - 1e-12) monoY = false;
+  for (let i = 1; i < S.length; i++) {
+    if (S[i][1].pad.opacity < S[i - 1][1].pad.opacity - 1e-12) mono = false;
+    if (S[i][1].pad.y < S[i - 1][1].pad.y - 1e-12) monoY = false;
   }
   t('opacity monotone non-decreasing (no flicker)', mono);
-  t('rise monotone (y from below to 0)', monoY && S[0][1].title.y < 0);
-  const o20 = E.entranceState(E.TITLE_DUR_MS * 0.1, { reduced: false }).title.opacity;
+  t('rise monotone (y from below to 0)', monoY && S[0][1].pad.y < 0);
+  const o20 = E.entranceState(E.PAD_START_MS + E.PAD_DUR_MS * 0.1, { reduced: false }).pad.opacity;
   t('opacity is eased (ease-out, not linear)', o20 > 0.1 / E.OPACITY_SPAN + 0.1, o20.toFixed(3));
-  const s0 = S[0][1].title.scale, smax = Math.max(...S.map(([, s]) => Math.max(s.title.scale, s.pad.scale)));
+  const s0 = S[0][1].pad.scale, smax = Math.max(...S.map(([, s]) => s.pad.scale));
   t('pop starts near 0.85 scale', s0 >= 0.8 && s0 <= 0.9, s0.toFixed(3));
   t('gentle overshoot (1 < max scale <= 1.05)', smax > 1 && smax <= 1.05, smax.toFixed(4));
-  t('title pop ~0.9 s', E.TITLE_DUR_MS >= 700 && E.TITLE_DUR_MS <= 1100);
+  t('pad pop ~0.9 s (t619u MC: was the title pop length)', E.PAD_DUR_MS >= 700 && E.PAD_DUR_MS <= 1100 && END === E.PAD_START_MS + E.PAD_DUR_MS);
   // reduced motion
   const R = [];
   for (let ms = 0; ms <= 1000; ms += 2) R.push([ms, E.entranceState(ms, { reduced: true })]);
   const r200 = E.entranceState(200, { reduced: true });
-  t('reduced motion: final pose by <= 200 ms', r200.done && [r200.title, r200.pad].every((o) => o.opacity === 1 && o.scale === 1 && o.y === 0));
-  t('reduced motion: no overshoot, no scale, no rise', R.every(([, s]) => [s.title, s.pad].every((o) => o.scale === 1 && o.y === 0)));
+  t('reduced motion: final pose by <= 200 ms', r200.done && r200.pad.opacity === 1 && r200.pad.scale === 1 && r200.pad.y === 0);
+  t('reduced motion: no overshoot, no scale, no rise', R.every(([, s]) => s.pad.scale === 1 && s.pad.y === 0));
   t('reduced motion: no idle float', [0, 500, 3000, 9000].every((ms) => { const f = E.floatOffset(ms, { reduced: true }); return f.y === 0 && f.rx === 0; }));
   const fEnd = E.floatOffset(END, { reduced: false }), fLater = E.floatOffset(END + 3000, { reduced: false });
   t('idle float starts from the landed pose and stays tiny (|y| <= 1 normalized)', fEnd.y === 0 && Math.abs(fLater.y) <= 1 && Math.abs(fLater.y) > 0);
@@ -242,11 +238,11 @@ t('no chrome.css / amp-chrome.css or other home stylesheet', zpSrc.length > 0 &&
 const HOME_MODS = /harness\.js|widgets\.js|widget-ids\.js|chrome\.js|title\.js|layout\/|layout\.json|photo-tv\/|apps\//;
 const homeHits = zpSrc.map(strip).flatMap((s) => [...s.matchAll(/(?:import\s*\(\s*|from\s+|src=|href=)['"]([^'"]+)['"]/g)].map((m) => m[1])).filter((u) => HOME_MODS.test(u));
 t('no imports / src / href of home modules (harness, widgets, widget-ids, chrome, title, layout/, photo-tv/, apps/)', zpSrc.length > 0 && homeHits.length === 0 && !HOME_MODS.test(strip(allSrc)), homeHits.join(' '));
-// import whitelist: the page's own zp-*.js, three, and exactly the two addons TextGeometry + FontLoader
-const ALLOWED = new Set(['./zp-entrance.js', './zp-scene.js', 'three', 'three/addons/geometries/TextGeometry.js', 'three/addons/loaders/FontLoader.js']);
-const jsSpecs = [land, sceneJs, rd(ZP + '/zp-entrance.js')].map(strip).flatMap((s) => [...s.matchAll(/(?:\bimport\s*\(\s*|\bfrom\s+|^\s*import\s+)['"]([^'"]+)['"]/gm)].map((m) => m[1]));
+// import whitelist: the page's own zp-*.js and three (t619u MC: TextGeometry + FontLoader dropped with the 3D title, now forbidden)
+const ALLOWED = new Set(['./zp-entrance.js', './zp-scene.js', './zp-fit.js', 'three']);
+const jsSpecs = [land, sceneJs, rd(ZP + '/zp-entrance.js'), fitSrc].map(strip).flatMap((s) => [...s.matchAll(/(?:\bimport\s*\(\s*|\bfrom\s+|^\s*import\s+)['"]([^'"]+)['"]/gm)].map((m) => m[1]));
 const badSpecs = jsSpecs.filter((s) => !ALLOWED.has(s));
-t('JS imports only zp-*.js, three, TextGeometry, FontLoader', jsSpecs.includes('three/addons/loaders/FontLoader.js') && jsSpecs.includes('three/addons/geometries/TextGeometry.js') && badSpecs.length === 0, badSpecs.join(' '));
+t('t619u MC: JS imports only zp-*.js + three (no addons)', jsSpecs.includes('three') && jsSpecs.includes('./zp-fit.js') && badSpecs.length === 0, badSpecs.join(' '));
 t('no post-processing (EffectComposer / passes / FXAA / RoundedBox addons)', !/postprocessing\/|EffectComposer|UnrealBloom|ShaderPass|OutputPass|FXAAShader|RoundedBoxGeometry|RoomEnvironment\.js/.test(strip(allSrc)));
 const ZP_EXT = /\.(js|css|html|json)$/;
 const sizeFiles = has(ZP) ? fs.readdirSync(path.join(root, ZP)).filter((f) => ZP_EXT.test(f)) : [];
@@ -255,15 +251,14 @@ const total = sizeFiles.reduce((n, f) => n + fs.statSync(path.join(root, ZP, f))
 // t577u MEASURED CHANGE: budget 52 -> 56 KB (measured 55133 B + the pad spin / drag maths and the content-height hero; ceil 54 + 2 headroom, within ceil+3)
 t('zuniga-philosophy/*.js+*.css+*.html+*.json total < 56 KB', sizeFiles.length >= 5 && total < 56 * 1024, `${total} B over ${sizeFiles.length} files`);
 const linkTag = (re) => [...page.matchAll(/<link\b[^>]*>/g)].map((m) => m[0]).find((l) => re.test(l)) || '';
-const pFont = linkTag(/href="zp-title\.typeface\.json"/);
-t('preload zp-title.typeface.json (as=fetch crossorigin)', /rel="preload"/.test(pFont) && /as="fetch"/.test(pFont) && /\bcrossorigin\b/.test(pFont));
+t('t619u MC: no preload of the unused title typeface json', !linkTag(/typeface\.json/));
 const pWoff = linkTag(/href="\.\.\/assets\/fonts\/ZunigaMission-Regular-v3\.woff2"/);
 t('preload the woff2 (as=font type=font/woff2 crossorigin)', /rel="preload"/.test(pWoff) && /as="font"/.test(pWoff) && /type="font\/woff2"/.test(pWoff) && /\bcrossorigin\b/.test(pWoff));
 const mp = [...page.matchAll(/<link rel="modulepreload" href="([^"]+)">/g)].map((m) => m[1]);
 const base = imP ? imP['three/addons/'] : '';
-t('modulepreload three + TextGeometry + FontLoader (importmap URLs)', !!imP && mp.includes(imP.three) && mp.includes(base + 'geometries/TextGeometry.js') && mp.includes(base + 'loaders/FontLoader.js'), mp.join(' '));
+t('t619u MC: modulepreload three (importmap URL) + zp-scene / zp-entrance / zp-fit, no addon preloads', !!imP && mp.includes(imP.three) && ['zp-scene.js', 'zp-entrance.js', 'zp-fit.js'].every((f) => mp.includes(f)) && !mp.some((u) => base && u.startsWith(base)), mp.join(' '));
 t('importmap precedes every modulepreload', page.indexOf('type="importmap"') >= 0 && mp.length > 0 && page.indexOf('type="importmap"') < page.indexOf('rel="modulepreload"'));
-t('font json fetched in parallel with the module imports (Promise.all)', /Promise\.all\(\[[^\]]*import\('\.\/zp-scene\.js'\)[^\]]*fontJson/.test(land) && /new FL\.FontLoader\(\)\.parse\(json\)/.test(land));
+t('t619u MC: title font loaded in parallel with the module import (document.fonts.load at module start, before start3D runs)', /const titleFont = /.test(land) && land.indexOf('document.fonts.load(') > 0 && land.indexOf('document.fonts.load(') < land.indexOf('async function start3D') && /import\('\.\/zp-scene\.js'\)/.test(land));
 t('pixel ratio capped at 2 desktop / 1.5 phone', /Math\.min\(window\.devicePixelRatio \|\| 1, mobile \? 1\.5 : 2\)/.test(sceneJs) && !/setPixelRatio\((?!S\.pixelRatioFor|pixelRatioFor)/.test(land + sceneJs));
 t('phone pad texture 1024 px wide (1536 desktop)', /buildPad\(THREE, k, maxAniso, mobile \? 1024 : 1536\)/.test(land));
 t('renderer draws directly with MSAA (antialias: true), black clear kept', /antialias: true/.test(land) && /renderer\.render\(scene, camera\)/.test(sceneJs) && /setClearColor\(0x000000, 1\)/.test(sceneJs));
@@ -279,12 +274,13 @@ t("performance.mark('zp-entrance-done') + data-zp-done=1 when the entrance finis
 // ---------------- 10. t582u MEASUREMENT CHANGE (Blake chose the final copy, pt580u-pt582u) ----------------
 // Replaces the t564u copy-option assertions (3 options, plans, Join buttons, fact markers, switcher, zp-copy.js, "Copy goes here" only).
 // #zp-copy is static HTML: one Zuniga Mission title + 4 Times New Roman lines, nothing else, no JS, no fetch.
-const EXPECT_TITLE = 'Most Songwriters Are Avid Readers';
-const EXPECT_LINES = ['2,521 highlights.', 'Almost 40 books.', 'Philosophy, biographies, and autobiographies of the musicians and philosophers Blake loves.', 'The source material that shaped his life.'];
+// t619u MC: Blake's pt619u copy replaces the t582u strings (heading + 3 lines; t619u-zp-one-screen pins U+2019 + "2521")
+const EXPECT_TITLE = 'Gain Access to Blake’s Personal Notes:';
+const EXPECT_LINES = ['2521 highlights from almost 40 books.', 'Philosophy, biographies, and autobiographies of the musicians and philosophers who inspire Blake’s music.', 'The source material.'];
 const copyInner = copy ? copy[2] : '';
 const kids = [...copyInner.matchAll(/<(\w+)\b([^>]*)>([^<]*)<\/\1>/g)];
 const leftover = copyInner.replace(/<(\w+)\b[^>]*>[^<]*<\/\1>/g, '').replace(/\s+/g, '');
-t('t582u: #zp-copy has exactly 5 elements (title + 4 lines) and nothing else', kids.length === 5 && leftover === '', 'elements=' + kids.length + ' leftover=' + JSON.stringify(leftover));
+t('t619u MC: #zp-copy has exactly 4 elements (heading + 3 lines) and nothing else', kids.length === 4 && leftover === '', 'elements=' + kids.length + ' leftover=' + JSON.stringify(leftover));
 t('t582u: title is exactly "' + EXPECT_TITLE + '" in an h2.zp-copy-title (the title class, Zuniga Mission)', !!kids[0] && kids[0][1] === 'h2' && /class="zp-copy-title"/.test(kids[0][2]) && kids[0][3] === EXPECT_TITLE, JSON.stringify(kids[0] && kids[0][3]));
 EXPECT_LINES.forEach((line, i) => {
   const k = kids[i + 1];
@@ -292,11 +288,13 @@ EXPECT_LINES.forEach((line, i) => {
 });
 t('t582u: #zp-copy aria-label is not the old placeholder', !!copy && /aria-label="Zuniga Philosophy"/.test(copy[1]) && !/placeholder/i.test(copy[1]));
 const bodyText = page.replace(/[\s\S]*<body>/, '').replace(/<script[\s\S]*?<\/script>/g, '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
-t('t582u: visible page text is only the no-JS ZUNIGA PHILOSOPHY fallback + the title + the 4 lines', bodyText === 'ZUNIGA PHILOSOPHY ' + EXPECT_TITLE + ' ' + EXPECT_LINES.join(' '), JSON.stringify(bodyText));
+t('t619u MC: visible page text is only the no-JS ZUNIGA PHILOSOPHY pad + the heading + the 3 lines + Apply for Access', bodyText === 'ZUNIGA PHILOSOPHY ' + EXPECT_TITLE + ' ' + EXPECT_LINES.join(' ') + ' Apply for Access', JSON.stringify(bodyText));
 const lineRule = rules.find((r) => /(^|,)\s*\.zp-copy-line\s*$/.test(r.sel));
 t("t582u: body lines font-family is exactly 'Times New Roman', Times, serif", !!lineRule && /font-family:\s*'Times New Roman', Times, serif\s*;/.test(lineRule.body), lineRule ? lineRule.body.trim() : 'no .zp-copy-line rule');
-const sizes = [...cssNoC.matchAll(/\.zp-copy-line\s*\{[^}]*font-size:\s*(\d+)px/g)].map((m) => +m[1]);
-t('t582u: body size 18-20 px phone, 20-22 px from 720 px', sizes.length === 2 && sizes[0] >= 18 && sizes[0] <= 20 && sizes[1] >= 20 && sizes[1] <= 22, sizes.join(','));
+// t619u MC: fixed 18-22 px sizes -> fitLayout var with a clamp() default whose floor is >= 15 px (one screen on 375x667);
+// the per-viewport minima (>= 15 px 375x667, >= 17 px elsewhere) are proven in checks/t619u-zp-one-screen.mjs
+const lsz = /font-size:\s*var\(--zp-copy-fs,\s*clamp\((\d+)px,[^;]*,\s*(\d+)px\)\)/.exec(lineRule ? lineRule.body : '');
+t('t619u MC: body size = var(--zp-copy-fs) with a clamp(>= 15 px .. <= 22 px) default', !!lsz && +lsz[1] >= 15 && +lsz[2] <= 22, lsz ? lsz[0] : 'missing');
 t('t582u: Zuniga Mission only on the title selector (.zp-copy-title) among copy rules, never on .zp-copy-line', zmRules.some((r) => /\.zp-copy-title/.test(r.sel)) && !/Zuniga Mission/.test(lineRule ? lineRule.body : 'Zuniga Mission'));
 const zpAll = (has(ZP) ? fs.readdirSync(path.join(root, ZP)) : []).filter((f) => /\.(js|css|html|json|svg)$/.test(f)).map((f) => [f, rd(ZP + '/' + f)]);
 t('t582u: no Join / price / payment / plan strings in index.html or zp-landing.css', !/\bJoin\b|\$\s?\d|per week|per month|lifetime|payments? coming|zp-plan|zp-review|zp-fact/i.test(page + css));
@@ -338,12 +336,14 @@ t('landing code: drag resets the spin clock (sp.t = 0), yaw only, pointer captur
 t('landing code: spin starts after the entrance ends; reduced motion never calls the idle spin; pad yaw = tiltY + damped yaw; title untouched', /elapsed >= ENTRANCE_END_MS\) spinStep\(sp, sec, \{ reduced \}\)/.test(land) && /pad\.group\.rotation\.y = pad\.spec\.pose\.tiltY \+ shown/.test(land) && !/title\.mesh\.rotation/.test(land));
 t('canvas touch-action: pan-y (css + js), so vertical page scrolling still works', /#zp-hero canvas\s*\{[^}]*touch-action:\s*pan-y/.test(cssNoC) && /canvas\.style\.touchAction = 'pan-y'/.test(land));
 // sizes vs the pass-7 backup (HEAD 1c3a4a7): title size L * 0.16 -> x TITLE_SCALE, pad k 0.27 -> x PAD_SCALE
-t('title ~60-65% of the old size (TITLE_SCALE 0.60-0.65), built at size * TITLE_SCALE', typeof E.TITLE_SCALE === 'number' && E.TITLE_SCALE >= 0.6 && E.TITLE_SCALE <= 0.65 && /const tsize = size \* TITLE_SCALE;/.test(land) && /const titleY = padY \+ pad\.top \+ tsize \* 0\.42/.test(land), String(E.TITLE_SCALE));
+// t619u MC: TITLE_SCALE / tsize are gone with the 3D title (the printed title is sized in zp-fit.js PAD_TITLE)
+t('t619u MC: no TITLE_SCALE / tsize left (title printed on the pad)', E.TITLE_SCALE === undefined && !/TITLE_SCALE|tsize/.test(land));
 t('pad ~65-70% of the old size (PAD_SCALE 0.65-0.70), k = size * 0.27 * PAD_SCALE; pale cream colour unchanged', typeof E.PAD_SCALE === 'number' && E.PAD_SCALE >= 0.65 && E.PAD_SCALE <= 0.7 && /const k = size \* 0\.27 \* PAD_SCALE;/.test(land) && E.padSpec && E.padSpec().paper.color === '#f7e36b' && E.padSpec().pose.tiltX === -0.2, String(E.PAD_SCALE));
 // layout: hero as tall as title + pad, #zp-copy right after
 const heroRule = (/#zp-hero\s*\{([^}]*)\}/.exec(cssNoC) || [])[1] || '';
 t('#zp-hero is not 100vh / 100svh (no empty full-screen floor)', !!heroRule && !/(^|[;\s])height:\s*100(s|d|l)?vh/.test(heroRule) && !/min-height:\s*(100|9\d)(s|d|l)?vh/.test(heroRule), heroRule.replace(/\s+/g, ' ').trim().slice(0, 90));
-t('hero height set from title + pad extent (zp-landing.js resize), capped to the viewport', /hero\.style\.height = h \+ 'px'/.test(land) && /innerHeight \* 0\.92/.test(land));
+// t619u MC: the hero is no longer sized from title + pad: it takes what the one-screen column leaves, the camera fits the pad
+t('t619u MC: hero = flex 1 / min-height 0 in the 100svh main column; camera fitted to the hero (fitDistance), no JS hero height', /flex:\s*1 1 0/.test(heroRule) && /min-height:\s*0/.test(heroRule) && /fitDistance\(fitPts, w \/ h\)/.test(land) && !/hero\.style\.height/.test(land));
 const fadeM = /#zp-hero::before\s*\{[^}]*linear-gradient\(\s*to bottom,\s*transparent\s+calc\(100%\s*-\s*(\d+)px\),\s*#000\s*\)/.exec(cssNoC);
 t('t577u: hero bottom fades into the page black (48-64 px linear-gradient transparent -> #000 on the pointer-events:none overlay), no seam above #zp-copy', !!fadeM && +fadeM[1] >= 48 && +fadeM[1] <= 64 && /#zp-hero::before,\s*#zp-hero::after\s*\{[^}]*pointer-events:\s*none/.test(cssNoC), fadeM ? fadeM[1] + ' px' : 'missing');
 const copyRule = (/#zp-copy\s*\{([^}]*)\}/.exec(cssNoC) || [])[1] || '';

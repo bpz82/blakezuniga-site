@@ -6,16 +6,14 @@
 <meta name="theme-color" content="#000000">
 <title>Zuniga Philosophy</title>
 <meta name="robots" content="noindex">
-<!-- t560u (Blake): Zuniga Philosophy landing, preview only. Only the home background + the 3D title + the 3D legal pad; no home modules. -->
+<!-- t560u (Blake): Zuniga Philosophy landing, preview only. Only the home background + the 3D legal pad (t619u: ZUNIGA / PHILOSOPHY printed on it) + the copy + Apply; no home modules. -->
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
-<link rel="preload" href="zp-title.typeface.json" as="fetch" crossorigin>
 <link rel="preload" href="../assets/fonts/ZunigaMission-Regular-v3.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js">
-<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/geometries/TextGeometry.js">
-<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/FontLoader.js">
 <link rel="modulepreload" href="zp-scene.js">
 <link rel="modulepreload" href="zp-entrance.js">
+<link rel="modulepreload" href="zp-fit.js">
 <link rel="stylesheet" href="zp-landing.css">
 </head>
 <body>
@@ -23,18 +21,19 @@
   <section id="zp-hero" aria-label="Zuniga Philosophy">
     <noscript>
       <div class="zp-fallback">
-        <h1 class="zp-title-fallback"><span class="zp-title-main">ZUNIGA</span><span class="zp-title-sub">PHILOSOPHY</span></h1>
-        <div class="zp-pad-css" aria-hidden="true"></div>
+        <div class="zp-pad-css">
+          <h1 class="zp-title-fallback"><span class="zp-title-main">ZUNIGA</span><span class="zp-title-sub">PHILOSOPHY</span></h1>
+        </div>
       </div>
     </noscript>
   </section>
   <section id="zp-copy" data-copy-slot aria-label="Zuniga Philosophy">
-    <h2 class="zp-copy-title">Most Songwriters Are Avid Readers</h2>
-    <p class="zp-copy-line">2,521 highlights.</p>
-    <p class="zp-copy-line">Almost 40 books.</p>
-    <p class="zp-copy-line">Philosophy, biographies, and autobiographies of the musicians and philosophers Blake loves.</p>
-    <p class="zp-copy-line">The source material that shaped his life.</p>
+    <h2 class="zp-copy-title">Gain Access to Blake’s Personal Notes:</h2>
+    <p class="zp-copy-line">2521 highlights from almost 40 books.</p>
+    <p class="zp-copy-line">Philosophy, biographies, and autobiographies of the musicians and philosophers who inspire Blake’s music.</p>
+    <p class="zp-copy-line">The source material.</p>
   </section>
+  <button type="button" class="zp-apply">Apply for Access</button>
 </main>
 <script type="module" src="zp-landing.js"></script>
 </body>

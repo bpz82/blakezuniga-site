@@ -1,29 +1,32 @@
 /*
  * Zuniga Philosophy landing page (Blake t560u, preview only).
- * Full-viewport 3D hero on the home page's background (zp-scene.js mirrors the home stage + title code):
- * the 3D ZUNIGA / PHILOSOPHY title pops up, then right after a 3D yellow legal pad pops up beneath it.
- * Timing is the pure entranceState() in zp-entrance.js; the pad's measurements and colours are padSpec().
- * Nothing else from the home page: no chrome, harness, widgets, layout or other home modules (pass 2).
- *
- * Load speed (pass 2): the only addons are TextGeometry (zp-scene.js) and FontLoader; all modules + the title typeface are
- * preloaded in index.html, and the typeface is fetched in parallel with the module imports. The first frame is drawn as
- * soon as the scene is built (performance.mark 'zp-scene-ready', <html data-zp-ready="1">) and the entrance starts on it;
- * when the entrance finishes: performance.mark 'zp-entrance-done', <html data-zp-done="1">.
- *
- * Failure isolation: this entry imports NO three.js statically. three, the stage and the font are loaded inside a
- * try; if WebGL, the CDN or the font fails (or takes longer than LOAD_TIMEOUT_MS), the canvas is removed and a plain
- * CSS fallback (ZUNIGA / PHILOSOPHY heading in Zuniga Mission + a CSS legal pad) is built instead. Errors are
- * console.warn'd; the copy section never depends on the 3D hero.
+ * Home background (zp-scene.js) + a 3D yellow legal pad with ZUNIGA / PHILOSOPHY printed on its page (t619u), entrance =
+ * entranceState() (zp-entrance.js). One screen (t619u): fitLayout() (zp-fit.js) sizes copy + Apply as CSS vars, #zp-hero
+ * takes the rest and the camera fits the pad into it (padFitPoints + fitDistance, proven by checks/t619u-zp-one-screen.mjs).
+ * The title is drawn into the paper texture only after document.fonts.load + check (never a stand-in font).
+ * No static three import: on WebGL / CDN failure the CSS pad fallback is built. Marks: zp-scene-ready, zp-entrance-done.
  */
-import { ENTRANCE_END_MS, entranceState, floatOffset, padSpec, TITLE_SCALE, PAD_SCALE, spinStep, dragYaw, dampK } from './zp-entrance.js';
+import { ENTRANCE_END_MS, entranceState, floatOffset, padSpec, PAD_SCALE, spinStep, dragYaw, dampK } from './zp-entrance.js';
+import { fitLayout, layoutVars, padFitPoints, fitDistance, PAD_TITLE, FOV, ELEV } from './zp-fit.js';
 
-// title-only typeface subset ("ZUNIGAPHLOSY "): the shared ../assets/fonts json has no P/H/L/O/S/Y
-const FONT_URL = 'zp-title.typeface.json';
 const LOAD_TIMEOUT_MS = 12000;
-const TITLE_WORD = 'ZUNIGA';
-const TITLE_SUB = 'PHILOSOPHY';
+const FONT_WAIT_MS = 2500; // how long the first frame waits for the title font (the pad starts invisible anyway)
 
 const hero = document.getElementById('zp-hero');
+
+/* ---------------- one-screen layout ---------------- */
+function applyLayout() {
+  const vars = layoutVars(fitLayout({ w: window.innerWidth, h: window.innerHeight }));
+  for (const k in vars) document.documentElement.style.setProperty(k, vars[k]);
+}
+applyLayout();
+window.addEventListener('resize', applyLayout);
+
+/* ---------------- title font (started right away, in parallel with three.js) ---------------- */
+const fontSpec = '400 100px ' + PAD_TITLE.family;
+const titleFont = (document.fonts && document.fonts.load
+  ? document.fonts.load(fontSpec).then(() => document.fonts.check(fontSpec), () => false)
+  : Promise.resolve(false));
 
 function prefersReduced() {
   try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (_) { return false; }
@@ -57,14 +60,13 @@ function showFallback(reason) {
     h1.className = 'zp-title-fallback';
     const main = document.createElement('span');
     main.className = 'zp-title-main';
-    main.textContent = TITLE_WORD;
+    main.textContent = PAD_TITLE.main;
     const sub = document.createElement('span');
     sub.className = 'zp-title-sub';
-    sub.textContent = TITLE_SUB;
+    sub.textContent = PAD_TITLE.sub;
     h1.append(main, sub);
     const pad = document.createElement('div');
     pad.className = 'zp-pad-css';
-    pad.setAttribute('aria-hidden', 'true');
     const ofW = (inches) => (inches / spec.width).toFixed(5); // CSS lengths are fractions of the pad width
     const vars = {
       '--pad-paper': spec.paper.color,
@@ -80,12 +82,40 @@ function showFallback(reason) {
       '--pad-binding-h': ofW(spec.binding.height),
     };
     for (const k in vars) pad.style.setProperty(k, vars[k]);
-    wrap.append(h1, pad);
+    pad.append(h1); // t619u: the title is printed on the CSS pad too
+    wrap.append(pad);
     hero.append(wrap);
     hero.dataset.state = 'fallback';
   } catch (err) {
     console.warn('[zp] CSS fallback failed too', err);
   }
+}
+
+/* ---------------- title printed on the pad's top page ---------------- */
+// Draws ZUNIGA (mainWidthFrac of the page width) with PHILOSOPHY beneath (subScale x), centred under the binding, in dark
+// slightly transparent ink multiplied onto the paper so the blue rules show through. Returns false (draws nothing) until
+// the page font is really available, so the texture never gets a stand-in font.
+function drawPadTitle(g, cv, pxIn) {
+  const T = PAD_TITLE;
+  if (!document.fonts || !document.fonts.check('400 100px ' + PAD_TITLE.family)) return false;
+  g.save();
+  g.font = '400 100px ' + T.family;
+  const mainPx = (100 * cv.width * T.mainWidthFrac) / g.measureText(T.main).width;
+  const subPx = mainPx * T.subScale;
+  g.font = '400 ' + mainPx.toFixed(2) + 'px ' + T.family;
+  const capEm = (g.measureText('Z').actualBoundingBoxAscent || mainPx * 0.7) / mainPx;
+  const mainBase = T.mainBaselineIn * pxIn;
+  const subBase = mainBase + T.subGapEm * mainPx + capEm * subPx;
+  g.globalCompositeOperation = 'multiply';
+  g.globalAlpha = T.inkAlpha;
+  g.fillStyle = T.ink;
+  g.textAlign = 'center';
+  g.textBaseline = 'alphabetic';
+  g.fillText(T.main, cv.width / 2, mainBase);
+  g.font = '400 ' + subPx.toFixed(2) + 'px ' + T.family;
+  g.fillText(T.sub, cv.width / 2, subBase);
+  g.restore();
+  return true;
 }
 
 /* ---------------- 3D legal pad ---------------- */
@@ -142,7 +172,7 @@ function buildPad(THREE, k, maxAniso, texW) {
   const topMat = new THREE.MeshStandardMaterial({ map: edgeTex(false), roughness: 0.95, metalness: 0 });
   const paperMat = new THREE.MeshStandardMaterial({ map: paperTex, roughness: spec.paper.roughness, metalness: spec.paper.metalness });
   const backMat = new THREE.MeshStandardMaterial({ color: spec.back.color, roughness: spec.back.roughness, metalness: 0 });
-  // BoxGeometry groups: +x, -x, +y, -y, +z (front, paper), -z (back board)
+  // BoxGeometry groups: +x, -x, +y, -y, +z (front, paper), -z (back board, stays plain)
   const body = new THREE.Mesh(new THREE.BoxGeometry(W, H, T), [sideMat, sideMat, topMat, topMat, paperMat, backMat]);
   body.castShadow = true;
 
@@ -169,7 +199,7 @@ function buildPad(THREE, k, maxAniso, texW) {
   group.add(body, binding);
   const mats = [sideMat, topMat, paperMat, backMat, bindMat];
   for (const m of mats) { m.transparent = true; m.opacity = 0; }
-  return { group, mats, W, H, T, top: H / 2 + 0.02 * k, spec };
+  return { group, mats, W, H, T, spec, g, cv, pxIn, paperTex };
 }
 
 /* ---------------- 3D hero ---------------- */
@@ -177,20 +207,7 @@ async function start3D(reduced) {
   if (!hero) throw new Error('#zp-hero missing');
   if (!hasWebGL()) throw new Error('WebGL not available');
   const timeout = new Promise((_, rej) => setTimeout(() => rej(new Error('3D load timed out')), LOAD_TIMEOUT_MS));
-  const load = (async () => {
-    // typeface json fetched in parallel with the modules (consumes the <link rel=preload as=fetch>)
-    const fontJson = fetch(FONT_URL, { credentials: 'same-origin' }).then((r) => {
-      if (!r.ok) throw new Error('font ' + r.status);
-      return r.json();
-    });
-    const [S, FL, json] = await Promise.all([
-      import('./zp-scene.js'),
-      import('three/addons/loaders/FontLoader.js'),
-      fontJson,
-    ]);
-    return { S, font: new FL.FontLoader().parse(json) };
-  })();
-  const { S, font } = await Promise.race([load, timeout]);
+  const S = await Promise.race([import('./zp-scene.js'), timeout]);
   const THREE = S.THREE;
 
   const touch = (navigator.maxTouchPoints || 0) > 0;
@@ -198,20 +215,19 @@ async function start3D(reduced) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', stencil: false });
   const canvas = renderer.domElement;
   canvas.setAttribute('role', 'img');
-  canvas.setAttribute('aria-label', 'Zuniga Philosophy');
+  canvas.setAttribute('aria-label', 'Zuniga Philosophy: a yellow legal pad with Zuniga Philosophy printed on it');
   renderer.setPixelRatio(S.pixelRatioFor(mobile));
   const w0 = Math.max(1, hero.clientWidth), h0 = Math.max(1, hero.clientHeight);
   renderer.setSize(w0, h0, false);
   try {
     hero.appendChild(canvas);
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(36, w0 / h0, 1, 2000);
+    const camera = new THREE.PerspectiveCamera(FOV, w0 / h0, 1, 2000);
 
-    // world layout: the home title size, the pad scaled to sit under it, both floating over the floor like the home objects
+    // world layout: the home title size is the unit, the pad floats over the floor like the home objects
     const L = S.HOME_L;
     const size = L * 0.16;
-    const tsize = size * TITLE_SCALE; // t577u: smaller title (home size x TITLE_SCALE)
-    const k = size * 0.27 * PAD_SCALE; // world units per pad inch (t577u: smaller pad)
+    const k = size * 0.27 * PAD_SCALE; // world units per pad inch
     const maxAniso = Math.min(renderer.capabilities.getMaxAnisotropy(), mobile ? 4 : 8);
     const pad = buildPad(THREE, k, maxAniso, mobile ? 1024 : 1536);
     const padBottom = 14;
@@ -220,90 +236,56 @@ async function start3D(reduced) {
     pad.group.rotation.set(pad.spec.pose.tiltX, pad.spec.pose.tiltY, pad.spec.pose.tiltZ);
     scene.add(pad.group);
 
-    const title = S.buildTitle(font, TITLE_WORD, TITLE_SUB, tsize);
-    const titleY = padY + pad.top + tsize * 0.42 - title.bottom;
-    const titleZ = -6;
-    title.mesh.position.set(0, titleY, titleZ);
-    title.mesh.renderOrder = 2;
-    scene.add(title.mesh);
-
-    const titleBlob = S.buildBlob();
-    titleBlob.scale.set(title.width * 1.05, title.width * 0.26, 1);
-    titleBlob.position.set(0, 0.05, titleZ - 4);
     const padBlob = S.buildBlob();
     padBlob.scale.set(pad.W * 1.3, pad.W * 0.42, 1);
     padBlob.position.set(0, 0.06, 2);
-    scene.add(titleBlob, padBlob);
+    scene.add(padBlob);
 
-    const focusC = new THREE.Vector3(0, (padBottom + titleY) / 2, -3);
+    const focusC = new THREE.Vector3(0, padY, 0);
     const stage = S.setupStage(renderer, scene, camera, { center: focusC, radius: L * 0.55 }, mobile);
     stage.catcher.material.opacity = 0;
     let raf = 0; // animation frame id (0 = loop idle)
 
-    // camera framing: fit the final composition (+ overshoot / float headroom) for the current aspect
-    const box = new THREE.Box3().setFromObject(pad.group).union(new THREE.Box3().setFromObject(title.mesh));
-    box.expandByScalar(size * 0.05);
-    const corners = [];
-    for (const x of [box.min.x, box.max.x]) for (const y of [box.min.y, box.max.y]) for (const z of [box.min.z, box.max.z]) corners.push(new THREE.Vector3(x, y, z));
-    const target = box.getCenter(new THREE.Vector3());
-    const elev = 0.11; // radians: the camera looks slightly down so the floor glow reads
-    const v = new THREE.Vector3();
-    function fits(dist) {
-      camera.position.set(target.x, target.y + Math.sin(elev) * dist, target.z + Math.cos(elev) * dist);
-      camera.lookAt(target);
+    // camera framing (t619u): fit the pad at every idle-spin yaw (+ overshoot / float) into the hero size it gets
+    const fitPts = padFitPoints(k, padY);
+    function frameCamera(w, h) {
+      const { target, dist } = fitDistance(fitPts, w / h);
+      camera.position.set(target[0], target[1] + Math.sin(ELEV) * dist, target[2] + Math.cos(ELEV) * dist);
+      camera.lookAt(target[0], target[1], target[2]);
       camera.updateMatrixWorld();
       camera.updateProjectionMatrix();
-      for (const c of corners) {
-        v.copy(c).project(camera);
-        if (v.z > 1 || Math.abs(v.x) > 0.88 || Math.abs(v.y) > 0.86) return false;
-      }
-      return true;
     }
-    function frameCamera() {
-      let lo = 20, hi = 1600;
-      for (let i = 0; i < 30; i++) { const mid = (lo + hi) / 2; if (fits(mid)) hi = mid; else lo = mid; }
-      fits(hi);
-    }
-    // t577u: the hero is only as tall as title + pad need (the copy follows directly): height from the projected extent
     function resize() {
-      const w = Math.max(1, hero.clientWidth), cap = Math.max(360, Math.round(innerHeight * 0.92));
-      let h = Math.min(cap, Math.round(w * 1.25));
-      for (let i = 0; i < 3; i++) {
-        hero.style.height = h + 'px';
-        stage.resize(w, h);
-        frameCamera();
-        let lo = 1, hi = -1;
-        for (const c of corners) { v.copy(c).project(camera); lo = Math.min(lo, v.y); hi = Math.max(hi, v.y); }
-        const nh = Math.min(cap, Math.max(300, Math.round(h * (hi - lo) / 2 / 0.93)));
-        if (Math.abs(nh - h) < 3) break;
-        h = nh;
-      }
+      const w = Math.max(1, hero.clientWidth), h = Math.max(1, hero.clientHeight);
+      stage.resize(w, h);
+      frameCamera(w, h);
     }
     resize();
-    let rq = 0, rkey = hero.clientWidth + 'x' + innerHeight;
+    let rq = 0, rkey = hero.clientWidth + 'x' + hero.clientHeight;
     // after a resize, draw once if the loop is idle (reduced motion stops it once everything has appeared)
-    const onResize = () => { const key = hero.clientWidth + 'x' + innerHeight; if (key === rkey) return; rkey = key; if (!rq) rq = requestAnimationFrame(() => { rq = 0; resize(); if (!raf) stage.render(); }); };
+    const onResize = () => { const key = hero.clientWidth + 'x' + hero.clientHeight; if (key === rkey) return; rkey = key; if (!rq) rq = requestAnimationFrame(() => { rq = 0; resize(); if (!raf) stage.render(); }); };
     if (window.ResizeObserver) new ResizeObserver(onResize).observe(hero); else window.addEventListener('resize', onResize);
+
+    // print the title once the font is in (the first frame waits up to FONT_WAIT_MS; a late font prints it on arrival)
+    titleFont.then((ok) => {
+      if (ok && drawPadTitle(pad.g, pad.cv, pad.pxIn)) { pad.paperTex.needsUpdate = true; if (!raf) stage.render(); }
+      else console.warn('[zp] title font unavailable: the pad stays plain');
+    });
+    await Promise.race([titleFont, new Promise((r) => setTimeout(r, FONT_WAIT_MS))]);
 
     // compile every program before the clock starts so the pop-in has no first-use stall (parallel where supported)
     try { if (renderer.compileAsync) await renderer.compileAsync(scene, camera); else renderer.compile(scene, camera); } catch (_) { /* compiled lazily instead */ }
 
-    const TITLE_RISE = tsize * 0.35, PAD_RISE = size * 0.3, FLOAT_Y = size * 0.025, FLOAT_RX = 0.012;
+    const PAD_RISE = size * 0.3, FLOAT_Y = size * 0.025, FLOAT_RX = 0.012;
     const setOp = (mats, o) => {
-      for (const m of mats) m.opacity = o * (m.userData.max != null ? m.userData.max : 1);
+      for (const m of mats) m.opacity = o;
     };
-    for (const m of title.mats) if (m !== title.mats[0]) m.userData.max = 0.55;
     let finalized = false;
     const sp = { t: 0, yaw: 0 }; // t577u: spin clock + target yaw (the home guitar's showT / showYaw); `shown` follows with damp(12)
     let shown = 0;
     function apply(t) {
       const st = entranceState(t, { reduced });
       const f = floatOffset(t, { reduced });
-      title.mesh.visible = st.title.opacity > 0.001;
-      title.mesh.scale.setScalar(st.title.scale);
-      title.mesh.position.y = titleY + st.title.y * TITLE_RISE;
-      setOp(title.mats, st.title.opacity);
-      titleBlob.material.opacity = 0.9 * st.title.opacity;
       pad.group.visible = st.pad.opacity > 0.001;
       pad.group.scale.setScalar(st.pad.scale);
       pad.group.position.y = padY + st.pad.y * PAD_RISE + f.y * FLOAT_Y;

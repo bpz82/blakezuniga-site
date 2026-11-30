@@ -9,15 +9,13 @@
  *                 grain + vignette are one CSS overlay (#zp-hero::after), bloom dropped (nothing on this stage is bright enough).
  *                 Focus = the home's own: radius L * 0.55 with L = HOME_L (index.html line ~1805), so fog, floor glow and
  *                 lights have the home's exact proportions.
- *   buildTitle()  mirrors the 3D ZUNIGA word + "Folk Blues" tagline, index.html lines ~1857-1983: TextGeometry size L * 0.16,
- *                 depth size * 0.22, bevel, MeshStandardMaterial white roughness .35 emissive 0x222222; tagline child at
- *                 size * 0.44, y = -size * 0.86, with its unlit drop shadow.
- *   buildBlob()   mirrors the word's soft blob shadow, index.html lines ~1889-1925.
- * Three.js version: the same importmap as index.html (three@0.170.0 from jsdelivr). Only addon imported here: TextGeometry
- * (zp-landing.js imports FontLoader). The env map is built inline with PMREM (RoomEnvironment-style softboxes).
+ *   buildBlob()   mirrors the home word's soft blob shadow, index.html lines ~1889-1925 (used under the pad).
+ * t619u: the separate 3D title (TextGeometry ZUNIGA + PHILOSOPHY) is gone; the title is printed on the pad's page texture
+ * (zp-landing.js drawPadTitle), so no three.js addons are imported at all.
+ * Three.js version: the same importmap as index.html (three@0.170.0 from jsdelivr). The env map is built inline with PMREM
+ * (RoomEnvironment-style softboxes).
  */
 import * as THREE from 'three';
-import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
 
 export { THREE };
 export const HOME_L = 118.54696740515774; // index.html line ~1805 (guitar size the home stage and title are scaled from)
@@ -164,51 +162,6 @@ export function setupStage(renderer, scene, camera, focus, mobile) {
     if (camera.isPerspectiveCamera) { camera.aspect = w / h; camera.updateProjectionMatrix(); }
   }
   return { render, resize, env, key, floor, catcher };
-}
-
-/* 3D title: big word + smaller tagline centred beneath, the home ZUNIGA + Folk Blues build (index.html ~1857-1983). */
-export function buildTitle(font, word, tagline, size) {
-  const geo = new TextGeometry(word, {
-    font, size, depth: size * 0.22, curveSegments: 3,
-    bevelEnabled: true, bevelThickness: size * 0.03, bevelSize: size * 0.02, bevelSegments: 1,
-  });
-  geo.computeBoundingBox();
-  geo.center();
-  geo.computeBoundingBox();
-  const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35, metalness: 0, emissive: 0x222222, transparent: true, opacity: 0 });
-  const mesh = new THREE.Mesh(geo, mat);
-  mesh.castShadow = false;
-  mesh.receiveShadow = false;
-  const mats = [mat];
-  let width = geo.boundingBox.max.x - geo.boundingBox.min.x;
-  let bottom = geo.boundingBox.min.y;
-  try {
-    const ssize = size * 0.44;
-    const sgeo = new TextGeometry(tagline, { font, size: ssize, depth: ssize * 0.2, curveSegments: 3, bevelEnabled: false });
-    sgeo.center();
-    sgeo.computeBoundingBox();
-    const sub = new THREE.Mesh(sgeo, mat);
-    sub.name = 'zp-tagline';
-    sub.userData.text = tagline;
-    sub.position.set(0, -size * 0.86, 0);
-    try {
-      const shadowMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0, depthWrite: false, toneMapped: false });
-      const sh = new THREE.Mesh(sgeo, shadowMat);
-      sh.name = 'zp-tagline-shadow';
-      sh.userData.maxOpacity = 0.55;
-      sh.position.set(ssize * 0.06, -ssize * 0.08, -ssize * 0.35);
-      sub.add(sh);
-      mats.push(shadowMat);
-    } catch (e2) {
-      console.warn('[zp] tagline shadow disabled:', e2 && e2.message ? e2.message : e2);
-    }
-    mesh.add(sub);
-    width = Math.max(width, sgeo.boundingBox.max.x - sgeo.boundingBox.min.x);
-    bottom = Math.min(bottom, sub.position.y + sgeo.boundingBox.min.y);
-  } catch (e) {
-    console.warn('[zp] tagline disabled:', e && e.message ? e.message : e);
-  }
-  return { mesh, mats, width, top: geo.boundingBox.max.y, bottom };
 }
 
 /* Soft blob shadow plane (index.html ~1889-1925): dark core inside a faint warm pool. */

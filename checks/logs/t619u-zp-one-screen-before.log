@@ -1,0 +1,29 @@
+ok   Zuniga Mission woff2 parsed (advances match the t473u table: Z 452, I 289, M 583 / 1000) — upem 1000, Z 0.452
+ok   Zuniga Mission cap height known (0.55-0.85 em) — 0.7
+FAIL zuniga-philosophy/zp-fit.js imports in Node and exports fitLayout / layoutVars / padFit / PAD_TITLE — Cannot find module '/workspace/website/blakezuniga-zp-landing/checks/logs/t619u-before-root/zuniga-philosophy/zp-fit.js'
+FAIL #zp-copy holds exactly the 4 copy elements, nothing else — elements=5
+FAIL copy 1: <h2 class="zp-copy-title"> is exactly "Gain Access to Blake’s Personal Notes:" — "Most Songwriters Are Avid Readers"
+FAIL copy 2: <p class="zp-copy-line"> is exactly "2521 highlights from almost 40 books." — "2,521 highlights."
+FAIL copy 3: <p class="zp-copy-line"> is exactly "Philosophy, biographies, and autobiographies of the musicians and philosophers who inspire Blake’s music." — "Almost 40 books."
+FAIL copy 4: <p class="zp-copy-line"> is exactly "The source material." — "Philosophy, biographies, and autobiographies of the musicians and philosophers Blake loves."
+FAIL apostrophes are U+2019 (no straight ' or &rsquo; in the copy), "2521" has no comma
+FAIL exactly one <button type="button" class="zp-apply">Apply for Access</button> — missing
+FAIL button sits after #zp-copy in <main>
+FAIL Apply does nothing: no href / onclick / form / formaction / mailto / disabled / link around it
+ok   no JS touches the button (no zp-apply / button query, no onclick, no click handler)
+FAIL .zp-apply = the home glass pill (rgba(14,14,18,.58), 1px rgba(255,255,255,.3) border, 999px radius, min-height 44px, Zuniga Mission, white)
+ok   no overflow:hidden / clip on html or body (content must really fit)
+FAIL main = 100svh (100vh fallback) flex column
+FAIL #zp-hero takes the remaining height (flex 1, min-height 0), no fixed height
+FAIL copy / button sizes come from the fitLayout CSS vars with clamp() vh/vw defaults
+FAIL zp-landing.js applies fitLayout -> layoutVars on <html> at load and on resize
+FAIL camera uses the pure padFit maths (fitDistance on padFitPoints) for the hero size it gets
+FAIL separate 3D title removed (no TextGeometry / FontLoader / buildTitle / TITLE_SUB / title.mesh / titleBlob)
+FAIL index.html no longer preloads the typeface json or the TextGeometry / FontLoader addons
+FAIL title drawn into the pad page CanvasTexture: drawPadTitle(g, ...) then paperTex.needsUpdate
+FAIL drawPadTitle uses PAD_TITLE.family (Zuniga Mission) and refuses to draw before the font is ready (document.fonts.check)
+FAIL woff2 loaded with document.fonts.load before the title is drawn (draw only in the font-ready path)
+ok   the back of the pad stays plain (title only on the paper face texture)
+FAIL CSS fallback prints ZUNIGA / PHILOSOPHY on the CSS pad (title inside .zp-pad-css)
+FAIL t619u-zp-one-screen (22)
+exit 1
