@@ -3,11 +3,12 @@
  * Home background (zp-scene.js) + a 3D yellow legal pad with ZUNIGA / PHILOSOPHY printed on its page (t619u), entrance =
  * entranceState() (zp-entrance.js). One screen (t619u): fitLayout() (zp-fit.js) sizes copy + Apply as CSS vars, #zp-hero
  * takes the rest and the camera fits the pad into it (padFitPoints + fitDistance, proven by checks/t619u-zp-one-screen.mjs).
- * The title is drawn into the paper texture only after document.fonts.load + check (never a stand-in font).
+ * The title is drawn into the paper texture only from an explicitly loaded FontFace (zp-font.js, t621u; never a stand-in font).
  * No static three import: on WebGL / CDN failure the CSS pad fallback is built. Marks: zp-scene-ready, zp-entrance-done.
  */
 import { ENTRANCE_END_MS, entranceState, floatOffset, padSpec, PAD_SCALE, spinStep, dragYaw, dampK } from './zp-entrance.js';
 import { fitLayout, layoutVars, padFitPoints, fitDistance, PAD_TITLE, FOV, ELEV } from './zp-fit.js';
+import { loadPadFont, printPadTitle } from './zp-font.js';
 
 const LOAD_TIMEOUT_MS = 12000;
 const FONT_WAIT_MS = 2500; // how long the first frame waits for the title font (the pad starts invisible anyway)
@@ -22,11 +23,11 @@ function applyLayout() {
 applyLayout();
 window.addEventListener('resize', applyLayout);
 
-/* ---------------- title font (started right away, in parallel with three.js) ---------------- */
-const fontSpec = '400 100px ' + PAD_TITLE.family;
-const titleFont = (document.fonts && document.fonts.load
-  ? document.fonts.load(fontSpec).then(() => document.fonts.check(fontSpec), () => false)
-  : Promise.resolve(false));
+/* ---------------- title font (t621u: explicit FontFace, started right away, in parallel with three.js) ---------------- */
+// explicit FontFace (zp-font.js): the title is drawn only from a loaded face, never a stand-in font
+const padFont = (typeof FontFace === 'function' && document.fonts)
+  ? loadPadFont({ FontFace, fonts: document.fonts, url: new URL('../assets/fonts/ZunigaMission-Regular-v3.woff2', import.meta.url).href })
+  : Promise.resolve(null);
 
 function prefersReduced() {
   try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (_) { return false; }
@@ -89,33 +90,6 @@ function showFallback(reason) {
   } catch (err) {
     console.warn('[zp] CSS fallback failed too', err);
   }
-}
-
-/* ---------------- title printed on the pad's top page ---------------- */
-// Draws ZUNIGA (mainWidthFrac of the page width) with PHILOSOPHY beneath (subScale x), centred under the binding, in dark
-// slightly transparent ink multiplied onto the paper so the blue rules show through. Returns false (draws nothing) until
-// the page font is really available, so the texture never gets a stand-in font.
-function drawPadTitle(g, cv, pxIn) {
-  const T = PAD_TITLE;
-  if (!document.fonts || !document.fonts.check('400 100px ' + PAD_TITLE.family)) return false;
-  g.save();
-  g.font = '400 100px ' + T.family;
-  const mainPx = (100 * cv.width * T.mainWidthFrac) / g.measureText(T.main).width;
-  const subPx = mainPx * T.subScale;
-  g.font = '400 ' + mainPx.toFixed(2) + 'px ' + T.family;
-  const capEm = (g.measureText('Z').actualBoundingBoxAscent || mainPx * 0.7) / mainPx;
-  const mainBase = T.mainBaselineIn * pxIn;
-  const subBase = mainBase + T.subGapEm * mainPx + capEm * subPx;
-  g.globalCompositeOperation = 'multiply';
-  g.globalAlpha = T.inkAlpha;
-  g.fillStyle = T.ink;
-  g.textAlign = 'center';
-  g.textBaseline = 'alphabetic';
-  g.fillText(T.main, cv.width / 2, mainBase);
-  g.font = '400 ' + subPx.toFixed(2) + 'px ' + T.family;
-  g.fillText(T.sub, cv.width / 2, subBase);
-  g.restore();
-  return true;
 }
 
 /* ---------------- 3D legal pad ---------------- */
@@ -266,12 +240,10 @@ async function start3D(reduced) {
     const onResize = () => { const key = hero.clientWidth + 'x' + hero.clientHeight; if (key === rkey) return; rkey = key; if (!rq) rq = requestAnimationFrame(() => { rq = 0; resize(); if (!raf) stage.render(); }); };
     if (window.ResizeObserver) new ResizeObserver(onResize).observe(hero); else window.addEventListener('resize', onResize);
 
-    // print the title once the font is in (the first frame waits up to FONT_WAIT_MS; a late font prints it on arrival)
-    titleFont.then((ok) => {
-      if (ok && drawPadTitle(pad.g, pad.cv, pad.pxIn)) { pad.paperTex.needsUpdate = true; if (!raf) stage.render(); }
-      else console.warn('[zp] title font unavailable: the pad stays plain');
-    });
-    await Promise.race([titleFont, new Promise((r) => setTimeout(r, FONT_WAIT_MS))]);
+    // print the title once the font is in (first frame waits up to FONT_WAIT_MS)
+    const titleDrawn = printPadTitle(padFont, pad.g, pad.cv, pad.pxIn, () => { pad.paperTex.needsUpdate = true; if (!raf) stage.render(); });
+    titleDrawn.then((ok) => { if (!ok) console.warn('[zp] title font unavailable: the pad stays plain'); });
+    await Promise.race([titleDrawn, new Promise((r) => setTimeout(r, FONT_WAIT_MS))]);
 
     // compile every program before the clock starts so the pop-in has no first-use stall (parallel where supported)
     try { if (renderer.compileAsync) await renderer.compileAsync(scene, camera); else renderer.compile(scene, camera); } catch (_) { /* compiled lazily instead */ }
