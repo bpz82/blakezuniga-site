@@ -22,6 +22,7 @@ export function publish() {
   window.__homeLayoutDoc = doc;
   window.__homeLayout = active();
   window.__homeLayoutViewport = activeViewport();
+  window.__homeLayoutVer = ver;
 }
 
 function normalize(d) {
@@ -71,11 +72,50 @@ function loadStored() {
 }
 
 // Live page: layout.json only. ?edit=1: the localStorage working copy wins (read only here, never cleared).
-export async function load(fileUrl) {
+// t623u (Blake, slow iPhone connection): one failed / late fetch used to leave the doc empty forever, so the photo panel baked its
+// pose from defaults. Now the fetch retries with backoff (attempts at 0, 1, 2, 4, 8 s, each with a 30 s timeout). load() only waits
+// for the FIRST attempt (same as before on a good network); later attempts run in the background and, on success, setDoc() re-applies.
+export const RETRY_DELAYS = [0, 1000, 2000, 4000, 8000];
+export const FETCH_TIMEOUT = 30000;   // generous: a slow phone link must not abort a fetch that would have finished
+let fileOk = false, ver = 0, settledP = Promise.resolve();
+export function fileLoaded() { return fileOk; }
+export function version() { return ver; }
+export function whenSettled() { return settledP; }
+
+async function fetchOnce(fileUrl, timeout) {
+  const ac = typeof AbortController === 'function' ? new AbortController() : null;
+  const tm = ac ? setTimeout(() => ac.abort(), timeout) : 0;
   try {
-    const r = await fetch(fileUrl + '?t=' + Date.now(), { cache: 'no-store' });
-    if (r.ok) fileDoc = normalize(await r.json());
-  } catch (_) { }
+    const r = await fetch(fileUrl + '?t=' + Date.now(), ac ? { cache: 'no-store', signal: ac.signal } : { cache: 'no-store' });
+    if (!r.ok) return null;
+    return normalize(await r.json());
+  } catch (_) { return null; } finally { if (tm) clearTimeout(tm); }
+}
+
+function gotFile(d) {
+  fileDoc = d; fileOk = true; ver++;
+  window.__homeLayoutFileOk = true; window.__homeLayoutVer = ver;
+}
+
+export async function load(fileUrl, opts) {
+  const delays = (opts && opts.delays) || RETRY_DELAYS, timeout = (opts && opts.timeout) || FETCH_TIMEOUT;
+  const first = await fetchOnce(fileUrl, timeout);
+  if (first) gotFile(first);
+  else {
+    settledP = (async () => {
+      for (let i = 1; i < delays.length && !fileOk; i++) {
+        await new Promise(res => setTimeout(res, delays[i]));
+        const d = await fetchOnce(fileUrl, timeout);
+        if (d) {
+          gotFile(d);
+          if (!(isEdit() && loadStored())) setDoc(fileDoc);   // late arrival: re-apply (the editor's working copy still wins)
+          else publish();
+          return;
+        }
+      }
+      if (!fileOk) window.__homeLayoutGaveUp = true;
+    })();
+  }
   const stored = isEdit() ? loadStored() : null;
   doc = normalize(stored || fileDoc);
   publish();

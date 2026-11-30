@@ -1,0 +1,21 @@
+ok   layout.json phone panel cy is ~0.326 (0.3258930974637961)
+ok   after 2 failed fetches + retry, active() has the phone panel cy 0.3258930974637961 (got 0.3258930974637961)
+ok   fileLoaded() true and window.__homeLayoutFileOk set
+ok   fetched 3 times (2 failures + success): 3
+ok   attempt URL keeps ?t= buster and cache no-store
+ok   late success re-applies the layout (onChange fired 1x, window.__homeLayout published)
+ok   window.__homeLayoutVer bumped (1)
+ok   ver 1: baked pose A
+ok   same ver: no re-bake (bakes 1)
+ok   ver 2 but layout not ready: keeps pose A, no bake
+ok   ver 2: re-baked once, pose B applied (bakes 2)
+ok   ver 2 again: no further bake
+ok   liveCam never read (ok)
+ok   5-arg call (ver undefined) unchanged: hidden until ready, baked once
+ok   photo-tv.js: place() found
+ok   place() calls steadyPanel(poseState, lock, c0, ...)
+ok   steadyPanel readiness arg combines orbitReady with the layout condition
+ok   steadyPanel gets window.__homeLayoutVer as the version arg
+ok   place() checks layout file loaded / gave up, __layoutRuntime.ready, __amp7Home.done
+PASS t623u-slow-layout-panel
+exit 0
