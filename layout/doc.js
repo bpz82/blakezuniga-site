@@ -73,7 +73,7 @@ function loadStored() {
 
 // Live page: layout.json only. ?edit=1: the localStorage working copy wins (read only here, never cleared).
 // t623u (Blake, slow iPhone connection): one failed / late fetch used to leave the doc empty forever, so the photo panel baked its
-// pose from defaults. Now the fetch retries with backoff (attempts at 0, 1, 2, 4, 8 s, each with a 30 s timeout). load() only waits
+// pose from defaults. Now the fetch retries with backoff (attempts at 0, 1, 2, 4, 8 s, the first with a 30 s timeout, later ones 60, 90, 120, 150 s). load() only waits
 // for the FIRST attempt (same as before on a good network); later attempts run in the background and, on success, setDoc() re-applies.
 export const RETRY_DELAYS = [0, 1000, 2000, 4000, 8000];
 export const FETCH_TIMEOUT = 30000;   // generous: a slow phone link must not abort a fetch that would have finished
@@ -105,7 +105,7 @@ export async function load(fileUrl, opts) {
     settledP = (async () => {
       for (let i = 1; i < delays.length && !fileOk; i++) {
         await new Promise(res => setTimeout(res, delays[i]));
-        const d = await fetchOnce(fileUrl, timeout);
+        const d = await fetchOnce(fileUrl, timeout * (i + 1));   // escalating timeout: a slow link that needs > 30 s still gets through on a later attempt
         if (d) {
           gotFile(d);
           if (!(isEdit() && loadStored())) setDoc(fileDoc);   // late arrival: re-apply (the editor's working copy still wins)
