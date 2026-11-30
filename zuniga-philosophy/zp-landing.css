@@ -22,9 +22,8 @@ body {
 /* Full-viewport 3D hero; the page scrolls below it */
 #zp-hero {
   position: relative;
-  height: 100vh;
-  height: 100svh;
-  min-height: 420px;
+  height: min(120vw, 86vh); /* t577u: no empty full-screen floor; zp-landing.js sets the exact height from title + pad */
+  min-height: 300px;
   overflow: hidden;
   background: #000;
 }
@@ -34,6 +33,7 @@ body {
   width: 100%;
   height: 100%;
   display: block;
+  touch-action: pan-y;
 }
 
 /* Film grain + vignette: the home's final post pass (grain 0.16, vignette to 0.35 from d 0.32 to 1.02) as ONE cheap CSS
@@ -48,7 +48,8 @@ body {
 }
 #zp-hero::before {
   inset: 0;
-  background: radial-gradient(ellipse farthest-corner at 50% 50%, rgba(0, 0, 0, 0) 32%, rgba(0, 0, 0, 0.2) 55%, rgba(0, 0, 0, 0.52) 80%, rgba(0, 0, 0, 0.65) 100%);
+  background: linear-gradient(to bottom, transparent calc(100% - 56px), #000), /* t577u: soft seam-free fade into the page black */
+    radial-gradient(ellipse farthest-corner at 50% 50%, rgba(0, 0, 0, 0) 32%, rgba(0, 0, 0, 0.2) 55%, rgba(0, 0, 0, 0.52) 80%, rgba(0, 0, 0, 0.65) 100%);
   z-index: 2;
 }
 #zp-hero::after {
@@ -73,7 +74,7 @@ body {
   box-sizing: border-box;
   width: min(880px, calc(100% - 32px));
   min-height: 60vh;
-  margin: 32px auto max(48px, env(safe-area-inset-bottom));
+  margin: 0 auto max(48px, env(safe-area-inset-bottom));
   padding: 20px;
   border: 2px dashed rgba(255, 255, 255, 0.28);
   border-radius: 18px;
@@ -110,12 +111,12 @@ body {
 }
 .zp-title-main {
   font-family: 'Zuniga Mission', system-ui, sans-serif;
-  font-size: clamp(56px, 15vw, 132px);
+  font-size: clamp(36px, 9.5vw, 82px);
   letter-spacing: 0.04em;
 }
 .zp-title-sub {
   font-family: 'Zuniga Mission', system-ui, sans-serif;
-  font-size: clamp(25px, 6.6vw, 58px);
+  font-size: clamp(16px, 4.1vw, 36px);
   letter-spacing: 0.06em;
   margin-top: 0.2em;
 }
@@ -127,7 +128,7 @@ body {
   --pad-edge: #efdf8e;
   --pad-aspect: 8.5 / 11.75;
   /* measurements as fractions of the pad width (zp-entrance.js padSpec(), in inches / 8.5); JS sets the same values */
-  --pad-w: min(42vw, 30vh, 260px);
+  --pad-w: min(30vw, 22vh, 180px);
   --pad-rule-top: 0.15294;
   --pad-rule-step: 0.04;
   --pad-margin-x: 0.14706;

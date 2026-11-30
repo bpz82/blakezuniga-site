@@ -1,0 +1,143 @@
+ok   file zuniga-philosophy/index.html exists
+ok   file zuniga-philosophy/zp-landing.js exists
+ok   file zuniga-philosophy/zp-landing.css exists
+ok   file zuniga-philosophy/zp-scene.js exists
+ok   file zuniga-philosophy/zp-entrance.js exists
+ok   file zuniga-philosophy/icon.svg exists
+ok   file zuniga-philosophy/zp-title.typeface.json exists
+ok   importmap three version equals index.html — https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js
+ok   stage ACES tone mapping equals the home's — renderer.toneMapping = THREE.ACESFilmicToneMapping
+ok   stage exposure equals the home's — 1.08
+ok   stage VSM shadows equals the home's — renderer.shadowMap.type = THREE.VSMShadowMap
+ok   stage clear colour equals the home's — 0x000000, 1
+ok   stage scene background equals the home's — 0x000000
+ok   stage fog equals the home's — 0x000000, R * 5.5, R * 13
+ok   stage environmentIntensity equals the home's — 1.35
+ok   stage PMREM sigma equals the home's — 0.03
+ok   stage floor glow stops equals the home's — grad.addColorStop(0.0, 'rgb(70,40,26)'); grad.addColorStop(0
+ok   stage floor falloff stops equals the home's — grad.addColorStop(0.0, 'rgb(255,255,255)'); grad.addColorSto
+ok   stage floor material equals the home's — new THREE.MeshStandardMaterial({ color: 0x050505, map: fallT
+ok   stage shadow catcher equals the home's — new THREE.ShadowMaterial({ color: 0x000000, opacity: 0.5
+ok   stage key light equals the home's — spot(0xfff1e0, 4.2, new THREE.Vector3(R * 1.1, R * 2.2, R * 
+ok   HOME_L equals the home L (index.html)
+ok   stage focus radius L * 0.55 (home: radius: L * 0.55)
+ok   title typeface is zuniga-philosophy/zp-title.typeface.json (FONT_URL), not the shared json
+ok   zp-title.typeface.json has every glyph of "ZUNIGA" and "PHILOSOPHY" (with outlines)
+ok   zp-title Z glyph equals the shared assets/fonts json's Z glyph
+ok   every glyph both fonts have is identical (same TTF + generator) — ZUNIGA 
+ok   font metrics (resolution, ascender, boundingBox, family...) equal the shared json
+ok   no other font files in zuniga-philosophy/ (woff2 stays shared in ../assets/fonts)
+ok   zp-title.typeface.json is small (<= 6 KB)
+ok   title words 'ZUNIGA' + 'PHILOSOPHY' passed to buildTitle
+ok   buildTitle uses TextGeometry for the word and the tagline
+ok   title size L * 0.16 like the home
+ok   title geometry + material values match the home ZUNIGA / tagline
+ok   zp-landing.css: Zuniga Mission only on title selectors — .zp-title-main | .zp-title-sub | .zp-copy-title | .zp-plan-title
+ok   @font-face points at ../assets/fonts/ZunigaMission-Regular-v3.woff2
+ok   body text is system-ui
+ok   no Zuniga Mission in page HTML / JS styles
+ok   zp-entrance.js imports in Node (pure)
+ok   zp-entrance.js has no three / DOM imports
+ok   title starts before the pad — title 2 ms, pad 552 ms
+ok   pad starts no later than title end + 0.2 s — pad 552 ms, title end 900 ms
+ok   pad starts after the title is under way (right after, not together)
+ok   at done both reach opacity 1 / scale 1 / y 0
+ok   not done before the end
+ok   opacity monotone non-decreasing (no flicker)
+ok   rise monotone (y from below to 0)
+ok   opacity is eased (ease-out, not linear) — 0.370
+ok   pop starts near 0.85 scale — 0.850
+ok   gentle overshoot (1 < max scale <= 1.05) — 1.0150
+ok   title pop ~0.9 s
+ok   reduced motion: final pose by <= 200 ms
+ok   reduced motion: no overshoot, no scale, no rise
+ok   reduced motion: no idle float
+ok   idle float starts from the landed pose and stays tiny (|y| <= 1 normalized)
+ok   padSpec: canary yellow paper — #f7e36b
+ok   padSpec: >= 12 pale blue ruled lines that fit on the page — 30 lines
+ok   padSpec: red double vertical margin on the left
+ok   padSpec: dark maroon/brown binding with height
+ok   padSpec: real thickness (stacked pages)
+ok   3D pad drawn from padSpec on a CanvasTexture
+ok   <title>Zuniga Philosophy</title>
+ok   meta robots noindex (preview)
+ok   no Home link / pill (pass 2: nothing from the home page but the background)
+ok   #zp-copy exists with data-copy-slot + aria-label
+ok   #zp-copy contains only "Copy goes here" — "Copy goes here"
+ok   no invented copy: visible page text is only ZUNIGA PHILOSOPHY (no-JS fallback) / Copy goes here — "ZUNIGA PHILOSOPHY Copy goes here"
+ok   no hidden-text CSS / attributes in the page
+ok   fallback built only on failure (showFallback on catch)
+ok   zp-landing.js has no static three import (failure isolation)
+ok   home index.html does not link the ZP page (preview tile only)
+ok   widget-ids ACTIVE has 'zuniga-philosophy' (not retired)
+ok   widgets.js lists Zuniga Philosophy with href 'zuniga-philosophy/'
+ok   icon.svg: 48x48 legal pad (yellow, maroon binding, blue lines, red margin)
+ok   harness href validators present
+ok   validHref accepts zuniga-philosophy/ and https
+ok   validHref rejects '../x', '//evil.com', 'javascript:alert(1)', 'http://x' (+ /abs, ?, #, data:, >200)
+ok   https is never a same-tab page link
+ok   same-origin tile renders as <a> without target=_blank
+ok   https tile keeps target=_blank rel=noopener
+ok   snapshot marks same-origin hrefs sameTab; tap uses location.assign for them (no window.open)
+ok   Collaborative Projects still an https new-tab tile
+ok   no chrome.css / amp-chrome.css or other home stylesheet
+ok   no imports / src / href of home modules (harness, widgets, widget-ids, chrome, title, layout/, photo-tv/, apps/)
+ok   JS imports only zp-*.js, three, TextGeometry, FontLoader
+ok   no post-processing (EffectComposer / passes / FXAA / RoundedBox addons)
+ok   zuniga-philosophy/*.js+*.css+*.html+*.json total < 56 KB — 51689 B over 8 files
+ok   preload zp-title.typeface.json (as=fetch crossorigin)
+ok   preload the woff2 (as=font type=font/woff2 crossorigin)
+ok   modulepreload three + TextGeometry + FontLoader (importmap URLs) — https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/geometries/TextGeometry.js https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/FontLoader.js zp-scene.js zp-entrance.js
+ok   importmap precedes every modulepreload
+ok   font json fetched in parallel with the module imports (Promise.all)
+ok   pixel ratio capped at 2 desktop / 1.5 phone
+ok   phone pad texture 1024 px wide (1536 desktop)
+ok   renderer draws directly with MSAA (antialias: true), black clear kept
+ok   soft shadows kept (VSM, key castShadow, shadow radius / blurSamples)
+ok   vignette + film grain as one CSS overlay on #zp-hero (radial gradient + inline SVG noise, no extra request)
+ok   grain animation off under prefers-reduced-motion
+ok   performance.mark('zp-scene-ready') + data-zp-ready=1 right after the first frame renders
+ok   performance.mark('zp-entrance-done') + data-zp-done=1 when the entrance finishes
+ok   copy-options.json has exactly 3 options (ids 1..3)
+ok   plans are exactly Weekly $25 per week, Monthly $150 per month, Lifetime $1,000 once
+ok   option 1: headline + lead + 3-4 bullets (short, organized)
+ok   option 1: every number / count word is inside a fact marker
+ok   option 1: has fact markers and no stray braces
+ok   option 1: no quotation marks (no quoted book text), no song/book/author names
+ok   option 1: implies the songwriting foundation without saying it outright
+ok   option 2: headline + lead + 3-4 bullets (short, organized)
+ok   option 2: every number / count word is inside a fact marker
+ok   option 2: has fact markers and no stray braces
+ok   option 2: no quotation marks (no quoted book text), no song/book/author names
+ok   option 2: implies the songwriting foundation without saying it outright
+ok   option 3: headline + lead + 3-4 bullets (short, organized)
+ok   option 3: every number / count word is inside a fact marker
+ok   option 3: has fact markers and no stray braces
+ok   option 3: no quotation marks (no quoted book text), no song/book/author names
+ok   option 3: implies the songwriting foundation without saying it outright
+ok   no stripe / paypal / checkout / payment-link strings anywhere in zuniga-philosophy/ — the bare word "stripe" is the pad-drawing margin stripe, not payments
+ok   no "David" anywhere in zuniga-philosophy/
+ok   copy-options.json has no URLs / hrefs
+ok   zp-copy.js exists, has no imports and no network beyond copy-options.json
+ok   Join buttons: type=button, disabled + aria-disabled, data-plan, no link / navigation / handlers
+ok   only ?copy=1|2|3 activates the renderer; failure = console.warn, placeholder stays
+ok   renders after window load (never competes with the 3D entrance)
+ok   fact markers render dotted amber underline + "check" superscript with title "Needs Blake's read-back"
+ok   review switcher "Option 1 | 2 | 3" with aria-label "Copy option preview", system-ui, >= 44 px buttons
+ok   Join buttons >= 44 px tall; plan cards stack on phone (1 column) and sit in a row from 720 px
+ok   Zuniga Mission only for the option headline + plan names (.zp-copy-title, .zp-plan-title); never in zp-copy.js / json
+ok   index.html loads zp-copy.js as type=module + defer, after the 3D script (zp-landing.js)
+ok   static #zp-copy still only "Copy goes here" (placeholder unchanged without ?copy)
+FAIL spin constants = the home guitar (0.032 rad/s, 3 s delay, 2 s ease, sens 0.0048 / 0.0026 x 1.2, damp 12), parsed from index.html — {}
+FAIL zp-entrance.js exports spinStep / dragYaw / dampK
+FAIL landing code: drag resets the spin clock (sp.t = 0), yaw only, pointer capture, no click handler
+FAIL landing code: spin starts after the entrance ends; reduced motion never calls the idle spin; pad yaw = tiltY + damped yaw; title untouched
+FAIL canvas touch-action: pan-y (css + js), so vertical page scrolling still works
+FAIL title ~60-65% of the old size (TITLE_SCALE 0.60-0.65), built at size * TITLE_SCALE — undefined
+FAIL pad ~65-70% of the old size (PAD_SCALE 0.65-0.70), k = size * 0.27 * PAD_SCALE; pale cream colour unchanged — undefined
+FAIL #zp-hero is not 100vh / 100svh (no empty full-screen floor) — position: relative; height: 100vh; height: 100svh; min-height: 420px; overflow: hidden; ba
+FAIL hero height set from title + pad extent (zp-landing.js resize), capped to the viewport
+FAIL #zp-copy follows the hero directly in the same flow (top margin <= 24 px, not fixed / absolute)
+ok   #zp-copy is the next sibling after #zp-hero in <main>
+ok   ?copy=1..3 options still render in the slot under the pad (zp-copy.js targets #zp-copy)
+FAIL t560u-zp-landing (10)

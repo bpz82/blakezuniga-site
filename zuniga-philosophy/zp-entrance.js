@@ -24,6 +24,11 @@ export const OVERSHOOT = 1.70158; // standard easeOutBack constant: peak scale ~
 export const OPACITY_SPAN = 0.7; // opacity reaches 1 at 70% of each pop
 export const FLOAT_PERIOD_MS = 5200;
 export const FLOAT_RAMP_MS = 900;
+// t577u (Blake): smaller title + pad (fractions of the pass-1 sizes: title size L*0.16, pad 0.27 world units / inch)
+export const TITLE_SCALE = 0.62;
+export const PAD_SCALE = 0.68;
+// t577u: the pad turns like the home guitar (index.html AMP9_SPIN, SENS_TOUCH / SENS_MOUSE, showYaw -= dx * s * 1.2, damp(12, dt))
+export const SPIN = { radPerSec: 0.032, delayS: 3, easeS: 2, sensTouch: 0.0048, sensMouse: 0.0026, dragK: 1.2, damp: 12 };
 
 const clamp01 = (u) => (u < 0 ? 0 : u > 1 ? 1 : u);
 export const easeOutCubic = (u) => 1 - Math.pow(1 - clamp01(u), 3);
@@ -85,3 +90,20 @@ export function padSpec() {
     pose: { tiltX: -0.2, tiltY: 0.14, tiltZ: -0.025 }, // radians: top leans back, turned a touch toward the camera
   };
 }
+
+/* Pad spin (pure). state = { t: seconds since the last drag / entrance end, yaw: target yaw in rad }. Mutates + returns state.
+   Idle spin starts SPIN.delayS after t = 0, eased in over SPIN.easeS (smoothstep); reduced motion never idle-spins. */
+export function spinStep(state, dt, opts) {
+  if (opts && opts.reduced) return state;
+  state.t += dt;
+  if (state.t > SPIN.delayS) {
+    const u = Math.min(1, (state.t - SPIN.delayS) / SPIN.easeS);
+    state.yaw += dt * SPIN.radPerSec * u * u * (3 - 2 * u);
+  }
+  return state;
+}
+/* yaw change for a horizontal drag of dx px (touch / pen use the touch sensitivity) */
+export function dragYaw(dx, pointerType) {
+  return -dx * (pointerType === 'mouse' ? SPIN.sensMouse : SPIN.sensTouch) * SPIN.dragK;
+}
+export const dampK = (dt) => 1 - Math.exp(-SPIN.damp * dt);
