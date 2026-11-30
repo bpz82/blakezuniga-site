@@ -773,7 +773,7 @@ export async function mountPhotoTV(opts) {
       const orbit = dbg.homeOrbit, orbitReady = !!(orbit && orbit.ok && orbit.R > 0);
       // t470u: stored world pose; bakePanel runs once (reference camera only), every later call just re-applies the stored pose
       // t623u: also wait for the layout to settle (layout.json loaded or given up, layout applied, home orbit centre ease done); a late layout.json bumps __homeLayoutVer and re-bakes once
-      const layoutSettled = (window.__homeLayoutFileOk === true || window.__homeLayoutGaveUp === true) && !!(window.__layoutRuntime && window.__layoutRuntime.ready) && !(window.__amp7Home && window.__amp7Home.done === false);
+      const layoutSettled = (window.__homeLayoutFileOk === true || window.__homeLayoutGaveUp === true || typeof window.__homeLayoutVer !== 'number') &&   // no __homeLayoutVer = an older cached layout/doc.js: keep the pre-t623u gate !!(window.__layoutRuntime && window.__layoutRuntime.ready) && !(window.__amp7Home && window.__amp7Home.done === false);
       steadyPanel(poseState, lock, c0, orbitReady && layoutSettled, bakePanel, window.__homeLayoutVer || 0);
     };
     const bakePanel = () => {
