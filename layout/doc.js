@@ -75,7 +75,7 @@ function loadStored() {
 // t623u (Blake, slow iPhone connection): one failed / late fetch used to leave the doc empty forever, so the photo panel baked its
 // pose from defaults. Now the fetch retries with backoff (attempts at 0, 1, 2, 4, 8 s, the first with a 30 s timeout, later ones 60, 90, 120, 150 s). load() only waits
 // for the FIRST attempt (same as before on a good network); later attempts run in the background and, on success, setDoc() re-applies.
-export const RETRY_DELAYS = [0, 1000, 2000, 4000, 8000];
+import { RETRY_DELAYS } from '../shared/assets.js'; export { RETRY_DELAYS };   // t640u step 1: owned by shared/assets.js, values unchanged
 export const FETCH_TIMEOUT = 30000;   // generous: a slow phone link must not abort a fetch that would have finished
 let fileOk = false, ver = 0, settledP = Promise.resolve();
 export function fileLoaded() { return fileOk; }

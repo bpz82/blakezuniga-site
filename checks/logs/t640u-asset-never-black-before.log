@@ -1,0 +1,7 @@
+root: /workspace/website/t640u-step0
+FAIL (1)(2) import shared/assets.js: ERR_MODULE_NOT_FOUND
+PASS (3) assets/top-2048-v2.jpg was requested and aborted (1x)
+FAIL (3) the reveal reached "done" with the top photo blocked (data-reveal=)
+FAIL (3) guitar area is not black: 0.0% of 19200 sampled pixels have a channel > 40 (mean 0.0; need > 5%)
+FAIL (3) no uncaught page errors (1: texture top-2048-v2.jpg)
+FAIL t640u-asset-never-black
