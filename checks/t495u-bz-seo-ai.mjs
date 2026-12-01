@@ -50,6 +50,14 @@
 //   Evidence: checks/logs/t495u-bz-seo-ai-t640u-step6-before.log (old file, step-6 tree: exit 1, 2 failing),
 //             checks/logs/t495u-bz-seo-ai-t640u-step6-after.log (this file: exit 1, 1 failing: index.html identity only),
 //             checks/logs/t479u-t495u-t640u-step6-plants.log (planted edits in a /tmp copy).
+// MEASUREMENT CHANGE (t640u step 7, D1; WEBSITE decides under Blake t667u, Claude review pending). D. script/link tags: the list
+//   may ALSO equal the step-6 device list with exactly one <link rel="modulepreload" href="shared/skin.js"> inserted immediately
+//   after the t640u shared/device.js modulepreload (baseline's last modulepreload, then assets, then device, then skin). The
+//   previous expected lists still pass. Skin tag moved, duplicated, before device, without device, or any other change FAILS.
+//   NOT changed: "index.html identical outside JSON-LD" (still FAILS), amp-chrome.js byte-identity, every other assertion.
+//   Evidence: checks/logs/t495u-bz-seo-ai-t640u-step7-before.log (old file, step-7 tree: exit 1, 2 failing),
+//             checks/logs/t495u-bz-seo-ai-t640u-step7-after.log (this file: exit 1, 1 failing: index.html identity only),
+//             checks/logs/t479u-t495u-t640u-step7-plants.log (planted edits in a /tmp copy).
 import { fileURLToPath } from 'node:url';
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -232,8 +240,13 @@ info(`t640u assets modulepreload: expected at tag index ${lastPre + 1} (after ba
 const T640U_DEV_PRELOAD = '<link rel="modulepreload" href="shared/device.js">';
 const tagsExpDev = tagsExp ? [...tagsExp.slice(0, lastPre + 2), T640U_DEV_PRELOAD, ...tagsExp.slice(lastPre + 2)] : null;
 info(`t640u device modulepreload: allowed only at tag index ${lastPre + 2} (right after the assets modulepreload); found at ${tagsA2.indexOf(T640U_DEV_PRELOAD)} (count ${tagsA2.filter((x) => x === T640U_DEV_PRELOAD).length})`);
-t('D. first-paint script/link tags = baseline + the one alternate jsonld link + the one t640u shared/assets.js modulepreload right after the last baseline modulepreload (+ optionally the one t640u shared/device.js modulepreload right after it) (same order)',
-  altN === 1 && !!tagsExp && (JSON.stringify(tagsA2) === JSON.stringify(tagsExp) || JSON.stringify(tagsA2) === JSON.stringify(tagsExpDev)));
+// t640u step 7 (D1, WEBSITE under Blake t667u, Claude review pending): OR the device list with the one shared/skin.js modulepreload
+// immediately after the device.js modulepreload. Nothing else is accepted.
+const T640U_SKIN_PRELOAD = '<link rel="modulepreload" href="shared/skin.js">';
+const tagsExpSkin = tagsExpDev ? [...tagsExpDev.slice(0, lastPre + 3), T640U_SKIN_PRELOAD, ...tagsExpDev.slice(lastPre + 3)] : null;
+info(`t640u skin modulepreload: allowed only at tag index ${lastPre + 3} (right after the device modulepreload); found at ${tagsA2.indexOf(T640U_SKIN_PRELOAD)} (count ${tagsA2.filter((x) => x === T640U_SKIN_PRELOAD).length})`);
+t('D. first-paint script/link tags = baseline + the one alternate jsonld link + the one t640u shared/assets.js modulepreload right after the last baseline modulepreload (+ optionally the one t640u shared/device.js modulepreload right after it, + optionally then the one t640u shared/skin.js modulepreload right after that) (same order)',
+  altN === 1 && !!tagsExp && (JSON.stringify(tagsA2) === JSON.stringify(tagsExp) || JSON.stringify(tagsA2) === JSON.stringify(tagsExpDev) || JSON.stringify(tagsA2) === JSON.stringify(tagsExpSkin)));
 t('D. inline <script> / <style> block counts unchanged', count(html, /<script\b/) === count(baseHtml, /<script\b/) && count(html, /<style\b/) === count(baseHtml, /<style\b/));
 // undo the approved t495u edits, drop JSON-LD, and the page must be the baseline byte for byte
 const SEO_CSS = '  .seo-copy{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);clip-path:inset(50%);white-space:nowrap;border:0}\n';

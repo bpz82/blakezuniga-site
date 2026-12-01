@@ -1,0 +1,22 @@
+t640u-skin-manifests  root=/tmp/s7head
+PASS (1) snapshot guitarFiles is verbatim in git show fc2ce32:index.html
+PASS (1) snapshot guitarFallback is verbatim in git show fc2ce32:index.html
+PASS (1) snapshot guitarTexSet is verbatim in git show fc2ce32:index.html
+PASS (1) snapshot guitarLoad is verbatim in git show fc2ce32:index.html
+PASS (1) snapshot ampSpecs is verbatim in git show fc2ce32:amp13/amp.js
+PASS (1) snapshot ampStyle is verbatim in git show fc2ce32:amp13/amp.js
+PASS (1) snapshot ampUrl is verbatim in git show fc2ce32:amp13/amp.js
+PASS (1) snapshot panelCanvas is verbatim in git show fc2ce32:photo-tv/photo-tv.js
+PASS (1) snapshot panelFit is verbatim in git show fc2ce32:photo-tv/photo-tv.js
+     shared/skin.js: Cannot find module '/tmp/s7head/shared/skin.js' imported from /workspace/website/t640u-build/checks/t640u-skin-manifests.mjs
+FAIL (0) shared/skin.js exports resolveSkin, loadSkin, makeCanvasTexture, canvasSize, fitText
+PASS (0) shared/models.js MODELS has the 3 models
+     models/guitar.skin.js: ERR_MODULE_NOT_FOUND Cannot find module '/tmp/s7head/models/guitar.skin.js' imported from /workspace/website/t640u-build/checks/t640u-skin-manifests.mjs
+FAIL (0) models/guitar.skin.js exists and default-exports { id: 'guitar', base, textures, canvas, budget }
+     amp13/amp.skin.js: ERR_MODULE_NOT_FOUND Cannot find module '/tmp/s7head/amp13/amp.skin.js' imported from /workspace/website/t640u-build/checks/t640u-skin-manifests.mjs
+FAIL (0) amp13/amp.skin.js exists and default-exports { id: 'amp', base, textures, canvas, budget }
+     photo-tv/panel.skin.js: ERR_MODULE_NOT_FOUND Cannot find module '/tmp/s7head/photo-tv/panel.skin.js' imported from /workspace/website/t640u-build/checks/t640u-skin-manifests.mjs
+FAIL (0) photo-tv/panel.skin.js exists and default-exports { id: 'photo-panel', base, textures, canvas, budget }
+FAILED (4)
+FAIL t640u-skin-manifests
+exit 1

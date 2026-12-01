@@ -1,0 +1,2 @@
+FAIL (a) found `const specs = {...}` in loadTextures
+exit 1

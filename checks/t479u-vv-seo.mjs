@@ -76,6 +76,18 @@
 //   Evidence: checks/logs/t479u-vv-seo-t640u-step6-before.log (old file, step-6 tree: exit 1, 2 failing),
 //             checks/logs/t479u-vv-seo-t640u-step6-after.log (this file: exit 1, 1 failing: index.html identity only),
 //             checks/logs/t479u-t495u-t640u-step6-plants.log (planted edits in a /tmp copy).
+// MEASUREMENT CHANGE (t640u step 7, D1; WEBSITE decides under Blake t667u, Claude review pending). g. tight extension for the ONE
+//   new shared module shared/skin.js (amp-chrome.js stays byte-identical):
+//     - index.html:link:shared/skin.js dropped once, only if index.html holds exactly one
+//       <link rel="modulepreload" href="shared/skin.js"> AND the device.js preload exclusion above applied (skin gate);
+//     - under the skin gate, each at most ONCE: index.html:import:./shared/skin.js, index.html:import:./models/guitar.skin.js
+//       (data-only manifest; it imports nothing) and shared/skin.js:import:./assets.js (the already-preloaded module).
+//   A second specifier, any other new ref (e.g. the manifest importing something), a missing / duplicated skin preload: FAIL.
+//   (index.html:import:./shared/assets.js is now absent: index.html no longer imports assets.js directly; its gated drop is a no-op.)
+//   Every other added / removed / reordered first-paint ref still FAILS. "index.html identical outside JSON-LD" NOT changed (still FAILS).
+//   Evidence: checks/logs/t479u-vv-seo-t640u-step7-before.log (old file, step-7 tree: exit 1, 2 failing),
+//             checks/logs/t479u-vv-seo-t640u-step7-after.log (this file: exit 1, 1 failing: index.html identity only),
+//             checks/logs/t479u-t495u-t640u-step7-plants.log (planted edits in a /tmp copy).
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -366,12 +378,23 @@ const devRef = 'index.html:link:shared/device.js', T640U_DEV_IMPORT = 'index.htm
 const devGate = pi >= 0 && html.split(T640U_DEV_PRELOAD).length - 1 === 1 && dropOnce(fpA2, devRef, true);
 info(`t640u shared/device.js modulepreload reference ${devGate ? 'found and excluded' : 'NOT excluded (needs exactly one device preload tag and the assets preload exclusion)'}`);
 for (let k = 0; k < 2; k++) info(`t640u ${T640U_DEV_IMPORT} #${k + 1} ${dropOnce(fpA2, T640U_DEV_IMPORT, devGate) ? 'excluded once (device preload exclusion applied)' : devGate ? 'not present' : 'NOT excluded (device preload exclusion did not apply)'}`);
+// t640u step 7 MEASUREMENT CHANGE (D1, WEBSITE under Blake t667u, Claude review pending): the ONE shared/skin.js preload (exactly one
+// tag, and only after the device preload exclusion applied), then each at most ONCE and only under that skin gate: the index.html
+// import specifier of shared/skin.js, the index.html import of the data-only guitar manifest ./models/guitar.skin.js (it imports
+// nothing; any ref it gained would show as added and FAIL), and shared/skin.js's own import of the already-preloaded ./assets.js.
+// Nothing else is excluded.
+const T640U_SKIN_PRELOAD = '<link rel="modulepreload" href="shared/skin.js">';
+const skinRef = 'index.html:link:shared/skin.js';
+const T640U_SKIN_ADD = ['index.html:import:./shared/skin.js', 'index.html:import:./models/guitar.skin.js', 'shared/skin.js:import:./assets.js'];
+const skinGate = devGate && html.split(T640U_SKIN_PRELOAD).length - 1 === 1 && dropOnce(fpA2, skinRef, true);
+info(`t640u shared/skin.js modulepreload reference ${skinGate ? 'found and excluded' : 'NOT excluded (needs exactly one skin preload tag and the device preload exclusion)'}`);
+for (const r of T640U_SKIN_ADD) info(`t640u ${r} ${dropOnce(fpA2, r, skinGate) ? 'excluded once (skin preload exclusion applied)' : skinGate ? 'not present' : 'NOT excluded (skin preload exclusion did not apply)'}`);
 {
   const left = fpB2.slice(), extra = [];
   for (const r of fpA2) { const k = left.indexOf(r); if (k >= 0) left.splice(k, 1); else extra.push(r); }
   info(`first-paint diff vs baseline after exclusions: added ${JSON.stringify(extra)}; removed ${JSON.stringify(left)}`);
 }
-t('g. first-paint request references unchanged (same count, same order; t495u alternate jsonld link, t640u shared/assets.js modulepreload + its 2 import specifiers, t640u shared/device.js modulepreload + its <= 2 index.html import specifiers, and the t640u photosWidget()/speed-layout removals excluded once each under their gates)', fpA2.length === fpB2.length && fpA2.join('\n') === fpB2.join('\n'));
+t('g. first-paint request references unchanged (same count, same order; t495u alternate jsonld link, t640u shared/assets.js modulepreload + its 2 import specifiers, t640u shared/device.js modulepreload + its <= 2 index.html import specifiers, t640u step 7 shared/skin.js modulepreload + its 3 specifiers, and the t640u photosWidget()/speed-layout removals excluded once each under their gates)', fpA2.length === fpB2.length && fpA2.join('\n') === fpB2.join('\n'));
 t('g. vinyl-vault.js not in the first-paint module set', !fpA.files.includes('apps/vinyl-vault/vinyl-vault.js'));
 
 // ---------- h: robots ----------

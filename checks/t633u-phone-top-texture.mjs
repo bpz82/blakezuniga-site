@@ -1,7 +1,8 @@
 // t633u-phone-top-texture (Blake ask t633u "lighter photos on phones without any visible quality loss"): on phones (MOBILE) the body
 // top photo must be the 1536-class WebP (assets/phone/top-1536-q90.webp, same aspect/UVs as top-2048-v2.jpg, <= 200 KB), never softer
 // than 1500 px long edge (1024 was rejected in app8 for softness near the knobs), total estimated texture memory of all MOBILE files
-// <= 40 MB; desktop keeps top-2048-v2.jpg. Parses `const files = {...}` in index.html and reads image sizes from file headers.
+// <= 40 MB; desktop keeps top-2048-v2.jpg. Reads the files per tier from models/guitar.skin.js via shared/skin.js resolveSkin (was:
+// parses `const files = {...}` in index.html; t640u step 7 MEASUREMENT CHANGE below) and reads image sizes from file headers.
 // Exits nonzero on fail. Runs: Node (no browser, no deps). Runtime < 1 s.
 // t641u follow-up TIGHTENING (added, nothing removed): section (d) parses the amp10 10h GATE B strip-uploader threshold
 // (`t.image.width * t.image.height >= <expr>`) in index.html and asserts the phone top photo's pixel count (from its WebP header) is
@@ -12,7 +13,7 @@
 //   after:            checks/logs/t633u-phone-top-texture-after.log  -> PASS (exit 0)
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 let fails = 0;
 const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; return c; };
@@ -41,10 +42,20 @@ function size(buf) {
 }
 
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-const m = html.match(/const files = (\{[^;]*?\});/);
-ok(!!m, '(a) found `const files = {...}` in index.html');
-if (!m) process.exit(1);
-const evalFiles = mob => new Function('MOBILE', 'return ' + m[1])(mob);
+// t640u step 7 MEASUREMENT CHANGE (WEBSITE under Blake t667u; PLAN rev 3.1 Part C item 5; tight): the guitar files table moved from
+// index.html `const files = {...}` to models/guitar.skin.js. (a) now loads that manifest through shared/skin.js resolveSkin (the
+// same function index.html's loadSkin uses) and pins that index.html loads the guitar with it (import + the TXP loadSkin call at
+// line start, tier MOBILE). Same files, thresholds, aspect, byte and memory caps; (b), (c), (d) unchanged.
+// Evidence: checks/logs/t633u-phone-top-texture-t640u-step7-{before,after,head}.log, plants: t640u-skin-manifests-plants.log.
+let SKIN = null, resolveSkin = null;
+try {
+  SKIN = (await import(pathToFileURL(path.join(root, 'models/guitar.skin.js')).href)).default;
+  resolveSkin = (await import(pathToFileURL(path.join(root, 'shared/skin.js')).href)).resolveSkin;
+} catch (e) { console.log('     manifest / shared/skin.js not importable: ' + e.message); }
+ok(!!SKIN && SKIN.base === 'assets/' && typeof resolveSkin === 'function', '(a) models/guitar.skin.js (base assets/) + shared/skin.js resolveSkin load');
+ok(/^import GUITAR_SKIN from '\.\/models\/guitar\.skin\.js';/m.test(html) && /^const TXP = loadSkin\(THREE, GUITAR_SKIN, \{ tier: MOBILE,/m.test(html), '(a) index.html loads the guitar textures through loadSkin(THREE, GUITAR_SKIN, { tier: MOBILE, ... })');
+if (!SKIN || typeof resolveSkin !== 'function') { console.log('FAILED (' + fails + ')'); process.exit(1); }
+const evalFiles = mob => Object.fromEntries(Object.entries(resolveSkin(SKIN, mob)).map(([k, r]) => [k, r.url.startsWith(SKIN.base) ? r.url.slice(SKIN.base.length) : r.url]));
 const ph = evalFiles(true), dk = evalFiles(false);
 
 let mem = 0, top = null;

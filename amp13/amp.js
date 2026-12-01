@@ -61,6 +61,8 @@
  */
 import * as THREE from 'three';
 import { PHONE_TIER, LIGHT_SLOT_COARSE } from '../shared/device.js';   // t640u step 6: the device rules (F4/F5)
+import { loadSkin } from '../shared/skin.js';   // t640u step 7 (F3): amp textures load through the skin
+import AMP_SKIN from './amp.skin.js';   // t640u step 7: the amp's files per device tier
 
 export const AMP_ID = 'amp';
 
@@ -204,49 +206,12 @@ function disposeObject(object) {
   });
 }
 
-async function loadTextures(base, aniso, bag) {
-  const loader = new THREE.TextureLoader();
-  // t636u (Blake): phones get downscaled WebP amp textures (same aspect/UVs); desktop unchanged
-  const specs = {
-    tolex: ['tolex.jpg', true, true],
-    normal: ['tolex-normal.jpg', false, true],
-    grille: [AMP10_PHONE ? 'phone/grille-512.webp' : 'grille.jpg', true, true],
-    leather: ['leather.jpg', true, true],
-    panel: [AMP10_PHONE ? 'phone/panel-1536.webp' : 'panel.jpg', true, false],
-    // amp10 (Blake t196u) 10d: phones get a 1024x115 webp of the rear strip (was 2048x230, 1.8 MB level-0); desktop unchanged
-    rearStrip: [AMP10_PHONE ? 'phone/rear-strip-1024.webp' : 'rear-strip.jpg', true, false],
-    rear: [AMP10_PHONE ? 'phone/rear-768.webp' : 'rear.jpg', true, false],
-    speaker: [AMP10_PHONE ? 'phone/speaker-512.webp' : 'speaker.jpg', true, false],
-    chromeRough: ['chrome-rough.jpg', false, true],
-    badge: [AMP10_PHONE ? 'phone/badge-768.webp' : 'badge-amp7.webp', true, false],
-    zingaro: [AMP10_PHONE ? 'phone/zingaro-768.webp' : 'zingaro-logo4-cutout-amp7.webp', true, false],
-    knobCap: ['knob-1-inlay-extended-amp7.webp', true, false],
-    leg: ['leg-amp8.webp', true, false],  // amp8 (Blake t174u/t178u): tilt-back leg photo, 124x1024 webp+alpha
-    handle5: [AMP10_PHONE ? 'phone/handle-768.webp' : 'handle-red5-amp9.webp', true, false]   // amp9 (Blake t188u): red handle #5 grain + stitching, 1024x256
-  };
-
-  const entries = await Promise.all(Object.entries(specs).map(
-    async ([key, [file, color, repeat]]) => {
-      const texture = await new Promise(resolve => {
-        loader.load(
-          new URL(file, base).href,
-          t => {
-            bag.own(t);
-            t.colorSpace = color ? THREE.SRGBColorSpace : THREE.NoColorSpace;
-            t.wrapS = t.wrapT = repeat
-              ? THREE.RepeatWrapping
-              : THREE.ClampToEdgeWrapping;
-            t.anisotropy = aniso;
-            resolve(t);
-          },
-          undefined,
-          () => resolve(null)
-        );
-      });
-      return [key, texture];
-    }
-  ));
-  return Object.fromEntries(entries);
+// t640u step 7 (F3): the files per device tier (t636u / amp10 10d phone WebPs), colour space and wrapping now live in
+// amp13/amp.skin.js; shared/skin.js loadSkin loads them through shared/assets.js loadTexture (failed files are null, as before;
+// a background retry that lands late is not used). base is the resolved absolute asset base (a '/'-ended URL), so
+// base + file is the same URL `new URL(file, base)` gave. mountAmp and prefetchAmpTextures both come through here (one path).
+function loadTextures(base, aniso, bag) {
+  return loadSkin(THREE, { ...AMP_SKIN, base }, { tier: AMP10_PHONE, aniso, own: v => bag.own(v) });
 }
 
 /* amp8 (Blake t174u): start the texture downloads early (during the ZUNIGA intro). Network + off-thread image decode

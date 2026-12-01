@@ -1,0 +1,2 @@
+FAIL (a) found `const files = {...}` in index.html
+exit 1

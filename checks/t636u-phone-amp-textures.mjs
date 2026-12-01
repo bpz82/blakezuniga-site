@@ -2,13 +2,14 @@
 // protects amp13/amp.js loadTextures(): on phones (AMP10_PHONE) the 7 keys rear, panel, badge, zingaro, handle5, grille, speaker load the
 // downscaled WebPs in amp13/assets/phone/ (same aspect/UVs, each <= its desktop file in bytes, long edges <= 768 / panel <= 1536,
 // the 7 total <= 400000 bytes, est. texture memory of ALL specs <= 16 MB); desktop keeps the original filenames.
-// Parses the `const specs = {...}` object and reads image sizes from file headers. Exits nonzero on fail. Node, no deps, < 1 s.
+// Reads the specs per tier from amp13/amp.skin.js via shared/skin.js resolveSkin (was: parses the `const specs = {...}` object;
+// t640u step 7 MEASUREMENT CHANGE below) and reads image sizes from file headers. Exits nonzero on fail. Node, no deps, < 1 s.
 // Evidence (new check: FAIL before the change, PASS after):
 //   before: checks/logs/t636u-phone-amp-textures-before.log -> FAIL (exit 1)
 //   after:  checks/logs/t636u-phone-amp-textures-after.log  -> PASS (exit 0)
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 let fails = 0;
 const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; return c; };
@@ -37,11 +38,21 @@ function size(buf) {
 }
 
 const js = fs.readFileSync(path.join(root, 'amp13/amp.js'), 'utf8');
-const fn = js.slice(js.indexOf('async function loadTextures'));
-const m = fn.match(/const specs = (\{[\s\S]*?\n  \});/);
-ok(!!m, '(a) found `const specs = {...}` in loadTextures');
-if (!m) process.exit(1);
-const evalSpecs = phone => new Function('AMP10_PHONE', 'return ' + m[1])(phone);
+// t640u step 7 MEASUREMENT CHANGE (WEBSITE under Blake t667u; PLAN rev 3.1 Part C item 5; tight): the amp specs moved from amp.js
+// loadTextures `const specs = {...}` to amp13/amp.skin.js. (a) now loads that manifest through shared/skin.js resolveSkin (the
+// function amp.js's loadSkin uses) and pins that amp.js loadTextures loads through it (import + the loadSkin call at line start,
+// tier AMP10_PHONE). ph / dk keep the old [file, color, repeat] shape. Same keys, files, limits, aspect, byte and memory caps;
+// (b), (c) unchanged. Evidence: checks/logs/t636u-phone-amp-textures-t640u-step7-{before,after,head}.log, plants:
+// t640u-skin-manifests-plants.log.
+let SKIN = null, resolveSkin = null;
+try {
+  SKIN = (await import(pathToFileURL(path.join(root, 'amp13/amp.skin.js')).href)).default;
+  resolveSkin = (await import(pathToFileURL(path.join(root, 'shared/skin.js')).href)).resolveSkin;
+} catch (e) { console.log('     manifest / shared/skin.js not importable: ' + e.message); }
+ok(!!SKIN && SKIN.base === 'amp13/assets/' && typeof resolveSkin === 'function', '(a) amp13/amp.skin.js (base amp13/assets/) + shared/skin.js resolveSkin load');
+ok(/^import AMP_SKIN from '\.\/amp\.skin\.js';/m.test(js) && /^function loadTextures\(base, aniso, bag\) \{\n  return loadSkin\(THREE, \{ \.\.\.AMP_SKIN, base \}, \{ tier: AMP10_PHONE,/m.test(js), '(a) amp.js loadTextures loads through loadSkin(THREE, { ...AMP_SKIN, base }, { tier: AMP10_PHONE, ... })');
+if (!SKIN || typeof resolveSkin !== 'function') { console.log('FAILED (' + fails + ')'); process.exit(1); }
+const evalSpecs = phone => Object.fromEntries(Object.entries(resolveSkin(SKIN, phone)).map(([k, r]) => [k, [r.url.startsWith(SKIN.base) ? r.url.slice(SKIN.base.length) : r.url, r.srgb, r.repeat]]));
 const ph = evalSpecs(true), dk = evalSpecs(false);
 const KEYS = ['rear', 'panel', 'badge', 'zingaro', 'handle5', 'grille', 'speaker'];
 const ORIG = { rear: 'rear.jpg', panel: 'panel.jpg', badge: 'badge-amp7.webp', zingaro: 'zingaro-logo4-cutout-amp7.webp', handle5: 'handle-red5-amp9.webp', grille: 'grille.jpg', speaker: 'speaker.jpg' };

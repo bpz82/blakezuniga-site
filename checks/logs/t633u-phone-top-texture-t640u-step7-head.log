@@ -1,0 +1,5 @@
+     manifest / shared/skin.js not importable: Cannot find module '/tmp/s7head/models/guitar.skin.js' imported from /tmp/s7head/checks/t633u-phone-top-texture.mjs
+FAIL (a) models/guitar.skin.js (base assets/) + shared/skin.js resolveSkin load
+FAIL (a) index.html loads the guitar textures through loadSkin(THREE, GUITAR_SKIN, { tier: MOBILE, ... })
+FAILED (2)
+exit 1

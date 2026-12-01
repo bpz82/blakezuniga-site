@@ -1,0 +1,52 @@
+root /workspace/website/t640u-build
+ok   layout.json neon #0: x=0.000000 side=bottom (want bottom) y=-0.188068 (want -0.188068)
+ok   layout.json neon #1: x=0.000000 side=top (want top) y=0.192906 (want 0.192906)
+ok   lx -0.5 ly 0.5: x=0.000000 side=top (want top) y=0.195988 (want 0.195988)
+ok   lx -0.5 ly 0.384: x=0.000000 side=top (want top) y=0.195988 (want 0.195988)
+ok   lx -0.5 ly -0.415: x=0.000000 side=bottom (want bottom) y=-0.195988 (want -0.195988)
+ok   lx -0.5 ly -0.5: x=0.000000 side=bottom (want bottom) y=-0.195988 (want -0.195988)
+ok   lx -0.236 ly 0.5: x=0.000000 side=top (want top) y=0.195988 (want 0.195988)
+ok   lx -0.236 ly 0.384: x=0.000000 side=top (want top) y=0.195988 (want 0.195988)
+ok   lx -0.236 ly -0.415: x=0.000000 side=bottom (want bottom) y=-0.195988 (want -0.195988)
+ok   lx -0.236 ly -0.5: x=0.000000 side=bottom (want bottom) y=-0.195988 (want -0.195988)
+ok   lx -0.1 ly 0.5: x=0.000000 side=top (want top) y=0.195988 (want 0.195988)
+ok   lx -0.1 ly 0.384: x=0.000000 side=top (want top) y=0.195988 (want 0.195988)
+ok   lx -0.1 ly -0.415: x=0.000000 side=bottom (want bottom) y=-0.195988 (want -0.195988)
+ok   lx -0.1 ly -0.5: x=0.000000 side=bottom (want bottom) y=-0.195988 (want -0.195988)
+ok   lx 0 ly 0.5: x=0.000000 side=top (want top) y=0.195988 (want 0.195988)
+ok   lx 0 ly 0.384: x=0.000000 side=top (want top) y=0.195988 (want 0.195988)
+ok   lx 0 ly -0.415: x=0.000000 side=bottom (want bottom) y=-0.195988 (want -0.195988)
+ok   lx 0 ly -0.5: x=0.000000 side=bottom (want bottom) y=-0.195988 (want -0.195988)
+ok   lx 0.022 ly 0.5: x=0.000000 side=top (want top) y=0.195988 (want 0.195988)
+ok   lx 0.022 ly 0.384: x=0.000000 side=top (want top) y=0.195988 (want 0.195988)
+ok   lx 0.022 ly -0.415: x=0.000000 side=bottom (want bottom) y=-0.195988 (want -0.195988)
+ok   lx 0.022 ly -0.5: x=0.000000 side=bottom (want bottom) y=-0.195988 (want -0.195988)
+ok   lx 0.24 ly 0.5: x=0.000000 side=top (want top) y=0.195988 (want 0.195988)
+ok   lx 0.24 ly 0.384: x=0.000000 side=top (want top) y=0.195988 (want 0.195988)
+ok   lx 0.24 ly -0.415: x=0.000000 side=bottom (want bottom) y=-0.195988 (want -0.195988)
+ok   lx 0.24 ly -0.5: x=0.000000 side=bottom (want bottom) y=-0.195988 (want -0.195988)
+ok   lx 0.285 ly 0.5: x=0.000000 side=top (want top) y=0.195988 (want 0.195988)
+ok   lx 0.285 ly 0.384: x=0.000000 side=top (want top) y=0.195988 (want 0.195988)
+ok   lx 0.285 ly -0.415: x=0.000000 side=bottom (want bottom) y=-0.195988 (want -0.195988)
+ok   lx 0.285 ly -0.5: x=0.000000 side=bottom (want bottom) y=-0.195988 (want -0.195988)
+ok   lx 0.5 ly 0.5: x=0.000000 side=top (want top) y=0.195988 (want 0.195988)
+ok   lx 0.5 ly 0.384: x=0.000000 side=top (want top) y=0.195988 (want 0.195988)
+ok   lx 0.5 ly -0.415: x=0.000000 side=bottom (want bottom) y=-0.195988 (want -0.195988)
+ok   lx 0.5 ly -0.5: x=0.000000 side=bottom (want bottom) y=-0.195988 (want -0.195988)
+ok   lettering centred in the plaque: textAlign center x2, tx = w / 2 x2
+ok   signTextures('Zuniga Mission') runs on the stub canvas (ok)
+ok   every text draw is 'Precious Memories' (5 of 5)
+ok   lettering drawn on 2 canvases 1024 wide (letters + glow): 1024, 1024
+ok   fillText textAlign 'center' is 'center'
+ok   fillText x = w / 2  (x 512, w 1024)
+ok   strokeText textAlign 'center' is 'center'
+ok   strokeText x = w / 2  (x 512, w 1024)
+ok   fillText textAlign 'center' is 'center'
+ok   fillText x = w / 2 + 3 (x 515, w 1024)
+ok   fillText textAlign 'center' is 'center'
+ok   fillText x = w / 2  (x 512, w 1024)
+ok   fillText textAlign 'center' is 'center'
+ok   fillText x = w / 2  (x 512, w 1024)
+ok   draw sequence letters [fillText@0 strokeText@0 fillText@3] glow [fillText@0 fillText@0] = [fillText@0 strokeText@0 fillText@3] [fillText@0 fillText@0]
+PASS t457u-sign-centered
+exit 0

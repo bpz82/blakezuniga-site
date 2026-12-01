@@ -98,7 +98,8 @@ try {
   // t640u step 6: + layout/doc.js (photo-tv.js now imports viewportOf from it, H9). Copy list only; no assertion changed.
   for (const rel of ['photo-tv', 'shared', 'layout.json', 'layout/doc.js', 'checks/lib.mjs', ...CHECKS.map((id) => `checks/${id}.mjs`)]) copyTree(rel);
   const orig = {};
-  const FILES = { ptv: 'photo-tv/photo-tv.js', inlay: 'photo-tv/sign-inlay.js', pose: 'photo-tv/panel-pose.js' };
+  // t640u step 7: + panel (photo-tv/panel.skin.js, already in the copied photo-tv/ dir; shared/skin.js is in the copied shared/)
+  const FILES = { ptv: 'photo-tv/photo-tv.js', inlay: 'photo-tv/sign-inlay.js', pose: 'photo-tv/panel-pose.js', panel: 'photo-tv/panel.skin.js' };
   for (const [k, rel] of Object.entries(FILES)) orig[k] = fs.readFileSync(path.join(tmp, rel), 'utf8');
   const restore = () => { for (const [k, rel] of Object.entries(FILES)) fs.writeFileSync(path.join(tmp, rel), orig[k]); };
   const plant = (file, from, to) => {
@@ -124,7 +125,8 @@ try {
     ['t457u-sign-centered', 'signTextures exported', 'ptv', 'export function signTextures(', 'function signTextures(', /^FAIL importFrom: photo-tv\.js does not export: signTextures/m],
     ['t457u-sign-centered', 'signTextures runs', 'ptv', "  const family = '\"' + fontFamily", "  if (fontFamily) throw new Error('planted');\n  const family = '\"' + fontFamily", /^FAIL signTextures\('Zuniga Mission'\) runs on the stub canvas \(planted\)/m],
     ['t457u-sign-centered', 'lettering text', 'ptv', "const NEON_TEXT = 'Precious Memories';", "const NEON_TEXT = 'Precious  Memories';", /^FAIL every text draw is 'Precious Memories' \(0 of 5\)/m],
-    ['t457u-sign-centered', 'canvas 1024 wide', 'ptv', 'const NEON_CW = 1024,', 'const NEON_CW = 1000,', /^FAIL lettering drawn on 2 canvases 1024 wide/m],
+    // t640u step 7 MEASUREMENT CHANGE (target moved only): the 1024 width now lives in photo-tv/panel.skin.js (read via canvasSize)
+    ['t457u-sign-centered', 'canvas 1024 wide', 'panel', 'signW: { desktop: 1024, phone: 1024 }', 'signW: { desktop: 1000, phone: 1024 }', /^FAIL lettering drawn on 2 canvases 1024 wide/m],
     // t470u-panel-steady
     ['t470u-panel-steady', 'applyPanelWorldPose = stored pose', 'pose', 'lock.position.set(pose.p[0], pose.p[1], pose.p[2]);', 'lock.position.set(pose.p[0], pose.p[1], 0);', /^FAIL applyPanelWorldPose: lock = stored pose exactly/m],
     ['t470u-panel-steady', 'steadyPanel never reads live camera', 'pose', "export function steadyPanel(state, lock, liveCam, refReady, bake, ver) {\n", "export function steadyPanel(state, lock, liveCam, refReady, bake, ver) {\n  if (liveCam && liveCam.position) lock.position.copy(liveCam.position);\n", /^FAIL steadyPanel, reference not ready: no live-camera pose/m],

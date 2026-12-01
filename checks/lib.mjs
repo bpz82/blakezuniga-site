@@ -8,7 +8,9 @@
 //   importFrom(file, names)   imports a site module in Node and returns { name: export } for each name; throws if any is missing.
 //                             Bare 'three' and 'three/...' specifiers resolve to a generated stub (the site maps them to a CDN in
 //                             index.html; three is NOT added to the repo). The stub exports exactly the names the importing file uses
-//                             (named imports, plus NS.X for `import * as NS`), each a plain constructor-or-function that does nothing.
+//                             (named imports, plus NS.X for `import * as NS`, plus (t640u step 7) the THREE.X names of the
+//                             file's relative imports, which receive the namespace as a parameter), each a plain
+//                             constructor-or-function that does nothing.
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -17,15 +19,31 @@ import * as nodeModule from 'node:module';
 const isThree = (s) => s === 'three' || s.startsWith('three/');
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+// t640u step 7: a namespace import is also handed to shared modules as a parameter (shared/skin.js makeCanvasTexture(THREE, ...)),
+// which then use THREE.X names the parent never spells. So for `import * as NS from 'three'` the stub also exports every
+// THREE.X name used by the parent's own relative imports (one level, read from disk). Names only: no assertion depends on this.
+function namesOfLocalImports(parentPath, parentSrc) {
+  const out = new Set();
+  if (!parentPath) return out;
+  for (const m of parentSrc.matchAll(/\bfrom\s*['"](\.{1,2}\/[^'"]+)['"]/g)) {
+    let s = '';
+    try { s = fs.readFileSync(path.resolve(path.dirname(parentPath), m[1]), 'utf8'); } catch (_) { continue; }
+    for (const u of s.matchAll(/\bTHREE\.([A-Za-z_$][\w$]*)/g)) out.add(u[1]);
+  }
+  return out;
+}
+
 // names the parent file takes from `spec`
-function namesUsed(parentSrc, spec) {
+function namesUsed(parentSrc, spec, parentPath) {
   const names = new Set();
   let hasDefault = false;
   const q = `['"]${esc(spec)}['"]`;
   for (const m of parentSrc.matchAll(new RegExp(`import\\s*\\{([^}]*)\\}\\s*from\\s*${q}`, 'g')))
     for (const part of m[1].split(',')) { const n = part.trim().split(/\s+as\s+/)[0].trim(); if (n) names.add(n); }
-  for (const m of parentSrc.matchAll(new RegExp(`import\\s+\\*\\s+as\\s+([A-Za-z_$][\\w$]*)\\s+from\\s*${q}`, 'g')))
+  for (const m of parentSrc.matchAll(new RegExp(`import\\s+\\*\\s+as\\s+([A-Za-z_$][\\w$]*)\\s+from\\s*${q}`, 'g'))) {
     for (const u of parentSrc.matchAll(new RegExp(`\\b${esc(m[1])}\\.([A-Za-z_$][\\w$]*)`, 'g'))) names.add(u[1]);
+    for (const n of namesOfLocalImports(parentPath, parentSrc)) names.add(n);
+  }
   if (new RegExp(`import\\s+[A-Za-z_$][\\w$]*\\s*(,[^;]*?)?\\s*from\\s*${q}`).test(parentSrc)) hasDefault = true;
   return { names: [...names].sort(), hasDefault };
 }
@@ -44,9 +62,9 @@ function installThreeStub() {
   nodeModule.registerHooks({
     resolve(specifier, context, nextResolve) {
       if (!isThree(specifier)) return nextResolve(specifier, context);
-      let src = '';
-      try { if (context.parentURL && context.parentURL.startsWith('file:')) src = fs.readFileSync(fileURLToPath(context.parentURL), 'utf8'); } catch (_) { }
-      return { url: 'data:text/javascript,' + encodeURIComponent(stubSource(specifier, namesUsed(src, specifier))), shortCircuit: true };
+      let src = '', parentPath = null;
+      try { if (context.parentURL && context.parentURL.startsWith('file:')) { parentPath = fileURLToPath(context.parentURL); src = fs.readFileSync(parentPath, 'utf8'); } } catch (_) { }
+      return { url: 'data:text/javascript,' + encodeURIComponent(stubSource(specifier, namesUsed(src, specifier, parentPath))), shortCircuit: true };
     }
   });
   hooked = true;
@@ -97,4 +115,30 @@ export function stubDom(opts = {}) {
   g.localStorage = { getItem: () => null, setItem() { } };
   g.requestAnimationFrame = (f) => setTimeout(() => f(Date.now()), 0);
   return { draws };
+}
+
+// imageSize(buf) -> [w, h] read from a PNG / JPEG / WebP (VP8, VP8L, VP8X) header; throws on an unknown format.
+// t640u step 7: moved here verbatim from t633u-phone-top-texture / t636u-phone-amp-textures size() so new checks share one
+// parser (those two keep their own copy for now: converting them is not part of their step 7 measurement change).
+export function imageSize(buf) {
+  if (buf[0] === 0x89 && buf.toString('latin1', 1, 4) === 'PNG') return [buf.readUInt32BE(16), buf.readUInt32BE(20)];
+  if (buf[0] === 0xff && buf[1] === 0xd8) {
+    let p = 2;
+    while (p < buf.length) {
+      if (buf[p] !== 0xff) { p++; continue; }
+      const m = buf[p + 1];
+      if (m === 0xff) { p++; continue; }
+      if (m === 0xd8 || m === 0x01 || (m >= 0xd0 && m <= 0xd7)) { p += 2; continue; }
+      const len = buf.readUInt16BE(p + 2);
+      if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return [buf.readUInt16BE(p + 7), buf.readUInt16BE(p + 5)];
+      p += 2 + len;
+    }
+  }
+  if (buf.toString('latin1', 0, 4) === 'RIFF' && buf.toString('latin1', 8, 12) === 'WEBP') {
+    const t = buf.toString('latin1', 12, 16);
+    if (t === 'VP8 ') return [buf.readUInt16LE(26) & 0x3fff, buf.readUInt16LE(28) & 0x3fff];
+    if (t === 'VP8L') { const b = buf.readUInt32LE(21); return [(b & 0x3fff) + 1, ((b >> 14) & 0x3fff) + 1]; }
+    if (t === 'VP8X') return [buf.readUIntLE(24, 3) + 1, buf.readUIntLE(27, 3) + 1];
+  }
+  throw new Error('unknown image format');
 }

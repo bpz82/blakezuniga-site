@@ -1,0 +1,5 @@
+     manifest / shared/skin.js not importable: Cannot find module '/tmp/s7head/amp13/amp.skin.js' imported from /tmp/s7head/checks/t636u-phone-amp-textures.mjs
+FAIL (a) amp13/amp.skin.js (base amp13/assets/) + shared/skin.js resolveSkin load
+FAIL (a) amp.js loadTextures loads through loadSkin(THREE, { ...AMP_SKIN, base }, { tier: AMP10_PHONE, ... })
+FAILED (2)
+exit 1
