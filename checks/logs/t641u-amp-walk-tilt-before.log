@@ -1,0 +1,62 @@
+--- tilted: cabinet tilt 26.96 deg ---
+FAIL (a) tilted debugMove expected-direction dot min 0.916 (>= 0.95)
+FAIL (a) tilted D/A up/down-the-face share worst 0.978 over 64 moves (<= 0.05)
+PASS (a) tilted D/A stay on the face and move (left face 0, barely moved 0)
+PASS (a) tilted D goes to the camera-right side, A to the left (wrong-side moves 0)
+FAIL (b) tilted front wall heading 90 step 16.7 ms: right: du 0.077 dv 0.376 front | left: du 0.074 dv 0.361 front (du >= 0.3, dv <= 0.02, front)
+FAIL (b) tilted front wall heading -90 step 16.7 ms: right: du 0.077 dv 0.376 front | left: du 0.074 dv 0.361 front (du >= 0.3, dv <= 0.02, front)
+FAIL (b) tilted front wall heading 90 step 50.0 ms: right: du 0.078 dv 0.378 front | left: du 0.075 dv 0.365 front (du >= 0.3, dv <= 0.02, front)
+FAIL (b) tilted front wall heading -90 step 50.0 ms: right: du 0.078 dv 0.378 front | left: du 0.075 dv 0.365 front (du >= 0.3, dv <= 0.02, front)
+  reversal: left heading 0 left frame 122 on left n -0.95502,0,-0.29656 fwd 0,1,0 -> 0,1,0 right -0.09379,-0.12946,0.98714 -> 0.29444,-0.11926,-0.9482 pitch 1.115 gMem 1
+  reversal: left heading 0 left frame 123 on left n -0.99554,0,-0.09433 fwd 0,1,0 -> 0,1,0 right 0.29444,-0.11926,-0.9482 -> -0.09354,-0.12942,0.98717 pitch 1.102 gMem 1
+  reversal: left heading 0 left frame 124 on left n -0.95509,0,-0.29631 fwd 0,1,0 -> 0,1,0 right -0.09354,-0.12942,0.98717 -> 0.2942,-0.11927,-0.94827 pitch 1.115 gMem 1
+  reversal: left heading 0 left frame 125 on left n -0.99557,0,-0.09408 fwd 0,1,0 -> 0,1,0 right 0.2942,-0.11927,-0.94827 -> -0.09328,-0.12937,0.9872 pitch 1.102 gMem 1
+PASS (c) tilted camera roll max 1.12e-15 rad over 9000 frames (<= 1e-3)
+PASS (c) tilted eyeDist 2.100..2.100 on 8470 flat-face frames (2.1 +-1%)
+PASS (c) tilted camera turn per frame max 0.1500 rad (<= 0.15)
+FAIL (c) tilted walk direction reversed between consecutive frames 138 times
+FAIL (d) tilted back: placed up-the-face look, camera forward . -normal = 0.060 (> 0.2), pitch 1.160
+FAIL (d) tilted left: placed up-the-face look, camera forward . -normal = 0.060 (> 0.2), pitch 1.097
+FAIL (d) tilted right: placed up-the-face look, camera forward . -normal = 0.060 (> 0.2), pitch 1.097
+FAIL (d) tilted front: placed up-the-face look, camera forward . -normal = 0.060 (> 0.2), pitch 1.040
+FAIL (e) tilted back -> top, step 16.7 ms: total camera turn 3.551 rad (<= 1.7), face top
+FAIL (e) tilted left -> top, step 16.7 ms: total camera turn 1.890 rad (<= 1.7), face top
+FAIL (e) tilted right -> top, step 16.7 ms: total camera turn 1.890 rad (<= 1.7), face top
+PASS (e) tilted front -> top, step 16.7 ms: total camera turn 1.100 rad (<= 1.7), face top
+FAIL (e) tilted back -> top, step 50.0 ms: total camera turn 3.550 rad (<= 1.7), face top
+FAIL (e) tilted left -> top, step 50.0 ms: total camera turn 1.892 rad (<= 1.7), face top
+FAIL (e) tilted right -> top, step 50.0 ms: total camera turn 1.892 rad (<= 1.7), face top
+PASS (e) tilted front -> top, step 50.0 ms: total camera turn 1.100 rad (<= 1.7), face top
+PASS (f) tilted top: W/D stay on top, move along the expected direction (debugMove dot min 1.000, along the camera axis min 1.000)
+PASS (f) tilted top W ends on 'back' (v 0.996) walking toward the back
+PASS (f) tilted place('handle'): onHandle true, lift 1.550 in
+--- tilt 0 parity (g): cabinet tilt 0.00 deg ---
+PASS (a) tilt 0 parity (g) debugMove expected-direction dot min 1.000 (>= 0.95)
+PASS (a) tilt 0 parity (g) D/A up/down-the-face share worst 0.000 over 64 moves (<= 0.05)
+PASS (a) tilt 0 parity (g) D/A stay on the face and move (left face 0, barely moved 0)
+PASS (a) tilt 0 parity (g) D goes to the camera-right side, A to the left (wrong-side moves 0)
+PASS (b) tilt 0 parity (g) front wall heading 90 step 16.7 ms: right: du 0.367 dv 0.000 front | left: du 0.353 dv 0.000 front (du >= 0.3, dv <= 0.02, front)
+PASS (b) tilt 0 parity (g) front wall heading -90 step 16.7 ms: right: du 0.367 dv 0.000 front | left: du 0.353 dv 0.000 front (du >= 0.3, dv <= 0.02, front)
+PASS (b) tilt 0 parity (g) front wall heading 90 step 50.0 ms: right: du 0.369 dv 0.000 front | left: du 0.356 dv 0.000 front (du >= 0.3, dv <= 0.02, front)
+PASS (b) tilt 0 parity (g) front wall heading -90 step 50.0 ms: right: du 0.369 dv 0.000 front | left: du 0.356 dv 0.000 front (du >= 0.3, dv <= 0.02, front)
+PASS (c) tilt 0 parity (g) camera roll max 2.53e-15 rad over 9000 frames (<= 1e-3)
+PASS (c) tilt 0 parity (g) eyeDist 2.100..2.100 on 8460 flat-face frames (2.1 +-1%)
+PASS (c) tilt 0 parity (g) camera turn per frame max 0.1500 rad (<= 0.15)
+PASS (c) tilt 0 parity (g) walk direction reversed between consecutive frames 0 times
+PASS (d) tilt 0 parity (g) back: placed up-the-face look, camera forward . -normal = 0.219 (> 0.2), pitch 1.350
+PASS (d) tilt 0 parity (g) left: placed up-the-face look, camera forward . -normal = 0.219 (> 0.2), pitch 1.350
+PASS (d) tilt 0 parity (g) right: placed up-the-face look, camera forward . -normal = 0.219 (> 0.2), pitch 1.350
+PASS (d) tilt 0 parity (g) front: placed up-the-face look, camera forward . -normal = 0.219 (> 0.2), pitch 1.350
+PASS (e) tilt 0 parity (g) back -> top, step 16.7 ms: total camera turn 1.410 rad (<= 1.7), face top
+PASS (e) tilt 0 parity (g) left -> top, step 16.7 ms: total camera turn 1.410 rad (<= 1.7), face top
+PASS (e) tilt 0 parity (g) right -> top, step 16.7 ms: total camera turn 1.410 rad (<= 1.7), face top
+PASS (e) tilt 0 parity (g) front -> top, step 16.7 ms: total camera turn 1.410 rad (<= 1.7), face top
+PASS (e) tilt 0 parity (g) back -> top, step 50.0 ms: total camera turn 1.410 rad (<= 1.7), face top
+PASS (e) tilt 0 parity (g) left -> top, step 50.0 ms: total camera turn 1.410 rad (<= 1.7), face top
+PASS (e) tilt 0 parity (g) right -> top, step 50.0 ms: total camera turn 1.410 rad (<= 1.7), face top
+PASS (e) tilt 0 parity (g) front -> top, step 50.0 ms: total camera turn 1.410 rad (<= 1.7), face top
+PASS (f) tilt 0 parity (g) top: W/D stay on top, move along the expected direction (debugMove dot min 1.000, along the camera axis min 1.000)
+PASS (f) tilt 0 parity (g) top W ends on 'back' (v 0.996) walking toward the back
+PASS (f) tilt 0 parity (g) place('handle'): onHandle true, lift 1.550 in
+FAIL t641u-amp-walk-tilt: 17 assertion(s) failed
+exit 1
