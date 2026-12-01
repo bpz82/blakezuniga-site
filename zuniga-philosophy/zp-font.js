@@ -1,8 +1,7 @@
 /*
- * Zuniga Philosophy landing (Blake t621u, preview only): pad title font, loaded with an explicit FontFace so iOS Safari never
- * prints the serif fallback (document.fonts.check() is TRUE for an unregistered family; the CSS @font-face may not be parsed
- * yet). face.load() -> fonts.add -> draw only from a face whose status is 'loaded', under its own canvas family name.
- * No DOM at import time: checks/t621u-pad-title-font.mjs imports this in Node with stubs.
+ * Zuniga Philosophy landing (t621u, preview only). OWNS: the pad title font + printing it onto the paper texture. Explicit FontFace so
+ * iOS Safari never prints the serif fallback (document.fonts.check() is TRUE for an unregistered family): face.load() ->
+ * fonts.add -> draw only from a face whose status is 'loaded'. No DOM at import time (checks import it in Node with stubs).
  */
 import { PAD_TITLE } from './zp-fit.js';
 

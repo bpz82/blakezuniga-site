@@ -1,0 +1,14 @@
+ok   index.html inline show-orbit parses (SENS .0048 / .0026, gain 1.2, pitch -1.35..1.45, spin 0.032 ease 2, delay 3, damp 12, camera.position pattern) — {"sensT":0.0048,"sensM":0.0026,"gainYaw":1.2,"gainPitch":1.2,"pMin":-1.35,"pMax":1.45,"rad":0.032,"ease":2,"delay":3,"delay2":3,"dampYaw":12,"dampPitch":12,"pos":true,"spinSign":true,"dragSign":true}
+FAIL zuniga-philosophy/zp-orbit.js exists, has the mirror header, and is pure (no import, THREE, document, window)
+FAIL zp-orbit.js uses exactly the home values (touch / mouse sens, 1.2 gain on yaw AND pitch, -1.35..1.45 clamp, 0.032 rad/s, 2 s ease, 3 s delay, damp 12) — {"sensT":null,"sensM":null,"gainYaw":null,"gainPitch":null,"pMin":null,"pMax":null,"clampSign":false,"rad":null,"ease":null,"delay":null,"spinSign":false,"dampYaw":null,"dampPitch":null,"pos":false,"dragSign":false}
+FAIL zp-orbit.js uses the home SIGNS: yaw -= dx (rightward drag), pitch += dy, spin yaw += (smoothstep), camera = centre + (sin yaw cos pitch, sin pitch, cos yaw cos pitch) * R
+FAIL zp-landing.js imports ./zp-orbit.js by a caught dynamic import (own failure domain) and drives it with dragOrbit / stepOrbit / orbitOffset
+FAIL failure isolation: drag / step / offset are in try/catch with a static-pose fallback
+FAIL the CAMERA orbits: camera.position = pad centre + orbitOffset, then lookAt the pad centre
+FAIL the ZP pad is never rotated by drag or spin (no rotation.y / .z / quaternion / yaw writes in zp-*.js; the only rotation writes are the fixed tilt pose set once and the tiny float tilt rotation.x)
+FAIL zp-*.js keep no spin / drag maths of their own (no 0.032, no sensitivities, no smoothstep, no damp)
+ok   no motion/ folder and no ../motion import anywhere in the ZP page (the shared module is WB-42)
+ok   index.html is byte-identical to HEAD (the home is untouched this round)
+ok   index.html imports no ZP / motion file (no zuniga-philosophy/, zp-orbit, motion/orbit)
+FAIL zp-orbit.js imports in Node and exports createOrbit / dragOrbit / stepOrbit / orbitOffset / orbitSettled / PITCH_MIN / PITCH_MAX — Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/workspace/website/blakezuniga-zp-landing/checks/logs/t640u-tmp-before/zuniga-philosophy/zp-orbit.js' imported from /workspace/website/blakezuniga-zp-landing/checks/t640u-zp-orbit-mirror.mjs
+FAIL t640u-zp-orbit-mirror (9 fails)

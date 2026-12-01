@@ -1,30 +1,35 @@
 /*
- * Zuniga Philosophy landing page (Blake t560u, preview only).
- * Home background (zp-scene.js) + a 3D yellow legal pad with ZUNIGA / PHILOSOPHY printed on its page (t619u), entrance =
- * entranceState() (zp-entrance.js). One screen (t619u): fitLayout() (zp-fit.js) sizes copy + Apply as CSS vars, #zp-hero
- * takes the rest and the camera fits the pad into it (padFitPoints + fitDistance, proven by checks/t619u-zp-one-screen.mjs).
- * The title is drawn into the paper texture only from an explicitly loaded FontFace (zp-font.js, t621u; never a stand-in font).
- * No static three import: on WebGL / CDN failure the CSS pad fallback is built. Marks: zp-scene-ready, zp-entrance-done.
+ * Zuniga Philosophy landing (t560u, preview only). OWNS: wiring. Builds the pad mesh, runs the render loop, connects the modules:
+ * zp-fit.js (layout, camera framing, resize decision), zp-font.js (pad title), zp-scene.js (home stage; the only three importer),
+ * zp-entrance.js (pop-in + pad spec), ./zp-orbit.js (mirror of the guitar's orbit: drag / spin / damp; own failure domain,
+ * if it fails the pad holds a static pose). The CAMERA orbits the pad like the home camera orbits the guitar; the pad never turns.
+ * Resize: ONE path. A box change only sets a flag; frame() does setSize + refit + render in the same callback, so the buffer
+ * (cleared by setSize) is never presented blank. The pad title texture is drawn once, never on resize.
+ * No static three import: without WebGL / CDN the CSS pad fallback is built. Marks: zp-scene-ready, zp-entrance-done.
  */
-import { ENTRANCE_END_MS, entranceState, floatOffset, padSpec, PAD_SCALE, spinStep, dragYaw, dampK } from './zp-entrance.js';
-import { fitLayout, layoutVars, padFitPoints, fitDistance, PAD_TITLE, FOV, ELEV } from './zp-fit.js';
+import { ENTRANCE_END_MS, entranceState, floatOffset, padSpec, PAD_SCALE } from './zp-entrance.js';
+import { fitLayout, layoutVars, padFitPoints, fitDistance, pitchFit, resizePlan, PAD_TITLE, FOV, ELEV } from './zp-fit.js';
 import { loadPadFont, printPadTitle } from './zp-font.js';
 
 const LOAD_TIMEOUT_MS = 12000;
-const FONT_WAIT_MS = 2500; // how long the first frame waits for the title font (the pad starts invisible anyway)
+const FONT_WAIT_MS = 2500; // first frame waits this long for the title font
 
 const hero = document.getElementById('zp-hero');
+const box = document.querySelector('main'); // 100svh: constant while the iOS toolbar moves (layout never keys off innerHeight)
 
 /* ---------------- one-screen layout ---------------- */
+let boxKey = null;
 function applyLayout() {
-  const vars = layoutVars(fitLayout({ w: window.innerWidth, h: window.innerHeight }));
+  const next = { w: box.clientWidth, h: box.clientHeight };
+  if (!resizePlan(boxKey, next).layout) return;
+  boxKey = next;
+  const vars = layoutVars(fitLayout(next));
   for (const k in vars) document.documentElement.style.setProperty(k, vars[k]);
 }
 applyLayout();
-window.addEventListener('resize', applyLayout);
+if (window.ResizeObserver) new ResizeObserver(applyLayout).observe(box); else window.addEventListener('resize', applyLayout);
 
-/* ---------------- title font (t621u: explicit FontFace, started right away, in parallel with three.js) ---------------- */
-// explicit FontFace (zp-font.js): the title is drawn only from a loaded face, never a stand-in font
+/* ---------------- title font (explicit FontFace, started right away, parallel to three.js) ---------------- */
 const padFont = (typeof FontFace === 'function' && document.fonts)
   ? loadPadFont({ FontFace, fonts: document.fonts, url: new URL('../assets/fonts/ZunigaMission-Regular-v3.woff2', import.meta.url).href })
   : Promise.resolve(null);
@@ -83,7 +88,7 @@ function showFallback(reason) {
       '--pad-binding-h': ofW(spec.binding.height),
     };
     for (const k in vars) pad.style.setProperty(k, vars[k]);
-    pad.append(h1); // t619u: the title is printed on the CSS pad too
+    pad.append(h1);
     wrap.append(pad);
     hero.append(wrap);
     hero.dataset.state = 'fallback';
@@ -180,9 +185,11 @@ function buildPad(THREE, k, maxAniso, texW) {
 async function start3D(reduced) {
   if (!hero) throw new Error('#zp-hero missing');
   if (!hasWebGL()) throw new Error('WebGL not available');
+  const motionP = import('./zp-orbit.js').catch((e) => { console.warn('[zp] motion module unavailable, the pad holds a static pose:', e && e.message ? e.message : e); return null; });
   const timeout = new Promise((_, rej) => setTimeout(() => rej(new Error('3D load timed out')), LOAD_TIMEOUT_MS));
   const S = await Promise.race([import('./zp-scene.js'), timeout]);
   const THREE = S.THREE;
+  const M = await motionP;
 
   const touch = (navigator.maxTouchPoints || 0) > 0;
   const mobile = touch || Math.min(screen.width, screen.height) < 600;
@@ -220,25 +227,32 @@ async function start3D(reduced) {
     stage.catcher.material.opacity = 0;
     let raf = 0; // animation frame id (0 = loop idle)
 
-    // camera framing (t619u): fit the pad at every idle-spin yaw (+ overshoot / float) into the hero size it gets
+    // camera orbits the pad's centre (zp-orbit.js). Radius = zp-fit.js framing for the hero size, grown with the dragged pitch
+    // so the pad stays inside the hero at every angle.
     const fitPts = padFitPoints(k, padY);
+    const orb = M ? M.createOrbit({ yaw: 0, pitch: ELEV }) : null;
+    let motionOk = !!M, fit = null, distAt = null;
+    const motionFailed = (e) => { motionOk = false; console.warn('[zp] motion module failed, the pad holds a static pose:', e); };
     function frameCamera(w, h) {
-      const { target, dist } = fitDistance(fitPts, w / h);
-      camera.position.set(target[0], target[1] + Math.sin(ELEV) * dist, target[2] + Math.cos(ELEV) * dist);
-      camera.lookAt(target[0], target[1], target[2]);
-      camera.updateMatrixWorld();
-      camera.updateProjectionMatrix();
+      fit = fitDistance(fitPts, w / h);
+      distAt = motionOk ? pitchFit(fitPts, fit.target, w / h, M.PITCH_MIN, M.PITCH_MAX, fit.dist) : null;
     }
-    function resize() {
+    function poseCamera() {
+      let off = null;
+      if (motionOk) { try { off = M.orbitOffset(orb, distAt(orb.sPitch)); } catch (e) { motionFailed(e); } }
+      if (!off) off = { x: 0, y: Math.sin(ELEV) * fit.dist, z: Math.cos(ELEV) * fit.dist };
+      const t = fit.target;
+      camera.position.set(t[0] + off.x, t[1] + off.y, t[2] + off.z);
+      camera.lookAt(t[0], t[1], t[2]);
+    }
+    let sizeKey = null, needSize = false;
+    function resize() { // called from frame() (renders right after) and once at start
       const w = Math.max(1, hero.clientWidth), h = Math.max(1, hero.clientHeight);
+      sizeKey = { w, h };
       stage.resize(w, h);
       frameCamera(w, h);
     }
     resize();
-    let rq = 0, rkey = hero.clientWidth + 'x' + hero.clientHeight;
-    // after a resize, draw once if the loop is idle (reduced motion stops it once everything has appeared)
-    const onResize = () => { const key = hero.clientWidth + 'x' + hero.clientHeight; if (key === rkey) return; rkey = key; if (!rq) rq = requestAnimationFrame(() => { rq = 0; resize(); if (!raf) stage.render(); }); };
-    if (window.ResizeObserver) new ResizeObserver(onResize).observe(hero); else window.addEventListener('resize', onResize);
 
     // print the title once the font is in (first frame waits up to FONT_WAIT_MS)
     const titleDrawn = printPadTitle(padFont, pad.g, pad.cv, pad.pxIn, () => { pad.paperTex.needsUpdate = true; if (!raf) stage.render(); });
@@ -253,8 +267,6 @@ async function start3D(reduced) {
       for (const m of mats) m.opacity = o;
     };
     let finalized = false;
-    const sp = { t: 0, yaw: 0 }; // t577u: spin clock + target yaw (the home guitar's showT / showYaw); `shown` follows with damp(12)
-    let shown = 0;
     function apply(t) {
       const st = entranceState(t, { reduced });
       const f = floatOffset(t, { reduced });
@@ -262,11 +274,10 @@ async function start3D(reduced) {
       pad.group.scale.setScalar(st.pad.scale);
       pad.group.position.y = padY + st.pad.y * PAD_RISE + f.y * FLOAT_Y;
       pad.group.rotation.x = pad.spec.pose.tiltX + f.rx * FLOAT_RX;
-      pad.group.rotation.y = pad.spec.pose.tiltY + shown;
       setOp(pad.mats, st.pad.opacity);
       padBlob.material.opacity = 0.85 * st.pad.opacity;
       stage.catcher.material.opacity = 0.5 * st.pad.opacity;
-      // materials stay transparent at opacity 1 after landing: flipping them opaque would recompile programs mid-motion
+      // materials stay transparent after landing: flipping them opaque would recompile mid-motion
       if (st.done && !finalized) {
         finalized = true;
         mark('zp-entrance-done', 'zpDone');
@@ -275,7 +286,7 @@ async function start3D(reduced) {
       return st.done;
     }
 
-    // clock runs only while the hero is on screen and the tab is visible, so the entrance is never skipped
+    // the clock runs only while the hero is on screen and the tab visible, so the entrance is never skipped
     let elapsed = 0, last = 0, onScreen = true;
     const stopAfterDone = reduced;
     function frame(now) {
@@ -283,12 +294,12 @@ async function start3D(reduced) {
       const dt = last ? Math.min(50, now - last) : 0;
       last = now;
       elapsed += dt;
-      const sec = dt / 1000;
-      if (elapsed >= ENTRANCE_END_MS) spinStep(sp, sec, { reduced });
-      shown += (sp.yaw - shown) * dampK(sec);
+      if (needSize) { needSize = false; if (resizePlan(sizeKey, { w: hero.clientWidth, h: hero.clientHeight }).size) resize(); }
+      if (motionOk) { try { M.stepOrbit(orb, dt / 1000, !reduced && elapsed >= ENTRANCE_END_MS); } catch (e) { motionFailed(e); } }
       const done = apply(elapsed);
+      poseCamera();
       stage.render();
-      if (done && stopAfterDone && Math.abs(sp.yaw - shown) < 1e-4) return; // reduced motion: idle once it has appeared + a drag has settled
+      if (done && stopAfterDone && !needSize && (!motionOk || M.orbitSettled(orb))) return; // reduced motion: idle once landed and settled
       schedule();
     }
     function schedule() {
@@ -302,21 +313,23 @@ async function start3D(reduced) {
         if (onScreen) schedule(); else pause();
       }).observe(hero);
     }
-    // t577u: drag to rotate the pad about its vertical axis (yaw only, like the home guitar); vertical pans stay with the page
+    const onBox = () => { needSize = true; schedule(); }; // coalesced: many changes -> one resize() in frame()
+    if (window.ResizeObserver) new ResizeObserver(onBox).observe(hero); else window.addEventListener('resize', onBox);
+    // drag = orbit the camera (yaw + pitch), the guitar's drag (canvas touch-action none: the page does not scroll)
     let drag = null;
-    canvas.style.touchAction = 'pan-y';
-    canvas.style.cursor = 'grab';
-    canvas.addEventListener('pointerdown', (e) => { drag = { id: e.pointerId, x: e.clientX }; try { canvas.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ } });
+    if (motionOk) canvas.style.cursor = 'grab';
+    canvas.addEventListener('pointerdown', (e) => { if (!motionOk) return; drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; try { canvas.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ } });
     canvas.addEventListener('pointermove', (e) => {
       if (!drag || e.pointerId !== drag.id) return;
-      const dx = e.clientX - drag.x; drag.x = e.clientX;
-      sp.yaw += dragYaw(dx, e.pointerType); sp.t = 0;
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY;
+      try { M.dragOrbit(orb, dx, dy, e.pointerType !== 'mouse'); } catch (err) { motionFailed(err); }
       schedule();
     });
     for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(ev, (e) => { if (drag && e.pointerId === drag.id) drag = null; });
     hero.dataset.state = '3d';
     // first frame right away (entrance t = 0: the stage + floor glow), then the entrance runs on the rAF clock
     apply(0);
+    poseCamera();
     stage.render();
     mark('zp-scene-ready', 'zpReady');
     schedule();

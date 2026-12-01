@@ -1,24 +1,14 @@
 /*
- * Zuniga Philosophy landing (Blake t560u, preview only): the home page's look, shared for this page.
- * The home code lives inline in index.html and cannot be imported, so the pieces this page needs are MIRRORED here
- * (same values; the home page itself is not refactored or touched):
- *   setupStage()  mirrors index.html setupStage() lines ~125-371: ACES tone mapping exposure 1.08, VSM shadows, black clear
- *                 colour + black scene background, Fog(0x000000, R * 5.5, R * 13), PMREM softbox environment
- *                 (environmentIntensity 1.35), the low-key spot rig, the glossy-black floor whose warm glow falls off to
- *                 black (glow + falloff canvases), the ShadowMaterial catcher. No post chain (t560u pass 2): MSAA instead of FXAA,
- *                 grain + vignette are one CSS overlay (#zp-hero::after), bloom dropped (nothing on this stage is bright enough).
- *                 Focus = the home's own: radius L * 0.55 with L = HOME_L (index.html line ~1805), so fog, floor glow and
- *                 lights have the home's exact proportions.
- *   buildBlob()   mirrors the home word's soft blob shadow, index.html lines ~1889-1925 (used under the pad).
- * t619u: the separate 3D title (TextGeometry ZUNIGA + PHILOSOPHY) is gone; the title is printed on the pad's page texture
- * (zp-landing.js drawPadTitle), so no three.js addons are imported at all.
- * Three.js version: the same importmap as index.html (three@0.170.0 from jsdelivr). The env map is built inline with PMREM
- * (RoomEnvironment-style softboxes).
+ * Zuniga Philosophy landing (t560u, preview only). OWNS: the home page look for this page: renderer settings, PMREM env, lights,
+ * glowing floor, shadow catcher, blob shadow. The ONLY file here that imports three (zp-landing.js gets THREE from it); no layout,
+ * no motion, no pad mesh. Mirrors the inline home code in index.html setupStage() (same values; the home is not touched): ACES 1.08,
+ * VSM shadows, black clear + fog R*5.5..R*13, env intensity 1.35, focus radius L * 0.55 with L = HOME_L. No post chain (MSAA;
+ * grain + vignette are the CSS overlay on #zp-hero). three@0.170.0 from the same importmap as the home.
  */
 import * as THREE from 'three';
 
 export { THREE };
-export const HOME_L = 118.54696740515774; // index.html line ~1805 (guitar size the home stage and title are scaled from)
+export const HOME_L = 118.54696740515774; // = index.html L (guitar size the stage is scaled from)
 
 // pixel ratio cap: 2 on desktop, 1.5 on phone
 export function pixelRatioFor(mobile) {
@@ -153,11 +143,11 @@ export function setupStage(renderer, scene, camera, focus, mobile) {
   catcher.rotation.x = -Math.PI / 2; catcher.position.set(C.x, 0.3, C.z); catcher.receiveShadow = true; catcher.renderOrder = 1;
   scene.add(catcher);
 
-  // 5. No post chain (t560u pass 2, load speed): one direct render with renderer MSAA. The home's grain + vignette pass
-  //    is one CSS overlay (#zp-hero::after in zp-landing.css); bloom and FXAA are dropped.
+  // 5. One direct render (no post chain; the CSS overlay does grain + vignette)
   function render() { renderer.render(scene, camera); }
   function resize(w, h) {
-    renderer.setPixelRatio(pixelRatioFor(mobile));
+    // setSize clears the buffer: the caller renders right after (t640u). setPixelRatio is a 2nd setSize, so only when it changed
+    if (renderer.getPixelRatio() !== pixelRatioFor(mobile)) renderer.setPixelRatio(pixelRatioFor(mobile));
     renderer.setSize(w, h, false);
     if (camera.isPerspectiveCamera) { camera.aspect = w / h; camera.updateProjectionMatrix(); }
   }

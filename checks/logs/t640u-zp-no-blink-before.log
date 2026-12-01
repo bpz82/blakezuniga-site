@@ -1,0 +1,22 @@
+FAIL zp-fit.js exports resizePlan(prev, next) and SIZE_EPS_PX
+     model: main height = dynamic (dvh / vh): the toolbar moves main and the hero
+ok   the real zp-landing.js loads and renders its first frame under the harness
+FAIL iOS toolbar jitter 844 -> 770 -> 844 -> 790 -> 770 -> 844: no layout-var rewrite (66 writes)
+FAIL iOS toolbar jitter: no setSize (5) and no pixel-ratio change (5): the drawing buffer is never cleared
+FAIL iOS toolbar jitter: no frame has a setSize without a render after it
+ok   real size change (5 notifications in one frame): exactly ONE setSize — render,setPixelRatio,setSize 390x472
+FAIL real size change: a render is issued AFTER the setSize in the same frame (the cleared buffer is redrawn before it is shown) — render,setPixelRatio,setSize 390x472
+ok   real size change: the camera aspect was refit to the new hero size in that frame — 0.826271186440678
+ok   the next frame has no second setSize (coalesced)
+FAIL 1 px hero jitter: no setSize
+ok   pad title texture never redrawn by a resize (fillText draws 2 = 2, texture updates 1 = 1)
+FAIL html, body: overscroll-behavior: none
+ok   no overflow:hidden / clip on html or body (content must really fit)
+FAIL canvas touch-action: none (the page does not scroll; drag orbits)
+FAIL main touch-action allows no vertical pan (pinch-zoom only)
+FAIL main height = 100svh (100vh fallback first), no dvh
+FAIL zp-landing.js never keys layout off window.innerHeight / innerWidth
+FAIL zp-landing.js: resize is applied in frame() only (needSize flag), no requestAnimationFrame inside a resize callback
+ok   one-screen content fits: fitLayout totalH <= h at 390x844, 375x667, 1440x900, 1280x800
+ok   reduced motion: loop idle, then a resize still does setSize + render in the same frame — reduced motion (loop idle before: true): a resize still does setSize and then render in the same frame — setPixelRatio,setSize 390x478,render
+FAIL t640u-zp-no-blink (12)
