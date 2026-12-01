@@ -1,0 +1,626 @@
+{
+  "task": "t640u step 0 before snapshot",
+  "sha": "42c407f",
+  "capturedAt": "2026-12-01T16:53:29.941Z",
+  "notes": [
+    "(c) /zuniga-philosophy/ does not exist at this sha (ZP has not landed); only / was measured. Re-run on T0 adds it."
+  ],
+  "errors": [],
+  "i_guitarAvgColour": {
+    "source": "index.html:1776",
+    "method": "browser canvas, natural size, mean of RGB over all pixels (alpha ignored)",
+    "keys": {
+      "top": {
+        "file": "assets/top-2048-v2.jpg",
+        "size": "2048x2537",
+        "hex": "#2b060a"
+      },
+      "wood": {
+        "file": "assets/wood-1024.jpg",
+        "size": "1024x1268",
+        "hex": "#2c0409"
+      },
+      "maple": {
+        "file": "assets/maple.jpg",
+        "size": "256x1024",
+        "hex": "#b47b55"
+      },
+      "headFace": {
+        "file": "assets/headstock-face-sym.jpg",
+        "size": "820x2000",
+        "hex": "#3e2e24"
+      },
+      "knobVol": {
+        "file": "assets/knob-volume.jpg",
+        "size": "512x512",
+        "hex": "#ddd3bb"
+      },
+      "knobTone": {
+        "file": "assets/knob-tone.jpg",
+        "size": "512x512",
+        "hex": "#e0d6bd"
+      },
+      "knobSkirt": {
+        "file": "assets/knob-skirt.jpg",
+        "size": "1024x64",
+        "hex": "#e3d7b9"
+      },
+      "label1225": {
+        "file": "assets/label-1225.jpg",
+        "size": "163x512",
+        "hex": "#eb3e4a"
+      },
+      "labelBPZ": {
+        "file": "assets/label-bpz.jpg",
+        "size": "256x512",
+        "hex": "#ee414d"
+      }
+    }
+  },
+  "d_requests": {
+    "desktop": {
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "media": {
+        "coarse": false,
+        "hover": true,
+        "touchPoints": 0,
+        "screen": "1280x800"
+      },
+      "settle": {
+        "settledMs": 76780,
+        "timedOut": false
+      },
+      "count": 69,
+      "inOrder": [
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/Pass.js",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/MaskPass.js",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/shaders/CopyShader.js",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/shaders/LuminosityHighPassShader.js",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/shaders/OutputShader.js",
+        "/assets/fonts/zuniga-mission-v3.typeface.json",
+        "/chrome.js",
+        "/harness.js",
+        "/amp-chrome.js",
+        "/photo-tv/boot.js",
+        "/layout/index.js",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/environments/RoomEnvironment.js",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/EffectComposer.js",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/RenderPass.js",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/UnrealBloomPass.js",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/ShaderPass.js",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/OutputPass.js",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/shaders/FXAAShader.js",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/BufferGeometryUtils.js",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/FontLoader.js",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/geometries/TextGeometry.js",
+        "/widget-ids.js",
+        "/widgets.js",
+        "/layout/doc.js",
+        "/layout/dom.js",
+        "/layout/camera.js",
+        "/layout/pose.js",
+        "/layout/title.js",
+        "/assets/top-2048-v2.jpg",
+        "/assets/wood-1024.jpg",
+        "/assets/maple.jpg",
+        "/assets/headstock-face-sym.jpg",
+        "/assets/knob-volume.jpg",
+        "/assets/knob-tone.jpg",
+        "/assets/knob-skirt.jpg",
+        "/assets/label-1225.jpg",
+        "/assets/label-bpz.jpg",
+        "/assets/curl-tapes-faces.png",
+        "/apps/vinyl-vault/icon.svg",
+        "/layout.json?t=1796144012962",
+        "/photo-tv/photo-tv.js",
+        "/photo-tv/neon-flicker.js",
+        "/photo-tv/sign-inlay.js",
+        "/photo-tv/panel-pose.js",
+        "/photo-tv/slideshow-order.js",
+        "/amp13/amp.js",
+        "/amp13/amp-hook.js",
+        "/amp13/amp-walk.js",
+        "/amp13/assets/tolex.jpg",
+        "/amp13/assets/tolex-normal.jpg",
+        "/amp13/assets/grille.jpg",
+        "/amp13/assets/leather.jpg",
+        "/amp13/assets/panel.jpg",
+        "/amp13/assets/rear-strip.jpg",
+        "/amp13/assets/rear.jpg",
+        "/amp13/assets/speaker.jpg",
+        "/amp13/assets/chrome-rough.jpg",
+        "/amp13/assets/badge-amp7.webp",
+        "/amp13/assets/zingaro-logo4-cutout-amp7.webp",
+        "/amp13/assets/knob-1-inlay-extended-amp7.webp",
+        "/amp13/assets/leg-amp8.webp",
+        "/amp13/assets/handle-red5-amp9.webp",
+        "/walk-help.js",
+        "/photo-tv/photos.json",
+        "/photo-tv/photos/tv/ct-yarmouth-gig-mic-stand-view.webp",
+        "/photo-tv/photos/tv/coleclear.webp",
+        "/photo-tv/film-browser.js",
+        "/photo-tv/photos/tv/red-guin-1.webp",
+        "/photo-tv/photos/tv/ir2a9046.webp",
+        "/photo-tv/photos/tv/f87a8451.webp",
+        "/photo-tv/photos/tv/cole-martin.webp",
+        "/photo-tv/photos/tv/img-5918.webp",
+        "/photo-tv/photos/tv/blake-img-6882.webp",
+        "/photo-tv/photos/tv/ct-yarmouth-gig-peoples-view-of-cole-2.webp",
+        "/photo-tv/photos/tv/maine-local-living-bros-5.webp"
+      ],
+      "amp13": [
+        "/amp13/amp.js",
+        "/amp13/amp-hook.js",
+        "/amp13/amp-walk.js",
+        "/amp13/assets/tolex.jpg",
+        "/amp13/assets/tolex-normal.jpg",
+        "/amp13/assets/grille.jpg",
+        "/amp13/assets/leather.jpg",
+        "/amp13/assets/panel.jpg",
+        "/amp13/assets/rear-strip.jpg",
+        "/amp13/assets/rear.jpg",
+        "/amp13/assets/speaker.jpg",
+        "/amp13/assets/chrome-rough.jpg",
+        "/amp13/assets/badge-amp7.webp",
+        "/amp13/assets/zingaro-logo4-cutout-amp7.webp",
+        "/amp13/assets/knob-1-inlay-extended-amp7.webp",
+        "/amp13/assets/leg-amp8.webp",
+        "/amp13/assets/handle-red5-amp9.webp"
+      ],
+      "sortedUnique": [
+        "/amp-chrome.js",
+        "/amp13/amp-hook.js",
+        "/amp13/amp-walk.js",
+        "/amp13/amp.js",
+        "/amp13/assets/badge-amp7.webp",
+        "/amp13/assets/chrome-rough.jpg",
+        "/amp13/assets/grille.jpg",
+        "/amp13/assets/handle-red5-amp9.webp",
+        "/amp13/assets/knob-1-inlay-extended-amp7.webp",
+        "/amp13/assets/leather.jpg",
+        "/amp13/assets/leg-amp8.webp",
+        "/amp13/assets/panel.jpg",
+        "/amp13/assets/rear-strip.jpg",
+        "/amp13/assets/rear.jpg",
+        "/amp13/assets/speaker.jpg",
+        "/amp13/assets/tolex-normal.jpg",
+        "/amp13/assets/tolex.jpg",
+        "/amp13/assets/zingaro-logo4-cutout-amp7.webp",
+        "/apps/vinyl-vault/icon.svg",
+        "/assets/curl-tapes-faces.png",
+        "/assets/fonts/zuniga-mission-v3.typeface.json",
+        "/assets/headstock-face-sym.jpg",
+        "/assets/knob-skirt.jpg",
+        "/assets/knob-tone.jpg",
+        "/assets/knob-volume.jpg",
+        "/assets/label-1225.jpg",
+        "/assets/label-bpz.jpg",
+        "/assets/maple.jpg",
+        "/assets/top-2048-v2.jpg",
+        "/assets/wood-1024.jpg",
+        "/chrome.js",
+        "/harness.js",
+        "/layout.json?t=1796144012962",
+        "/layout/camera.js",
+        "/layout/doc.js",
+        "/layout/dom.js",
+        "/layout/index.js",
+        "/layout/pose.js",
+        "/layout/title.js",
+        "/photo-tv/boot.js",
+        "/photo-tv/film-browser.js",
+        "/photo-tv/neon-flicker.js",
+        "/photo-tv/panel-pose.js",
+        "/photo-tv/photo-tv.js",
+        "/photo-tv/photos.json",
+        "/photo-tv/photos/tv/coleclear.webp",
+        "/photo-tv/photos/tv/ct-yarmouth-gig-mic-stand-view.webp",
+        "/photo-tv/photos/tv/red-guin-1.webp",
+        "/photo-tv/sign-inlay.js",
+        "/photo-tv/slideshow-order.js",
+        "/walk-help.js",
+        "/widget-ids.js",
+        "/widgets.js",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/environments/RoomEnvironment.js",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/geometries/TextGeometry.js",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/FontLoader.js",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/EffectComposer.js",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/MaskPass.js",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/OutputPass.js",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/Pass.js",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/RenderPass.js",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/ShaderPass.js",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/UnrealBloomPass.js",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/shaders/CopyShader.js",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/shaders/FXAAShader.js",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/shaders/LuminosityHighPassShader.js",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/shaders/OutputShader.js",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/BufferGeometryUtils.js"
+      ]
+    },
+    "phone": {
+      "viewport": {
+        "width": 393,
+        "height": 852
+      },
+      "media": {
+        "coarse": true,
+        "hover": false,
+        "touchPoints": 1,
+        "screen": "393x852"
+      },
+      "settle": {
+        "settledMs": 55495,
+        "timedOut": false
+      },
+      "count": 73,
+      "inOrder": [
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/Pass.js",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/MaskPass.js",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/shaders/CopyShader.js",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/shaders/LuminosityHighPassShader.js",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/shaders/OutputShader.js",
+        "/assets/fonts/zuniga-mission-v3.typeface.json",
+        "/chrome.js",
+        "/harness.js",
+        "/amp-chrome.js",
+        "/photo-tv/boot.js",
+        "/layout/index.js",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/environments/RoomEnvironment.js",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/EffectComposer.js",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/RenderPass.js",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/UnrealBloomPass.js",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/ShaderPass.js",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/OutputPass.js",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/shaders/FXAAShader.js",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/BufferGeometryUtils.js",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/FontLoader.js",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/geometries/TextGeometry.js",
+        "/widget-ids.js",
+        "/widgets.js",
+        "/layout/doc.js",
+        "/layout/dom.js",
+        "/layout/camera.js",
+        "/layout/pose.js",
+        "/layout/title.js",
+        "/assets/phone/top-1536-q90.webp",
+        "/assets/phone/wood-768.webp",
+        "/assets/maple.jpg",
+        "/assets/phone/headstock-face-sym.webp",
+        "/assets/knob-volume.jpg",
+        "/assets/knob-tone.jpg",
+        "/assets/knob-skirt.jpg",
+        "/assets/label-1225.jpg",
+        "/assets/label-bpz.jpg",
+        "/assets/curl-tapes-faces.png",
+        "/apps/vinyl-vault/icon.svg",
+        "/layout.json?t=1796144141929",
+        "/photo-tv/photo-tv.js",
+        "/photo-tv/neon-flicker.js",
+        "/photo-tv/sign-inlay.js",
+        "/photo-tv/panel-pose.js",
+        "/photo-tv/slideshow-order.js",
+        "/amp13/amp.js",
+        "/amp13/amp-hook.js",
+        "/amp13/amp-walk.js",
+        "/amp13/assets/tolex.jpg",
+        "/amp13/assets/tolex-normal.jpg",
+        "/amp13/assets/phone/grille-512.webp",
+        "/amp13/assets/leather.jpg",
+        "/amp13/assets/phone/panel-1536.webp",
+        "/amp13/assets/phone/rear-strip-1024.webp",
+        "/amp13/assets/phone/rear-768.webp",
+        "/amp13/assets/phone/speaker-512.webp",
+        "/amp13/assets/chrome-rough.jpg",
+        "/amp13/assets/phone/badge-768.webp",
+        "/amp13/assets/phone/zingaro-768.webp",
+        "/amp13/assets/knob-1-inlay-extended-amp7.webp",
+        "/amp13/assets/leg-amp8.webp",
+        "/amp13/assets/phone/handle-768.webp",
+        "/walk-help.js",
+        "/photo-tv/photos.json",
+        "/photo-tv/photos/tv/blake-img-2307.webp",
+        "/photo-tv/photos/tv/2g0a5683.webp",
+        "/photo-tv/film-browser.js",
+        "/photo-tv/photos/tv/ediwnas-with-jonny-1.webp",
+        "/photo-tv/photos/tv/f87a8565.webp",
+        "/photo-tv/photos/tv/bz-uglee.webp",
+        "/photo-tv/photos/tv/coleclear.webp",
+        "/photo-tv/photos/tv/f87a7985.webp"
+      ],
+      "amp13": [
+        "/amp13/amp.js",
+        "/amp13/amp-hook.js",
+        "/amp13/amp-walk.js",
+        "/amp13/assets/tolex.jpg",
+        "/amp13/assets/tolex-normal.jpg",
+        "/amp13/assets/phone/grille-512.webp",
+        "/amp13/assets/leather.jpg",
+        "/amp13/assets/phone/panel-1536.webp",
+        "/amp13/assets/phone/rear-strip-1024.webp",
+        "/amp13/assets/phone/rear-768.webp",
+        "/amp13/assets/phone/speaker-512.webp",
+        "/amp13/assets/chrome-rough.jpg",
+        "/amp13/assets/phone/badge-768.webp",
+        "/amp13/assets/phone/zingaro-768.webp",
+        "/amp13/assets/knob-1-inlay-extended-amp7.webp",
+        "/amp13/assets/leg-amp8.webp",
+        "/amp13/assets/phone/handle-768.webp"
+      ],
+      "sortedUnique": [
+        "/amp-chrome.js",
+        "/amp13/amp-hook.js",
+        "/amp13/amp-walk.js",
+        "/amp13/amp.js",
+        "/amp13/assets/chrome-rough.jpg",
+        "/amp13/assets/knob-1-inlay-extended-amp7.webp",
+        "/amp13/assets/leather.jpg",
+        "/amp13/assets/leg-amp8.webp",
+        "/amp13/assets/phone/badge-768.webp",
+        "/amp13/assets/phone/grille-512.webp",
+        "/amp13/assets/phone/handle-768.webp",
+        "/amp13/assets/phone/panel-1536.webp",
+        "/amp13/assets/phone/rear-768.webp",
+        "/amp13/assets/phone/rear-strip-1024.webp",
+        "/amp13/assets/phone/speaker-512.webp",
+        "/amp13/assets/phone/zingaro-768.webp",
+        "/amp13/assets/tolex-normal.jpg",
+        "/amp13/assets/tolex.jpg",
+        "/apps/vinyl-vault/icon.svg",
+        "/assets/curl-tapes-faces.png",
+        "/assets/fonts/zuniga-mission-v3.typeface.json",
+        "/assets/knob-skirt.jpg",
+        "/assets/knob-tone.jpg",
+        "/assets/knob-volume.jpg",
+        "/assets/label-1225.jpg",
+        "/assets/label-bpz.jpg",
+        "/assets/maple.jpg",
+        "/assets/phone/headstock-face-sym.webp",
+        "/assets/phone/top-1536-q90.webp",
+        "/assets/phone/wood-768.webp",
+        "/chrome.js",
+        "/harness.js",
+        "/layout.json?t=1796144141929",
+        "/layout/camera.js",
+        "/layout/doc.js",
+        "/layout/dom.js",
+        "/layout/index.js",
+        "/layout/pose.js",
+        "/layout/title.js",
+        "/photo-tv/boot.js",
+        "/photo-tv/film-browser.js",
+        "/photo-tv/neon-flicker.js",
+        "/photo-tv/panel-pose.js",
+        "/photo-tv/photo-tv.js",
+        "/photo-tv/photos.json",
+        "/photo-tv/photos/tv/2g0a5683.webp",
+        "/photo-tv/photos/tv/blake-img-2307.webp",
+        "/photo-tv/photos/tv/bz-uglee.webp",
+        "/photo-tv/photos/tv/coleclear.webp",
+        "/photo-tv/photos/tv/ediwnas-with-jonny-1.webp",
+        "/photo-tv/photos/tv/f87a7985.webp",
+        "/photo-tv/photos/tv/f87a8565.webp",
+        "/photo-tv/sign-inlay.js",
+        "/photo-tv/slideshow-order.js",
+        "/walk-help.js",
+        "/widget-ids.js",
+        "/widgets.js",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/environments/RoomEnvironment.js",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/geometries/TextGeometry.js",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/FontLoader.js",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/EffectComposer.js",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/MaskPass.js",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/OutputPass.js",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/Pass.js",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/RenderPass.js",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/ShaderPass.js",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/UnrealBloomPass.js",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/shaders/CopyShader.js",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/shaders/FXAAShader.js",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/shaders/LuminosityHighPassShader.js",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/shaders/OutputShader.js",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/BufferGeometryUtils.js"
+      ]
+    }
+  },
+  "c_screenShift": {
+    "page": "/",
+    "method": "column-luminance cross-correlation of the middle half rows; sign of best dx (+ = content moved right)",
+    "idle": {
+      "gapMs": 8000,
+      "dx": 0,
+      "sign": 0,
+      "reliable": false,
+      "maxDx": 250,
+      "errAtBest": 4297.39,
+      "errAtZero": 4297.39,
+      "meanPixelDiff": 10.221
+    },
+    "dragRight120px": {
+      "input": "mouse, +120 px in 12 moves",
+      "dx": -158,
+      "sign": -1,
+      "reliable": true,
+      "maxDx": 250,
+      "errAtBest": 4513.18,
+      "errAtZero": 6334.65,
+      "meanPixelDiff": 18.572
+    }
+  },
+  "c_consoleErrors": {
+    "desktop": [],
+    "phone": []
+  },
+  "h_shots": {
+    "desktop": {
+      "file": "checks/baselines/shots/t640u-before-42c407f-desktop-1280x800.png",
+      "litFraction": 0.5844,
+      "note": "after settle (intro class gone, network quiet 4 s); Math.random seeded, clock NOT frozen, so pixels are a reference, not a bit-exact target"
+    },
+    "phone": {
+      "file": "checks/baselines/shots/t640u-before-42c407f-phone-393x852.png",
+      "litFraction": 0.8569,
+      "note": "after settle (intro class gone, network quiet 4 s); Math.random seeded, clock NOT frozen, so pixels are a reference, not a bit-exact target"
+    }
+  },
+  "f_modelCounts": {
+    "method": "source text count per file (new THREE.Mesh( / new THREE.*Geometry(); scene-children-by-owner count needs runtime scene access = pending Decision 23",
+    "perFile": {
+      "amp13/amp.js": {
+        "mesh": 6,
+        "geometry": 36
+      },
+      "amp13/index.html": {
+        "mesh": 1,
+        "geometry": 1
+      },
+      "index.html": {
+        "mesh": 44,
+        "geometry": 94
+      },
+      "photo-tv/photo-tv.js": {
+        "mesh": 4,
+        "geometry": 34
+      },
+      "zuniga3d.js": {
+        "mesh": 5,
+        "geometry": 2
+      }
+    }
+  },
+  "b_notebookYaw": {
+    "source": "module-system-notes/snap-zp-ebea31b/zuniga-philosophy/zp-entrance.js",
+    "SPIN": {
+      "radPerSec": 0.032,
+      "delayS": 3,
+      "easeS": 2,
+      "sensTouch": 0.0048,
+      "sensMouse": 0.0026,
+      "dragK": 1.2,
+      "damp": 12
+    },
+    "dt": "1/60",
+    "frames": 600,
+    "everyNFrames": 30,
+    "series": [
+      {
+        "frame": 30,
+        "tS": 0.5,
+        "yaw": 0
+      },
+      {
+        "frame": 60,
+        "tS": 1,
+        "yaw": 0
+      },
+      {
+        "frame": 90,
+        "tS": 1.5,
+        "yaw": 0
+      },
+      {
+        "frame": 120,
+        "tS": 2,
+        "yaw": 0
+      },
+      {
+        "frame": 150,
+        "tS": 2.5,
+        "yaw": 0
+      },
+      {
+        "frame": 180,
+        "tS": 3,
+        "yaw": 0
+      },
+      {
+        "frame": 210,
+        "tS": 3.5,
+        "yaw": 0.000917083
+      },
+      {
+        "frame": 240,
+        "tS": 4,
+        "yaw": 0.006133889
+      },
+      {
+        "frame": 270,
+        "tS": 4.5,
+        "yaw": 0.017100417
+      },
+      {
+        "frame": 300,
+        "tS": 5,
+        "yaw": 0.032266667
+      },
+      {
+        "frame": 330,
+        "tS": 5.5,
+        "yaw": 0.048266667
+      },
+      {
+        "frame": 360,
+        "tS": 6,
+        "yaw": 0.064266667
+      },
+      {
+        "frame": 390,
+        "tS": 6.5,
+        "yaw": 0.080266667
+      },
+      {
+        "frame": 420,
+        "tS": 7,
+        "yaw": 0.096266667
+      },
+      {
+        "frame": 450,
+        "tS": 7.5,
+        "yaw": 0.112266667
+      },
+      {
+        "frame": 480,
+        "tS": 8,
+        "yaw": 0.128266667
+      },
+      {
+        "frame": 510,
+        "tS": 8.5,
+        "yaw": 0.144266667
+      },
+      {
+        "frame": 540,
+        "tS": 9,
+        "yaw": 0.160266667
+      },
+      {
+        "frame": 570,
+        "tS": 9.5,
+        "yaw": 0.176266667
+      },
+      {
+        "frame": 600,
+        "tS": 10,
+        "yaw": 0.192266667
+      }
+    ],
+    "reducedFinalYaw": 0,
+    "dragYaw": {
+      "mouse_plus100px": -0.312,
+      "touch_plus100px": -0.576,
+      "pen_plus100px": -0.576
+    },
+    "dampK_1_60": 0.18126924692201818
+  },
+  "a_guitarYawPitchFixedDt": "pending Decision 23 (needs window.__dbg / window.__* reads; not done)",
+  "e_lightsAndPrograms": "pending Decision 23 (needs window.__dbg / window.__* reads; not done)",
+  "g_introTimings": "pending Decision 23 (needs window.__dbg / window.__* reads; not done)",
+  "runTimeS": 190.7
+}
