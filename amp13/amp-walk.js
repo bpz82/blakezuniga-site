@@ -69,7 +69,8 @@ const STEP_RATE = 20;                               // amp8: 1/s, eased step up 
 const ON_EPS = 0.02;                                // amp8: in, "standing on the handle" tolerance
 // amp8 (Blake t174u/t178u, item 3 follow-up): upright camera on the walls.
 const FB_TAU = 0.5;        // projected forward/right shorter than this blends toward the fallback direction
-const UP_RATE = 5;   // amp10 (Blake t196u) 10m: rad/s, fastest the walker's up (S.upS: used for the eye position AND reported by state().up) turns. Time based (10l capped 0.25 rad per STEP, i.e. per frame, and only the report); 0.25 rad at 20 fps, 0.083 at 60 fps
+const RT_HOLD = 0.03;      // t641u: |camera right . strafe axis| below this keeps the previous strafe direction (looking along the face)
+const UP_RATE = 5;  // amp10 (Blake t196u) 10m: rad/s, fastest the walker's up (S.upS: used for the eye position AND reported by state().up) turns. Time based (10l capped 0.25 rad per STEP, i.e. per frame, and only the report); 0.25 rad at 20 fps, 0.083 at 60 fps
 const LOOK_ZERO = 0.25, LOOK_FULL = 0.6;   // amp10 (Blake t204u) 10l: |sin pitch| where a wall look starts / finishes overriding the travel memory
 const RESTORE_RATE = 5;    // 1/s, pitch ease back after climbing onto the top
 const RESTORE_MAX = 0.35;  // rad, the eased-back pitch is clamped to ±this
@@ -245,6 +246,7 @@ export function createAmpWalk({ handle, camera, renderer, THREE, box } = {}) {
     const carried = S.n.dot(tD) < 1 - 1e-12;
     if (carried) carryCam(tQ);                       // amp8: the camera look rides over the edge too
     S.fwd.applyQuaternion(tQ);
+    S.rt.applyQuaternion(tQ);                        // t641u: keep the strafe direction (walkDirs' RT_HOLD memory) on the face it rolls onto
     S.n.copy(tD);
     S.p.copy(tC).addScaledVector(S.n, R);
     orthoFwd();
@@ -342,8 +344,11 @@ export function createAmpWalk({ handle, camera, renderer, THREE, box } = {}) {
       // amp10 (Blake t196u) 10k: "up the face" on a left/right wall is the cabinet's own y axis (the wall's v axis), not world up
       // projected: world down on a leaning side wall slides toward the REAR edge and wrapped onto the back face; along v the walker
       // reaches the side's bottom edge and stops there. Front/back walls keep the world-up projection.
-      const sideW = Math.abs(S.n.x) > 0.9;
-      if (sideW) wG.set(0, 1, 0); else wG.copy(S.U).addScaledVector(S.n, -S.U.dot(S.n));
+      // t641u (Blake): this used the side rule only for |n.x| > 0.9 and the world-up projection otherwise. On the leaning cabinet the two
+      // differ by ~24 deg on the rounded vertical edge between a side and the front/back (n.x ~ -0.9), so crossing that edge switched the
+      // up axis (and with it W and the D/A axis) every frame: the walker dithered at the corner. The cabinet y axis projected onto the face
+      // is the same vector on the sides, on the front/back (U = (0, cos T, sin T) projects to +-y) and on the untilted amp, and is continuous round the corners.
+      wG.set(0, 1, 0).addScaledVector(S.n, -S.n.y);
       const gl = wG.length();
       if (gl > 1e-6) wG.multiplyScalar(1 / gl);
       // amp10 (Blake t204u) 10l SMOOTH WALK: the 10h/10k rule snapped. It zeroed a short look signal, then used the sign of the
@@ -366,12 +371,18 @@ export function createAmpWalk({ handle, camera, renderer, THREE, box } = {}) {
       if (wP.lengthSq() > 1e-10) S.fwd.copy(wP).normalize(); else orthoFwd();
     }
     }
+    // t641u (Blake: "the amp movement is still so weird ... difficulty walking on face dealing with the tilt"): D/A is the
+    // in-face direction PERPENDICULAR to W, on the camera-right side. It used to be the camera right projected orthogonally onto
+    // the face; the camera right is world-horizontal, and on a face tilted 27 deg that projection has a big up/down-the-face
+    // part (looking along the front wall, D climbed instead of crossing and A slid down). Perpendicular-to-W is the same vector
+    // when the cabinet is untilted (camera right is then already in the face and perpendicular to W). The sign comes from the
+    // camera right; where the camera right is nearly perpendicular to this axis (looking along the wall) the sign can't be
+    // trusted, so within RT_HOLD the previous strafe direction is kept (no frame-to-frame flip).
     wC.crossVectors(S.fwd, S.n);                              // perpendicular to W on the face...
-    if (wC.dot(wR) < 0) wC.negate();                          // ...on the camera-right side
-    wP.copy(wR).addScaledVector(S.n, -wR.dot(S.n));          // camera right on the face
-    const mr = wP.length();
-    wP.addScaledVector(wC, Math.max(0, FB_TAU - mr));
-    if (wP.lengthSq() > 1e-10) S.rt.copy(wP).normalize(); else S.rt.copy(wC).normalize();
+    let dr = wC.dot(wR);                                      // ...on the camera-right side
+    if (Math.abs(dr) < RT_HOLD) { const kp = wC.dot(S.rt); if (kp !== 0) dr = kp; }
+    if (dr < 0) wC.negate();
+    S.rt.copy(wC).normalize();
   }
   // Set the camera yaw/pitch from a look direction L (amp-local, unit). hintH breaks the tie at the pole.
   function setCamFromDir(L, hintH) {
@@ -385,6 +396,29 @@ export function createAmpWalk({ handle, camera, renderer, THREE, box } = {}) {
     S.yawT = S.yawS = 0;
     S.restoreOn = false;
   }
+  // t641u (Blake): face-relative look on a WALL of the leaning cabinet (cL = S.fwd cos p + S.n sin p is already set).
+  // setCamFromDir took the horizontal part of the 3D look, but "up the face" on a leaning wall has a horizontal part that is
+  // just the tilt lean (back face: pointing OUT from the wall), so a look up the back/side wall faced away from it (yaw 0 vs the
+  // untilted yaw pi / -1.57), and climbing onto the top then turned the view ~180 deg. On a vertical wall the horizontal part of
+  // the look is (along-wall part) + (p toward/away from the wall), because "up the face" is vertical there. Rebuild that:
+  // 1) the +-PITCH_MAX clamp is applied to the look's elevation ALONG THE FACE (g = up the face = f0; on a vertical wall that is
+  // the pitch itself), 2) the heading = the look without its g component, levelled, 3) the pitch = the real elevation of the look.
+  function wallLook(face) {
+    tF.fromArray(FACES[face].f0);                             // g: up the face
+    const gc = cL.dot(tF), sm = Math.sin(PITCH_MAX);
+    if (Math.abs(gc) > sm) {
+      tR.copy(cL).addScaledVector(tF, -gc);
+      if (tR.lengthSq() < 1e-10) tR.copy(S.n).negate(); else tR.normalize();
+      cL.copy(tF).multiplyScalar(gc < 0 ? -sm : sm).addScaledVector(tR, Math.cos(PITCH_MAX));
+    }
+    cA.copy(cL).addScaledVector(tF, -cL.dot(tF));
+    cA.addScaledVector(S.U, -cA.dot(S.U));
+    if (cA.lengthSq() < 1e-8) cA.copy(S.n).negate().addScaledVector(S.U, S.n.dot(S.U));   // no along-wall part: face the wall
+    cA.normalize();
+    const phi = clamp(Math.asin(clamp(cL.dot(S.U), -1, 1)), -PITCH_MAX, PITCH_MAX);
+    cL.copy(cA).multiplyScalar(Math.cos(phi)).addScaledVector(S.U, Math.sin(phi));
+    setCamFromDir(cL, cA);
+  }
   // Old face-relative look (heading h on the face, pitch p off the face): the camera looks the same way the
   // old ant camera did, with the roll dropped. On the top this is the same as before.
   function setLookAnt(face, h, p) {
@@ -392,7 +426,8 @@ export function createAmpWalk({ handle, camera, renderer, THREE, box } = {}) {
     setHeading(face, h);                                      // S.fwd = the heading direction on the face
     cL.copy(S.fwd).multiplyScalar(Math.cos(p)).addScaledVector(S.n, Math.sin(p));
     cH.copy(S.n).negate();                                    // pole tie-break: face the wall
-    setCamFromDir(cL, cH);
+    if (face !== 'top' && S.U.y < 0.99999) wallLook(face);       // t641u: leaning cabinet
+    else setCamFromDir(cL, cH);
     // amp10 (Blake t196u) 10k: an explicit face-relative look/place says which way is up/down the wall: it sets the travel
     // memory (a look "up the back wall" at a shallow pitch used to lose against the memory of the walk down it)
     if (face !== 'top') { const c = Math.cos(h); if (c > 0.3) S.gMem = 1; else if (c < -0.3) S.gMem = -1; }
@@ -449,6 +484,7 @@ export function createAmpWalk({ handle, camera, renderer, THREE, box } = {}) {
     S.hop = S.hopV = 0;
     S.lift = S.liftV = 0; S.onHandle = false; S.handleTop = -Infinity;   // amp8
     S.gMem = 0;   // amp9 (Blake t188u): a fresh placement has no up/down travel yet
+    S.rt.set(0, 0, 0);   // t641u: and no strafe direction to hold yet
     // amp8 (Blake t174u/t178u, item 3 follow-up): upright camera looking where the old face-relative view did.
     S.wasSide = Math.abs(S.n.y) < 0.02; S.prePitch = 0;
     S.lastFlat = S.n.y > 0.999 ? 'top' : 'side';   // amp8 Grok fix
@@ -926,13 +962,13 @@ export function createAmpWalk({ handle, camera, renderer, THREE, box } = {}) {
       // right on the face, blended toward the perpendicular of forward (camera-right side) when short.
       const rej = (v) => { const k = dot3(v, n); return v.map((x, i) => x - n[i] * k); };
       const nrm = (v) => { const l = Math.hypot(...v) || 1; return v.map(x => x / l); };
-      const pfw = Math.abs(dot3(n, a.worldUpLocal)) < 0.5 ? rej(a.worldUpLocal).map(x => x * Math.sin(a.pitch)) : null, pf = pfw && Math.hypot(...pfw) < FB_TAU ? [0, 0, 0] : (pfw || rej(a.camFwdLocal)), mf  /* amp10 (Blake t196u) 10h: same wall rule as walkDirs */ = Math.hypot(...pf), g0 = rej(a.worldUpLocal), gl0 = Math.hypot(...g0), gm = a.gMem, g = (gm < 0 || (gm === 0 && a.pitch < -0.35)) ? g0.map(x => -x) : g0;   // amp8 Grok fix: same fallback as walkDirs (amp9 (Blake t188u): travel memory gMem)
+      const pfw = Math.abs(dot3(n, a.worldUpLocal)) < 0.5 ? rej([0, 1, 0]).map(x => x * Math.sin(a.pitch)) : null, pf = pfw && Math.hypot(...pfw) < FB_TAU ? [0, 0, 0] : (pfw || rej(a.camFwdLocal)), mf  /* amp10 (Blake t196u) 10h: same wall rule as walkDirs */ = Math.hypot(...pf), g0 = rej([0, 1, 0]) /* t641u: the walls' up axis is the cabinet y (see walkDirs) */, gl0 = Math.hypot(...g0), gm = a.gMem, g = (gm < 0 || (gm === 0 && a.pitch < -0.35)) ? g0.map(x => -x) : g0;   // amp8 Grok fix: same fallback as walkDirs (amp9 (Blake t188u): travel memory gMem)
       const gt = (() => { const cu = a.worldUpLocal, k = dot3(a.camFwdLocal, cu), hz = a.camFwdLocal.map((x, i) => x - cu[i] * k); return nrm(rej(hz)); })(), gg = Math.abs(dot3(n, a.worldUpLocal)) < 0.5 ? g : [0, 0, 0],   /* amp10 (Blake t196u) 10h: top = camera heading blend */
         sf = nrm(pf.map((x, i) => x + gg[i] * Math.max(0, FB_TAU - mf)));
       let c = [sf[1] * n[2] - sf[2] * n[1], sf[2] * n[0] - sf[0] * n[2], sf[0] * n[1] - sf[1] * n[0]];
       if (dot3(c, a.camRightLocal) < 0) c = c.map(x => -x);
-      const pr = rej(a.camRightLocal), mr = Math.hypot(...pr);
-      const sr = nrm(pr.map((x, i) => x + c[i] * Math.max(0, FB_TAU - mr)));
+      // t641u (Blake): D/A is now the in-face perpendicular of W (c, camera-right side), not the projected camera right (see walkDirs)
+      const sr = nrm(c);
       const want = d[0] ? sf.map(x => x * d[0]) : sr.map(x => x * d[1]);
       const wantCam = d[0] ? a.camFwdLocal.map(x => x * d[0]) : a.camRightLocal.map(x => x * d[1]);
       // amp8: handle fields (lift change = step up / follow / fall; foot = tolex point + lift)
