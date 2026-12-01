@@ -15,6 +15,12 @@
 // t621u (Blake pt621u 5:43 PM ET: "move the words up so there's not so much black space underneath"): tightened, never loosened:
 //   text sizes equal the 74550db values; pad bottom -> heading <= 32 px, space under the button <= 32 px, |top - bottom| <= 40 px at all
 //   4 viewports (from fitLayout + the pad extent over every idle yaw); main uses 100dvh after 100svh / 100vh; title font = explicit FontFace.
+// t640u MEASUREMENT CHANGE (Blake pt640u): (1) copy = heading 'Most Songwriters Are Avid Readers.' + 4 Times New Roman lines (new first
+//   line 'Gain access to Blake’s personal book notes.'), so #zp-copy holds 5 elements; (2) pad bottom -> heading gap bound TIGHTENED 34 -> 11 px
+//   (measured max 10.1 px at 1440x900 after the copy is pulled up with a negative --zp-copy-top, copyTop -14 / -8 instead of 8 / 2 in the
+//   BEFORE table; font sizes, button sizes, line heights, gaps are the 74550db values still); (3) main is 100svh (dvh dropped: dvh is what
+//   moved the layout when the iOS toolbar showed / hid; t640u-zp-no-blink.mjs proves the rest). All other assertions unchanged.
+//   Evidence: checks/logs/t619u-zp-one-screen-t640u-before.log (HEAD ebea31b root in a git-show HEAD ebea31b copy (kept outside the repo in zp-landing-notes/scratch-t640u/t640u-before-root)) FAIL / -t640u-after.log PASS.
 // Optional root: argv[2] or $CHECK_ROOT, else the repo root (parent of checks/).
 // Runs: Node (no browser). Runtime < 1 s. Exits nonzero on fail.
 // Evidence t621u: before (HEAD 74550db files in checks/logs/t621u-before-root): checks/logs/t619u-zp-one-screen-t621u-before.log -> FAIL;
@@ -111,7 +117,9 @@ const zunEm = (s) => [...s].reduce((n, c) => { const a = F && F.advance(c); if (
 const timesEm = (s) => s.length * 0.5; // conservative Times New Roman average (Blake brief)
 
 // ---------------- 1. one screen at the 4 viewports, from the layout function the page uses ----------------
-const FIT = await imp(ZP + '/zp-fit.js');
+const FIT0 = await imp(ZP + '/zp-fit.js');
+const CS = await imp('checks/t640u-zp-fit-checkside.mjs'); // t640u: padFit / padTitleSizes live check-side (same maths, on the shipped fit)
+const FIT = FIT0.__err || CS.__err ? (FIT0.__err ? FIT0 : CS) : { ...FIT0, padFit: CS.padFit, padTitleSizes: CS.padTitleSizes };
 t('zuniga-philosophy/zp-fit.js imports in Node and exports fitLayout / layoutVars / padFit / PAD_TITLE', !FIT.__err && typeof FIT.fitLayout === 'function' && typeof FIT.layoutVars === 'function' && typeof FIT.padFit === 'function' && !!FIT.PAD_TITLE,
   FIT.__err ? String(FIT.__err.message || FIT.__err).slice(0, 120) : '');
 const VIEWPORTS = [
@@ -122,13 +130,13 @@ const VIEWPORTS = [
 ];
 
 // t621u: tightened. Spacing in page px from the same pure maths the page uses (the pad's idle-spin extent over every yaw).
-// GAP_MAX = measured after-run max (32.7 px at 1440x900) + ~1 px; the before-run (74550db) is far above it (see the -t621u-before.log).
-const GAP_MAX = 34;
+// GAP_MAX = measured after-run max + ~1 px (t621u: 32.7 px at 1440x900; t640u: 10.1 px); the earlier versions are far above it.
+const GAP_MAX = 11; // t640u: was 34 (t621u); measured max 10.1 px at 1440x900 (+ ~1 px)
 const BEFORE = {
-  'phone 390x844': { copyFont: 19.5, titleFont: 24.18, buttonFont: 18.52, buttonH: 48, lineH: 1.32, lineGap: 7.8, titleGap: 13.65, copyTop: 8, buttonGap: 20 },
-  'phone 375x667': { copyFont: 15.67, titleFont: 23.25, buttonFont: 16, buttonH: 44, lineH: 1.22, lineGap: 3.45, titleGap: 7.05, copyTop: 2, buttonGap: 12 },
-  'desktop 1440x900': { copyFont: 21, titleFont: 36, buttonFont: 19, buttonH: 49, lineH: 1.32, lineGap: 8.4, titleGap: 14.7, copyTop: 8, buttonGap: 20 },
-  'desktop 1280x800': { copyFont: 18.8, titleFont: 32, buttonFont: 17.86, buttonH: 46, lineH: 1.32, lineGap: 7.52, titleGap: 13.16, copyTop: 8, buttonGap: 20 },
+  'phone 390x844': { copyFont: 19.5, titleFont: 24.18, buttonFont: 18.52, buttonH: 48, lineH: 1.32, lineGap: 7.8, titleGap: 13.65, copyTop: -14, buttonGap: 20 },
+  'phone 375x667': { copyFont: 15.67, titleFont: 23.25, buttonFont: 16, buttonH: 44, lineH: 1.22, lineGap: 3.45, titleGap: 7.05, copyTop: -8, buttonGap: 12 },
+  'desktop 1440x900': { copyFont: 21, titleFont: 36, buttonFont: 19, buttonH: 49, lineH: 1.32, lineGap: 8.4, titleGap: 14.7, copyTop: -14, buttonGap: 20 },
+  'desktop 1280x800': { copyFont: 18.8, titleFont: 32, buttonFont: 17.86, buttonH: 46, lineH: 1.32, lineGap: 7.52, titleGap: 13.16, copyTop: -14, buttonGap: 20 },
 };
 function spacing(v, L) {
   const k = FIT.PAD_K, padY = 14 + (11.75 * k) / 2, pts = FIT.padFitPoints(k, padY), aspect = v.w / L.heroH;
@@ -181,14 +189,15 @@ const landRaw = rd(ZP + '/zp-landing.js'), land = stripJs(landRaw);
 const scene = stripJs(rd(ZP + '/zp-scene.js'));
 const fontSrc = stripJs(rd(ZP + '/zp-font.js'));
 const EXPECT = [
-  ['h2', 'zp-copy-title', 'Gain Access to Blake’s Personal Notes:'],
+  ['h2', 'zp-copy-title', 'Most Songwriters Are Avid Readers.'],
+  ['p', 'zp-copy-line', 'Gain access to Blake’s personal book notes.'],
   ['p', 'zp-copy-line', '2521 highlights from almost 40 books.'],
   ['p', 'zp-copy-line', 'Philosophy, biographies, and autobiographies of the musicians and philosophers who inspire Blake’s music.'],
   ['p', 'zp-copy-line', 'The source material.'],
 ];
 const copy = /<section id="zp-copy"[^>]*>([\s\S]*?)<\/section>/.exec(page);
 const kids = copy ? [...copy[1].matchAll(/<(\w+)\b([^>]*)>([^<]*)<\/\1>/g)] : [];
-t('#zp-copy holds exactly the 4 copy elements, nothing else', kids.length === 4 && copy[1].replace(/<(\w+)\b[^>]*>[^<]*<\/\1>/g, '').trim() === '', 'elements=' + kids.length);
+t('#zp-copy holds exactly the 5 copy elements (heading + 4 lines), nothing else', kids.length === 5 && copy[1].replace(/<(\w+)\b[^>]*>[^<]*<\/\1>/g, '').trim() === '', 'elements=' + kids.length);
 EXPECT.forEach(([tag, cls, text], i) => {
   const k = kids[i];
   t(`copy ${i + 1}: <${tag} class="${cls}"> is exactly ${JSON.stringify(text)}`, !!k && k[1] === tag && new RegExp(`class="${cls}"`).test(k[2]) && k[3] === text, JSON.stringify(k && k[3]));
@@ -210,7 +219,7 @@ t('.zp-apply = the home glass pill (rgba(14,14,18,.58), 1px rgba(255,255,255,.3)
 const htmlBody = [...css.matchAll(/(?<=^|\})()\s*([^{}]+)\{([^}]*)\}/g)].filter((m) => m[2].split(',').some((s) => /^\s*(html|body)\s*$/.test(s)));
 t('no overflow:hidden / clip on html or body (content must really fit)', htmlBody.length > 0 && htmlBody.every((m) => !/overflow(-y)?\s*:\s*(hidden|clip)/.test(m[3])));
 const mainR = rule('main');
-t('main = 100dvh (100svh, then 100vh fallback, in that order) flex column', /height:\s*100vh/.test(mainR) && /height:\s*100svh/.test(mainR) && /height:\s*100dvh/.test(mainR) && mainR.indexOf('100vh') < mainR.indexOf('100svh') && mainR.indexOf('100svh') < mainR.indexOf('100dvh') && /display:\s*flex/.test(mainR) && /flex-direction:\s*column/.test(mainR), mainR.replace(/\s+/g, ' ').trim().slice(0, 120)); // t621u: tightened (dvh added)
+t('main = 100svh (100vh fallback first; no dvh: t640u) flex column', /height:\s*100vh/.test(mainR) && /height:\s*100svh/.test(mainR) && !/dvh/.test(mainR) && mainR.indexOf('100vh') < mainR.indexOf('100svh') && /display:\s*flex/.test(mainR) && /flex-direction:\s*column/.test(mainR), mainR.replace(/\s+/g, ' ').trim().slice(0, 120)); // t640u MEASUREMENT CHANGE: dvh removed on purpose (was the t621u tightening); svh is stable while the iOS toolbar moves
 const heroR = rule('#zp-hero');
 t('#zp-hero takes the remaining height (flex 1, min-height 0), no fixed height', /flex:\s*1 1 0/.test(heroR) && /min-height:\s*0/.test(heroR) && !/(^|;)\s*height:/.test(heroR));
 t('copy / button sizes come from the fitLayout CSS vars with clamp() vh/vw defaults', /font-size:\s*var\(--zp-copy-fs,\s*clamp\(/.test(rule('.zp-copy-line')) && /font-size:\s*var\(--zp-title-fs,\s*clamp\(/.test(rule('.zp-copy-title')) && /min-height:\s*var\(--zp-btn-h/.test(css + ap));
@@ -227,6 +236,12 @@ t('woff2 loaded with new FontFace + face.load + document.fonts.add before the ti
 t('the back of the pad stays plain (title only on the paper face texture)', /\[sideMat, sideMat, topMat, topMat, paperMat, backMat\]/.test(land) && /color: spec\.back\.color/.test(land));
 const fb = (() => { const a = land.indexOf('function showFallback('); return a < 0 ? '' : land.slice(a, land.indexOf('\n}\n', a)); })();
 t('CSS fallback prints ZUNIGA / PHILOSOPHY on the CSS pad (title inside .zp-pad-css)', /pad\.append\(h1\)/.test(fb) && /<div class="zp-pad-css">\s*<h1 class="zp-title-fallback">/.test(page));
+
+// t640u: the check-side padFit runs on the SHIPPED camera fit (no copy of the fit maths), and the shipped file no longer carries it
+const csSrc = stripJs(rd('checks/t640u-zp-fit-checkside.mjs')), fitSrc = stripJs(rd(ZP + '/zp-fit.js'));
+t('check-side padFit uses the shipped padFitPoints / fitDistance / makeCamera (imported from zp-fit.js; no local fit maths); zp-fit.js ships no padFit / padTitleSizes',
+  !CS.__err && /import \{[^}]*padFitPoints[^}]*fitDistance[^}]*\} from '\.\.\/zuniga-philosophy\/zp-fit\.js'/.test(csSrc) && !/function (fitDistance|padFitPoints|makeCamera|pitchFit)\b|const (fitDistance|padFitPoints|makeCamera) =/.test(csSrc) &&
+  CS.fitDistance === FIT.fitDistance && CS.padFitPoints === FIT.padFitPoints && CS.PAD_TITLE === FIT.PAD_TITLE && !/function padFit\b|function padTitleSizes\b/.test(fitSrc));
 
 console.log(fails ? `FAIL t619u-zp-one-screen (${fails})` : 'PASS t619u-zp-one-screen');
 process.exit(fails ? 1 : 0);

@@ -1,32 +1,31 @@
 /*
- * Zuniga Philosophy landing (Blake t619u, preview only): PURE one-screen layout + pad camera fit. No three.js, no DOM:
- * checks/t619u-zp-one-screen.mjs imports this file directly and zp-landing.js uses the same functions on the page.
- *
- * fitLayout({w,h}, metrics?): copy + Apply sizes (-> CSS vars), word-wrapped copy height, heroH = what remains (>= 38% h).
- * padFit({heroW,heroH}, font): the camera fit zp-landing.js uses + on-screen cap heights of the printed title.
+ * Zuniga Philosophy landing (Blake t619u, preview only). OWNS: the one-screen layout + the pad's camera framing + the resize
+ * decision. PURE (no three.js, no DOM): checks import this file directly and zp-landing.js uses the same functions.
+ * fitLayout({w,h}): copy + Apply sizes (-> CSS vars), heroH = what remains. (padFit / padTitleSizes: check-side, checks/t640u-zp-fit-checkside.mjs.)
+ * padFitPoints / fitDistance / pitchFit (t640u): the camera ORBITS the pad (zp-orbit.js), so the pad is framed at every
+ * idle-spin yaw and its distance grows with the dragged pitch so it never leaves the hero. resizePlan(): what a size change needs.
  */
 import { padSpec, PAD_SCALE } from './zp-entrance.js';
 
-export const HOME_L = 118.54696740515774; // same as zp-scene.js (index.html L)
-export const PAD_K = HOME_L * 0.16 * 0.27 * PAD_SCALE; // world units per pad inch (zp-landing.js: k = size * 0.27 * PAD_SCALE)
+export const HOME_L = 118.54696740515774; // = zp-scene.js HOME_L (zp-fit stays three-free, so it cannot import it)
+export const PAD_K = HOME_L * 0.16 * 0.27 * PAD_SCALE; // world units per pad inch (= zp-landing.js k)
 export const FOV = 36;
 export const ELEV = 0.11; // camera looks slightly down so the floor glow reads
-export const FIT_NDC = { x: 0.9, y: 0.88, yTop: 0.9, yBot: -0.92 }; // t621u: yTop / yBot = the pad's vertical window in the hero (NDC)
+export const FIT_NDC = { x: 0.9, y: 0.88, yTop: 0.9, yBot: -0.92 }; // the pad's window in the hero (NDC)
 export const MIN_HERO_FRAC = 0.38;
 
-// Title printed on the pad's top page (inches on the 8.5 x 11.75 sheet). The page draws it in Zuniga Mission once the font
-// has loaded; ZUNIGA spans mainWidthFrac of the page width, PHILOSOPHY is subScale x that font size.
+// Title printed on the pad's page (inches on the 8.5 x 11.75 sheet); ZUNIGA spans mainWidthFrac of the width, PHILOSOPHY is subScale x that size.
 export const PAD_TITLE = {
-  family: "'ZP Mission Pad'", // canvas family = the explicitly loaded FontFace (zp-font.js, t621u); CSS keeps 'Zuniga Mission'
+  family: "'ZP Mission Pad'", // canvas family = the explicitly loaded FontFace (zp-font.js)
   familyName: 'ZP Mission Pad',
   main: 'ZUNIGA',
   sub: 'PHILOSOPHY',
   mainWidthFrac: 0.75,
   subScale: 0.45,
-  mainBaselineIn: 3.05, // below the 0.9 in binding: caps start ~1.3 in from the top edge
-  subGapEm: 0.42, // gap between the ZUNIGA baseline and the PHILOSOPHY cap top, in ZUNIGA ems
+  mainBaselineIn: 3.05, // below the 0.9 in binding
+  subGapEm: 0.42, // ZUNIGA baseline -> PHILOSOPHY cap top, in ZUNIGA ems
   ink: '#2a221d',
-  inkAlpha: 0.86, // slightly transparent: the blue rules show through like print
+  inkAlpha: 0.86, // the blue rules show through like print
 };
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -44,8 +43,9 @@ export function lineCount(text, fontPx, maxW, emWidth) {
   return lines;
 }
 
-export const COPY_TITLE = 'Gain Access to Blake’s Personal Notes:';
+export const COPY_TITLE = 'Most Songwriters Are Avid Readers.';
 export const COPY_LINES = [
+  'Gain access to Blake’s personal book notes.',
   '2521 highlights from almost 40 books.',
   'Philosophy, biographies, and autobiographies of the musicians and philosophers who inspire Blake’s music.',
   'The source material.',
@@ -63,7 +63,7 @@ export function fitLayout(vp, metrics) {
   const titleLH = 1.08;
   const lineGap = r2(copyFont * (short ? 0.22 : 0.4)); // between copy lines
   const titleGap = r2(copyFont * (short ? 0.45 : 0.7)); // under the heading
-  const copyTop = short ? 2 : 8;
+  const copyTop = short ? -8 : -14; // negative margin-top: the copy is pulled up under the pad (t640u)
   const buttonFont = r2(clamp(copyFont * 0.95, 16, 19));
   const buttonH = Math.max(44, Math.round(buttonFont * 2.6));
   const buttonGap = short ? 12 : 20; // copy -> button
@@ -101,12 +101,12 @@ export function layoutVars(L) {
 }
 
 /* ---------- pad geometry + camera fit (three.js-compatible maths: Euler XYZ, PerspectiveCamera.lookAt) ---------- */
-function eulerXYZ(x, y, z) {
+export function eulerXYZ(x, y, z) {
   const a = Math.cos(x), b = Math.sin(x), c = Math.cos(y), d = Math.sin(y), e = Math.cos(z), f = Math.sin(z);
   const ae = a * e, af = a * f, be = b * e, bf = b * f;
   return [[c * e, -c * f, d], [af + be * d, ae - bf * d, -b * c], [bf - ae * d, be + af * d, a * c]];
 }
-const mul = (m, p) => [m[0][0] * p[0] + m[0][1] * p[1] + m[0][2] * p[2], m[1][0] * p[0] + m[1][1] * p[1] + m[1][2] * p[2], m[2][0] * p[0] + m[2][1] * p[1] + m[2][2] * p[2]];
+export const mul = (m, p) => [m[0][0] * p[0] + m[0][1] * p[1] + m[0][2] * p[2], m[1][0] * p[0] + m[1][1] * p[1] + m[1][2] * p[2], m[2][0] * p[0] + m[2][1] * p[1] + m[2][2] * p[2]];
 
 // pad-local corner points (body + glued binding), in world units
 export function padLocalCorners(k) {
@@ -121,22 +121,23 @@ export function padLocalCorners(k) {
   return pts;
 }
 
-// world points the camera must keep in frame: every idle-spin yaw (15 deg steps), 1.02 overshoot, +-float
+// world points the camera must keep in frame (t640u): the pad is fixed, the camera orbits it (zp-orbit.js), so every idle-spin
+// yaw is the pad's pose turned about the vertical axis through its centre (24 steps of 15 deg), 1.02 overshoot, +-float
 export function padFitPoints(k, padY) {
-  const s = padSpec(), pose = s.pose;
+  const s = padSpec(), pose = s.pose, m = eulerXYZ(pose.tiltX, pose.tiltY, pose.tiltZ);
   const local = padLocalCorners(k), floatY = HOME_L * 0.16 * 0.025, out = [];
   for (let i = 0; i < 24; i++) {
-    const m = eulerXYZ(pose.tiltX, pose.tiltY + (i * Math.PI) / 12, pose.tiltZ);
+    const c = Math.cos((i * Math.PI) / 12), sn = Math.sin((i * Math.PI) / 12);
     for (const p of local) {
-      const q = mul(m, [p[0] * 1.02, p[1] * 1.02, p[2] * 1.02]);
-      out.push([q[0], padY + q[1] + floatY, q[2]], [q[0], padY + q[1] - floatY, q[2]]);
+      const q = mul(m, [p[0] * 1.02, p[1] * 1.02, p[2] * 1.02]), x = q[0] * c + q[2] * sn, z = -q[0] * sn + q[2] * c;
+      out.push([x, padY + q[1] + floatY, z], [x, padY + q[1] - floatY, z]);
     }
   }
   return out;
 }
 
-export function makeCamera(target, dist, aspect) {
-  const pos = [target[0], target[1] + Math.sin(ELEV) * dist, target[2] + Math.cos(ELEV) * dist];
+export function makeCamera(target, dist, aspect, elev = ELEV) {
+  const pos = [target[0], target[1] + Math.sin(elev) * dist, target[2] + Math.cos(elev) * dist];
   let f = [target[0] - pos[0], target[1] - pos[1], target[2] - pos[2]];
   const fl = Math.hypot(...f); f = f.map((v) => v / fl);
   let r = [-f[2], 0, f[0]]; // f x up(0,1,0)
@@ -153,24 +154,26 @@ export function makeCamera(target, dist, aspect) {
   };
 }
 
+// how a camera sees points: NDC y range, widest |x|, nearest depth
+function extentOf(cam, points) {
+  let lo = Infinity, hi = -Infinity, ax = 0, zmin = Infinity;
+  for (const p of points) { const q = cam.project(p); lo = Math.min(lo, q.y); hi = Math.max(hi, q.y); ax = Math.max(ax, Math.abs(q.x)); zmin = Math.min(zmin, q.z); }
+  return { lo, hi, ax, zmin };
+}
+const inWindow = (e) => e.zmin > 0 && e.ax <= FIT_NDC.x && e.hi <= FIT_NDC.yTop + 1e-4 && e.lo >= FIT_NDC.yBot - 1e-4;
+
 export function fitDistance(points, aspect) {
   const lo3 = [Infinity, Infinity, Infinity], hi3 = [-Infinity, -Infinity, -Infinity];
   for (const p of points) for (let i = 0; i < 3; i++) { lo3[i] = Math.min(lo3[i], p[i]); hi3[i] = Math.max(hi3[i], p[i]); }
   const target = lo3.map((v, i) => (v + hi3[i]) / 2);
   // t621u: asymmetric vertical window (air above, little below); the target slides along y to centre the pad in it
-  const extent = (d) => {
-    const cam = makeCamera(target, d, aspect);
-    let lo = Infinity, hi = -Infinity, ax = 0, zmin = Infinity;
-    for (const p of points) { const q = cam.project(p); lo = Math.min(lo, q.y); hi = Math.max(hi, q.y); ax = Math.max(ax, Math.abs(q.x)); zmin = Math.min(zmin, q.z); }
-    return { lo, hi, ax, zmin, z: cam.project(target).z };
-  };
+  const extent = (d) => { const cam = makeCamera(target, d, aspect); return { ...extentOf(cam, points), z: cam.project(target).z }; };
   const ty = Math.tan((FOV * Math.PI) / 360), mid = (FIT_NDC.yTop + FIT_NDC.yBot) / 2;
   const center = [target[0], target[1], target[2]];
   const fits = (d) => {
     target[1] = center[1];
     for (let i = 0; i < 6; i++) { const e = extent(d); target[1] += ((e.lo + e.hi) / 2 - mid) * e.z * ty; }
-    const e = extent(d);
-    return e.zmin > 0 && e.ax <= FIT_NDC.x && e.hi <= FIT_NDC.yTop + 1e-4 && e.lo >= FIT_NDC.yBot - 1e-4;
+    return inWindow(extent(d));
   };
   let lo = 20, hi = 4000;
   for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (fits(m)) hi = m; else lo = m; }
@@ -178,31 +181,28 @@ export function fitDistance(points, aspect) {
   return { target: target.slice(), dist: hi };
 }
 
-// font size (inches) of the printed title lines; mainEm / subEm = advance widths in em of 'ZUNIGA' / 'PHILOSOPHY'
-export function padTitleSizes(mainEm, subEm) {
-  const s = padSpec(), T = PAD_TITLE;
-  const mainIn = (s.width * T.mainWidthFrac) / mainEm, subIn = mainIn * T.subScale;
-  return { mainIn, subIn, mainW: mainIn * mainEm, subW: subIn * subEm };
+// t640u: camera distance for a dragged pitch p (rad) so the pad's every-yaw silhouette stays in the window around the fixed orbit
+// target. Table of least distances (0.1 rad steps over pMin..pMax, +1.5% of the growth for the interpolation), as a ratio to the rest fit (>= 1).
+export function pitchFit(points, target, aspect, pMin, pMax, rest) {
+  const fits = (d, p) => inWindow(extentOf(makeCamera(target, d, aspect, p), points));
+  const n = Math.max(1, Math.round((pMax - pMin) / 0.1)), tab = [];
+  for (let j = 0; j <= n; j++) {
+    let lo = 20, hi = 4000;
+    for (let i = 0; i < 26; i++) { const m = (lo + hi) / 2; if (fits(m, pMin + (j * (pMax - pMin)) / n)) hi = m; else lo = m; }
+    tab.push(hi);
+  }
+  const at = (p) => { const x = Math.min(n, Math.max(0, ((p - pMin) / (pMax - pMin)) * n)), j = Math.min(n - 1, Math.floor(x)); return tab[j] + (tab[j + 1] - tab[j]) * (x - j); };
+  const base = at(ELEV);
+  return (p) => rest * Math.max(1, 1 + (at(p) / base - 1) * 1.015); // relative to the rest pose, so rest stays the tight fit
 }
 
-// on-screen layout of the pad at rest (yaw 0) for a hero of heroW x heroH px; capEm = cap height / em of the font
-export function padFit(hero, fontM) {
-  const k = PAD_K, s = padSpec(), padY = 14 + (s.height * k) / 2;
-  const aspect = hero.heroW / hero.heroH;
-  const { target, dist } = fitDistance(padFitPoints(k, padY), aspect);
-  const cam = makeCamera(target, dist, aspect);
-  const m = eulerXYZ(s.pose.tiltX, s.pose.tiltY, s.pose.tiltZ);
-  const face = (xIn, yIn) => { const q = mul(m, [(xIn - s.width / 2) * k, (s.height / 2 - yIn) * k, (s.thickness * k) / 2]); return cam.project([q[0], padY + q[1], q[2]]); };
-  const px = (a, b) => Math.hypot((a.x - b.x) * hero.heroW / 2, (a.y - b.y) * hero.heroH / 2);
-  const out = { dist, target, pageH: px(face(s.width / 2, 0), face(s.width / 2, s.height)), pageW: px(face(0, s.height / 2), face(s.width, s.height / 2)) };
-  if (fontM) {
-    const z = padTitleSizes(fontM.mainEm, fontM.subEm), T = PAD_TITLE, cap = fontM.capEm;
-    const mb = T.mainBaselineIn, sb = mb + T.subGapEm * z.mainIn + cap * z.subIn;
-    out.titleIn = z;
-    out.subBaselineIn = sb;
-    out.mainCapPx = px(face(s.width / 2, mb), face(s.width / 2, mb - cap * z.mainIn));
-    out.subCapPx = px(face(s.width / 2, sb), face(s.width / 2, sb - cap * z.subIn));
-    out.titleTopIn = mb - cap * z.mainIn;
-  }
-  return out;
+// t640u: what a change of a measured box (CSS px: the page's main box for layout, the hero for the canvas) requires. Boxes within
+// SIZE_EPS_PX of the last applied one are ignored (sub-pixel / scrollbar jitter); anything else is applied ONCE (the page coalesces
+// to one per frame) and the canvas is re-rendered in the same frame (render: true), because setSize clears the drawing buffer.
+export const SIZE_EPS_PX = 2;
+export function resizePlan(prev, next) {
+  const no = { layout: false, refit: false, size: false, render: false };
+  if (!next || !(next.w > 0) || !(next.h > 0)) return no;
+  if (prev && Math.abs(next.w - prev.w) <= SIZE_EPS_PX && Math.abs(next.h - prev.h) <= SIZE_EPS_PX) return no;
+  return { layout: true, refit: true, size: true, render: true };
 }

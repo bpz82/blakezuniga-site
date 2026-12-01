@@ -1,0 +1,90 @@
+ok   Zuniga Mission woff2 parsed (advances match the t473u table: Z 452, I 289, M 583 / 1000) — upem 1000, Z 0.452
+ok   Zuniga Mission cap height known (0.55-0.85 em) — 0.7
+ok   zuniga-philosophy/zp-fit.js imports in Node and exports fitLayout / layoutVars / padFit / PAD_TITLE
+     phone 390x844: hero 485px, copy 269.66px (title 2 line(s) @ 24.18px, lines 2+4+1 @ 19.5px), button 48px, total 843.66px; pad page 251x349px, caps ZUNIGA 49.2px / PHILOSOPHY 22.5px
+FAIL phone 390x844: text sizes unchanged from 74550db (copy 19.5, heading 24.18, button 18.52 / 48px, lineH 1.32) — {"copyFont":19.5,"titleFont":24.18,"buttonFont":18.52,"buttonH":48,"lineH":1.32,"lineGap":7.8,"titleGap":13.65,"copyTop":8,"buttonGap":20}
+     phone 390x844: t621u spacing: above pad 24 px, pad bottom -> heading 27 px, below button 21 px, |top - bottom| 3 px
+FAIL phone 390x844: t621u pad bottom -> heading gap 27.4 px <= 11
+ok   phone 390x844: t621u space below the Apply button 21.3 px <= 32
+ok   phone 390x844: t621u balanced: top space 24.2 vs bottom 21.3, |diff| <= 40
+ok   phone 390x844: everything fits (totalH 843.66 <= 844), no vertical scroll
+ok   phone 390x844: Apply button fully visible (bottom 822.66 <= 844, height 48 >= 44)
+ok   phone 390x844: pad hero >= 38% of the height (485 px = 57.5%)
+ok   phone 390x844: copy lines >= 17 px (19.5), heading >= copy
+ok   phone 390x844: Apply label >= 16 px (18.52)
+ok   phone 390x844: ZUNIGA cap height on the pad >= 14 px (49.2)
+ok   phone 390x844: PHILOSOPHY cap height on the pad >= 14 px (22.5)
+ok   phone 390x844: printed title sits below the binding and above the page middle
+     phone 375x667: hero 432px, copy 161.76px (title 2 line(s) @ 23.25px, lines 1+3+1 @ 15.67px), button 44px, total 666.76px; pad page 224x311px, caps ZUNIGA 43.8px / PHILOSOPHY 20.1px
+FAIL phone 375x667: text sizes unchanged from 74550db (copy 15.67, heading 23.25, button 16 / 44px, lineH 1.22) — {"copyFont":15.67,"titleFont":23.25,"buttonFont":16,"buttonH":44,"lineH":1.22,"lineGap":3.45,"titleGap":7.05,"copyTop":2,"buttonGap":12}
+     phone 375x667: t621u spacing: above pad 22 px, pad bottom -> heading 19 px, below button 17 px, |top - bottom| 4 px
+FAIL phone 375x667: t621u pad bottom -> heading gap 19.3 px <= 11
+ok   phone 375x667: t621u space below the Apply button 17.2 px <= 32
+ok   phone 375x667: t621u balanced: top space 21.6 vs bottom 17.2, |diff| <= 40
+ok   phone 375x667: everything fits (totalH 666.76 <= 667), no vertical scroll
+ok   phone 375x667: Apply button fully visible (bottom 649.76 <= 667, height 44 >= 44)
+ok   phone 375x667: pad hero >= 38% of the height (432 px = 64.8%)
+ok   phone 375x667: copy lines >= 15 px (15.67), heading >= copy
+ok   phone 375x667: Apply label >= 16 px (16)
+ok   phone 375x667: ZUNIGA cap height on the pad >= 14 px (43.8)
+ok   phone 375x667: PHILOSOPHY cap height on the pad >= 14 px (20.1)
+ok   phone 375x667: printed title sits below the binding and above the page middle
+     desktop 1440x900: hero 618px, copy 189.26px (title 1 line(s) @ 36px, lines 1+2+1 @ 21px), button 49px, total 899.26px; pad page 320x445px, caps ZUNIGA 62.7px / PHILOSOPHY 28.7px
+FAIL desktop 1440x900: text sizes unchanged from 74550db (copy 21, heading 36, button 19 / 49px, lineH 1.32) — {"copyFont":21,"titleFont":36,"buttonFont":19,"buttonH":49,"lineH":1.32,"lineGap":8.4,"titleGap":14.7,"copyTop":8,"buttonGap":20}
+     desktop 1440x900: t621u spacing: above pad 31 px, pad bottom -> heading 33 px, below button 24 px, |top - bottom| 7 px
+FAIL desktop 1440x900: t621u pad bottom -> heading gap 32.7 px <= 11
+ok   desktop 1440x900: t621u space below the Apply button 23.7 px <= 32
+ok   desktop 1440x900: t621u balanced: top space 30.9 vs bottom 23.7, |diff| <= 40
+ok   desktop 1440x900: everything fits (totalH 899.26 <= 900), no vertical scroll
+ok   desktop 1440x900: Apply button fully visible (bottom 876.26 <= 900, height 49 >= 44)
+ok   desktop 1440x900: pad hero >= 38% of the height (618 px = 68.7%)
+ok   desktop 1440x900: copy lines >= 17 px (21), heading >= copy
+ok   desktop 1440x900: Apply label >= 16 px (19)
+ok   desktop 1440x900: ZUNIGA cap height on the pad >= 20 px (62.7)
+ok   desktop 1440x900: PHILOSOPHY cap height on the pad >= 20 px (28.7)
+ok   desktop 1440x900: printed title sits below the binding and above the page middle
+     desktop 1280x800: hero 543px, copy 170.02px (title 1 line(s) @ 32px, lines 1+2+1 @ 18.8px), button 46px, total 799.02px; pad page 281x391px, caps ZUNIGA 55.1px / PHILOSOPHY 25.2px
+FAIL desktop 1280x800: text sizes unchanged from 74550db (copy 18.8, heading 32, button 17.86 / 46px, lineH 1.32) — {"copyFont":18.8,"titleFont":32,"buttonFont":17.86,"buttonH":46,"lineH":1.32,"lineGap":7.52,"titleGap":13.16,"copyTop":8,"buttonGap":20}
+     desktop 1280x800: t621u spacing: above pad 27 px, pad bottom -> heading 30 px, below button 21 px, |top - bottom| 6 px
+FAIL desktop 1280x800: t621u pad bottom -> heading gap 29.7 px <= 11
+ok   desktop 1280x800: t621u space below the Apply button 21.0 px <= 32
+ok   desktop 1280x800: t621u balanced: top space 27.1 vs bottom 21.0, |diff| <= 40
+ok   desktop 1280x800: everything fits (totalH 799.02 <= 800), no vertical scroll
+ok   desktop 1280x800: Apply button fully visible (bottom 779.02 <= 800, height 46 >= 44)
+ok   desktop 1280x800: pad hero >= 38% of the height (543 px = 67.9%)
+ok   desktop 1280x800: copy lines >= 17 px (18.8), heading >= copy
+ok   desktop 1280x800: Apply label >= 16 px (17.86)
+ok   desktop 1280x800: ZUNIGA cap height on the pad >= 20 px (55.1)
+ok   desktop 1280x800: PHILOSOPHY cap height on the pad >= 20 px (25.2)
+ok   desktop 1280x800: printed title sits below the binding and above the page middle
+ok   every heading / pad-title character except U+2019 has a Zuniga Mission advance in the woff2 — missing: ’; punctuation coverage: ’(none) ' " : , . ! ? -
+ok   ZUNIGA spans 70-80% of the page width; PHILOSOPHY is proportionally smaller — ZUNIGA 75%, PHILOSOPHY 57% of 8.5 in
+ok   ink is dark brown-black and slightly transparent (rules show through)
+ok   layoutVars covers copy / heading / gaps / button sizes
+FAIL #zp-copy holds exactly the 5 copy elements (heading + 4 lines), nothing else — elements=4
+FAIL copy 1: <h2 class="zp-copy-title"> is exactly "Most Songwriters Are Avid Readers." — "Gain Access to Blake’s Personal Notes:"
+FAIL copy 2: <p class="zp-copy-line"> is exactly "Gain access to Blake’s personal book notes." — "2521 highlights from almost 40 books."
+FAIL copy 3: <p class="zp-copy-line"> is exactly "2521 highlights from almost 40 books." — "Philosophy, biographies, and autobiographies of the musicians and philosophers who inspire Blake’s music."
+FAIL copy 4: <p class="zp-copy-line"> is exactly "Philosophy, biographies, and autobiographies of the musicians and philosophers who inspire Blake’s music." — "The source material."
+FAIL copy 5: <p class="zp-copy-line"> is exactly "The source material."
+ok   apostrophes are U+2019 (no straight ' or &rsquo; in the copy), "2521" has no comma
+FAIL zp-fit.js measures the same strings the page shows
+ok   exactly one <button type="button" class="zp-apply">Apply for Access</button> — <button type="button" class="zp-apply">Apply for Access</button>
+ok   button sits after #zp-copy in <main>
+ok   Apply does nothing: no href / onclick / form / formaction / mailto / disabled / link around it
+ok   no JS touches the button (no zp-apply / button query, no onclick, no click handler)
+ok   .zp-apply = the home glass pill (rgba(14,14,18,.58), 1px rgba(255,255,255,.3) border, 999px radius, min-height 44px, Zuniga Mission, white) — -webkit-appearance: none; appearance: none; box-sizing: border-box; flex: none; align-self: center; 
+ok   no overflow:hidden / clip on html or body (content must really fit)
+FAIL main = 100svh (100vh fallback first; no dvh: t640u) flex column — display: flex; flex-direction: column; height: 100vh; height: 100svh; height: 100dvh;
+ok   #zp-hero takes the remaining height (flex 1, min-height 0), no fixed height
+ok   copy / button sizes come from the fitLayout CSS vars with clamp() vh/vw defaults
+ok   zp-landing.js applies fitLayout -> layoutVars on <html> at load and on resize
+ok   camera uses the pure padFit maths (fitDistance on padFitPoints) for the hero size it gets
+ok   separate 3D title removed (no TextGeometry / FontLoader / buildTitle / TITLE_SUB / title.mesh / titleBlob)
+ok   index.html no longer preloads the typeface json or the TextGeometry / FontLoader addons
+ok   title drawn into the pad page CanvasTexture: drawPadTitle(g, ...) (zp-font.js) via printPadTitle, then paperTex.needsUpdate (t621u)
+ok   drawPadTitle uses PAD_TITLE.family (the registered Mission FontFace family) and refuses to draw unless the FontFace is loaded (t621u; no document.fonts.check)
+ok   woff2 loaded with new FontFace + face.load + document.fonts.add before the title is drawn (draw only from the loaded face; see t621u-pad-title-font)
+ok   the back of the pad stays plain (title only on the paper face texture)
+ok   CSS fallback prints ZUNIGA / PHILOSOPHY on the CSS pad (title inside .zp-pad-css)
+FAIL t619u-zp-one-screen (16)

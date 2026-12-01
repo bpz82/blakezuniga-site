@@ -1,0 +1,23 @@
+ok   zp-landing.js resolves the shared woff2 with new URL('../assets/fonts/ZunigaMission-Regular-v3.woff2', import.meta.url)
+ok   zp-landing.js starts loadPadFont({ FontFace, fonts: document.fonts, url }) at module start (before start3D)
+ok   zp-font.js builds new FontFace(<family>, 'url(...) format("woff2")', { weight: '400', style: 'normal' })
+ok   zp-font.js awaits face.load() (raced with the 8 s timeout), checks face.status === 'loaded', then fonts.add(face)
+ok   one retry: on 'loadingdone' or after FONT_RETRY_MS (2 s), then null
+ok   drawPadTitle returns false unless face.status === 'loaded' (before any fillText)
+ok   drawPadTitle is NOT gated on document.fonts.check (nowhere in the page JS)
+ok   drawPadTitle draws with PAD_TITLE.family only, and refuses when the canvas width equals plain serif (family not resolved)
+ok   no generic / serif / Times family is ever used to draw the title (PAD_TITLE.family is one quoted Mission family, no fallback list)
+ok   zp-landing.js has no direct draw path: the only way to the canvas title is printPadTitle(padFont, ...) (no drawPadTitle / fillText in landing)
+ok   onDrawn sets pad.paperTex.needsUpdate = true and re-renders
+ok   title not drawn when the font fails: printPadTitle resolves false on a null face (no fallback draw) and the page warns
+ok   index.html keeps the crossorigin woff2 preload (the FontFace fetch hits it)
+ok   CSS keeps the 'Zuniga Mission' @font-face (CSS fallback pad + heading + button)
+ok   zp-font.js imports in Node and exports loadPadFont / drawPadTitle / printPadTitle
+ok   FontFace that never resolves: load times out, retried once, resolves null, the title is NEVER drawn (0 fillText, onDrawn 0) — faces made 2, fillText 0
+ok   FontFace that resolves: constructed once with the shared woff2 url + family 'ZP Mission Pad' (400 / normal), added to document.fonts once — url(https://x.test/assets/fonts/ZunigaMission-Regular-v3.woff2) format("woff2")
+ok   ... then the title is drawn exactly once (ZUNIGA then PHILOSOPHY, centred), every fillText font uses 'ZP Mission Pad' and none is serif / Times, onDrawn (paperTex.needsUpdate) once — 400 228.57px 'ZP Mission Pad' | 400 102.86px 'ZP Mission Pad'
+ok   drawPadTitle(null face) and a face whose status is not 'loaded' draw nothing
+ok   FontFace that ends in status 'error': not added, title never drawn
+ok   canvas still resolves the family to serif (width equal): retried, never drawn in the stand-in font
+ok   first load fails -> one retry on document.fonts 'loadingdone' (not waiting the 2 s) -> loaded face added
+PASS t621u-pad-title-font

@@ -1,7 +1,5 @@
-/* Zuniga Philosophy landing (Blake t560u, preview only).
-   Zuniga Mission is used ONLY on title selectors (.zp-title-*, .zp-copy-title) and the Apply pill (.zp-apply, like the
-   home's pill buttons); the copy lines are Times New Roman, everything else is system-ui.
-   No hidden text: the CSS fallback is built by zp-landing.js only when the 3D hero cannot run. */
+/* Zuniga Philosophy landing (t560u, preview only). Zuniga Mission only on title selectors + the Apply pill; copy lines are
+   Times New Roman; everything else system-ui. No hidden text: the CSS fallback is built by zp-landing.js only without 3D. */
 
 @font-face {
   font-family: 'Zuniga Mission';
@@ -18,16 +16,18 @@ body {
   color: #f1e9e6;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none; /* t640u: no rubber-band / pull on the one-screen page */
 }
 
-/* t619u: ONE screen, no scroll. main is a 100svh flex column (100vh where svh is unknown); the copy + Apply button take
-   what they need (sizes from zp-fit.js fitLayout as CSS vars, clamp() defaults without JS) and the 3D hero takes the rest. */
+/* ONE screen, no scroll. main = the SMALL viewport height (svh does not move when the iOS toolbar shows / hides, so layout, canvas and
+   camera never change with it; dvh did: t640u). Copy + Apply take what they need (zp-fit.js fitLayout CSS vars, clamp() defaults
+   without JS), the hero takes the rest. No vertical pan anywhere (pinch zoom stays) so a swipe cannot scroll or collapse the toolbar. */
 main {
   display: flex;
   flex-direction: column;
   height: 100vh;
   height: 100svh;
-  height: 100dvh; /* t621u: the visible area on iPhone Safari (no extra black band when the toolbar collapses); JS uses innerHeight */
+  touch-action: pinch-zoom;
 }
 #zp-hero {
   position: relative;
@@ -43,12 +43,10 @@ main {
   width: 100%;
   height: 100%;
   display: block;
-  touch-action: pan-y;
+  touch-action: none; /* t640u: drag orbits the pad (yaw + pitch) and the page does not scroll */
 }
 
-/* Film grain + vignette: the home's final post pass (grain 0.16, vignette to 0.35 from d 0.32 to 1.02) as ONE cheap CSS
-   overlay instead of a WebGL pass. Vignette = radial gradient; grain = tiny inline SVG noise, blended with overlay so it
-   only shows on lit areas (black stays black, like the home's luminance weight), shifted in steps ~7x/s like the home. */
+/* Film grain + vignette: the home's final post pass as ONE CSS overlay (radial gradient + inline SVG noise, overlay blend, ~7 steps/s). */
 #zp-hero::before,
 #zp-hero::after {
   content: '';
@@ -79,13 +77,15 @@ main {
   100% { transform: translate(0, 0); }
 }
 
-/* t619u: final copy (static). Heading = Zuniga Mission; lines = Times New Roman, one per line. Sizes: fitLayout vars. */
+/* Final copy (static): heading Zuniga Mission, lines Times New Roman. Sizes: fitLayout vars. */
 #zp-copy {
   box-sizing: border-box;
   flex: none;
+  position: relative; /* t640u: above the hero's fade overlay when the copy is pulled up under the pad (negative --zp-copy-top) */
+  z-index: 3;
   width: min(760px, calc(100% - 32px));
-  margin: 0 auto;
-  padding: var(--zp-copy-top, 4px) 4px 0;
+  margin: var(--zp-copy-top, 4px) auto 0;
+  padding: 0 4px;
   text-align: center;
   color: #f1e9e6;
 }
@@ -107,7 +107,7 @@ main {
   margin-bottom: 0;
 }
 
-/* t619u: Apply for Access = the home's glass pill button look (same values, copied). Does nothing yet (Blake's plan). */
+/* Apply for Access = the home's glass pill look. Does nothing yet (Blake's plan). */
 .zp-apply {
   -webkit-appearance: none;
   appearance: none;
@@ -160,7 +160,7 @@ main {
   box-sizing: border-box;
   background: radial-gradient(ellipse 60% 38% at 50% 92%, rgb(70, 40, 26) 0%, rgb(34, 19, 12) 30%, rgb(8, 4, 3) 62%, #000 100%);
 }
-/* t619u: ZUNIGA / PHILOSOPHY printed on the CSS pad's top page like the 3D one (dark ink, rules show through) */
+/* ZUNIGA / PHILOSOPHY printed on the CSS pad like the 3D one */
 .zp-title-fallback {
   position: absolute;
   left: 0;
@@ -192,7 +192,7 @@ main {
   --pad-binding: #5b1e1c;
   --pad-edge: #efdf8e;
   --pad-aspect: 8.5 / 11.75;
-  /* measurements as fractions of the pad width (zp-entrance.js padSpec(), in inches / 8.5); JS sets the same values */
+  /* fractions of the pad width (padSpec() inches / 8.5); JS sets the same values */
   --pad-w: min(62vw, 40vh, 420px);
   --pad-rule-top: 0.15294;
   --pad-rule-step: 0.04;
@@ -227,7 +227,7 @@ main {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 2px 3px rgba(0, 0, 0, 0.4);
 }
 
-/* t619u: fill the hero height the one-screen layout leaves (container units where supported) */
+/* fill the hero height the layout leaves (container units) */
 @supports (width: 1cqh) {
   .zp-pad-css {
     --pad-w: min(84cqw, 80cqh * 0.7234, 460px);

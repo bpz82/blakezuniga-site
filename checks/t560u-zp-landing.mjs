@@ -1,3 +1,12 @@
+// t640u MEASUREMENT CHANGE (Blake pt640u): (1) copy = heading 'Most Songwriters Are Avid Readers.' + 4 lines (section 10); (2) section 11:
+// the pad no longer has its own spin / drag maths in zp-entrance.js (SPIN / spinStep / dragYaw / dampK moved to retired/zp-entrance-spin-t640u.js):
+// the same constants + behaviours are asserted on zuniga-philosophy/zp-orbit.js (ZP-scoped mirror of the home's inline orbit; the home is
+// UNCHANGED, the shared module is WB-42), and the pad now ORBITS THE CAMERA (yaw + pitch, canvas touch-action none; the page does not scroll)
+// instead of rotating the object (yaw only, touch-action pan-y); (3) JS import whitelist gains ./zp-orbit.js (dynamic import: the page survives
+// its loss); (3b) round e: the assertions that required the HOME to import motion/orbit.js are removed (home untouched) and replaced by "home
+// imports no ZP / motion file"; (4) #zp-copy's top
+// margin is now var(--zp-copy-top, 4px) (negative at runtime: the copy is pulled up under the pad). Every other assertion and the 56 KB cap unchanged.
+// t640u evidence: checks/logs/t560u-zp-landing-t640u-before.log (HEAD ebea31b root in a git-show HEAD ebea31b copy (kept outside the repo in zp-landing-notes/scratch-t640u/t640u-before-root), FAIL) / -t640u-after.log (PASS).
 // t619u MEASUREMENT CHANGE (Blake pt619u: title onto the pad, new copy, Apply button, one screen): replaced, each marked
 // "t619u MC" below: the separate 3D title (zp-title.typeface.json glyph / metric / size tests, buildTitle + TextGeometry,
 // title material values, TITLE_SCALE, typeface preload + TextGeometry / FontLoader modulepreload + fetch-in-parallel), the
@@ -240,7 +249,7 @@ const HOME_MODS = /harness\.js|widgets\.js|widget-ids\.js|chrome\.js|title\.js|l
 const homeHits = zpSrc.map(strip).flatMap((s) => [...s.matchAll(/(?:import\s*\(\s*|from\s+|src=|href=)['"]([^'"]+)['"]/g)].map((m) => m[1])).filter((u) => HOME_MODS.test(u));
 t('no imports / src / href of home modules (harness, widgets, widget-ids, chrome, title, layout/, photo-tv/, apps/)', zpSrc.length > 0 && homeHits.length === 0 && !HOME_MODS.test(strip(allSrc)), homeHits.join(' '));
 // import whitelist: the page's own zp-*.js and three (t619u MC: TextGeometry + FontLoader dropped with the 3D title, now forbidden)
-const ALLOWED = new Set(['./zp-entrance.js', './zp-scene.js', './zp-fit.js', './zp-font.js', 'three']);
+const ALLOWED = new Set(['./zp-entrance.js', './zp-scene.js', './zp-fit.js', './zp-font.js', './zp-orbit.js', 'three']); // t640u MC: + the ZP orbit module (dynamic import)
 const jsSpecs = [land, sceneJs, rd(ZP + '/zp-entrance.js'), fitSrc, fontJs].map(strip).flatMap((s) => [...s.matchAll(/(?:\bimport\s*\(\s*|\bfrom\s+|^\s*import\s+)['"]([^'"]+)['"]/gm)].map((m) => m[1]));
 const badSpecs = jsSpecs.filter((s) => !ALLOWED.has(s));
 t('t619u MC: JS imports only zp-*.js + three (no addons)', jsSpecs.includes('three') && jsSpecs.includes('./zp-fit.js') && badSpecs.length === 0, badSpecs.join(' '));
@@ -276,12 +285,12 @@ t("performance.mark('zp-entrance-done') + data-zp-done=1 when the entrance finis
 // Replaces the t564u copy-option assertions (3 options, plans, Join buttons, fact markers, switcher, zp-copy.js, "Copy goes here" only).
 // #zp-copy is static HTML: one Zuniga Mission title + 4 Times New Roman lines, nothing else, no JS, no fetch.
 // t619u MC: Blake's pt619u copy replaces the t582u strings (heading + 3 lines; t619u-zp-one-screen pins U+2019 + "2521")
-const EXPECT_TITLE = 'Gain Access to Blake’s Personal Notes:';
-const EXPECT_LINES = ['2521 highlights from almost 40 books.', 'Philosophy, biographies, and autobiographies of the musicians and philosophers who inspire Blake’s music.', 'The source material.'];
+const EXPECT_TITLE = 'Most Songwriters Are Avid Readers.'; // t640u MC (Blake pt640u)
+const EXPECT_LINES = ['Gain access to Blake’s personal book notes.', '2521 highlights from almost 40 books.', 'Philosophy, biographies, and autobiographies of the musicians and philosophers who inspire Blake’s music.', 'The source material.'];
 const copyInner = copy ? copy[2] : '';
 const kids = [...copyInner.matchAll(/<(\w+)\b([^>]*)>([^<]*)<\/\1>/g)];
 const leftover = copyInner.replace(/<(\w+)\b[^>]*>[^<]*<\/\1>/g, '').replace(/\s+/g, '');
-t('t619u MC: #zp-copy has exactly 4 elements (heading + 3 lines) and nothing else', kids.length === 4 && leftover === '', 'elements=' + kids.length + ' leftover=' + JSON.stringify(leftover));
+t('t640u MC: #zp-copy has exactly 5 elements (heading + 4 lines) and nothing else', kids.length === 5 && leftover === '', 'elements=' + kids.length + ' leftover=' + JSON.stringify(leftover));
 t('t582u: title is exactly "' + EXPECT_TITLE + '" in an h2.zp-copy-title (the title class, Zuniga Mission)', !!kids[0] && kids[0][1] === 'h2' && /class="zp-copy-title"/.test(kids[0][2]) && kids[0][3] === EXPECT_TITLE, JSON.stringify(kids[0] && kids[0][3]));
 EXPECT_LINES.forEach((line, i) => {
   const k = kids[i + 1];
@@ -289,7 +298,7 @@ EXPECT_LINES.forEach((line, i) => {
 });
 t('t582u: #zp-copy aria-label is not the old placeholder', !!copy && /aria-label="Zuniga Philosophy"/.test(copy[1]) && !/placeholder/i.test(copy[1]));
 const bodyText = page.replace(/[\s\S]*<body>/, '').replace(/<script[\s\S]*?<\/script>/g, '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
-t('t619u MC: visible page text is only the no-JS ZUNIGA PHILOSOPHY pad + the heading + the 3 lines + Apply for Access', bodyText === 'ZUNIGA PHILOSOPHY ' + EXPECT_TITLE + ' ' + EXPECT_LINES.join(' ') + ' Apply for Access', JSON.stringify(bodyText));
+t('t640u MC: visible page text is only the no-JS ZUNIGA PHILOSOPHY pad + the heading + the 4 lines + Apply for Access', bodyText === 'ZUNIGA PHILOSOPHY ' + EXPECT_TITLE + ' ' + EXPECT_LINES.join(' ') + ' Apply for Access', JSON.stringify(bodyText));
 const lineRule = rules.find((r) => /(^|,)\s*\.zp-copy-line\s*$/.test(r.sel));
 t("t582u: body lines font-family is exactly 'Times New Roman', Times, serif", !!lineRule && /font-family:\s*'Times New Roman', Times, serif\s*;/.test(lineRule.body), lineRule ? lineRule.body.trim() : 'no .zp-copy-line rule');
 // t619u MC: fixed 18-22 px sizes -> fitLayout var with a clamp() default whose floor is >= 15 px (one screen on 375x667);
@@ -310,32 +319,37 @@ t('t582u: static copy has no placeholder text "Copy goes here" or the dashed pla
 // ---------------- 11. t577u: smaller title + pad, pad spins / drags like the home guitar, copy directly under the pad ----------------
 // Blake pt577u: "The title needs to be smaller. The notebook needs to rotate like the other one and the notebook needs to be
 // smaller. The copy is going to go directly underneath the notebook on the same page."
-const SP = E.SPIN || {};
-const homeSpin = /AMP9_SPIN = window\.__amp9Spin = \{ homeRadPerSec: ([\d.]+), amp8RadPerSec: [\d.]+, easeS: ([\d.]+) \}/.exec(home);
-const homeSens = /SENS_TOUCH = \.(\d+), SENS_MOUSE = \.(\d+);/.exec(home);
-const homeLoop = /showT > (\d+)\) \{ const u = Math\.min\(1, \(showT - \d+\) \/ AMP9_SPIN\.easeS\); showYaw \+= dt \* AMP9_SPIN\.homeRadPerSec \* u \* u \* \(3 - 2 \* u\)/.exec(home);
-const homeDrag = /showYaw -= dx \* s \* ([\d.]+);/.exec(home), homeDamp = /sYaw \+= \(showYaw - sYaw\) \* damp\((\d+), dt\)/.exec(home);
-t('spin constants = the home guitar (0.032 rad/s, 3 s delay, 2 s ease, sens 0.0048 / 0.0026 x 1.2, damp 12), parsed from index.html',
-  !!homeSpin && !!homeSens && !!homeLoop && !!homeDrag && !!homeDamp && SP.radPerSec === +homeSpin[1] && SP.easeS === +homeSpin[2] && SP.delayS === +homeLoop[1]
-  && SP.sensTouch === +('0.' + homeSens[1]) && SP.sensMouse === +('0.' + homeSens[2]) && SP.dragK === +homeDrag[1] && SP.damp === +homeDamp[1] && SP.radPerSec === 0.032, JSON.stringify(SP));
-t('zp-entrance.js exports spinStep / dragYaw / dampK', typeof E.spinStep === 'function' && typeof E.dragYaw === 'function' && typeof E.dampK === 'function');
-if (typeof E.spinStep === 'function' && typeof E.dragYaw === 'function') {
-  const run = (secs, opts, st) => { st = st || { t: 0, yaw: 0 }; for (let i = 0; i < Math.round(secs * 100); i++) E.spinStep(st, 0.01, opts); return st; };
+// t640u MC: the pad maths is zuniga-philosophy/zp-orbit.js (a ZP-scoped mirror of the home inline orbit; WB-42 makes it shared); asserted here on the module itself
+const O = await imp(ZP + '/zp-orbit.js');
+const orbSrc = strip(rd(ZP + '/zp-orbit.js'));
+t('zuniga-philosophy/zp-orbit.js imports in Node and exports createOrbit / dragOrbit / stepOrbit / orbitOffset / orbitSettled', !O.__err && ['createOrbit', 'dragOrbit', 'stepOrbit', 'orbitOffset', 'orbitSettled'].every((n) => typeof O[n] === 'function'), O.__err ? String(O.__err.message || O.__err) : '');
+t('spin constants = the home guitar (0.032 rad/s, 3 s delay, 2 s ease, sens 0.0048 / 0.0026 x 1.2, pitch -1.35..1.45, damp 12), in zp-orbit.js (parsed from its source; the full ZP-vs-home mirror is t640u-zp-orbit-mirror)',
+  !O.__err && /HOME_RAD_PER_SEC = 0\.032/.test(orbSrc) && /EASE_S = 2/.test(orbSrc) && /DELAY_S = 3/.test(orbSrc) && /SENS_TOUCH = \.0048, SENS_MOUSE = \.0026/.test(orbSrc)
+  && /o\.yaw -= dx \* s \* 1\.2/.test(orbSrc) && /damp\(12, dt\)/.test(orbSrc) && O.PITCH_MIN === -1.35 && O.PITCH_MAX === 1.45);
+// t640u MEASUREMENT CHANGE (round e): the home is UNCHANGED this round (the shared orbit module is WB-42), so the round c/d assertions that
+// required the home to load motion/orbit.js are REMOVED and replaced by: the home imports NO ZP / motion file, and ZP uses zuniga-philosophy/zp-orbit.js
+t('home index.html imports no ZP / motion module (no motion/orbit.js, no zp-orbit.js, no zuniga-philosophy import); ZP loads its own zp-orbit.js by a caught dynamic import',
+  !/motion\/orbit|zp-orbit|import[^\n;]*zuniga-philosophy\/|import\(['"][^'"]*zuniga-philosophy/.test(home) && /import\('\.\/zp-orbit\.js'\)\.catch\(/.test(strip(land)));
+t('zp-entrance.js no longer holds spin / drag maths (SPIN / spinStep / dragYaw / dampK moved to zp-orbit.js)', E.spinStep === undefined && E.dragYaw === undefined && E.dampK === undefined && E.SPIN === undefined);
+if (!O.__err) {
+  const run = (secs, spinning = true) => { const o = O.createOrbit({ yaw: 0, pitch: 0 }); for (let i = 0; i < Math.round(secs * 100); i++) O.stepOrbit(o, 0.01, spinning); return o; };
   t('no idle spin before 3 s', run(2.99).yaw === 0);
   const y4 = run(4).yaw, y5 = run(5).yaw, y6 = run(6).yaw;
   t('eased ramp 3 s -> 5 s (slower than full speed, monotone)', y4 > 0 && y4 < 0.032 * 1 * 0.5 && y5 > y4 && y5 < 0.032 * 2, `y4 ${y4.toFixed(5)} y5 ${y5.toFixed(5)}`);
   t('full 0.032 rad/s from 5 s on', Math.abs((y6 - y5) - 0.032) < 2e-4, (y6 - y5).toFixed(5));
-  t('yaw after 5 s = smoothstep integral (0.032 * 1 s)', Math.abs(y5 - 0.032 * 1) < 2e-3 + 0.0002, y5.toFixed(5)); // integral of u*u*(3-2u) over 2 s = 1 s at full speed
-  t('reduced motion: no idle spin ever', run(30, { reduced: true }).yaw === 0);
-  const d = E.dragYaw(100, 'touch'), dm = E.dragYaw(100, 'mouse');
-  t('drag yaw -= dx * s * 1.2 (touch 0.0048, mouse 0.0026), drag right turns the pad the guitar\'s way', Math.abs(d + 100 * 0.0048 * 1.2) < 1e-12 && Math.abs(dm + 100 * 0.0026 * 1.2) < 1e-12 && E.dragYaw(-50, 'touch') > 0);
-  const st = run(8); E.spinStep(st, 0.01); const was = st.t; st.t = 0; // what a drag does (landing code: sp.t = 0)
-  t('after a drag the clock restarts: no spin for 3 s again', run(2.9, undefined, { t: 0, yaw: 0 }).yaw === 0 && was > 3);
-  t('dampK(dt) = 1 - exp(-12 dt)', Math.abs(E.dampK(0.016) - (1 - Math.exp(-12 * 0.016))) < 1e-12);
+  t('yaw after 5 s = smoothstep integral (0.032 * 1 s)', Math.abs(y5 - 0.032 * 1) < 2e-3 + 0.0002, y5.toFixed(5));
+  t('reduced motion: no idle spin ever (spinning: false)', run(30, false).yaw === 0);
+  const d = O.createOrbit({ yaw: 0, pitch: 0 }), dm = O.createOrbit({ yaw: 0, pitch: 0 });
+  O.dragOrbit(d, 100, 0, true); O.dragOrbit(dm, 100, 0, false);
+  t('drag yaw -= dx * s * 1.2 (touch 0.0048, mouse 0.0026), drag right turns the camera the guitar\'s way', Math.abs(d.yaw + 100 * 0.0048 * 1.2) < 1e-12 && Math.abs(dm.yaw + 100 * 0.0026 * 1.2) < 1e-12 && (() => { const l = O.createOrbit(); O.dragOrbit(l, -50, 0, true); return l.yaw > 0; })());
+  const st = run(8); O.stepOrbit(st, 0.01, true); const was = st.t; O.dragOrbit(st, 0, 0, true);
+  t('after a drag the clock restarts: no spin for 3 s again', st.t === 0 && run(2.9).yaw === 0 && was > 3);
+  const dd = O.createOrbit({ yaw: 1, pitch: 0 }); dd.sYaw = 0; O.stepOrbit(dd, 0.016, false);
+  t('smoothed angle follows with damp(12): 1 - exp(-12 dt)', Math.abs(dd.sYaw - (1 - Math.exp(-12 * 0.016))) < 1e-12);
 }
-t('landing code: drag resets the spin clock (sp.t = 0), yaw only, pointer capture, no click handler', /sp\.yaw \+= dragYaw\(dx, e\.pointerType\); sp\.t = 0;/.test(land) && /setPointerCapture/.test(land) && !/addEventListener\('click'/.test(land) && !/pitch/i.test(strip(land).replace(/tiltX/g, '')));
-t('landing code: spin starts after the entrance ends; reduced motion never calls the idle spin; pad yaw = tiltY + damped yaw; title untouched', /elapsed >= ENTRANCE_END_MS\) spinStep\(sp, sec, \{ reduced \}\)/.test(land) && /pad\.group\.rotation\.y = pad\.spec\.pose\.tiltY \+ shown/.test(land) && !/title\.mesh\.rotation/.test(land));
-t('canvas touch-action: pan-y (css + js), so vertical page scrolling still works', /#zp-hero canvas\s*\{[^}]*touch-action:\s*pan-y/.test(cssNoC) && /canvas\.style\.touchAction = 'pan-y'/.test(land));
+t('landing code: drag = M.dragOrbit(orb, dx, dy, ...) (yaw + pitch), pointer capture, no click handler', /M\.dragOrbit\(orb, dx, dy, e\.pointerType !== 'mouse'\)/.test(land) && /setPointerCapture/.test(land) && !/addEventListener\('click'/.test(land));
+t('landing code: spin starts after the entrance ends and never under reduced motion; the CAMERA orbits (orbitOffset), the pad is never rotated per frame; title untouched', /M\.stepOrbit\(orb, dt \/ 1000, !reduced && elapsed >= ENTRANCE_END_MS\)/.test(land) && /M\.orbitOffset\(orb, distAt\(orb\.sPitch\)\)/.test(land) && !/pad\.group\.rotation\.y\s*=/.test(land) && !/title\.mesh\.rotation/.test(land));
+t('canvas touch-action: none (css; the page does not scroll, drag orbits)', /#zp-hero canvas\s*\{[^}]*touch-action:\s*none/.test(cssNoC) && !/touchAction/.test(land));
 // sizes vs the pass-7 backup (HEAD 1c3a4a7): title size L * 0.16 -> x TITLE_SCALE, pad k 0.27 -> x PAD_SCALE
 // t619u MC: TITLE_SCALE / tsize are gone with the 3D title (the printed title is sized in zp-fit.js PAD_TITLE)
 t('t619u MC: no TITLE_SCALE / tsize left (title printed on the pad)', E.TITLE_SCALE === undefined && !/TITLE_SCALE|tsize/.test(land));
@@ -348,7 +362,7 @@ t('t619u MC: hero = flex 1 / min-height 0 in the 100svh main column; camera fitt
 const fadeM = /#zp-hero::before\s*\{[^}]*linear-gradient\(\s*to bottom,\s*transparent\s+calc\(100%\s*-\s*(\d+)px\),\s*#000\s*\)/.exec(cssNoC);
 t('t577u: hero bottom fades into the page black (24-64 px linear-gradient transparent -> #000 on the pointer-events:none overlay), no seam above #zp-copy', !!fadeM && +fadeM[1] >= 24 && +fadeM[1] <= 64 /* t621u MEASUREMENT CHANGE: 48 -> 24 so the pad sits close above the copy */ && /#zp-hero::before,\s*#zp-hero::after\s*\{[^}]*pointer-events:\s*none/.test(cssNoC), fadeM ? fadeM[1] + ' px' : 'missing');
 const copyRule = (/#zp-copy\s*\{([^}]*)\}/.exec(cssNoC) || [])[1] || '';
-const mTop = /margin:\s*(\d+)(px)?\s+auto/.exec(copyRule);
+const mTop = /margin:\s*(?:var\(--zp-copy-top,\s*)?(\d+)(px)?\)?\s+auto/.exec(copyRule); // t640u MC: parse accepts var(--zp-copy-top, Npx)
 t('#zp-copy follows the hero directly in the same flow (top margin <= 24 px, not fixed / absolute)', !!mTop && +mTop[1] <= 24 && !/position:\s*(fixed|absolute)/.test(copyRule));
 const mainHtml = /<main>([\s\S]*)<\/main>/.exec(page);
 t('#zp-copy is the next sibling after #zp-hero in <main>', !!mainHtml && /<\/section>\s*<section id="zp-copy"/.test(mainHtml[1]));
