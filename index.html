@@ -65,6 +65,7 @@
 <link rel="modulepreload" href="shared/assets.js">
 <link rel="modulepreload" href="shared/device.js">
 <link rel="modulepreload" href="shared/skin.js">
+<link rel="modulepreload" href="shared/orbit.js">
 <link rel="preload" href="assets/fonts/zuniga-mission-v3.typeface.json" as="fetch" crossorigin>
 <link rel="stylesheet" href="harness.css">
 <link rel="stylesheet" href="chrome.css">
@@ -120,6 +121,8 @@ import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
 import { loadSkin } from './shared/skin.js';   // t640u step 7 (F3): guitar textures load through the skin (shared/assets.js loadTexture: never a black page)
 import GUITAR_SKIN from './models/guitar.skin.js';   // t640u step 7: the guitar's files per device tier + fallback colours
 import { PHONE_TIER, TOUCH_INPUT, reducedMotion, LIGHT_SLOT_COARSE, anisoFor } from './shared/device.js';   // t640u step 6: the device rules (F4/F5)
+import { GUITAR_ORBIT, HOME_CAMERA, orbitPosition, createOrbit } from './shared/orbit.js';   // t640u step 8 (F2, H5): the home orbit + home camera
+import { damp } from './shared/math.js';   // t640u step 8: damp's second user (shared/orbit.js) moved it out of this script
 let TX = {}, Q = {};
 
 /* stage5 (Grok Nov 14 9:46, Blake 'this is messy'): floor falls off to black (radial albedo falloff, matte, walk fill lights excluded),
@@ -2730,12 +2733,12 @@ function introCanvasTail(now) {
   }
 }
 let bootLast = performance.now();
-const BOOT_HOME = { yaw: 0.6, pitch: 0.55 };   // the same initial home orbit as the main loop (showYaw/showPitch)
 function bootTick(now) {   // before the guitar exists: the home camera, the word, the stage, the canvas-show logic
   const raw = (now - bootLast) / 1000; bootLast = now; const dt = Math.min(Math.max(raw, 0), 0.05);
   const R = L * 0.95 * Math.max(1, 1.1 / camera.aspect), cx = bc.x, cz = bc.z + 6;
-  camera.fov = 38; camera.near = 2; camera.far = 2000;
-  camera.position.set(cx + Math.sin(BOOT_HOME.yaw) * Math.cos(BOOT_HOME.pitch) * R, bc.y + Math.sin(BOOT_HOME.pitch) * R, cz + Math.cos(BOOT_HOME.yaw) * Math.cos(BOOT_HOME.pitch) * R);
+  camera.fov = HOME_CAMERA.fov; camera.near = HOME_CAMERA.near; camera.far = HOME_CAMERA.far;
+  const bp = orbitPosition({ x: cx, y: bc.y, z: cz }, HOME_CAMERA.yaw, HOME_CAMERA.pitch, R);   // t640u step 8: the start pose = the main loop's first orbit pose
+  camera.position.set(bp.x, bp.y, bp.z);
   camera.lookAt(cx, bc.y, cz); camera.updateProjectionMatrix();
   if (zgWordTick && zgWordFail < 3) { try { zgWordTick(dt, camera, 'show'); } catch (e) { if (++zgWordFail === 3) console.warn('[zg] ZUNIGA word stopped:', e); } }
   STAGE.render();
@@ -2834,7 +2837,9 @@ const P = { pos: W(GT.spawn), vy: 0, yaw: 0, pitch: -.12, ground: false, vel: ne
 const lastSafe = P.pos.clone(), lastLocal = G.worldToLocal(P.pos.clone());
 const LK = { yaw: P.yaw, pitch: P.pitch };                        // smoothed (rendered) look
 let camY = P.pos.y + EYE;
-let free = false, mode = 'walk', showYaw = 0.6, showPitch = 0.55, showT = 0, sYaw = 0.6, sPitch = 0.55;
+let free = false, mode = 'walk';
+// t640u step 8 (F2): the home (show) orbit. Spin rate and ease are read live from AMP9_SPIN below (layout/camera.js sets the rate).
+const ORB = createOrbit({ ...GUITAR_ORBIT, get radPerSec() { return AMP9_SPIN.homeRadPerSec; }, get easeS() { return AMP9_SPIN.easeS; } }, HOME_CAMERA);
 // v3: solid 'wall' colliders (tuner posts) taller than a step: the ground ray starts below their tops, so test them from above
 const WALLS = GT.colliders.filter(c => c.userData && c.userData.wall), wray = new THREE.Raycaster();
 function wallAt(x, z, feet) {
@@ -2894,7 +2899,7 @@ jumpEl.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagat
   enterWalk(); IN.jumpIds.add(e.pointerId); cap(jumpEl, e.pointerId); jumpEl.classList.add('down'); });
 for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) jumpEl.addEventListener(ev, e => { const h = window.__ampHandle; if (h && h.walk && typeof h.walk.jump === 'function') h.walk.jump(false); jumpRelease(e.pointerId); });
 
-const SENS_TOUCH = .0048, SENS_MOUSE = .0026;
+const SENS_TOUCH = GUITAR_ORBIT.sensTouch, SENS_MOUSE = GUITAR_ORBIT.sensMouse;   // t640u step 8: the walker look shares the orbit's sensitivities
 view.addEventListener('pointerdown', e => {
   e.preventDefault(); hideHint();
   IN.looks.set(e.pointerId, { x: e.clientX, y: e.clientY, t: e.pointerType }); cap(view, e.pointerId);
@@ -2903,10 +2908,10 @@ view.addEventListener('pointerdown', e => {
   }
 });
 function lookBy(dx, dy, touch) {
-  if (document.body.dataset.mode === 'amp') return;   // amp9 (Blake t188u) 9d: on the amp the amp walk owns look; the guitar ignores it (no showYaw nudges)
+  if (document.body.dataset.mode === 'amp') return;   // amp9 (Blake t188u) 9d: on the amp the amp walk owns look; the guitar ignores it (no orbit nudges)
   const s = touch ? SENS_TOUCH : SENS_MOUSE;
   if (mode === 'walk') { if (FLY.active) return; P.yaw -= dx * s; P.pitch = Math.max(-1.35, Math.min(1.35, P.pitch - dy * s)); }
-  else { showYaw -= dx * s * 1.2; showPitch = Math.max(-1.35, Math.min(1.45, showPitch + dy * s * 1.2)); showT = 0; }   // v3: full orbit incl. underneath
+  else ORB.drag(dx, dy, touch ? 'touch' : 'mouse');   // v3: full orbit incl. underneath; t640u step 8: touch (any non-mouse pointer) -> 'touch'
 }
 view.addEventListener('pointermove', e => {
   if (locked() && e.pointerType === 'mouse') { const dx = e.movementX || 0, dy = e.movementY || 0; if (Math.abs(dx) < 200 && Math.abs(dy) < 200) lookBy(dx, dy, false); return; }
@@ -2987,7 +2992,7 @@ function setFlip(on) {
     }, 240);
     return;
   }
-  if (on) { showT = 0; }
+  if (on) { ORB.wake(); }
 }
 dbgFlipWalk = (on) => { flipTarget = on ? 1 : 0; flipBtn.textContent = 'Flip Guitar'; const local = G.worldToLocal(P.pos.clone()); flipV = flipTarget; applyFlip(flipV); SIDE = flipTarget; CUR_G = SIDE ? BACKG : GT.colliders; STEP = SIDE ? STEP_B : STEP_F; placeWalker(local, true); };
 flipBtn.addEventListener('click', e => { e.stopPropagation(); setFlip(flipTarget === 0); });
@@ -2995,7 +3000,7 @@ flipBtn.addEventListener('click', e => { e.stopPropagation(); setFlip(flipTarget
    The click captures the home camera pose; for 1.5 s tick() blends from it to the LIVE walk camera (computed as usual
    just before): position on an eased arc that rises a little and then dips down onto the guitar, quaternion slerp,
    fov eased (easeInOutCubic). Walker input is ignored while flying. body[data-mode] still switches immediately. */
-const FLY = { active: false, t: 0, t0: 0, dur: 1.5, p0: new V3(), q0: new THREE.Quaternion(), fov0: 38, ms: 1500, el: 0, last: 0 };   // amp6 flyms: ms = fly-down duration (__dbg.flyMs)
+const FLY = { active: false, t: 0, t0: 0, dur: 1.5, p0: new V3(), q0: new THREE.Quaternion(), fov0: HOME_CAMERA.fov, ms: 1500, el: 0, last: 0 };   // amp6 flyms: ms = fly-down duration (__dbg.flyMs)
 const FLY_STEP_MAX = 0.2;   // amp6 flyms: one frame advances the fly by at most 0.2 s (a hitch cannot skip the fly)
 const FLY_OFF = QS.get('fly') === '0';
 const FLY_P = new V3(), FLY_Q = new THREE.Quaternion();
@@ -3022,10 +3027,10 @@ function amp6FlyApply() {   // amp6 fly: called right after the walk camera is s
 }
 function setMode(m, keepFlip) {
   if (m !== 'walk') FLY.active = false;   // amp6 fly
-  mode = m; free = false; showT = 0; releaseAll(); document.body.dataset.mode = m; document.dispatchEvent(new CustomEvent('zg:mode', { detail: m }));   // site1 hook
+  mode = m; free = false; ORB.wake(); releaseAll(); document.body.dataset.mode = m; document.dispatchEvent(new CustomEvent('zg:mode', { detail: m }));   // site1 hook
   if (m === 'walk' && flipV !== flipTarget) { flipV = flipTarget; applyFlip(flipV); }   // v4: walk on whichever face is up (no snap upright)
   if (m === 'walk') setSide(flipTarget);
-  if (m === 'show') { sYaw = showYaw; sPitch = showPitch; }
+  if (m === 'show') ORB.snap();
   else { LK.yaw = P.yaw; LK.pitch = P.pitch; camY = P.pos.y + EYE; }
   modeBtn.textContent = m === 'walk' ? 'Photo view' : 'Walk';
   hint.classList.remove('gone'); hint.textContent = m === 'walk' ? (SIDE ? HINT_BACK : HINT_WALK) : (TOUCH ? 'Drag to orbit the guitar' : 'Drag to orbit · P to walk again');
@@ -3121,11 +3126,10 @@ function amp7BackToGuitar() {
 /* ---------- main loop ---------- */
 let last = performance.now(), slow = 0, frames = 0, lastPR = 0, DT_MAX = .05;
 const tgt = new V3();
-const damp = (k, dt) => 1 - Math.exp(-k * dt);
 const ODO = { pred: 0, path: 0, t: 0, frames: 0 };
 /* amp7 (Blake t164u desktop fit): once the amp is in, the home camera eases back just far enough that the real-size amp
    fits the home frame with the guitar (factor from amp7 place v4, per viewport). 1.8 s ease, wall clock. */
-const AMP9_SPIN = window.__amp9Spin = { homeRadPerSec: 0.032, amp8RadPerSec: 0.08, easeS: 2 };   // amp9 (Blake t188u) 9d
+const AMP9_SPIN = window.__amp9Spin = { homeRadPerSec: GUITAR_ORBIT.radPerSec, amp8RadPerSec: 0.08, easeS: GUITAR_ORBIT.easeS };   // amp9 (Blake t188u) 9d; t640u step 8: 0.032 / 2 from shared/orbit.js
 // amp9 (Blake t188u) 9d: + orbit-centre offset (ox, oz world units, eased with k): place v9 centres the home orbit
 // between the guitar and the amp beside it, so the camera keeps its distance from both with less pull-back.
 const HOME7 = window.__amp7Home = { from: 1, target: 1, t0: 0, dur: 1800, cur: 1, done: true, ox: 0, oz: 0, oxFrom: 0, ozFrom: 0, oxT: 0, ozT: 0 };
@@ -3221,11 +3225,11 @@ function tick(now) {   // amp10 (Blake t196u) 10e: driven by loop() below (rAF i
       if (FLY.active) amp6FlyApply();   // amp6 fly
     } else {
       // amp9 (Blake t188u) 9d: "spin slower when we load in": 0.032 rad/s (amp8 0.08, 2.5x slower), eased in over 2 s
-      if (!document.body.classList.contains('zg-intro')) { showT += dt; if (showT > 3) { const u = Math.min(1, (showT - 3) / AMP9_SPIN.easeS); showYaw += dt * AMP9_SPIN.homeRadPerSec * u * u * (3 - 2 * u); } }
-      sYaw += (showYaw - sYaw) * damp(12, dt); sPitch += (showPitch - sPitch) * damp(12, dt);
+      // t640u step 8: shared/orbit.js step() (paused during the intro: no idle timer / spin, damping still runs)
+      ORB.step(dt, { paused: document.body.classList.contains('zg-intro') });
       const R = L * 0.95 * Math.max(1, 1.1 / camera.aspect) * amp7HomeK(), cx = bc.x + HOME7.ox, cz = bc.z + 6 + HOME7.oz;   // amp7: home pull-back so the amp fits; amp9 (Blake t188u): + centre offset
-      camera.fov = 38; camera.near = 2; camera.far = 2000;   // Grok v2: deep near plane in photo view -> no floor/catcher depth fighting
-      camera.position.set(cx + Math.sin(sYaw) * Math.cos(sPitch) * R, bc.y + Math.sin(sPitch) * R, cz + Math.cos(sYaw) * Math.cos(sPitch) * R);
+      camera.fov = HOME_CAMERA.fov; camera.near = HOME_CAMERA.near; camera.far = HOME_CAMERA.far;   // Grok v2: deep near plane in photo view -> no floor/catcher depth fighting
+      const op = orbitPosition({ x: cx, y: bc.y, z: cz }, ORB.sYaw, ORB.sPitch, R); camera.position.set(op.x, op.y, op.z);
       camera.lookAt(cx, bc.y, cz);
       HOME_ORB.cx = cx; HOME_ORB.cy = bc.y; HOME_ORB.cz = cz; HOME_ORB.R = R; HOME_ORB.ok = true;   // polish: photo panel world pose (photo-tv.js)
     }
@@ -3285,9 +3289,9 @@ const dbg = window.__dbg = {
   setDtMax(v) { DT_MAX = v; },
   odo(reset) { const r = { ...ODO }; if (reset) { ODO.pred = ODO.path = ODO.t = 0; ODO.frames = 0; } return r; },
   probe(lx, lz) { const w = G.localToWorld(new V3(lx, 0, lz)); return { foot: onFootprint(w.x, w.z), ground: G.worldToLocal(new V3(w.x, groundAt(w.x, w.z, P.pos.y), w.z)).y, wall: wallAt(w.x, w.z, P.pos.y), feetLocalY: G.worldToLocal(P.pos.clone()).y }; },
-  orbit(yaw, pitch) { showYaw = sYaw = yaw; showPitch = sPitch = pitch; showT = -1e9; },
-  get showT() { return showT; },   // layout/camera.js: tells a user drag (showT = 0) from its own hold (showT = -1e9)
-  releaseOrbit() { showT = 3; },   // layout/camera.js: start the home spin ramp now (the same ease-in as a fresh load)
+  orbit(yaw, pitch) { ORB.set(yaw, pitch); ORB.hold(); },   // t640u step 8: targets + view angles jump, spin parked (showT = -1e9)
+  get showT() { return ORB.t; },   // layout/camera.js: tells a user drag (showT = 0) from its own hold (showT = -1e9)
+  releaseOrbit() { ORB.release(); },   // layout/camera.js: start the home spin ramp now (showT = GUITAR_ORBIT.delayS = 3, the same ease-in as a fresh load)
   lookTarget(yaw, pitch) { LK.yaw = P.yaw = yaw; LK.pitch = P.pitch = pitch; camY = P.pos.y + EYE; },
   setWalk(eye, fov) { if (eye) EYE = eye; if (fov) WALK_FOV = fov; },
   input() { return { joy: [IN.jx, IN.jy], joyId: IN.joyId, looks: IN.looks.size, jump: IN.jumpIds.size, vel: P.vel.length(), yaw: P.yaw, keys: Object.keys(K).filter(k => K[k]),
@@ -3489,6 +3493,7 @@ if (document.body.classList.contains('zg-reveal-done')) whGo(); whMode();
 <script type="module" src="layout/index.js"></script>
 <script type="module">
 import { coarseNow, reducedMotion } from './shared/device.js';   // t640u step 6: the device rules (F4), same module as the guitar script
+import { HOME_CAMERA, orbitPosition } from './shared/orbit.js';   // t640u step 8 (H5): amp9 place / amp9Poses pose the same home camera
 /* Lazy-load the amp after the guitar's first frame. A failure leaves the guitar running. */
 window.__ampFail = 0;
 /* amp11 (Blake t206u) 11a: the widget squares are ONE straight row at the bottom-left (harness.js layout()), not a ring.
@@ -3596,9 +3601,9 @@ function* amp7PlaceGen(THREE, box, qs, why, opt) {
   const bb = new THREE.Box3().setFromObject(G), bc = bb.getCenter(new V()), bs = bb.getSize(new V());
   const L = Math.max(bs.x, bs.z, 1);
   // home camera, starting pose, this viewport (index.html tick(), show branch)
-  const asp = W / H, R = L * 0.95 * Math.max(1, 1.1 / asp) * RK, ccx = bc.x, ccz = bc.z + 6, YAW = 0.6, PITCH = 0.55;
-  const cam = new THREE.PerspectiveCamera(38, asp, 2, 2000);
-  cam.position.set(ccx + Math.sin(YAW) * Math.cos(PITCH) * R, bc.y + Math.sin(PITCH) * R, ccz + Math.cos(YAW) * Math.cos(PITCH) * R);
+  const asp = W / H, R = L * 0.95 * Math.max(1, 1.1 / asp) * RK, ccx = bc.x, ccz = bc.z + 6, YAW = HOME_CAMERA.yaw, PITCH = HOME_CAMERA.pitch;
+  const cam = new THREE.PerspectiveCamera(HOME_CAMERA.fov, asp, HOME_CAMERA.near, HOME_CAMERA.far);
+  { const p = orbitPosition({ x: ccx, y: bc.y, z: ccz }, YAW, PITCH, R); cam.position.set(p.x, p.y, p.z); }
   cam.lookAt(ccx, bc.y, ccz); cam.updateMatrixWorld(true); cam.updateProjectionMatrix();
   const tmp = new V();
   const px = (x, y, z) => { tmp.set(x, y, z).project(cam); return [(tmp.x + 1) / 2 * W, (1 - tmp.y) / 2 * H, tmp.z > -1 && tmp.z < 1]; };
@@ -3768,12 +3773,12 @@ const AMP9_RULE = { gapMaxL: 0.35, areaMax: 0.35, cutMax: 1 / 3, distMin: 1.5, g
   K: [1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2, 2.1, 2.2, 2.35, 2.5] };
 // home-orbit poses (start yaw first) for pull-back k round centre (cx, bcY, cz), same camera as tick(): viewProj + cam xyz
 function amp9Poses(THREE, cx, bcY, cz, L, W, H, k, n) {
-  const asp = W / H, R = L * 0.95 * Math.max(1, 1.1 / asp) * k, PITCH = 0.55, out = [], N = n || AMP9_RULE.N;
-  const cam = amp9Poses.cam || (amp9Poses.cam = new THREE.PerspectiveCamera(38, 1, 2, 2000)), m = amp9Poses.m || (amp9Poses.m = new THREE.Matrix4());
+  const asp = W / H, R = L * 0.95 * Math.max(1, 1.1 / asp) * k, PITCH = HOME_CAMERA.pitch, out = [], N = n || AMP9_RULE.N, C = { x: cx, y: bcY, z: cz };
+  const cam = amp9Poses.cam || (amp9Poses.cam = new THREE.PerspectiveCamera(HOME_CAMERA.fov, 1, HOME_CAMERA.near, HOME_CAMERA.far)), m = amp9Poses.m || (amp9Poses.m = new THREE.Matrix4());
   cam.aspect = asp; cam.updateProjectionMatrix();
   for (let i = 0; i < N; i++) {
-    const yaw = 0.6 + i / AMP9_RULE.N * Math.PI * 2;
-    cam.position.set(cx + Math.sin(yaw) * Math.cos(PITCH) * R, bcY + Math.sin(PITCH) * R, cz + Math.cos(yaw) * Math.cos(PITCH) * R);
+    const yaw = HOME_CAMERA.yaw + i / AMP9_RULE.N * Math.PI * 2;
+    const p = orbitPosition(C, yaw, PITCH, R); cam.position.set(p.x, p.y, p.z);
     cam.lookAt(cx, bcY, cz); cam.updateMatrixWorld(true);
     m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
     out.push({ e: m.elements.slice(), x: cam.position.x, y: cam.position.y, z: cam.position.z, yaw });

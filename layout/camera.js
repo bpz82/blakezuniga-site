@@ -10,6 +10,7 @@
 // Hold ends (never comes back) on: the 17 s timer, the user dragging the orbit, or leaving the home view
 // (Explore / amp). After that the site's own live behaviour applies unchanged. ?edit=1 holds forever.
 import { isEdit, hasKeys } from './doc.js';
+import { GUITAR_ORBIT, HOME_CAMERA } from '../shared/orbit.js';   // t640u step 8 (H5): the fallback spin rate and start pitch
 
 export const ORBIT_DELAY_MS = 17000;
 export const FALLBACK_PHOTOS_MS = 150000;   // never wait for photos longer than this after the reveal
@@ -44,7 +45,7 @@ export function tick(L, d) {
   const sp = window.__amp9Spin;
   if (isEdit() && sp) sp.homeRadPerSec = 0;   // the editor never orbits
   if (!d || !c || !hasKeys(c)) return;
-  if (sp && S.spin0 == null) S.spin0 = sp.homeRadPerSec > 0 ? sp.homeRadPerSec : 0.032;
+  if (sp && S.spin0 == null) S.spin0 = sp.homeRadPerSec > 0 ? sp.homeRadPerSec : GUITAR_ORBIT.radPerSec;
   if (S.loadedAt == null && everythingLoaded(d)) S.loadedAt = performance.now();
   if (window.__amp7SetHome) window.__amp7SetHome(c.k != null ? c.k : 1, true, c.ox || 0, c.oz || 0);
   if (S.phase !== 'hold') return;
@@ -55,7 +56,7 @@ export function tick(L, d) {
     if (S.loadedAt != null && performance.now() - S.loadedAt >= ORBIT_DELAY_MS) return release(d, 'timer');
   }
   if (sp) sp.homeRadPerSec = 0;
-  if (c.yaw != null || c.pitch != null) { d.orbit(c.yaw || 0, c.pitch != null ? c.pitch : 0.55); S.held++; }
+  if (c.yaw != null || c.pitch != null) { d.orbit(c.yaw || 0, c.pitch != null ? c.pitch : HOME_CAMERA.pitch); S.held++; }
 }
 
 export function state() {

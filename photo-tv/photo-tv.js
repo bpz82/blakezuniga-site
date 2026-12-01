@@ -17,6 +17,7 @@ import { viewportOf } from '../layout/doc.js';   // t640u step 6 (H9): the one v
 import { PHONE_TIER } from '../shared/device.js';   // t640u step 7: the tier canvasSize reads the panel manifest with
 import { makeCanvasTexture, canvasSize, fitText } from '../shared/skin.js';   // t640u step 7 (F3, F12, H13)
 import PANEL_SKIN from './panel.skin.js';   // t640u step 7 (SF-3): the panel's canvas sizes
+import { HOME_CAMERA, orbitPosition } from '../shared/orbit.js';   // t640u step 8 (H5): the home camera + orbit-position maths
 
 const now = () => Math.round(performance.now());
 const reduced = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -532,9 +533,9 @@ function ptsRect(pts, cam, mw, OX, OY, CW, CH, out) {   // screen aabb of flat x
 export function refCamPose(refC, O, win, cam) {
   if (!O || !O.ok || !(O.R > 0)) return null;   // no home frame yet: wait (never the live camera)
   const Lc = (win.__homeLayout || {}).camera || {};
-  const y = Lc.yaw != null ? +Lc.yaw : 0.6, p = Lc.pitch != null ? +Lc.pitch : 0.55;   // 0.6 / 0.55 = index.html BOOT_HOME
-  refC.fov = 38; refC.aspect = cam.aspect; refC.near = 2; refC.far = 2000;   // 38 = the home (show) camera fov in index.html
-  refC.position.set(O.cx + Math.sin(y) * Math.cos(p) * O.R, O.cy + Math.sin(p) * O.R, O.cz + Math.cos(y) * Math.cos(p) * O.R);
+  const y = Lc.yaw != null ? +Lc.yaw : HOME_CAMERA.yaw, p = Lc.pitch != null ? +Lc.pitch : HOME_CAMERA.pitch;   // 0.6 / 0.55 (shared/orbit.js)
+  refC.fov = HOME_CAMERA.fov; refC.aspect = cam.aspect; refC.near = HOME_CAMERA.near; refC.far = HOME_CAMERA.far;   // 38 / 2 / 2000 = the home (show) camera
+  const q = orbitPosition({ x: O.cx, y: O.cy, z: O.cz }, y, p, O.R); refC.position.set(q.x, q.y, q.z);
   refC.lookAt(O.cx, O.cy, O.cz);
   refC.updateMatrixWorld(true);
   return refC;
@@ -612,7 +613,7 @@ export async function mountPhotoTV(opts) {
     // Blake t470u ("stay kinda in one spot like how the amp does"): the lock's world pose is baked ONCE from that reference camera
     // into a stored pose (panel-pose.js) and from then on applied camera-free, like applyAmp. No live-camera fallback: until the home
     // orbit is ready the lock stays hidden instead of following the live camera.
-    const refC = new THREE.PerspectiveCamera(38, 1, 2, 2000);
+    const refC = new THREE.PerspectiveCamera(HOME_CAMERA.fov, 1, HOME_CAMERA.near, HOME_CAMERA.far);
     const poseState = { pose: null };
     const refCam = () => refCamPose(refC, dbg.homeOrbit, window, camera);   // top-level refCamPose (t640u step 5)
     const bakePanel = () => {

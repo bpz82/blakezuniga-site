@@ -1,0 +1,44 @@
+root: /workspace/website/t640u-build
+PASS (0) all 24 old fragments found verbatim in f13fb07 (each exactly as often as expected)
+PASS (0) the old home spin / damp / drag fragments read no reduced-motion setting (so the reduced-motion series = the plain series)
+PASS (A) shared/orbit.js exists under the root (/workspace/website/t640u-build/shared/orbit.js)
+PASS (A) shared/orbit.js exports GUITAR_ORBIT, HOME_CAMERA, orbitPosition, createOrbit
+PASS (A) shared/orbit.js is pure maths (no document / window / three import outside comments)
+PASS (A) GUITAR_ORBIT is frozen and equals the PLAN contract ({"radPerSec":0.032,"delayS":3,"easeS":2,"sensTouch":0.0048,"sensMouse":0.0026,"dragK":1.2,"damp":12,"pitch":{"min":-1.35,"max":1.45},"frame":"camera"})
+PASS (A) HOME_CAMERA is frozen and equals the PLAN contract ({"fov":38,"near":2,"far":2000,"yaw":0.6,"pitch":0.55})
+PASS (A) idle 0-30 s: 1800 frame(s), max |old - new| 0; end yaw 1.432267 pitch 0.550000 showT 30.000
+PASS (A) intro 2 s (paused) then idle 30 s: 1920 frame(s), max |old - new| 0; end yaw 1.432267 pitch 0.550000 showT 30.000
+PASS (A) mouse drag +120 px (12 x 10) after 6 s, back, pitch clamps: 1444 frame(s), max |old - new| 0; end yaw 0.857067 pitch -1.350000 showT 10.017
+PASS (A) touch drag +120 px (12 x 10) after 6 s, back, pitch clamps: 1444 frame(s), max |old - new| 0; end yaw 0.857067 pitch -1.350000 showT 10.017
+PASS (A) pen drag (non-mouse pointer -> touch sensitivity): 996 frame(s), max |old - new| 0; end yaw 0.132761 pitch 0.587440 showT 4.017
+PASS (A) reduced motion (home ignores it: same as idle): 1800 frame(s), max |old - new| 0; end yaw 1.432267 pitch 0.550000 showT 30.000
+PASS (A) hold / release (layout/camera.js timer + user): 1567 frame(s), max |old - new| 0; end yaw -0.231467 pitch 0.715600 showT 10.033
+PASS (A) setMode('show') snap + flip wake mid-spin: 1389 frame(s), max |old - new| 0; end yaw 0.673600 pitch 0.643600 showT 8.033
+PASS (A) variable dt (seeded, 0.001-0.05 s): 1212 frame(s), max |old - new| 0; end yaw 1.017031 pitch 0.428320 showT 19.881
+PASS (A) pointer 'mouse' -> old lookBy touch=false: 1 frame(s), max |old - new| 0
+PASS (A) pointer 'touch' -> old lookBy touch=true: 1 frame(s), max |old - new| 0
+PASS (A) pointer 'pen' -> old lookBy touch=true: 1 frame(s), max |old - new| 0
+PASS (A) H5 HOME_CAMERA / orbitPosition / __amp9Spin init vs old literals and formulas: 0 frame(s), max |old - new| 0
+PASS (A) contract for step 12: frame 'object' mirrors drag (true) and spin (true) yaw; pitch null ignores dy (pitch 0.3); reduced: no spin, timer runs (yaw 0.2, t 10.00)
+PASS (B) drift "wrong yaw sign (drag)" is caught by (A): 9 failing comparison(s), e.g. mouse drag +120 px (12 x 10) after 6 s, back, pitch clamps
+PASS (B) drift "mouse / touch sensitivities swapped" is caught by (A): 9 failing comparison(s), e.g. mouse drag +120 px (12 x 10) after 6 s, back, pitch clamps
+PASS (B) drift "delayS 0" is caught by (A): 9 failing comparison(s), e.g. idle 0-30 s
+PASS (B) drift "frame 'object' by default (spin and drag reversed)" is caught by (A): 12 failing comparison(s), e.g. idle 0-30 s
+PASS (B) drift "damp 10 instead of 12" is caught by (A): 9 failing comparison(s), e.g. idle 0-30 s
+PASS (B) drift "linear ease-in instead of smoothstep" is caught by (A): 9 failing comparison(s), e.g. idle 0-30 s
+PASS (B) drift "release() restarts the delay (t = 0)" is caught by (A): 1 failing comparison(s), e.g. hold / release (layout/camera.js timer + user)
+info (C) step 0 snapshot on disk: dragRight120px sign -1 reliable true; idle sign 0 reliable false (pinned here: -1)
+PASS (C) page / settled (reveal done + amp13 requested + 6 s network quiet) in 57 s
+info (C) idle (8 s apart, NOT gated: step 0 SF-3): dx 0 sign 0 reliable false (errAtBest 2373.21, errAtZero 2373.21, meanPixelDiff 8.845)
+info (C) warm-up net-zero drag: showT -1000000000 -> 0.65 (layout hold was on, released by the drag)
+info (C) drag part 1/4 (+30 px, 3 moves): shot at showT 0.5 (14301 ms after mouse up); dx -14 sign -1 reliable true (errAtBest 3608.49, errAtZero 4941.59, meanPixelDiff 18.409)
+info (C) drag part 2/4 (+30 px, 3 moves): shot at showT 0.5 (11762 ms after mouse up); dx -6 sign -1 reliable false (errAtBest 3833.92, errAtZero 4087.33, meanPixelDiff 19.949)
+info (C) drag part 3/4 (+30 px, 3 moves): shot at showT 0.5 (11518 ms after mouse up); dx -9 sign -1 reliable false (errAtBest 8298.59, errAtZero 8461.16, meanPixelDiff 18.923)
+info (C) drag part 4/4 (+30 px, 3 moves): shot at showT 0.5 (11261 ms after mouse up); dx -20 sign -1 reliable false (errAtBest 10538.27, errAtZero 11578.36, meanPixelDiff 19.764)
+info (C) __dbg read-only (Decision 23): before the drag mode show showT 0.65; after mode show showT 0.7
+PASS (C) every drag part reached the orbit (showT restarted from 0; each shot taken at showT in [0.5, 3): settled, spin not yet back)
+PASS (C) drag right 120 px (mouse, 12 moves in 4 parts), step 0 measure (maxDx 250): dx -53 sign -1 reliable true (errAtBest 5464.21, errAtZero 9292.01, meanPixelDiff 24.842); step 0 snapshot sign -1
+PASS (C) each 30 px part shifts the same way: signs [-1,-1,-1,-1] (dx [-14,-6,-9,-20], reliable [true,false,false,false]); no part without a shift (0) or reversed (+1)
+PASS (C) no uncaught page errors (0)
+PASS t640u-orbit-shared
+exit 0

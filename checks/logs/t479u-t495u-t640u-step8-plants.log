@@ -1,0 +1,1440 @@
+# 2026-12-01T22:26:36.134Z t640u step 8 tight orbit.js extension plants (WEBSITE t667u). Copy: /tmp/t8/work (edited files restored per plant). Worktree untouched. GIT_DIR=/workspace/website/blakezuniga-site-repo/.git/worktrees/t640u-build (read-only git show).
+=== S0. control: copy unmodified (expect t479u g ok, only index identity FAILs; t495u tag list ok, only index identity FAILs)
+--- checks/t479u-vv-seo.mjs exit 1
+  ok   records.json has 114 records — 114
+  ok   a. vinyl-vault.js exports pure coverAlt(record)
+  ok   a. all 114 records get a non-empty alt — 114/114
+  ok   b. every alt has artist, album, year and exactly one family (= id % 6) — 114/114
+  ok   c. six families equal (max - min <= 1)
+  ok   a. grid img.alt = coverAlt(r)
+  ok   a. show() sets popImg.alt = coverAlt(r)
+  ok   a. no empty alt assignments left (.alt = '')
+  ok   a. no other alt wording left — 2 assignments
+  ok   d. sitemap.xml: no bare & (well-formed entities)
+  ok   d. sitemap.xml declares the image namespace
+  ok   d. homepage <url> present
+  ok   d. OG image entry still present
+  ok   d. all 114 covers in the image sitemap with loc, title, caption (artist, album, year, family) — 114/114
+  ok   d. sitemap image count = 114 covers + OG — 115
+  ok   e. apps/vinyl-vault/collection.jsonld exists and parses
+  ok   e. collection.jsonld: schema.org Collection #vinyl-vault, creator #blake
+  ok   e. 114 MusicAlbum entries with name, byArtist, datePublished, image, isPartOf #vinyl-vault — 114/114
+  ok   e. index.html JSON-LD parses
+  ok   e. existing graph (WebSite, Person #blake, MusicGroup, ProfilePage) unchanged outside the t495u Person edits
+  ok   e. t495u: Person alumniOf = OrganizationRole "former member" around the unchanged baseline band node
+  ok   e. t495u: every baseline Person sameAs kept (Curl Tapes about URL in apex slash form)
+  ok   e. index.html has one tiny Collection node linked to #blake (no inlined albums) — 208 bytes
+  ok   f. harness.css byte-identical to baseline
+  ok   f. harness.js byte-identical to baseline
+  ok   f. widgets.js byte-identical to baseline (t640u: or exactly baseline minus the deleted photosWidget() block)
+  ok   f. chrome.css byte-identical to baseline
+  ok   f. chrome.js byte-identical to baseline
+  ok   f. amp-chrome.css byte-identical to baseline
+  ok   f. amp-chrome.js byte-identical to baseline
+  ok   f. amp-transit.css byte-identical to baseline
+  ok   f. widget-ids.js byte-identical to baseline
+  ok   f. layout-runtime.js byte-identical to baseline
+  FAIL f. index.html identical to baseline outside the JSON-LD block (t495u: -.seo-copy CSS line, -.seo-copy div, +alternate link)
+  ok   f. vinyl-vault.js identical to baseline except comments, alt assignments and the helper block
+  ok   f. helper block is pure (no fetch / import / URL / src / DOM / style)
+  ok   f. vinyl-vault.js network primitives unchanged (fetch, import(), new URL, .src, preload, img) — 1,0,5,2,0,2 -> 1,0,5,2,0,2
+  ok   f. index.html does not reference collection.jsonld or the build script (except the one t495u alternate link)
+  ok   f. widgets.js does not reference collection.jsonld or the build script
+  ok   f. harness.js does not reference collection.jsonld or the build script
+  ok   f. apps/vinyl-vault/vinyl-vault.js does not reference collection.jsonld or the build script
+  ok   f. 404.html does not reference collection.jsonld or the build script
+  ok   g. index.html gzip delta < 2048 B
+  ok   g. records 001–113 unchanged vs ba754ae
+  ok   g. records.json adds only id 114 after the ba754ae list
+       t640u shared/orbit.js modulepreload reference found and excluded
+       t640u index.html:import:./shared/orbit.js excluded once (orbit preload exclusion applied)
+       t640u index.html:import:./shared/orbit.js excluded once (orbit preload exclusion applied)
+       t640u index.html:import:./shared/math.js excluded once (orbit preload exclusion applied)
+       t640u shared/orbit.js:import:./math.js excluded once (orbit preload exclusion applied)
+       t640u layout/title.js:import:../shared/orbit.js excluded once (orbit preload exclusion applied)
+       t640u layout/camera.js:import:../shared/orbit.js excluded once (orbit preload exclusion applied)
+       first-paint diff vs baseline after exclusions: added []; removed []
+  ok   g. first-paint request references unchanged (same count, same order; t495u alternate jsonld link, t640u shared/assets.js modulepreload + its 2 import specifiers, t640u shared/device.js modulepreload + its <= 2 index.html import specifiers, t640u step 7 shared/skin.js modulepreload + its 3 specifiers, t640u step 8 shared/orbit.js modulepreload + its 6 listed specifiers, and the t640u photosWidget()/speed-layout removals excluded once each under their gates)
+  ok   g. vinyl-vault.js not in the first-paint module set
+  ok   h. robots.txt keeps Sitemap: https://blakezuniga.com/sitemap.xml
+  ok   i. no Zuniga Philosophy / layout editor / photo manager files
+  ok   i. no ?zp=1 / ?edit=1 hook in index.html
+  FAIL t479u-vv-seo (1 failing)
+--- checks/t495u-bz-seo-ai.mjs exit 1
+  ok   A. no .seo-copy CSS rule or element left in index.html — 0 mention(s)
+  ok   A. exactly one <noscript> block — 1
+  ok   A. <noscript> has no attributes (not styled or hidden)
+  ok   A. <noscript> is byte-identical to the baseline fallback (same facts)
+  ok   A. <noscript> holds one h1 and the existing bio
+  ok   A. bio / h1 appear nowhere outside <noscript> (no second hidden copy)
+  ok   B. index.html has one JSON-LD block and it parses — 1 block(s)
+  ok   B. @ids stable: #website, #blake, #zuniga, #profilepage, #vinyl-vault
+  ok   B. node types unchanged (WebSite, Person, MusicGroup, ProfilePage, Collection)
+  ok   B. Person #blake description carries the official-site / Blake Z / Zuniga Music / former member / Zuniga Volume One facts
+  ok   B. description never calls him a current member ("member of The Curl Tapes" only after "former")
+  ok   B. band relation is former-member (OrganizationRole roleName "former member", or alumniOf + "former member" wording)
+  ok   B. no unqualified current member / memberOf of #band from Person
+  ok   B. no node lists #blake as a current member
+  ok   B. no endDate / startDate invented in the Person graph
+  ok   B. Person sameAs keeps youtube, link.me, carrd and the apex slash Curl Tapes about URL
+  ok   B. Person sameAs holds only verified URLs (no duplicates)
+  ok   B. JSON-LD has no www.thecurltapes.com, instagram, bandcamp or music.apple.com/profile
+  ok   B. target phrases still in the Person / WebSite graph (Blake Zuniga, Blake Z Music, Zuniga, Zuniga Music, guitar, blues folk)
+  ok   B. tiny Collection #vinyl-vault: creator #blake, url set, no inlined albums, < 600 B — 208 B
+  ok   B. index.html has exactly one rel=alternate application/ld+json link to collection.jsonld — <link rel="alternate" type="application/ld+json" href="apps/vinyl-vault/collection.jsonld">
+  ok   B. collection.jsonld is referenced by index.html only through that link (no preload, script, fetch)
+  ok   B. linked collection.jsonld exists, parses and is #vinyl-vault
+  ok   C. /llms.txt exists at the site root
+  ok   C. llms.txt is plain text (no HTML wrapper or tags)
+  ok   C. llms.txt states he is a former member of The Curl Tapes
+  ok   C. llms.txt never calls him a current member
+  ok   C. llms.txt names blakezuniga.com
+  ok   C. llms.txt lists the key pages and entity @ids
+  ok   C. llms.txt uses all six phrases
+  ok   C. llms.txt reads naturally (each multi-word phrase <= 6 times, no bare keyword-list line, < 4 KB)
+  ok   C. llms.txt has no secrets (key / token / password patterns)
+       script-src + link tags: before 19 -> after 24; added ["<link rel=\"alternate\" type=\"application/ld+json\" href=\"apps/vinyl-vault/collection.jsonld\">","<link rel=\"modulepreload\" href=\"shared/assets.js\">","<link rel=\"modulepreload\" href=\"shared/device.js\">","<link rel=\"modulepreload\" href=\"shared/skin.js\">","<link rel=\"modulepreload\" href=\"shared/orbit.js\">"]; removed []
+       t640u orbit modulepreload: allowed only at tag index 12 (right after the skin modulepreload); found at 12 (count 1)
+  ok   D. first-paint script/link tags = baseline + the one alternate jsonld link + the one t640u shared/assets.js modulepreload right after the last baseline modulepreload (+ optionally the one t640u shared/device.js modulepreload right after it, + optionally then the one t640u shared/skin.js modulepreload right after that, + optionally then the one t640u shared/orbit.js modulepreload right after that) (same order)
+  ok   D. inline <script> / <style> block counts unchanged
+  FAIL D. index.html identical to baseline outside JSON-LD except: -.seo-copy CSS line, -.seo-copy div, +alternate link
+  ok   D. no hidden-text CSS in index.html (1px box, clip, sr-only, text-indent) — before 5 -> after 0
+  ok   D. no CSS file gains hidden-text rules
+  ok   D. apps/vinyl-vault/vinyl-vault.js byte-identical to baseline
+  ok   D. robots.txt byte-identical to baseline
+  ok   D. harness.css byte-identical to baseline
+  ok   D. harness.js byte-identical to baseline
+  ok   D. widgets.js byte-identical to baseline (t640u: or exactly baseline minus the deleted photosWidget() block)
+  ok   D. chrome.css byte-identical to baseline
+  ok   D. chrome.js byte-identical to baseline
+  ok   D. amp-chrome.css byte-identical to baseline
+  ok   D. amp-chrome.js byte-identical to baseline
+  ok   D. amp-transit.css byte-identical to baseline
+  ok   D. layout.json byte-identical to baseline
+  ok   D. 404.html byte-identical to baseline
+  ok   D. CNAME byte-identical to baseline
+  ok   D. records 001–113 identical to baseline
+  ok   D. records.json adds only id 114 The Edgar Winter Group — They Only Come Out at Night
+  ok   D. collection.jsonld is 114 MusicAlbums including They Only Come Out at Night
+  ok   D. sitemap.xml lists the new 114 cover plus the OG image
+  ok   D. index.html gzip-6 and gzip-9 deltas each < 1024 B
+  FAIL t495u-bz-seo-ai (1 failing)
+=== S1. index.html: orbit modulepreload removed (orbit refs no longer excluded; expect t479u g FAIL; t495u tags ok = step-7 skin list)
+--- checks/t479u-vv-seo.mjs exit 1
+  ok   records.json has 114 records — 114
+  ok   a. vinyl-vault.js exports pure coverAlt(record)
+  ok   a. all 114 records get a non-empty alt — 114/114
+  ok   b. every alt has artist, album, year and exactly one family (= id % 6) — 114/114
+  ok   c. six families equal (max - min <= 1)
+  ok   a. grid img.alt = coverAlt(r)
+  ok   a. show() sets popImg.alt = coverAlt(r)
+  ok   a. no empty alt assignments left (.alt = '')
+  ok   a. no other alt wording left — 2 assignments
+  ok   d. sitemap.xml: no bare & (well-formed entities)
+  ok   d. sitemap.xml declares the image namespace
+  ok   d. homepage <url> present
+  ok   d. OG image entry still present
+  ok   d. all 114 covers in the image sitemap with loc, title, caption (artist, album, year, family) — 114/114
+  ok   d. sitemap image count = 114 covers + OG — 115
+  ok   e. apps/vinyl-vault/collection.jsonld exists and parses
+  ok   e. collection.jsonld: schema.org Collection #vinyl-vault, creator #blake
+  ok   e. 114 MusicAlbum entries with name, byArtist, datePublished, image, isPartOf #vinyl-vault — 114/114
+  ok   e. index.html JSON-LD parses
+  ok   e. existing graph (WebSite, Person #blake, MusicGroup, ProfilePage) unchanged outside the t495u Person edits
+  ok   e. t495u: Person alumniOf = OrganizationRole "former member" around the unchanged baseline band node
+  ok   e. t495u: every baseline Person sameAs kept (Curl Tapes about URL in apex slash form)
+  ok   e. index.html has one tiny Collection node linked to #blake (no inlined albums) — 208 bytes
+  ok   f. harness.css byte-identical to baseline
+  ok   f. harness.js byte-identical to baseline
+  ok   f. widgets.js byte-identical to baseline (t640u: or exactly baseline minus the deleted photosWidget() block)
+  ok   f. chrome.css byte-identical to baseline
+  ok   f. chrome.js byte-identical to baseline
+  ok   f. amp-chrome.css byte-identical to baseline
+  ok   f. amp-chrome.js byte-identical to baseline
+  ok   f. amp-transit.css byte-identical to baseline
+  ok   f. widget-ids.js byte-identical to baseline
+  ok   f. layout-runtime.js byte-identical to baseline
+  FAIL f. index.html identical to baseline outside the JSON-LD block (t495u: -.seo-copy CSS line, -.seo-copy div, +alternate link)
+  ok   f. vinyl-vault.js identical to baseline except comments, alt assignments and the helper block
+  ok   f. helper block is pure (no fetch / import / URL / src / DOM / style)
+  ok   f. vinyl-vault.js network primitives unchanged (fetch, import(), new URL, .src, preload, img) — 1,0,5,2,0,2 -> 1,0,5,2,0,2
+  ok   f. index.html does not reference collection.jsonld or the build script (except the one t495u alternate link)
+  ok   f. widgets.js does not reference collection.jsonld or the build script
+  ok   f. harness.js does not reference collection.jsonld or the build script
+  ok   f. apps/vinyl-vault/vinyl-vault.js does not reference collection.jsonld or the build script
+  ok   f. 404.html does not reference collection.jsonld or the build script
+  ok   g. index.html gzip delta < 2048 B
+  ok   g. records 001–113 unchanged vs ba754ae
+  ok   g. records.json adds only id 114 after the ba754ae list
+       t640u shared/orbit.js modulepreload reference NOT excluded (needs exactly one orbit preload tag and the skin preload exclusion)
+       t640u index.html:import:./shared/orbit.js NOT excluded (orbit preload exclusion did not apply)
+       t640u index.html:import:./shared/orbit.js NOT excluded (orbit preload exclusion did not apply)
+       t640u index.html:import:./shared/math.js NOT excluded (orbit preload exclusion did not apply)
+       t640u shared/orbit.js:import:./math.js NOT excluded (orbit preload exclusion did not apply)
+       t640u layout/title.js:import:../shared/orbit.js NOT excluded (orbit preload exclusion did not apply)
+       t640u layout/camera.js:import:../shared/orbit.js NOT excluded (orbit preload exclusion did not apply)
+       first-paint diff vs baseline after exclusions: added ["index.html:import:./shared/orbit.js","index.html:import:./shared/math.js","index.html:import:./shared/orbit.js","layout/camera.js:import:../shared/orbit.js","shared/orbit.js:import:./math.js","layout/title.js:import:../shared/orbit.js"]; removed []
+  FAIL g. first-paint request references unchanged (same count, same order; t495u alternate jsonld link, t640u shared/assets.js modulepreload + its 2 import specifiers, t640u shared/device.js modulepreload + its <= 2 index.html import specifiers, t640u step 7 shared/skin.js modulepreload + its 3 specifiers, t640u step 8 shared/orbit.js modulepreload + its 6 listed specifiers, and the t640u photosWidget()/speed-layout removals excluded once each under their gates)
+  ok   g. vinyl-vault.js not in the first-paint module set
+  ok   h. robots.txt keeps Sitemap: https://blakezuniga.com/sitemap.xml
+  ok   i. no Zuniga Philosophy / layout editor / photo manager files
+  ok   i. no ?zp=1 / ?edit=1 hook in index.html
+  FAIL t479u-vv-seo (2 failing)
+--- checks/t495u-bz-seo-ai.mjs exit 1
+  ok   A. no .seo-copy CSS rule or element left in index.html — 0 mention(s)
+  ok   A. exactly one <noscript> block — 1
+  ok   A. <noscript> has no attributes (not styled or hidden)
+  ok   A. <noscript> is byte-identical to the baseline fallback (same facts)
+  ok   A. <noscript> holds one h1 and the existing bio
+  ok   A. bio / h1 appear nowhere outside <noscript> (no second hidden copy)
+  ok   B. index.html has one JSON-LD block and it parses — 1 block(s)
+  ok   B. @ids stable: #website, #blake, #zuniga, #profilepage, #vinyl-vault
+  ok   B. node types unchanged (WebSite, Person, MusicGroup, ProfilePage, Collection)
+  ok   B. Person #blake description carries the official-site / Blake Z / Zuniga Music / former member / Zuniga Volume One facts
+  ok   B. description never calls him a current member ("member of The Curl Tapes" only after "former")
+  ok   B. band relation is former-member (OrganizationRole roleName "former member", or alumniOf + "former member" wording)
+  ok   B. no unqualified current member / memberOf of #band from Person
+  ok   B. no node lists #blake as a current member
+  ok   B. no endDate / startDate invented in the Person graph
+  ok   B. Person sameAs keeps youtube, link.me, carrd and the apex slash Curl Tapes about URL
+  ok   B. Person sameAs holds only verified URLs (no duplicates)
+  ok   B. JSON-LD has no www.thecurltapes.com, instagram, bandcamp or music.apple.com/profile
+  ok   B. target phrases still in the Person / WebSite graph (Blake Zuniga, Blake Z Music, Zuniga, Zuniga Music, guitar, blues folk)
+  ok   B. tiny Collection #vinyl-vault: creator #blake, url set, no inlined albums, < 600 B — 208 B
+  ok   B. index.html has exactly one rel=alternate application/ld+json link to collection.jsonld — <link rel="alternate" type="application/ld+json" href="apps/vinyl-vault/collection.jsonld">
+  ok   B. collection.jsonld is referenced by index.html only through that link (no preload, script, fetch)
+  ok   B. linked collection.jsonld exists, parses and is #vinyl-vault
+  ok   C. /llms.txt exists at the site root
+  ok   C. llms.txt is plain text (no HTML wrapper or tags)
+  ok   C. llms.txt states he is a former member of The Curl Tapes
+  ok   C. llms.txt never calls him a current member
+  ok   C. llms.txt names blakezuniga.com
+  ok   C. llms.txt lists the key pages and entity @ids
+  ok   C. llms.txt uses all six phrases
+  ok   C. llms.txt reads naturally (each multi-word phrase <= 6 times, no bare keyword-list line, < 4 KB)
+  ok   C. llms.txt has no secrets (key / token / password patterns)
+       t640u orbit modulepreload: allowed only at tag index 12 (right after the skin modulepreload); found at -1 (count 0)
+  ok   D. first-paint script/link tags = baseline + the one alternate jsonld link + the one t640u shared/assets.js modulepreload right after the last baseline modulepreload (+ optionally the one t640u shared/device.js modulepreload right after it, + optionally then the one t640u shared/skin.js modulepreload right after that, + optionally then the one t640u shared/orbit.js modulepreload right after that) (same order)
+  ok   D. inline <script> / <style> block counts unchanged
+  FAIL D. index.html identical to baseline outside JSON-LD except: -.seo-copy CSS line, -.seo-copy div, +alternate link
+  ok   D. no hidden-text CSS in index.html (1px box, clip, sr-only, text-indent) — before 5 -> after 0
+  ok   D. no CSS file gains hidden-text rules
+  ok   D. apps/vinyl-vault/vinyl-vault.js byte-identical to baseline
+  ok   D. robots.txt byte-identical to baseline
+  ok   D. harness.css byte-identical to baseline
+  ok   D. harness.js byte-identical to baseline
+  ok   D. widgets.js byte-identical to baseline (t640u: or exactly baseline minus the deleted photosWidget() block)
+  ok   D. chrome.css byte-identical to baseline
+  ok   D. chrome.js byte-identical to baseline
+  ok   D. amp-chrome.css byte-identical to baseline
+  ok   D. amp-chrome.js byte-identical to baseline
+  ok   D. amp-transit.css byte-identical to baseline
+  ok   D. layout.json byte-identical to baseline
+  ok   D. 404.html byte-identical to baseline
+  ok   D. CNAME byte-identical to baseline
+  ok   D. records 001–113 identical to baseline
+  ok   D. records.json adds only id 114 The Edgar Winter Group — They Only Come Out at Night
+  ok   D. collection.jsonld is 114 MusicAlbums including They Only Come Out at Night
+  ok   D. sitemap.xml lists the new 114 cover plus the OG image
+  ok   D. index.html gzip-6 and gzip-9 deltas each < 1024 B
+  FAIL t495u-bz-seo-ai (1 failing)
+=== S2. index.html: orbit modulepreload duplicated (expect t479u g FAIL, t495u tags FAIL)
+--- checks/t479u-vv-seo.mjs exit 1
+  ok   records.json has 114 records — 114
+  ok   a. vinyl-vault.js exports pure coverAlt(record)
+  ok   a. all 114 records get a non-empty alt — 114/114
+  ok   b. every alt has artist, album, year and exactly one family (= id % 6) — 114/114
+  ok   c. six families equal (max - min <= 1)
+  ok   a. grid img.alt = coverAlt(r)
+  ok   a. show() sets popImg.alt = coverAlt(r)
+  ok   a. no empty alt assignments left (.alt = '')
+  ok   a. no other alt wording left — 2 assignments
+  ok   d. sitemap.xml: no bare & (well-formed entities)
+  ok   d. sitemap.xml declares the image namespace
+  ok   d. homepage <url> present
+  ok   d. OG image entry still present
+  ok   d. all 114 covers in the image sitemap with loc, title, caption (artist, album, year, family) — 114/114
+  ok   d. sitemap image count = 114 covers + OG — 115
+  ok   e. apps/vinyl-vault/collection.jsonld exists and parses
+  ok   e. collection.jsonld: schema.org Collection #vinyl-vault, creator #blake
+  ok   e. 114 MusicAlbum entries with name, byArtist, datePublished, image, isPartOf #vinyl-vault — 114/114
+  ok   e. index.html JSON-LD parses
+  ok   e. existing graph (WebSite, Person #blake, MusicGroup, ProfilePage) unchanged outside the t495u Person edits
+  ok   e. t495u: Person alumniOf = OrganizationRole "former member" around the unchanged baseline band node
+  ok   e. t495u: every baseline Person sameAs kept (Curl Tapes about URL in apex slash form)
+  ok   e. index.html has one tiny Collection node linked to #blake (no inlined albums) — 208 bytes
+  ok   f. harness.css byte-identical to baseline
+  ok   f. harness.js byte-identical to baseline
+  ok   f. widgets.js byte-identical to baseline (t640u: or exactly baseline minus the deleted photosWidget() block)
+  ok   f. chrome.css byte-identical to baseline
+  ok   f. chrome.js byte-identical to baseline
+  ok   f. amp-chrome.css byte-identical to baseline
+  ok   f. amp-chrome.js byte-identical to baseline
+  ok   f. amp-transit.css byte-identical to baseline
+  ok   f. widget-ids.js byte-identical to baseline
+  ok   f. layout-runtime.js byte-identical to baseline
+  FAIL f. index.html identical to baseline outside the JSON-LD block (t495u: -.seo-copy CSS line, -.seo-copy div, +alternate link)
+  ok   f. vinyl-vault.js identical to baseline except comments, alt assignments and the helper block
+  ok   f. helper block is pure (no fetch / import / URL / src / DOM / style)
+  ok   f. vinyl-vault.js network primitives unchanged (fetch, import(), new URL, .src, preload, img) — 1,0,5,2,0,2 -> 1,0,5,2,0,2
+  ok   f. index.html does not reference collection.jsonld or the build script (except the one t495u alternate link)
+  ok   f. widgets.js does not reference collection.jsonld or the build script
+  ok   f. harness.js does not reference collection.jsonld or the build script
+  ok   f. apps/vinyl-vault/vinyl-vault.js does not reference collection.jsonld or the build script
+  ok   f. 404.html does not reference collection.jsonld or the build script
+  ok   g. index.html gzip delta < 2048 B
+  ok   g. records 001–113 unchanged vs ba754ae
+  ok   g. records.json adds only id 114 after the ba754ae list
+       t640u shared/orbit.js modulepreload reference NOT excluded (needs exactly one orbit preload tag and the skin preload exclusion)
+       t640u index.html:import:./shared/orbit.js NOT excluded (orbit preload exclusion did not apply)
+       t640u index.html:import:./shared/orbit.js NOT excluded (orbit preload exclusion did not apply)
+       t640u index.html:import:./shared/math.js NOT excluded (orbit preload exclusion did not apply)
+       t640u shared/orbit.js:import:./math.js NOT excluded (orbit preload exclusion did not apply)
+       t640u layout/title.js:import:../shared/orbit.js NOT excluded (orbit preload exclusion did not apply)
+       t640u layout/camera.js:import:../shared/orbit.js NOT excluded (orbit preload exclusion did not apply)
+       first-paint diff vs baseline after exclusions: added ["index.html:link:shared/orbit.js","index.html:link:shared/orbit.js","index.html:import:./shared/orbit.js","index.html:import:./shared/math.js","index.html:import:./shared/orbit.js","layout/camera.js:import:../shared/orbit.js","shared/orbit.js:import:./math.js","layout/title.js:import:../shared/orbit.js"]; removed []
+  FAIL g. first-paint request references unchanged (same count, same order; t495u alternate jsonld link, t640u shared/assets.js modulepreload + its 2 import specifiers, t640u shared/device.js modulepreload + its <= 2 index.html import specifiers, t640u step 7 shared/skin.js modulepreload + its 3 specifiers, t640u step 8 shared/orbit.js modulepreload + its 6 listed specifiers, and the t640u photosWidget()/speed-layout removals excluded once each under their gates)
+  ok   g. vinyl-vault.js not in the first-paint module set
+  ok   h. robots.txt keeps Sitemap: https://blakezuniga.com/sitemap.xml
+  ok   i. no Zuniga Philosophy / layout editor / photo manager files
+  ok   i. no ?zp=1 / ?edit=1 hook in index.html
+  FAIL t479u-vv-seo (2 failing)
+--- checks/t495u-bz-seo-ai.mjs exit 1
+  ok   A. no .seo-copy CSS rule or element left in index.html — 0 mention(s)
+  ok   A. exactly one <noscript> block — 1
+  ok   A. <noscript> has no attributes (not styled or hidden)
+  ok   A. <noscript> is byte-identical to the baseline fallback (same facts)
+  ok   A. <noscript> holds one h1 and the existing bio
+  ok   A. bio / h1 appear nowhere outside <noscript> (no second hidden copy)
+  ok   B. index.html has one JSON-LD block and it parses — 1 block(s)
+  ok   B. @ids stable: #website, #blake, #zuniga, #profilepage, #vinyl-vault
+  ok   B. node types unchanged (WebSite, Person, MusicGroup, ProfilePage, Collection)
+  ok   B. Person #blake description carries the official-site / Blake Z / Zuniga Music / former member / Zuniga Volume One facts
+  ok   B. description never calls him a current member ("member of The Curl Tapes" only after "former")
+  ok   B. band relation is former-member (OrganizationRole roleName "former member", or alumniOf + "former member" wording)
+  ok   B. no unqualified current member / memberOf of #band from Person
+  ok   B. no node lists #blake as a current member
+  ok   B. no endDate / startDate invented in the Person graph
+  ok   B. Person sameAs keeps youtube, link.me, carrd and the apex slash Curl Tapes about URL
+  ok   B. Person sameAs holds only verified URLs (no duplicates)
+  ok   B. JSON-LD has no www.thecurltapes.com, instagram, bandcamp or music.apple.com/profile
+  ok   B. target phrases still in the Person / WebSite graph (Blake Zuniga, Blake Z Music, Zuniga, Zuniga Music, guitar, blues folk)
+  ok   B. tiny Collection #vinyl-vault: creator #blake, url set, no inlined albums, < 600 B — 208 B
+  ok   B. index.html has exactly one rel=alternate application/ld+json link to collection.jsonld — <link rel="alternate" type="application/ld+json" href="apps/vinyl-vault/collection.jsonld">
+  ok   B. collection.jsonld is referenced by index.html only through that link (no preload, script, fetch)
+  ok   B. linked collection.jsonld exists, parses and is #vinyl-vault
+  ok   C. /llms.txt exists at the site root
+  ok   C. llms.txt is plain text (no HTML wrapper or tags)
+  ok   C. llms.txt states he is a former member of The Curl Tapes
+  ok   C. llms.txt never calls him a current member
+  ok   C. llms.txt names blakezuniga.com
+  ok   C. llms.txt lists the key pages and entity @ids
+  ok   C. llms.txt uses all six phrases
+  ok   C. llms.txt reads naturally (each multi-word phrase <= 6 times, no bare keyword-list line, < 4 KB)
+  ok   C. llms.txt has no secrets (key / token / password patterns)
+       script-src + link tags: before 19 -> after 25; added ["<link rel=\"alternate\" type=\"application/ld+json\" href=\"apps/vinyl-vault/collection.jsonld\">","<link rel=\"modulepreload\" href=\"shared/assets.js\">","<link rel=\"modulepreload\" href=\"shared/device.js\">","<link rel=\"modulepreload\" href=\"shared/skin.js\">","<link rel=\"modulepreload\" href=\"shared/orbit.js\">","<link rel=\"modulepreload\" href=\"shared/orbit.js\">"]; removed []
+       t640u orbit modulepreload: allowed only at tag index 12 (right after the skin modulepreload); found at 12 (count 2)
+  FAIL D. first-paint script/link tags = baseline + the one alternate jsonld link + the one t640u shared/assets.js modulepreload right after the last baseline modulepreload (+ optionally the one t640u shared/device.js modulepreload right after it, + optionally then the one t640u shared/skin.js modulepreload right after that, + optionally then the one t640u shared/orbit.js modulepreload right after that) (same order)
+  ok   D. inline <script> / <style> block counts unchanged
+  FAIL D. index.html identical to baseline outside JSON-LD except: -.seo-copy CSS line, -.seo-copy div, +alternate link
+  ok   D. no hidden-text CSS in index.html (1px box, clip, sr-only, text-indent) — before 5 -> after 0
+  ok   D. no CSS file gains hidden-text rules
+  ok   D. apps/vinyl-vault/vinyl-vault.js byte-identical to baseline
+  ok   D. robots.txt byte-identical to baseline
+  ok   D. harness.css byte-identical to baseline
+  ok   D. harness.js byte-identical to baseline
+  ok   D. widgets.js byte-identical to baseline (t640u: or exactly baseline minus the deleted photosWidget() block)
+  ok   D. chrome.css byte-identical to baseline
+  ok   D. chrome.js byte-identical to baseline
+  ok   D. amp-chrome.css byte-identical to baseline
+  ok   D. amp-chrome.js byte-identical to baseline
+  ok   D. amp-transit.css byte-identical to baseline
+  ok   D. layout.json byte-identical to baseline
+  ok   D. 404.html byte-identical to baseline
+  ok   D. CNAME byte-identical to baseline
+  ok   D. records 001–113 identical to baseline
+  ok   D. records.json adds only id 114 The Edgar Winter Group — They Only Come Out at Night
+  ok   D. collection.jsonld is 114 MusicAlbums including They Only Come Out at Night
+  ok   D. sitemap.xml lists the new 114 cover plus the OG image
+  ok   D. index.html gzip-6 and gzip-9 deltas each < 1024 B
+  FAIL t495u-bz-seo-ai (2 failing)
+=== S3. index.html: orbit modulepreload moved before the skin preload (expect t495u tags FAIL)
+--- checks/t479u-vv-seo.mjs exit 1
+  ok   records.json has 114 records — 114
+  ok   a. vinyl-vault.js exports pure coverAlt(record)
+  ok   a. all 114 records get a non-empty alt — 114/114
+  ok   b. every alt has artist, album, year and exactly one family (= id % 6) — 114/114
+  ok   c. six families equal (max - min <= 1)
+  ok   a. grid img.alt = coverAlt(r)
+  ok   a. show() sets popImg.alt = coverAlt(r)
+  ok   a. no empty alt assignments left (.alt = '')
+  ok   a. no other alt wording left — 2 assignments
+  ok   d. sitemap.xml: no bare & (well-formed entities)
+  ok   d. sitemap.xml declares the image namespace
+  ok   d. homepage <url> present
+  ok   d. OG image entry still present
+  ok   d. all 114 covers in the image sitemap with loc, title, caption (artist, album, year, family) — 114/114
+  ok   d. sitemap image count = 114 covers + OG — 115
+  ok   e. apps/vinyl-vault/collection.jsonld exists and parses
+  ok   e. collection.jsonld: schema.org Collection #vinyl-vault, creator #blake
+  ok   e. 114 MusicAlbum entries with name, byArtist, datePublished, image, isPartOf #vinyl-vault — 114/114
+  ok   e. index.html JSON-LD parses
+  ok   e. existing graph (WebSite, Person #blake, MusicGroup, ProfilePage) unchanged outside the t495u Person edits
+  ok   e. t495u: Person alumniOf = OrganizationRole "former member" around the unchanged baseline band node
+  ok   e. t495u: every baseline Person sameAs kept (Curl Tapes about URL in apex slash form)
+  ok   e. index.html has one tiny Collection node linked to #blake (no inlined albums) — 208 bytes
+  ok   f. harness.css byte-identical to baseline
+  ok   f. harness.js byte-identical to baseline
+  ok   f. widgets.js byte-identical to baseline (t640u: or exactly baseline minus the deleted photosWidget() block)
+  ok   f. chrome.css byte-identical to baseline
+  ok   f. chrome.js byte-identical to baseline
+  ok   f. amp-chrome.css byte-identical to baseline
+  ok   f. amp-chrome.js byte-identical to baseline
+  ok   f. amp-transit.css byte-identical to baseline
+  ok   f. widget-ids.js byte-identical to baseline
+  ok   f. layout-runtime.js byte-identical to baseline
+  FAIL f. index.html identical to baseline outside the JSON-LD block (t495u: -.seo-copy CSS line, -.seo-copy div, +alternate link)
+  ok   f. vinyl-vault.js identical to baseline except comments, alt assignments and the helper block
+  ok   f. helper block is pure (no fetch / import / URL / src / DOM / style)
+  ok   f. vinyl-vault.js network primitives unchanged (fetch, import(), new URL, .src, preload, img) — 1,0,5,2,0,2 -> 1,0,5,2,0,2
+  ok   f. index.html does not reference collection.jsonld or the build script (except the one t495u alternate link)
+  ok   f. widgets.js does not reference collection.jsonld or the build script
+  ok   f. harness.js does not reference collection.jsonld or the build script
+  ok   f. apps/vinyl-vault/vinyl-vault.js does not reference collection.jsonld or the build script
+  ok   f. 404.html does not reference collection.jsonld or the build script
+  ok   g. index.html gzip delta < 2048 B
+  ok   g. records 001–113 unchanged vs ba754ae
+  ok   g. records.json adds only id 114 after the ba754ae list
+       t640u shared/orbit.js modulepreload reference found and excluded
+       t640u index.html:import:./shared/orbit.js excluded once (orbit preload exclusion applied)
+       t640u index.html:import:./shared/orbit.js excluded once (orbit preload exclusion applied)
+       t640u index.html:import:./shared/math.js excluded once (orbit preload exclusion applied)
+       t640u shared/orbit.js:import:./math.js excluded once (orbit preload exclusion applied)
+       t640u layout/title.js:import:../shared/orbit.js excluded once (orbit preload exclusion applied)
+       t640u layout/camera.js:import:../shared/orbit.js excluded once (orbit preload exclusion applied)
+       first-paint diff vs baseline after exclusions: added []; removed []
+  ok   g. first-paint request references unchanged (same count, same order; t495u alternate jsonld link, t640u shared/assets.js modulepreload + its 2 import specifiers, t640u shared/device.js modulepreload + its <= 2 index.html import specifiers, t640u step 7 shared/skin.js modulepreload + its 3 specifiers, t640u step 8 shared/orbit.js modulepreload + its 6 listed specifiers, and the t640u photosWidget()/speed-layout removals excluded once each under their gates)
+  ok   g. vinyl-vault.js not in the first-paint module set
+  ok   h. robots.txt keeps Sitemap: https://blakezuniga.com/sitemap.xml
+  ok   i. no Zuniga Philosophy / layout editor / photo manager files
+  ok   i. no ?zp=1 / ?edit=1 hook in index.html
+  FAIL t479u-vv-seo (1 failing)
+--- checks/t495u-bz-seo-ai.mjs exit 1
+  ok   A. no .seo-copy CSS rule or element left in index.html — 0 mention(s)
+  ok   A. exactly one <noscript> block — 1
+  ok   A. <noscript> has no attributes (not styled or hidden)
+  ok   A. <noscript> is byte-identical to the baseline fallback (same facts)
+  ok   A. <noscript> holds one h1 and the existing bio
+  ok   A. bio / h1 appear nowhere outside <noscript> (no second hidden copy)
+  ok   B. index.html has one JSON-LD block and it parses — 1 block(s)
+  ok   B. @ids stable: #website, #blake, #zuniga, #profilepage, #vinyl-vault
+  ok   B. node types unchanged (WebSite, Person, MusicGroup, ProfilePage, Collection)
+  ok   B. Person #blake description carries the official-site / Blake Z / Zuniga Music / former member / Zuniga Volume One facts
+  ok   B. description never calls him a current member ("member of The Curl Tapes" only after "former")
+  ok   B. band relation is former-member (OrganizationRole roleName "former member", or alumniOf + "former member" wording)
+  ok   B. no unqualified current member / memberOf of #band from Person
+  ok   B. no node lists #blake as a current member
+  ok   B. no endDate / startDate invented in the Person graph
+  ok   B. Person sameAs keeps youtube, link.me, carrd and the apex slash Curl Tapes about URL
+  ok   B. Person sameAs holds only verified URLs (no duplicates)
+  ok   B. JSON-LD has no www.thecurltapes.com, instagram, bandcamp or music.apple.com/profile
+  ok   B. target phrases still in the Person / WebSite graph (Blake Zuniga, Blake Z Music, Zuniga, Zuniga Music, guitar, blues folk)
+  ok   B. tiny Collection #vinyl-vault: creator #blake, url set, no inlined albums, < 600 B — 208 B
+  ok   B. index.html has exactly one rel=alternate application/ld+json link to collection.jsonld — <link rel="alternate" type="application/ld+json" href="apps/vinyl-vault/collection.jsonld">
+  ok   B. collection.jsonld is referenced by index.html only through that link (no preload, script, fetch)
+  ok   B. linked collection.jsonld exists, parses and is #vinyl-vault
+  ok   C. /llms.txt exists at the site root
+  ok   C. llms.txt is plain text (no HTML wrapper or tags)
+  ok   C. llms.txt states he is a former member of The Curl Tapes
+  ok   C. llms.txt never calls him a current member
+  ok   C. llms.txt names blakezuniga.com
+  ok   C. llms.txt lists the key pages and entity @ids
+  ok   C. llms.txt uses all six phrases
+  ok   C. llms.txt reads naturally (each multi-word phrase <= 6 times, no bare keyword-list line, < 4 KB)
+  ok   C. llms.txt has no secrets (key / token / password patterns)
+       script-src + link tags: before 19 -> after 24; added ["<link rel=\"alternate\" type=\"application/ld+json\" href=\"apps/vinyl-vault/collection.jsonld\">","<link rel=\"modulepreload\" href=\"shared/assets.js\">","<link rel=\"modulepreload\" href=\"shared/device.js\">","<link rel=\"modulepreload\" href=\"shared/orbit.js\">","<link rel=\"modulepreload\" href=\"shared/skin.js\">"]; removed []
+       t640u orbit modulepreload: allowed only at tag index 12 (right after the skin modulepreload); found at 11 (count 1)
+  FAIL D. first-paint script/link tags = baseline + the one alternate jsonld link + the one t640u shared/assets.js modulepreload right after the last baseline modulepreload (+ optionally the one t640u shared/device.js modulepreload right after it, + optionally then the one t640u shared/skin.js modulepreload right after that, + optionally then the one t640u shared/orbit.js modulepreload right after that) (same order)
+  ok   D. inline <script> / <style> block counts unchanged
+  FAIL D. index.html identical to baseline outside JSON-LD except: -.seo-copy CSS line, -.seo-copy div, +alternate link
+  ok   D. no hidden-text CSS in index.html (1px box, clip, sr-only, text-indent) — before 5 -> after 0
+  ok   D. no CSS file gains hidden-text rules
+  ok   D. apps/vinyl-vault/vinyl-vault.js byte-identical to baseline
+  ok   D. robots.txt byte-identical to baseline
+  ok   D. harness.css byte-identical to baseline
+  ok   D. harness.js byte-identical to baseline
+  ok   D. widgets.js byte-identical to baseline (t640u: or exactly baseline minus the deleted photosWidget() block)
+  ok   D. chrome.css byte-identical to baseline
+  ok   D. chrome.js byte-identical to baseline
+  ok   D. amp-chrome.css byte-identical to baseline
+  ok   D. amp-chrome.js byte-identical to baseline
+  ok   D. amp-transit.css byte-identical to baseline
+  ok   D. layout.json byte-identical to baseline
+  ok   D. 404.html byte-identical to baseline
+  ok   D. CNAME byte-identical to baseline
+  ok   D. records 001–113 identical to baseline
+  ok   D. records.json adds only id 114 The Edgar Winter Group — They Only Come Out at Night
+  ok   D. collection.jsonld is 114 MusicAlbums including They Only Come Out at Night
+  ok   D. sitemap.xml lists the new 114 cover plus the OG image
+  ok   D. index.html gzip-6 and gzip-9 deltas each < 1024 B
+  FAIL t495u-bz-seo-ai (2 failing)
+=== S4. index.html: skin modulepreload removed, orbit kept (skin gate off so orbit gate off; expect t479u g FAIL, t495u tags FAIL)
+--- checks/t479u-vv-seo.mjs exit 1
+  ok   records.json has 114 records — 114
+  ok   a. vinyl-vault.js exports pure coverAlt(record)
+  ok   a. all 114 records get a non-empty alt — 114/114
+  ok   b. every alt has artist, album, year and exactly one family (= id % 6) — 114/114
+  ok   c. six families equal (max - min <= 1)
+  ok   a. grid img.alt = coverAlt(r)
+  ok   a. show() sets popImg.alt = coverAlt(r)
+  ok   a. no empty alt assignments left (.alt = '')
+  ok   a. no other alt wording left — 2 assignments
+  ok   d. sitemap.xml: no bare & (well-formed entities)
+  ok   d. sitemap.xml declares the image namespace
+  ok   d. homepage <url> present
+  ok   d. OG image entry still present
+  ok   d. all 114 covers in the image sitemap with loc, title, caption (artist, album, year, family) — 114/114
+  ok   d. sitemap image count = 114 covers + OG — 115
+  ok   e. apps/vinyl-vault/collection.jsonld exists and parses
+  ok   e. collection.jsonld: schema.org Collection #vinyl-vault, creator #blake
+  ok   e. 114 MusicAlbum entries with name, byArtist, datePublished, image, isPartOf #vinyl-vault — 114/114
+  ok   e. index.html JSON-LD parses
+  ok   e. existing graph (WebSite, Person #blake, MusicGroup, ProfilePage) unchanged outside the t495u Person edits
+  ok   e. t495u: Person alumniOf = OrganizationRole "former member" around the unchanged baseline band node
+  ok   e. t495u: every baseline Person sameAs kept (Curl Tapes about URL in apex slash form)
+  ok   e. index.html has one tiny Collection node linked to #blake (no inlined albums) — 208 bytes
+  ok   f. harness.css byte-identical to baseline
+  ok   f. harness.js byte-identical to baseline
+  ok   f. widgets.js byte-identical to baseline (t640u: or exactly baseline minus the deleted photosWidget() block)
+  ok   f. chrome.css byte-identical to baseline
+  ok   f. chrome.js byte-identical to baseline
+  ok   f. amp-chrome.css byte-identical to baseline
+  ok   f. amp-chrome.js byte-identical to baseline
+  ok   f. amp-transit.css byte-identical to baseline
+  ok   f. widget-ids.js byte-identical to baseline
+  ok   f. layout-runtime.js byte-identical to baseline
+  FAIL f. index.html identical to baseline outside the JSON-LD block (t495u: -.seo-copy CSS line, -.seo-copy div, +alternate link)
+  ok   f. vinyl-vault.js identical to baseline except comments, alt assignments and the helper block
+  ok   f. helper block is pure (no fetch / import / URL / src / DOM / style)
+  ok   f. vinyl-vault.js network primitives unchanged (fetch, import(), new URL, .src, preload, img) — 1,0,5,2,0,2 -> 1,0,5,2,0,2
+  ok   f. index.html does not reference collection.jsonld or the build script (except the one t495u alternate link)
+  ok   f. widgets.js does not reference collection.jsonld or the build script
+  ok   f. harness.js does not reference collection.jsonld or the build script
+  ok   f. apps/vinyl-vault/vinyl-vault.js does not reference collection.jsonld or the build script
+  ok   f. 404.html does not reference collection.jsonld or the build script
+  ok   g. index.html gzip delta < 2048 B
+  ok   g. records 001–113 unchanged vs ba754ae
+  ok   g. records.json adds only id 114 after the ba754ae list
+       t640u shared/orbit.js modulepreload reference NOT excluded (needs exactly one orbit preload tag and the skin preload exclusion)
+       t640u index.html:import:./shared/orbit.js NOT excluded (orbit preload exclusion did not apply)
+       t640u index.html:import:./shared/orbit.js NOT excluded (orbit preload exclusion did not apply)
+       t640u index.html:import:./shared/math.js NOT excluded (orbit preload exclusion did not apply)
+       t640u shared/orbit.js:import:./math.js NOT excluded (orbit preload exclusion did not apply)
+       t640u layout/title.js:import:../shared/orbit.js NOT excluded (orbit preload exclusion did not apply)
+       t640u layout/camera.js:import:../shared/orbit.js NOT excluded (orbit preload exclusion did not apply)
+       first-paint diff vs baseline after exclusions: added ["index.html:link:shared/orbit.js","index.html:import:./shared/skin.js","index.html:import:./models/guitar.skin.js","index.html:import:./shared/orbit.js","index.html:import:./shared/math.js","index.html:import:./shared/orbit.js","layout/camera.js:import:../shared/orbit.js","shared/orbit.js:import:./math.js","layout/title.js:import:../shared/orbit.js","shared/skin.js:import:./assets.js"]; removed []
+  FAIL g. first-paint request references unchanged (same count, same order; t495u alternate jsonld link, t640u shared/assets.js modulepreload + its 2 import specifiers, t640u shared/device.js modulepreload + its <= 2 index.html import specifiers, t640u step 7 shared/skin.js modulepreload + its 3 specifiers, t640u step 8 shared/orbit.js modulepreload + its 6 listed specifiers, and the t640u photosWidget()/speed-layout removals excluded once each under their gates)
+  ok   g. vinyl-vault.js not in the first-paint module set
+  ok   h. robots.txt keeps Sitemap: https://blakezuniga.com/sitemap.xml
+  ok   i. no Zuniga Philosophy / layout editor / photo manager files
+  ok   i. no ?zp=1 / ?edit=1 hook in index.html
+  FAIL t479u-vv-seo (2 failing)
+--- checks/t495u-bz-seo-ai.mjs exit 1
+  ok   A. no .seo-copy CSS rule or element left in index.html — 0 mention(s)
+  ok   A. exactly one <noscript> block — 1
+  ok   A. <noscript> has no attributes (not styled or hidden)
+  ok   A. <noscript> is byte-identical to the baseline fallback (same facts)
+  ok   A. <noscript> holds one h1 and the existing bio
+  ok   A. bio / h1 appear nowhere outside <noscript> (no second hidden copy)
+  ok   B. index.html has one JSON-LD block and it parses — 1 block(s)
+  ok   B. @ids stable: #website, #blake, #zuniga, #profilepage, #vinyl-vault
+  ok   B. node types unchanged (WebSite, Person, MusicGroup, ProfilePage, Collection)
+  ok   B. Person #blake description carries the official-site / Blake Z / Zuniga Music / former member / Zuniga Volume One facts
+  ok   B. description never calls him a current member ("member of The Curl Tapes" only after "former")
+  ok   B. band relation is former-member (OrganizationRole roleName "former member", or alumniOf + "former member" wording)
+  ok   B. no unqualified current member / memberOf of #band from Person
+  ok   B. no node lists #blake as a current member
+  ok   B. no endDate / startDate invented in the Person graph
+  ok   B. Person sameAs keeps youtube, link.me, carrd and the apex slash Curl Tapes about URL
+  ok   B. Person sameAs holds only verified URLs (no duplicates)
+  ok   B. JSON-LD has no www.thecurltapes.com, instagram, bandcamp or music.apple.com/profile
+  ok   B. target phrases still in the Person / WebSite graph (Blake Zuniga, Blake Z Music, Zuniga, Zuniga Music, guitar, blues folk)
+  ok   B. tiny Collection #vinyl-vault: creator #blake, url set, no inlined albums, < 600 B — 208 B
+  ok   B. index.html has exactly one rel=alternate application/ld+json link to collection.jsonld — <link rel="alternate" type="application/ld+json" href="apps/vinyl-vault/collection.jsonld">
+  ok   B. collection.jsonld is referenced by index.html only through that link (no preload, script, fetch)
+  ok   B. linked collection.jsonld exists, parses and is #vinyl-vault
+  ok   C. /llms.txt exists at the site root
+  ok   C. llms.txt is plain text (no HTML wrapper or tags)
+  ok   C. llms.txt states he is a former member of The Curl Tapes
+  ok   C. llms.txt never calls him a current member
+  ok   C. llms.txt names blakezuniga.com
+  ok   C. llms.txt lists the key pages and entity @ids
+  ok   C. llms.txt uses all six phrases
+  ok   C. llms.txt reads naturally (each multi-word phrase <= 6 times, no bare keyword-list line, < 4 KB)
+  ok   C. llms.txt has no secrets (key / token / password patterns)
+       script-src + link tags: before 19 -> after 23; added ["<link rel=\"alternate\" type=\"application/ld+json\" href=\"apps/vinyl-vault/collection.jsonld\">","<link rel=\"modulepreload\" href=\"shared/assets.js\">","<link rel=\"modulepreload\" href=\"shared/device.js\">","<link rel=\"modulepreload\" href=\"shared/orbit.js\">"]; removed []
+       t640u orbit modulepreload: allowed only at tag index 12 (right after the skin modulepreload); found at 11 (count 1)
+  FAIL D. first-paint script/link tags = baseline + the one alternate jsonld link + the one t640u shared/assets.js modulepreload right after the last baseline modulepreload (+ optionally the one t640u shared/device.js modulepreload right after it, + optionally then the one t640u shared/skin.js modulepreload right after that, + optionally then the one t640u shared/orbit.js modulepreload right after that) (same order)
+  ok   D. inline <script> / <style> block counts unchanged
+  FAIL D. index.html identical to baseline outside JSON-LD except: -.seo-copy CSS line, -.seo-copy div, +alternate link
+  ok   D. no hidden-text CSS in index.html (1px box, clip, sr-only, text-indent) — before 5 -> after 0
+  ok   D. no CSS file gains hidden-text rules
+  ok   D. apps/vinyl-vault/vinyl-vault.js byte-identical to baseline
+  ok   D. robots.txt byte-identical to baseline
+  ok   D. harness.css byte-identical to baseline
+  ok   D. harness.js byte-identical to baseline
+  ok   D. widgets.js byte-identical to baseline (t640u: or exactly baseline minus the deleted photosWidget() block)
+  ok   D. chrome.css byte-identical to baseline
+  ok   D. chrome.js byte-identical to baseline
+  ok   D. amp-chrome.css byte-identical to baseline
+  ok   D. amp-chrome.js byte-identical to baseline
+  ok   D. amp-transit.css byte-identical to baseline
+  ok   D. layout.json byte-identical to baseline
+  ok   D. 404.html byte-identical to baseline
+  ok   D. CNAME byte-identical to baseline
+  ok   D. records 001–113 identical to baseline
+  ok   D. records.json adds only id 114 The Edgar Winter Group — They Only Come Out at Night
+  ok   D. collection.jsonld is 114 MusicAlbums including They Only Come Out at Night
+  ok   D. sitemap.xml lists the new 114 cover plus the OG image
+  ok   D. index.html gzip-6 and gzip-9 deltas each < 1024 B
+  FAIL t495u-bz-seo-ai (2 failing)
+=== S5. index.html: a shared/math.js modulepreload added after orbit (expect t479u g FAIL, t495u tags FAIL)
+--- checks/t479u-vv-seo.mjs exit 1
+  ok   records.json has 114 records — 114
+  ok   a. vinyl-vault.js exports pure coverAlt(record)
+  ok   a. all 114 records get a non-empty alt — 114/114
+  ok   b. every alt has artist, album, year and exactly one family (= id % 6) — 114/114
+  ok   c. six families equal (max - min <= 1)
+  ok   a. grid img.alt = coverAlt(r)
+  ok   a. show() sets popImg.alt = coverAlt(r)
+  ok   a. no empty alt assignments left (.alt = '')
+  ok   a. no other alt wording left — 2 assignments
+  ok   d. sitemap.xml: no bare & (well-formed entities)
+  ok   d. sitemap.xml declares the image namespace
+  ok   d. homepage <url> present
+  ok   d. OG image entry still present
+  ok   d. all 114 covers in the image sitemap with loc, title, caption (artist, album, year, family) — 114/114
+  ok   d. sitemap image count = 114 covers + OG — 115
+  ok   e. apps/vinyl-vault/collection.jsonld exists and parses
+  ok   e. collection.jsonld: schema.org Collection #vinyl-vault, creator #blake
+  ok   e. 114 MusicAlbum entries with name, byArtist, datePublished, image, isPartOf #vinyl-vault — 114/114
+  ok   e. index.html JSON-LD parses
+  ok   e. existing graph (WebSite, Person #blake, MusicGroup, ProfilePage) unchanged outside the t495u Person edits
+  ok   e. t495u: Person alumniOf = OrganizationRole "former member" around the unchanged baseline band node
+  ok   e. t495u: every baseline Person sameAs kept (Curl Tapes about URL in apex slash form)
+  ok   e. index.html has one tiny Collection node linked to #blake (no inlined albums) — 208 bytes
+  ok   f. harness.css byte-identical to baseline
+  ok   f. harness.js byte-identical to baseline
+  ok   f. widgets.js byte-identical to baseline (t640u: or exactly baseline minus the deleted photosWidget() block)
+  ok   f. chrome.css byte-identical to baseline
+  ok   f. chrome.js byte-identical to baseline
+  ok   f. amp-chrome.css byte-identical to baseline
+  ok   f. amp-chrome.js byte-identical to baseline
+  ok   f. amp-transit.css byte-identical to baseline
+  ok   f. widget-ids.js byte-identical to baseline
+  ok   f. layout-runtime.js byte-identical to baseline
+  FAIL f. index.html identical to baseline outside the JSON-LD block (t495u: -.seo-copy CSS line, -.seo-copy div, +alternate link)
+  ok   f. vinyl-vault.js identical to baseline except comments, alt assignments and the helper block
+  ok   f. helper block is pure (no fetch / import / URL / src / DOM / style)
+  ok   f. vinyl-vault.js network primitives unchanged (fetch, import(), new URL, .src, preload, img) — 1,0,5,2,0,2 -> 1,0,5,2,0,2
+  ok   f. index.html does not reference collection.jsonld or the build script (except the one t495u alternate link)
+  ok   f. widgets.js does not reference collection.jsonld or the build script
+  ok   f. harness.js does not reference collection.jsonld or the build script
+  ok   f. apps/vinyl-vault/vinyl-vault.js does not reference collection.jsonld or the build script
+  ok   f. 404.html does not reference collection.jsonld or the build script
+  ok   g. index.html gzip delta < 2048 B
+  ok   g. records 001–113 unchanged vs ba754ae
+  ok   g. records.json adds only id 114 after the ba754ae list
+       t640u shared/orbit.js modulepreload reference found and excluded
+       t640u index.html:import:./shared/orbit.js excluded once (orbit preload exclusion applied)
+       t640u index.html:import:./shared/orbit.js excluded once (orbit preload exclusion applied)
+       t640u index.html:import:./shared/math.js excluded once (orbit preload exclusion applied)
+       t640u shared/orbit.js:import:./math.js excluded once (orbit preload exclusion applied)
+       t640u layout/title.js:import:../shared/orbit.js excluded once (orbit preload exclusion applied)
+       t640u layout/camera.js:import:../shared/orbit.js excluded once (orbit preload exclusion applied)
+       first-paint diff vs baseline after exclusions: added ["index.html:link:shared/math.js"]; removed []
+  FAIL g. first-paint request references unchanged (same count, same order; t495u alternate jsonld link, t640u shared/assets.js modulepreload + its 2 import specifiers, t640u shared/device.js modulepreload + its <= 2 index.html import specifiers, t640u step 7 shared/skin.js modulepreload + its 3 specifiers, t640u step 8 shared/orbit.js modulepreload + its 6 listed specifiers, and the t640u photosWidget()/speed-layout removals excluded once each under their gates)
+  ok   g. vinyl-vault.js not in the first-paint module set
+  ok   h. robots.txt keeps Sitemap: https://blakezuniga.com/sitemap.xml
+  ok   i. no Zuniga Philosophy / layout editor / photo manager files
+  ok   i. no ?zp=1 / ?edit=1 hook in index.html
+  FAIL t479u-vv-seo (2 failing)
+--- checks/t495u-bz-seo-ai.mjs exit 1
+  ok   A. no .seo-copy CSS rule or element left in index.html — 0 mention(s)
+  ok   A. exactly one <noscript> block — 1
+  ok   A. <noscript> has no attributes (not styled or hidden)
+  ok   A. <noscript> is byte-identical to the baseline fallback (same facts)
+  ok   A. <noscript> holds one h1 and the existing bio
+  ok   A. bio / h1 appear nowhere outside <noscript> (no second hidden copy)
+  ok   B. index.html has one JSON-LD block and it parses — 1 block(s)
+  ok   B. @ids stable: #website, #blake, #zuniga, #profilepage, #vinyl-vault
+  ok   B. node types unchanged (WebSite, Person, MusicGroup, ProfilePage, Collection)
+  ok   B. Person #blake description carries the official-site / Blake Z / Zuniga Music / former member / Zuniga Volume One facts
+  ok   B. description never calls him a current member ("member of The Curl Tapes" only after "former")
+  ok   B. band relation is former-member (OrganizationRole roleName "former member", or alumniOf + "former member" wording)
+  ok   B. no unqualified current member / memberOf of #band from Person
+  ok   B. no node lists #blake as a current member
+  ok   B. no endDate / startDate invented in the Person graph
+  ok   B. Person sameAs keeps youtube, link.me, carrd and the apex slash Curl Tapes about URL
+  ok   B. Person sameAs holds only verified URLs (no duplicates)
+  ok   B. JSON-LD has no www.thecurltapes.com, instagram, bandcamp or music.apple.com/profile
+  ok   B. target phrases still in the Person / WebSite graph (Blake Zuniga, Blake Z Music, Zuniga, Zuniga Music, guitar, blues folk)
+  ok   B. tiny Collection #vinyl-vault: creator #blake, url set, no inlined albums, < 600 B — 208 B
+  ok   B. index.html has exactly one rel=alternate application/ld+json link to collection.jsonld — <link rel="alternate" type="application/ld+json" href="apps/vinyl-vault/collection.jsonld">
+  ok   B. collection.jsonld is referenced by index.html only through that link (no preload, script, fetch)
+  ok   B. linked collection.jsonld exists, parses and is #vinyl-vault
+  ok   C. /llms.txt exists at the site root
+  ok   C. llms.txt is plain text (no HTML wrapper or tags)
+  ok   C. llms.txt states he is a former member of The Curl Tapes
+  ok   C. llms.txt never calls him a current member
+  ok   C. llms.txt names blakezuniga.com
+  ok   C. llms.txt lists the key pages and entity @ids
+  ok   C. llms.txt uses all six phrases
+  ok   C. llms.txt reads naturally (each multi-word phrase <= 6 times, no bare keyword-list line, < 4 KB)
+  ok   C. llms.txt has no secrets (key / token / password patterns)
+       script-src + link tags: before 19 -> after 25; added ["<link rel=\"alternate\" type=\"application/ld+json\" href=\"apps/vinyl-vault/collection.jsonld\">","<link rel=\"modulepreload\" href=\"shared/assets.js\">","<link rel=\"modulepreload\" href=\"shared/device.js\">","<link rel=\"modulepreload\" href=\"shared/skin.js\">","<link rel=\"modulepreload\" href=\"shared/orbit.js\">","<link rel=\"modulepreload\" href=\"shared/math.js\">"]; removed []
+       t640u orbit modulepreload: allowed only at tag index 12 (right after the skin modulepreload); found at 12 (count 1)
+  FAIL D. first-paint script/link tags = baseline + the one alternate jsonld link + the one t640u shared/assets.js modulepreload right after the last baseline modulepreload (+ optionally the one t640u shared/device.js modulepreload right after it, + optionally then the one t640u shared/skin.js modulepreload right after that, + optionally then the one t640u shared/orbit.js modulepreload right after that) (same order)
+  ok   D. inline <script> / <style> block counts unchanged
+  FAIL D. index.html identical to baseline outside JSON-LD except: -.seo-copy CSS line, -.seo-copy div, +alternate link
+  ok   D. no hidden-text CSS in index.html (1px box, clip, sr-only, text-indent) — before 5 -> after 0
+  ok   D. no CSS file gains hidden-text rules
+  ok   D. apps/vinyl-vault/vinyl-vault.js byte-identical to baseline
+  ok   D. robots.txt byte-identical to baseline
+  ok   D. harness.css byte-identical to baseline
+  ok   D. harness.js byte-identical to baseline
+  ok   D. widgets.js byte-identical to baseline (t640u: or exactly baseline minus the deleted photosWidget() block)
+  ok   D. chrome.css byte-identical to baseline
+  ok   D. chrome.js byte-identical to baseline
+  ok   D. amp-chrome.css byte-identical to baseline
+  ok   D. amp-chrome.js byte-identical to baseline
+  ok   D. amp-transit.css byte-identical to baseline
+  ok   D. layout.json byte-identical to baseline
+  ok   D. 404.html byte-identical to baseline
+  ok   D. CNAME byte-identical to baseline
+  ok   D. records 001–113 identical to baseline
+  ok   D. records.json adds only id 114 The Edgar Winter Group — They Only Come Out at Night
+  ok   D. collection.jsonld is 114 MusicAlbums including They Only Come Out at Night
+  ok   D. sitemap.xml lists the new 114 cover plus the OG image
+  ok   D. index.html gzip-6 and gzip-9 deltas each < 1024 B
+  FAIL t495u-bz-seo-ai (2 failing)
+=== S6. index.html: a third import specifier of ./shared/orbit.js (in the walk-help loader script; expect t479u g FAIL)
+--- checks/t479u-vv-seo.mjs exit 1
+  ok   records.json has 114 records — 114
+  ok   a. vinyl-vault.js exports pure coverAlt(record)
+  ok   a. all 114 records get a non-empty alt — 114/114
+  ok   b. every alt has artist, album, year and exactly one family (= id % 6) — 114/114
+  ok   c. six families equal (max - min <= 1)
+  ok   a. grid img.alt = coverAlt(r)
+  ok   a. show() sets popImg.alt = coverAlt(r)
+  ok   a. no empty alt assignments left (.alt = '')
+  ok   a. no other alt wording left — 2 assignments
+  ok   d. sitemap.xml: no bare & (well-formed entities)
+  ok   d. sitemap.xml declares the image namespace
+  ok   d. homepage <url> present
+  ok   d. OG image entry still present
+  ok   d. all 114 covers in the image sitemap with loc, title, caption (artist, album, year, family) — 114/114
+  ok   d. sitemap image count = 114 covers + OG — 115
+  ok   e. apps/vinyl-vault/collection.jsonld exists and parses
+  ok   e. collection.jsonld: schema.org Collection #vinyl-vault, creator #blake
+  ok   e. 114 MusicAlbum entries with name, byArtist, datePublished, image, isPartOf #vinyl-vault — 114/114
+  ok   e. index.html JSON-LD parses
+  ok   e. existing graph (WebSite, Person #blake, MusicGroup, ProfilePage) unchanged outside the t495u Person edits
+  ok   e. t495u: Person alumniOf = OrganizationRole "former member" around the unchanged baseline band node
+  ok   e. t495u: every baseline Person sameAs kept (Curl Tapes about URL in apex slash form)
+  ok   e. index.html has one tiny Collection node linked to #blake (no inlined albums) — 208 bytes
+  ok   f. harness.css byte-identical to baseline
+  ok   f. harness.js byte-identical to baseline
+  ok   f. widgets.js byte-identical to baseline (t640u: or exactly baseline minus the deleted photosWidget() block)
+  ok   f. chrome.css byte-identical to baseline
+  ok   f. chrome.js byte-identical to baseline
+  ok   f. amp-chrome.css byte-identical to baseline
+  ok   f. amp-chrome.js byte-identical to baseline
+  ok   f. amp-transit.css byte-identical to baseline
+  ok   f. widget-ids.js byte-identical to baseline
+  ok   f. layout-runtime.js byte-identical to baseline
+  FAIL f. index.html identical to baseline outside the JSON-LD block (t495u: -.seo-copy CSS line, -.seo-copy div, +alternate link)
+  ok   f. vinyl-vault.js identical to baseline except comments, alt assignments and the helper block
+  ok   f. helper block is pure (no fetch / import / URL / src / DOM / style)
+  ok   f. vinyl-vault.js network primitives unchanged (fetch, import(), new URL, .src, preload, img) — 1,0,5,2,0,2 -> 1,0,5,2,0,2
+  ok   f. index.html does not reference collection.jsonld or the build script (except the one t495u alternate link)
+  ok   f. widgets.js does not reference collection.jsonld or the build script
+  ok   f. harness.js does not reference collection.jsonld or the build script
+  ok   f. apps/vinyl-vault/vinyl-vault.js does not reference collection.jsonld or the build script
+  ok   f. 404.html does not reference collection.jsonld or the build script
+  ok   g. index.html gzip delta < 2048 B
+  ok   g. records 001–113 unchanged vs ba754ae
+  ok   g. records.json adds only id 114 after the ba754ae list
+       t640u shared/orbit.js modulepreload reference found and excluded
+       t640u index.html:import:./shared/orbit.js excluded once (orbit preload exclusion applied)
+       t640u index.html:import:./shared/orbit.js excluded once (orbit preload exclusion applied)
+       t640u index.html:import:./shared/math.js excluded once (orbit preload exclusion applied)
+       t640u shared/orbit.js:import:./math.js excluded once (orbit preload exclusion applied)
+       t640u layout/title.js:import:../shared/orbit.js excluded once (orbit preload exclusion applied)
+       t640u layout/camera.js:import:../shared/orbit.js excluded once (orbit preload exclusion applied)
+       first-paint diff vs baseline after exclusions: added ["index.html:import:./shared/orbit.js"]; removed []
+  FAIL g. first-paint request references unchanged (same count, same order; t495u alternate jsonld link, t640u shared/assets.js modulepreload + its 2 import specifiers, t640u shared/device.js modulepreload + its <= 2 index.html import specifiers, t640u step 7 shared/skin.js modulepreload + its 3 specifiers, t640u step 8 shared/orbit.js modulepreload + its 6 listed specifiers, and the t640u photosWidget()/speed-layout removals excluded once each under their gates)
+  ok   g. vinyl-vault.js not in the first-paint module set
+  ok   h. robots.txt keeps Sitemap: https://blakezuniga.com/sitemap.xml
+  ok   i. no Zuniga Philosophy / layout editor / photo manager files
+  ok   i. no ?zp=1 / ?edit=1 hook in index.html
+  FAIL t479u-vv-seo (2 failing)
+--- checks/t495u-bz-seo-ai.mjs exit 1
+  ok   A. no .seo-copy CSS rule or element left in index.html — 0 mention(s)
+  ok   A. exactly one <noscript> block — 1
+  ok   A. <noscript> has no attributes (not styled or hidden)
+  ok   A. <noscript> is byte-identical to the baseline fallback (same facts)
+  ok   A. <noscript> holds one h1 and the existing bio
+  ok   A. bio / h1 appear nowhere outside <noscript> (no second hidden copy)
+  ok   B. index.html has one JSON-LD block and it parses — 1 block(s)
+  ok   B. @ids stable: #website, #blake, #zuniga, #profilepage, #vinyl-vault
+  ok   B. node types unchanged (WebSite, Person, MusicGroup, ProfilePage, Collection)
+  ok   B. Person #blake description carries the official-site / Blake Z / Zuniga Music / former member / Zuniga Volume One facts
+  ok   B. description never calls him a current member ("member of The Curl Tapes" only after "former")
+  ok   B. band relation is former-member (OrganizationRole roleName "former member", or alumniOf + "former member" wording)
+  ok   B. no unqualified current member / memberOf of #band from Person
+  ok   B. no node lists #blake as a current member
+  ok   B. no endDate / startDate invented in the Person graph
+  ok   B. Person sameAs keeps youtube, link.me, carrd and the apex slash Curl Tapes about URL
+  ok   B. Person sameAs holds only verified URLs (no duplicates)
+  ok   B. JSON-LD has no www.thecurltapes.com, instagram, bandcamp or music.apple.com/profile
+  ok   B. target phrases still in the Person / WebSite graph (Blake Zuniga, Blake Z Music, Zuniga, Zuniga Music, guitar, blues folk)
+  ok   B. tiny Collection #vinyl-vault: creator #blake, url set, no inlined albums, < 600 B — 208 B
+  ok   B. index.html has exactly one rel=alternate application/ld+json link to collection.jsonld — <link rel="alternate" type="application/ld+json" href="apps/vinyl-vault/collection.jsonld">
+  ok   B. collection.jsonld is referenced by index.html only through that link (no preload, script, fetch)
+  ok   B. linked collection.jsonld exists, parses and is #vinyl-vault
+  ok   C. /llms.txt exists at the site root
+  ok   C. llms.txt is plain text (no HTML wrapper or tags)
+  ok   C. llms.txt states he is a former member of The Curl Tapes
+  ok   C. llms.txt never calls him a current member
+  ok   C. llms.txt names blakezuniga.com
+  ok   C. llms.txt lists the key pages and entity @ids
+  ok   C. llms.txt uses all six phrases
+  ok   C. llms.txt reads naturally (each multi-word phrase <= 6 times, no bare keyword-list line, < 4 KB)
+  ok   C. llms.txt has no secrets (key / token / password patterns)
+       script-src + link tags: before 19 -> after 24; added ["<link rel=\"alternate\" type=\"application/ld+json\" href=\"apps/vinyl-vault/collection.jsonld\">","<link rel=\"modulepreload\" href=\"shared/assets.js\">","<link rel=\"modulepreload\" href=\"shared/device.js\">","<link rel=\"modulepreload\" href=\"shared/skin.js\">","<link rel=\"modulepreload\" href=\"shared/orbit.js\">"]; removed []
+       t640u orbit modulepreload: allowed only at tag index 12 (right after the skin modulepreload); found at 12 (count 1)
+  ok   D. first-paint script/link tags = baseline + the one alternate jsonld link + the one t640u shared/assets.js modulepreload right after the last baseline modulepreload (+ optionally the one t640u shared/device.js modulepreload right after it, + optionally then the one t640u shared/skin.js modulepreload right after that, + optionally then the one t640u shared/orbit.js modulepreload right after that) (same order)
+  ok   D. inline <script> / <style> block counts unchanged
+  FAIL D. index.html identical to baseline outside JSON-LD except: -.seo-copy CSS line, -.seo-copy div, +alternate link
+  ok   D. no hidden-text CSS in index.html (1px box, clip, sr-only, text-indent) — before 5 -> after 0
+  ok   D. no CSS file gains hidden-text rules
+  ok   D. apps/vinyl-vault/vinyl-vault.js byte-identical to baseline
+  ok   D. robots.txt byte-identical to baseline
+  ok   D. harness.css byte-identical to baseline
+  ok   D. harness.js byte-identical to baseline
+  ok   D. widgets.js byte-identical to baseline (t640u: or exactly baseline minus the deleted photosWidget() block)
+  ok   D. chrome.css byte-identical to baseline
+  ok   D. chrome.js byte-identical to baseline
+  ok   D. amp-chrome.css byte-identical to baseline
+  ok   D. amp-chrome.js byte-identical to baseline
+  ok   D. amp-transit.css byte-identical to baseline
+  ok   D. layout.json byte-identical to baseline
+  ok   D. 404.html byte-identical to baseline
+  ok   D. CNAME byte-identical to baseline
+  ok   D. records 001–113 identical to baseline
+  ok   D. records.json adds only id 114 The Edgar Winter Group — They Only Come Out at Night
+  ok   D. collection.jsonld is 114 MusicAlbums including They Only Come Out at Night
+  ok   D. sitemap.xml lists the new 114 cover plus the OG image
+  ok   D. index.html gzip-6 and gzip-9 deltas each < 1024 B
+  FAIL t495u-bz-seo-ai (1 failing)
+=== S7. index.html: a second import specifier of ./shared/math.js (amp-loader script; expect t479u g FAIL)
+--- checks/t479u-vv-seo.mjs exit 1
+  ok   records.json has 114 records — 114
+  ok   a. vinyl-vault.js exports pure coverAlt(record)
+  ok   a. all 114 records get a non-empty alt — 114/114
+  ok   b. every alt has artist, album, year and exactly one family (= id % 6) — 114/114
+  ok   c. six families equal (max - min <= 1)
+  ok   a. grid img.alt = coverAlt(r)
+  ok   a. show() sets popImg.alt = coverAlt(r)
+  ok   a. no empty alt assignments left (.alt = '')
+  ok   a. no other alt wording left — 2 assignments
+  ok   d. sitemap.xml: no bare & (well-formed entities)
+  ok   d. sitemap.xml declares the image namespace
+  ok   d. homepage <url> present
+  ok   d. OG image entry still present
+  ok   d. all 114 covers in the image sitemap with loc, title, caption (artist, album, year, family) — 114/114
+  ok   d. sitemap image count = 114 covers + OG — 115
+  ok   e. apps/vinyl-vault/collection.jsonld exists and parses
+  ok   e. collection.jsonld: schema.org Collection #vinyl-vault, creator #blake
+  ok   e. 114 MusicAlbum entries with name, byArtist, datePublished, image, isPartOf #vinyl-vault — 114/114
+  ok   e. index.html JSON-LD parses
+  ok   e. existing graph (WebSite, Person #blake, MusicGroup, ProfilePage) unchanged outside the t495u Person edits
+  ok   e. t495u: Person alumniOf = OrganizationRole "former member" around the unchanged baseline band node
+  ok   e. t495u: every baseline Person sameAs kept (Curl Tapes about URL in apex slash form)
+  ok   e. index.html has one tiny Collection node linked to #blake (no inlined albums) — 208 bytes
+  ok   f. harness.css byte-identical to baseline
+  ok   f. harness.js byte-identical to baseline
+  ok   f. widgets.js byte-identical to baseline (t640u: or exactly baseline minus the deleted photosWidget() block)
+  ok   f. chrome.css byte-identical to baseline
+  ok   f. chrome.js byte-identical to baseline
+  ok   f. amp-chrome.css byte-identical to baseline
+  ok   f. amp-chrome.js byte-identical to baseline
+  ok   f. amp-transit.css byte-identical to baseline
+  ok   f. widget-ids.js byte-identical to baseline
+  ok   f. layout-runtime.js byte-identical to baseline
+  FAIL f. index.html identical to baseline outside the JSON-LD block (t495u: -.seo-copy CSS line, -.seo-copy div, +alternate link)
+  ok   f. vinyl-vault.js identical to baseline except comments, alt assignments and the helper block
+  ok   f. helper block is pure (no fetch / import / URL / src / DOM / style)
+  ok   f. vinyl-vault.js network primitives unchanged (fetch, import(), new URL, .src, preload, img) — 1,0,5,2,0,2 -> 1,0,5,2,0,2
+  ok   f. index.html does not reference collection.jsonld or the build script (except the one t495u alternate link)
+  ok   f. widgets.js does not reference collection.jsonld or the build script
+  ok   f. harness.js does not reference collection.jsonld or the build script
+  ok   f. apps/vinyl-vault/vinyl-vault.js does not reference collection.jsonld or the build script
+  ok   f. 404.html does not reference collection.jsonld or the build script
+  ok   g. index.html gzip delta < 2048 B
+  ok   g. records 001–113 unchanged vs ba754ae
+  ok   g. records.json adds only id 114 after the ba754ae list
+       t640u shared/orbit.js modulepreload reference found and excluded
+       t640u index.html:import:./shared/orbit.js excluded once (orbit preload exclusion applied)
+       t640u index.html:import:./shared/orbit.js excluded once (orbit preload exclusion applied)
+       t640u index.html:import:./shared/math.js excluded once (orbit preload exclusion applied)
+       t640u shared/orbit.js:import:./math.js excluded once (orbit preload exclusion applied)
+       t640u layout/title.js:import:../shared/orbit.js excluded once (orbit preload exclusion applied)
+       t640u layout/camera.js:import:../shared/orbit.js excluded once (orbit preload exclusion applied)
+       first-paint diff vs baseline after exclusions: added ["index.html:import:./shared/math.js"]; removed []
+  FAIL g. first-paint request references unchanged (same count, same order; t495u alternate jsonld link, t640u shared/assets.js modulepreload + its 2 import specifiers, t640u shared/device.js modulepreload + its <= 2 index.html import specifiers, t640u step 7 shared/skin.js modulepreload + its 3 specifiers, t640u step 8 shared/orbit.js modulepreload + its 6 listed specifiers, and the t640u photosWidget()/speed-layout removals excluded once each under their gates)
+  ok   g. vinyl-vault.js not in the first-paint module set
+  ok   h. robots.txt keeps Sitemap: https://blakezuniga.com/sitemap.xml
+  ok   i. no Zuniga Philosophy / layout editor / photo manager files
+  ok   i. no ?zp=1 / ?edit=1 hook in index.html
+  FAIL t479u-vv-seo (2 failing)
+--- checks/t495u-bz-seo-ai.mjs exit 1
+  ok   A. no .seo-copy CSS rule or element left in index.html — 0 mention(s)
+  ok   A. exactly one <noscript> block — 1
+  ok   A. <noscript> has no attributes (not styled or hidden)
+  ok   A. <noscript> is byte-identical to the baseline fallback (same facts)
+  ok   A. <noscript> holds one h1 and the existing bio
+  ok   A. bio / h1 appear nowhere outside <noscript> (no second hidden copy)
+  ok   B. index.html has one JSON-LD block and it parses — 1 block(s)
+  ok   B. @ids stable: #website, #blake, #zuniga, #profilepage, #vinyl-vault
+  ok   B. node types unchanged (WebSite, Person, MusicGroup, ProfilePage, Collection)
+  ok   B. Person #blake description carries the official-site / Blake Z / Zuniga Music / former member / Zuniga Volume One facts
+  ok   B. description never calls him a current member ("member of The Curl Tapes" only after "former")
+  ok   B. band relation is former-member (OrganizationRole roleName "former member", or alumniOf + "former member" wording)
+  ok   B. no unqualified current member / memberOf of #band from Person
+  ok   B. no node lists #blake as a current member
+  ok   B. no endDate / startDate invented in the Person graph
+  ok   B. Person sameAs keeps youtube, link.me, carrd and the apex slash Curl Tapes about URL
+  ok   B. Person sameAs holds only verified URLs (no duplicates)
+  ok   B. JSON-LD has no www.thecurltapes.com, instagram, bandcamp or music.apple.com/profile
+  ok   B. target phrases still in the Person / WebSite graph (Blake Zuniga, Blake Z Music, Zuniga, Zuniga Music, guitar, blues folk)
+  ok   B. tiny Collection #vinyl-vault: creator #blake, url set, no inlined albums, < 600 B — 208 B
+  ok   B. index.html has exactly one rel=alternate application/ld+json link to collection.jsonld — <link rel="alternate" type="application/ld+json" href="apps/vinyl-vault/collection.jsonld">
+  ok   B. collection.jsonld is referenced by index.html only through that link (no preload, script, fetch)
+  ok   B. linked collection.jsonld exists, parses and is #vinyl-vault
+  ok   C. /llms.txt exists at the site root
+  ok   C. llms.txt is plain text (no HTML wrapper or tags)
+  ok   C. llms.txt states he is a former member of The Curl Tapes
+  ok   C. llms.txt never calls him a current member
+  ok   C. llms.txt names blakezuniga.com
+  ok   C. llms.txt lists the key pages and entity @ids
+  ok   C. llms.txt uses all six phrases
+  ok   C. llms.txt reads naturally (each multi-word phrase <= 6 times, no bare keyword-list line, < 4 KB)
+  ok   C. llms.txt has no secrets (key / token / password patterns)
+       script-src + link tags: before 19 -> after 24; added ["<link rel=\"alternate\" type=\"application/ld+json\" href=\"apps/vinyl-vault/collection.jsonld\">","<link rel=\"modulepreload\" href=\"shared/assets.js\">","<link rel=\"modulepreload\" href=\"shared/device.js\">","<link rel=\"modulepreload\" href=\"shared/skin.js\">","<link rel=\"modulepreload\" href=\"shared/orbit.js\">"]; removed []
+       t640u orbit modulepreload: allowed only at tag index 12 (right after the skin modulepreload); found at 12 (count 1)
+  ok   D. first-paint script/link tags = baseline + the one alternate jsonld link + the one t640u shared/assets.js modulepreload right after the last baseline modulepreload (+ optionally the one t640u shared/device.js modulepreload right after it, + optionally then the one t640u shared/skin.js modulepreload right after that, + optionally then the one t640u shared/orbit.js modulepreload right after that) (same order)
+  ok   D. inline <script> / <style> block counts unchanged
+  FAIL D. index.html identical to baseline outside JSON-LD except: -.seo-copy CSS line, -.seo-copy div, +alternate link
+  ok   D. no hidden-text CSS in index.html (1px box, clip, sr-only, text-indent) — before 5 -> after 0
+  ok   D. no CSS file gains hidden-text rules
+  ok   D. apps/vinyl-vault/vinyl-vault.js byte-identical to baseline
+  ok   D. robots.txt byte-identical to baseline
+  ok   D. harness.css byte-identical to baseline
+  ok   D. harness.js byte-identical to baseline
+  ok   D. widgets.js byte-identical to baseline (t640u: or exactly baseline minus the deleted photosWidget() block)
+  ok   D. chrome.css byte-identical to baseline
+  ok   D. chrome.js byte-identical to baseline
+  ok   D. amp-chrome.css byte-identical to baseline
+  ok   D. amp-chrome.js byte-identical to baseline
+  ok   D. amp-transit.css byte-identical to baseline
+  ok   D. layout.json byte-identical to baseline
+  ok   D. 404.html byte-identical to baseline
+  ok   D. CNAME byte-identical to baseline
+  ok   D. records 001–113 identical to baseline
+  ok   D. records.json adds only id 114 The Edgar Winter Group — They Only Come Out at Night
+  ok   D. collection.jsonld is 114 MusicAlbums including They Only Come Out at Night
+  ok   D. sitemap.xml lists the new 114 cover plus the OG image
+  ok   D. index.html gzip-6 and gzip-9 deltas each < 1024 B
+  FAIL t495u-bz-seo-ai (1 failing)
+=== S8. shared/math.js imports something (./device.js) (expect t479u g FAIL)
+--- checks/t479u-vv-seo.mjs exit 1
+  ok   records.json has 114 records — 114
+  ok   a. vinyl-vault.js exports pure coverAlt(record)
+  ok   a. all 114 records get a non-empty alt — 114/114
+  ok   b. every alt has artist, album, year and exactly one family (= id % 6) — 114/114
+  ok   c. six families equal (max - min <= 1)
+  ok   a. grid img.alt = coverAlt(r)
+  ok   a. show() sets popImg.alt = coverAlt(r)
+  ok   a. no empty alt assignments left (.alt = '')
+  ok   a. no other alt wording left — 2 assignments
+  ok   d. sitemap.xml: no bare & (well-formed entities)
+  ok   d. sitemap.xml declares the image namespace
+  ok   d. homepage <url> present
+  ok   d. OG image entry still present
+  ok   d. all 114 covers in the image sitemap with loc, title, caption (artist, album, year, family) — 114/114
+  ok   d. sitemap image count = 114 covers + OG — 115
+  ok   e. apps/vinyl-vault/collection.jsonld exists and parses
+  ok   e. collection.jsonld: schema.org Collection #vinyl-vault, creator #blake
+  ok   e. 114 MusicAlbum entries with name, byArtist, datePublished, image, isPartOf #vinyl-vault — 114/114
+  ok   e. index.html JSON-LD parses
+  ok   e. existing graph (WebSite, Person #blake, MusicGroup, ProfilePage) unchanged outside the t495u Person edits
+  ok   e. t495u: Person alumniOf = OrganizationRole "former member" around the unchanged baseline band node
+  ok   e. t495u: every baseline Person sameAs kept (Curl Tapes about URL in apex slash form)
+  ok   e. index.html has one tiny Collection node linked to #blake (no inlined albums) — 208 bytes
+  ok   f. harness.css byte-identical to baseline
+  ok   f. harness.js byte-identical to baseline
+  ok   f. widgets.js byte-identical to baseline (t640u: or exactly baseline minus the deleted photosWidget() block)
+  ok   f. chrome.css byte-identical to baseline
+  ok   f. chrome.js byte-identical to baseline
+  ok   f. amp-chrome.css byte-identical to baseline
+  ok   f. amp-chrome.js byte-identical to baseline
+  ok   f. amp-transit.css byte-identical to baseline
+  ok   f. widget-ids.js byte-identical to baseline
+  ok   f. layout-runtime.js byte-identical to baseline
+  FAIL f. index.html identical to baseline outside the JSON-LD block (t495u: -.seo-copy CSS line, -.seo-copy div, +alternate link)
+  ok   f. vinyl-vault.js identical to baseline except comments, alt assignments and the helper block
+  ok   f. helper block is pure (no fetch / import / URL / src / DOM / style)
+  ok   f. vinyl-vault.js network primitives unchanged (fetch, import(), new URL, .src, preload, img) — 1,0,5,2,0,2 -> 1,0,5,2,0,2
+  ok   f. index.html does not reference collection.jsonld or the build script (except the one t495u alternate link)
+  ok   f. widgets.js does not reference collection.jsonld or the build script
+  ok   f. harness.js does not reference collection.jsonld or the build script
+  ok   f. apps/vinyl-vault/vinyl-vault.js does not reference collection.jsonld or the build script
+  ok   f. 404.html does not reference collection.jsonld or the build script
+  ok   g. index.html gzip delta < 2048 B
+  ok   g. records 001–113 unchanged vs ba754ae
+  ok   g. records.json adds only id 114 after the ba754ae list
+       t640u shared/orbit.js modulepreload reference found and excluded
+       t640u index.html:import:./shared/orbit.js excluded once (orbit preload exclusion applied)
+       t640u index.html:import:./shared/orbit.js excluded once (orbit preload exclusion applied)
+       t640u index.html:import:./shared/math.js excluded once (orbit preload exclusion applied)
+       t640u shared/orbit.js:import:./math.js excluded once (orbit preload exclusion applied)
+       t640u layout/title.js:import:../shared/orbit.js excluded once (orbit preload exclusion applied)
+       t640u layout/camera.js:import:../shared/orbit.js excluded once (orbit preload exclusion applied)
+       first-paint diff vs baseline after exclusions: added ["shared/math.js:import:./device.js"]; removed []
+  FAIL g. first-paint request references unchanged (same count, same order; t495u alternate jsonld link, t640u shared/assets.js modulepreload + its 2 import specifiers, t640u shared/device.js modulepreload + its <= 2 index.html import specifiers, t640u step 7 shared/skin.js modulepreload + its 3 specifiers, t640u step 8 shared/orbit.js modulepreload + its 6 listed specifiers, and the t640u photosWidget()/speed-layout removals excluded once each under their gates)
+  ok   g. vinyl-vault.js not in the first-paint module set
+  ok   h. robots.txt keeps Sitemap: https://blakezuniga.com/sitemap.xml
+  ok   i. no Zuniga Philosophy / layout editor / photo manager files
+  ok   i. no ?zp=1 / ?edit=1 hook in index.html
+  FAIL t479u-vv-seo (2 failing)
+--- checks/t495u-bz-seo-ai.mjs exit 1
+  ok   A. no .seo-copy CSS rule or element left in index.html — 0 mention(s)
+  ok   A. exactly one <noscript> block — 1
+  ok   A. <noscript> has no attributes (not styled or hidden)
+  ok   A. <noscript> is byte-identical to the baseline fallback (same facts)
+  ok   A. <noscript> holds one h1 and the existing bio
+  ok   A. bio / h1 appear nowhere outside <noscript> (no second hidden copy)
+  ok   B. index.html has one JSON-LD block and it parses — 1 block(s)
+  ok   B. @ids stable: #website, #blake, #zuniga, #profilepage, #vinyl-vault
+  ok   B. node types unchanged (WebSite, Person, MusicGroup, ProfilePage, Collection)
+  ok   B. Person #blake description carries the official-site / Blake Z / Zuniga Music / former member / Zuniga Volume One facts
+  ok   B. description never calls him a current member ("member of The Curl Tapes" only after "former")
+  ok   B. band relation is former-member (OrganizationRole roleName "former member", or alumniOf + "former member" wording)
+  ok   B. no unqualified current member / memberOf of #band from Person
+  ok   B. no node lists #blake as a current member
+  ok   B. no endDate / startDate invented in the Person graph
+  ok   B. Person sameAs keeps youtube, link.me, carrd and the apex slash Curl Tapes about URL
+  ok   B. Person sameAs holds only verified URLs (no duplicates)
+  ok   B. JSON-LD has no www.thecurltapes.com, instagram, bandcamp or music.apple.com/profile
+  ok   B. target phrases still in the Person / WebSite graph (Blake Zuniga, Blake Z Music, Zuniga, Zuniga Music, guitar, blues folk)
+  ok   B. tiny Collection #vinyl-vault: creator #blake, url set, no inlined albums, < 600 B — 208 B
+  ok   B. index.html has exactly one rel=alternate application/ld+json link to collection.jsonld — <link rel="alternate" type="application/ld+json" href="apps/vinyl-vault/collection.jsonld">
+  ok   B. collection.jsonld is referenced by index.html only through that link (no preload, script, fetch)
+  ok   B. linked collection.jsonld exists, parses and is #vinyl-vault
+  ok   C. /llms.txt exists at the site root
+  ok   C. llms.txt is plain text (no HTML wrapper or tags)
+  ok   C. llms.txt states he is a former member of The Curl Tapes
+  ok   C. llms.txt never calls him a current member
+  ok   C. llms.txt names blakezuniga.com
+  ok   C. llms.txt lists the key pages and entity @ids
+  ok   C. llms.txt uses all six phrases
+  ok   C. llms.txt reads naturally (each multi-word phrase <= 6 times, no bare keyword-list line, < 4 KB)
+  ok   C. llms.txt has no secrets (key / token / password patterns)
+       script-src + link tags: before 19 -> after 24; added ["<link rel=\"alternate\" type=\"application/ld+json\" href=\"apps/vinyl-vault/collection.jsonld\">","<link rel=\"modulepreload\" href=\"shared/assets.js\">","<link rel=\"modulepreload\" href=\"shared/device.js\">","<link rel=\"modulepreload\" href=\"shared/skin.js\">","<link rel=\"modulepreload\" href=\"shared/orbit.js\">"]; removed []
+       t640u orbit modulepreload: allowed only at tag index 12 (right after the skin modulepreload); found at 12 (count 1)
+  ok   D. first-paint script/link tags = baseline + the one alternate jsonld link + the one t640u shared/assets.js modulepreload right after the last baseline modulepreload (+ optionally the one t640u shared/device.js modulepreload right after it, + optionally then the one t640u shared/skin.js modulepreload right after that, + optionally then the one t640u shared/orbit.js modulepreload right after that) (same order)
+  ok   D. inline <script> / <style> block counts unchanged
+  FAIL D. index.html identical to baseline outside JSON-LD except: -.seo-copy CSS line, -.seo-copy div, +alternate link
+  ok   D. no hidden-text CSS in index.html (1px box, clip, sr-only, text-indent) — before 5 -> after 0
+  ok   D. no CSS file gains hidden-text rules
+  ok   D. apps/vinyl-vault/vinyl-vault.js byte-identical to baseline
+  ok   D. robots.txt byte-identical to baseline
+  ok   D. harness.css byte-identical to baseline
+  ok   D. harness.js byte-identical to baseline
+  ok   D. widgets.js byte-identical to baseline (t640u: or exactly baseline minus the deleted photosWidget() block)
+  ok   D. chrome.css byte-identical to baseline
+  ok   D. chrome.js byte-identical to baseline
+  ok   D. amp-chrome.css byte-identical to baseline
+  ok   D. amp-chrome.js byte-identical to baseline
+  ok   D. amp-transit.css byte-identical to baseline
+  ok   D. layout.json byte-identical to baseline
+  ok   D. 404.html byte-identical to baseline
+  ok   D. CNAME byte-identical to baseline
+  ok   D. records 001–113 identical to baseline
+  ok   D. records.json adds only id 114 The Edgar Winter Group — They Only Come Out at Night
+  ok   D. collection.jsonld is 114 MusicAlbums including They Only Come Out at Night
+  ok   D. sitemap.xml lists the new 114 cover plus the OG image
+  ok   D. index.html gzip-6 and gzip-9 deltas each < 1024 B
+  FAIL t495u-bz-seo-ai (1 failing)
+=== S9. shared/orbit.js gains a first-paint URL (new URL('photos/extra.json')) (expect t479u g FAIL)
+--- checks/t479u-vv-seo.mjs exit 1
+  ok   records.json has 114 records — 114
+  ok   a. vinyl-vault.js exports pure coverAlt(record)
+  ok   a. all 114 records get a non-empty alt — 114/114
+  ok   b. every alt has artist, album, year and exactly one family (= id % 6) — 114/114
+  ok   c. six families equal (max - min <= 1)
+  ok   a. grid img.alt = coverAlt(r)
+  ok   a. show() sets popImg.alt = coverAlt(r)
+  ok   a. no empty alt assignments left (.alt = '')
+  ok   a. no other alt wording left — 2 assignments
+  ok   d. sitemap.xml: no bare & (well-formed entities)
+  ok   d. sitemap.xml declares the image namespace
+  ok   d. homepage <url> present
+  ok   d. OG image entry still present
+  ok   d. all 114 covers in the image sitemap with loc, title, caption (artist, album, year, family) — 114/114
+  ok   d. sitemap image count = 114 covers + OG — 115
+  ok   e. apps/vinyl-vault/collection.jsonld exists and parses
+  ok   e. collection.jsonld: schema.org Collection #vinyl-vault, creator #blake
+  ok   e. 114 MusicAlbum entries with name, byArtist, datePublished, image, isPartOf #vinyl-vault — 114/114
+  ok   e. index.html JSON-LD parses
+  ok   e. existing graph (WebSite, Person #blake, MusicGroup, ProfilePage) unchanged outside the t495u Person edits
+  ok   e. t495u: Person alumniOf = OrganizationRole "former member" around the unchanged baseline band node
+  ok   e. t495u: every baseline Person sameAs kept (Curl Tapes about URL in apex slash form)
+  ok   e. index.html has one tiny Collection node linked to #blake (no inlined albums) — 208 bytes
+  ok   f. harness.css byte-identical to baseline
+  ok   f. harness.js byte-identical to baseline
+  ok   f. widgets.js byte-identical to baseline (t640u: or exactly baseline minus the deleted photosWidget() block)
+  ok   f. chrome.css byte-identical to baseline
+  ok   f. chrome.js byte-identical to baseline
+  ok   f. amp-chrome.css byte-identical to baseline
+  ok   f. amp-chrome.js byte-identical to baseline
+  ok   f. amp-transit.css byte-identical to baseline
+  ok   f. widget-ids.js byte-identical to baseline
+  ok   f. layout-runtime.js byte-identical to baseline
+  FAIL f. index.html identical to baseline outside the JSON-LD block (t495u: -.seo-copy CSS line, -.seo-copy div, +alternate link)
+  ok   f. vinyl-vault.js identical to baseline except comments, alt assignments and the helper block
+  ok   f. helper block is pure (no fetch / import / URL / src / DOM / style)
+  ok   f. vinyl-vault.js network primitives unchanged (fetch, import(), new URL, .src, preload, img) — 1,0,5,2,0,2 -> 1,0,5,2,0,2
+  ok   f. index.html does not reference collection.jsonld or the build script (except the one t495u alternate link)
+  ok   f. widgets.js does not reference collection.jsonld or the build script
+  ok   f. harness.js does not reference collection.jsonld or the build script
+  ok   f. apps/vinyl-vault/vinyl-vault.js does not reference collection.jsonld or the build script
+  ok   f. 404.html does not reference collection.jsonld or the build script
+  ok   g. index.html gzip delta < 2048 B
+  ok   g. records 001–113 unchanged vs ba754ae
+  ok   g. records.json adds only id 114 after the ba754ae list
+       t640u shared/orbit.js modulepreload reference found and excluded
+       t640u index.html:import:./shared/orbit.js excluded once (orbit preload exclusion applied)
+       t640u index.html:import:./shared/orbit.js excluded once (orbit preload exclusion applied)
+       t640u index.html:import:./shared/math.js excluded once (orbit preload exclusion applied)
+       t640u shared/orbit.js:import:./math.js excluded once (orbit preload exclusion applied)
+       t640u layout/title.js:import:../shared/orbit.js excluded once (orbit preload exclusion applied)
+       t640u layout/camera.js:import:../shared/orbit.js excluded once (orbit preload exclusion applied)
+       first-paint diff vs baseline after exclusions: added ["shared/orbit.js:url:photos/extra.json"]; removed []
+  FAIL g. first-paint request references unchanged (same count, same order; t495u alternate jsonld link, t640u shared/assets.js modulepreload + its 2 import specifiers, t640u shared/device.js modulepreload + its <= 2 index.html import specifiers, t640u step 7 shared/skin.js modulepreload + its 3 specifiers, t640u step 8 shared/orbit.js modulepreload + its 6 listed specifiers, and the t640u photosWidget()/speed-layout removals excluded once each under their gates)
+  ok   g. vinyl-vault.js not in the first-paint module set
+  ok   h. robots.txt keeps Sitemap: https://blakezuniga.com/sitemap.xml
+  ok   i. no Zuniga Philosophy / layout editor / photo manager files
+  ok   i. no ?zp=1 / ?edit=1 hook in index.html
+  FAIL t479u-vv-seo (2 failing)
+--- checks/t495u-bz-seo-ai.mjs exit 1
+  ok   A. no .seo-copy CSS rule or element left in index.html — 0 mention(s)
+  ok   A. exactly one <noscript> block — 1
+  ok   A. <noscript> has no attributes (not styled or hidden)
+  ok   A. <noscript> is byte-identical to the baseline fallback (same facts)
+  ok   A. <noscript> holds one h1 and the existing bio
+  ok   A. bio / h1 appear nowhere outside <noscript> (no second hidden copy)
+  ok   B. index.html has one JSON-LD block and it parses — 1 block(s)
+  ok   B. @ids stable: #website, #blake, #zuniga, #profilepage, #vinyl-vault
+  ok   B. node types unchanged (WebSite, Person, MusicGroup, ProfilePage, Collection)
+  ok   B. Person #blake description carries the official-site / Blake Z / Zuniga Music / former member / Zuniga Volume One facts
+  ok   B. description never calls him a current member ("member of The Curl Tapes" only after "former")
+  ok   B. band relation is former-member (OrganizationRole roleName "former member", or alumniOf + "former member" wording)
+  ok   B. no unqualified current member / memberOf of #band from Person
+  ok   B. no node lists #blake as a current member
+  ok   B. no endDate / startDate invented in the Person graph
+  ok   B. Person sameAs keeps youtube, link.me, carrd and the apex slash Curl Tapes about URL
+  ok   B. Person sameAs holds only verified URLs (no duplicates)
+  ok   B. JSON-LD has no www.thecurltapes.com, instagram, bandcamp or music.apple.com/profile
+  ok   B. target phrases still in the Person / WebSite graph (Blake Zuniga, Blake Z Music, Zuniga, Zuniga Music, guitar, blues folk)
+  ok   B. tiny Collection #vinyl-vault: creator #blake, url set, no inlined albums, < 600 B — 208 B
+  ok   B. index.html has exactly one rel=alternate application/ld+json link to collection.jsonld — <link rel="alternate" type="application/ld+json" href="apps/vinyl-vault/collection.jsonld">
+  ok   B. collection.jsonld is referenced by index.html only through that link (no preload, script, fetch)
+  ok   B. linked collection.jsonld exists, parses and is #vinyl-vault
+  ok   C. /llms.txt exists at the site root
+  ok   C. llms.txt is plain text (no HTML wrapper or tags)
+  ok   C. llms.txt states he is a former member of The Curl Tapes
+  ok   C. llms.txt never calls him a current member
+  ok   C. llms.txt names blakezuniga.com
+  ok   C. llms.txt lists the key pages and entity @ids
+  ok   C. llms.txt uses all six phrases
+  ok   C. llms.txt reads naturally (each multi-word phrase <= 6 times, no bare keyword-list line, < 4 KB)
+  ok   C. llms.txt has no secrets (key / token / password patterns)
+       script-src + link tags: before 19 -> after 24; added ["<link rel=\"alternate\" type=\"application/ld+json\" href=\"apps/vinyl-vault/collection.jsonld\">","<link rel=\"modulepreload\" href=\"shared/assets.js\">","<link rel=\"modulepreload\" href=\"shared/device.js\">","<link rel=\"modulepreload\" href=\"shared/skin.js\">","<link rel=\"modulepreload\" href=\"shared/orbit.js\">"]; removed []
+       t640u orbit modulepreload: allowed only at tag index 12 (right after the skin modulepreload); found at 12 (count 1)
+  ok   D. first-paint script/link tags = baseline + the one alternate jsonld link + the one t640u shared/assets.js modulepreload right after the last baseline modulepreload (+ optionally the one t640u shared/device.js modulepreload right after it, + optionally then the one t640u shared/skin.js modulepreload right after that, + optionally then the one t640u shared/orbit.js modulepreload right after that) (same order)
+  ok   D. inline <script> / <style> block counts unchanged
+  FAIL D. index.html identical to baseline outside JSON-LD except: -.seo-copy CSS line, -.seo-copy div, +alternate link
+  ok   D. no hidden-text CSS in index.html (1px box, clip, sr-only, text-indent) — before 5 -> after 0
+  ok   D. no CSS file gains hidden-text rules
+  ok   D. apps/vinyl-vault/vinyl-vault.js byte-identical to baseline
+  ok   D. robots.txt byte-identical to baseline
+  ok   D. harness.css byte-identical to baseline
+  ok   D. harness.js byte-identical to baseline
+  ok   D. widgets.js byte-identical to baseline (t640u: or exactly baseline minus the deleted photosWidget() block)
+  ok   D. chrome.css byte-identical to baseline
+  ok   D. chrome.js byte-identical to baseline
+  ok   D. amp-chrome.css byte-identical to baseline
+  ok   D. amp-chrome.js byte-identical to baseline
+  ok   D. amp-transit.css byte-identical to baseline
+  ok   D. layout.json byte-identical to baseline
+  ok   D. 404.html byte-identical to baseline
+  ok   D. CNAME byte-identical to baseline
+  ok   D. records 001–113 identical to baseline
+  ok   D. records.json adds only id 114 The Edgar Winter Group — They Only Come Out at Night
+  ok   D. collection.jsonld is 114 MusicAlbums including They Only Come Out at Night
+  ok   D. sitemap.xml lists the new 114 cover plus the OG image
+  ok   D. index.html gzip-6 and gzip-9 deltas each < 1024 B
+  FAIL t495u-bz-seo-ai (1 failing)
+=== S10. layout/pose.js imports ../shared/orbit.js (an unlisted importer; expect t479u g FAIL)
+--- checks/t479u-vv-seo.mjs exit 1
+  ok   records.json has 114 records — 114
+  ok   a. vinyl-vault.js exports pure coverAlt(record)
+  ok   a. all 114 records get a non-empty alt — 114/114
+  ok   b. every alt has artist, album, year and exactly one family (= id % 6) — 114/114
+  ok   c. six families equal (max - min <= 1)
+  ok   a. grid img.alt = coverAlt(r)
+  ok   a. show() sets popImg.alt = coverAlt(r)
+  ok   a. no empty alt assignments left (.alt = '')
+  ok   a. no other alt wording left — 2 assignments
+  ok   d. sitemap.xml: no bare & (well-formed entities)
+  ok   d. sitemap.xml declares the image namespace
+  ok   d. homepage <url> present
+  ok   d. OG image entry still present
+  ok   d. all 114 covers in the image sitemap with loc, title, caption (artist, album, year, family) — 114/114
+  ok   d. sitemap image count = 114 covers + OG — 115
+  ok   e. apps/vinyl-vault/collection.jsonld exists and parses
+  ok   e. collection.jsonld: schema.org Collection #vinyl-vault, creator #blake
+  ok   e. 114 MusicAlbum entries with name, byArtist, datePublished, image, isPartOf #vinyl-vault — 114/114
+  ok   e. index.html JSON-LD parses
+  ok   e. existing graph (WebSite, Person #blake, MusicGroup, ProfilePage) unchanged outside the t495u Person edits
+  ok   e. t495u: Person alumniOf = OrganizationRole "former member" around the unchanged baseline band node
+  ok   e. t495u: every baseline Person sameAs kept (Curl Tapes about URL in apex slash form)
+  ok   e. index.html has one tiny Collection node linked to #blake (no inlined albums) — 208 bytes
+  ok   f. harness.css byte-identical to baseline
+  ok   f. harness.js byte-identical to baseline
+  ok   f. widgets.js byte-identical to baseline (t640u: or exactly baseline minus the deleted photosWidget() block)
+  ok   f. chrome.css byte-identical to baseline
+  ok   f. chrome.js byte-identical to baseline
+  ok   f. amp-chrome.css byte-identical to baseline
+  ok   f. amp-chrome.js byte-identical to baseline
+  ok   f. amp-transit.css byte-identical to baseline
+  ok   f. widget-ids.js byte-identical to baseline
+  ok   f. layout-runtime.js byte-identical to baseline
+  FAIL f. index.html identical to baseline outside the JSON-LD block (t495u: -.seo-copy CSS line, -.seo-copy div, +alternate link)
+  ok   f. vinyl-vault.js identical to baseline except comments, alt assignments and the helper block
+  ok   f. helper block is pure (no fetch / import / URL / src / DOM / style)
+  ok   f. vinyl-vault.js network primitives unchanged (fetch, import(), new URL, .src, preload, img) — 1,0,5,2,0,2 -> 1,0,5,2,0,2
+  ok   f. index.html does not reference collection.jsonld or the build script (except the one t495u alternate link)
+  ok   f. widgets.js does not reference collection.jsonld or the build script
+  ok   f. harness.js does not reference collection.jsonld or the build script
+  ok   f. apps/vinyl-vault/vinyl-vault.js does not reference collection.jsonld or the build script
+  ok   f. 404.html does not reference collection.jsonld or the build script
+  ok   g. index.html gzip delta < 2048 B
+  ok   g. records 001–113 unchanged vs ba754ae
+  ok   g. records.json adds only id 114 after the ba754ae list
+       t640u shared/orbit.js modulepreload reference found and excluded
+       t640u index.html:import:./shared/orbit.js excluded once (orbit preload exclusion applied)
+       t640u index.html:import:./shared/orbit.js excluded once (orbit preload exclusion applied)
+       t640u index.html:import:./shared/math.js excluded once (orbit preload exclusion applied)
+       t640u shared/orbit.js:import:./math.js excluded once (orbit preload exclusion applied)
+       t640u layout/title.js:import:../shared/orbit.js excluded once (orbit preload exclusion applied)
+       t640u layout/camera.js:import:../shared/orbit.js excluded once (orbit preload exclusion applied)
+       first-paint diff vs baseline after exclusions: added ["layout/pose.js:import:../shared/orbit.js"]; removed []
+  FAIL g. first-paint request references unchanged (same count, same order; t495u alternate jsonld link, t640u shared/assets.js modulepreload + its 2 import specifiers, t640u shared/device.js modulepreload + its <= 2 index.html import specifiers, t640u step 7 shared/skin.js modulepreload + its 3 specifiers, t640u step 8 shared/orbit.js modulepreload + its 6 listed specifiers, and the t640u photosWidget()/speed-layout removals excluded once each under their gates)
+  ok   g. vinyl-vault.js not in the first-paint module set
+  ok   h. robots.txt keeps Sitemap: https://blakezuniga.com/sitemap.xml
+  ok   i. no Zuniga Philosophy / layout editor / photo manager files
+  ok   i. no ?zp=1 / ?edit=1 hook in index.html
+  FAIL t479u-vv-seo (2 failing)
+--- checks/t495u-bz-seo-ai.mjs exit 1
+  ok   A. no .seo-copy CSS rule or element left in index.html — 0 mention(s)
+  ok   A. exactly one <noscript> block — 1
+  ok   A. <noscript> has no attributes (not styled or hidden)
+  ok   A. <noscript> is byte-identical to the baseline fallback (same facts)
+  ok   A. <noscript> holds one h1 and the existing bio
+  ok   A. bio / h1 appear nowhere outside <noscript> (no second hidden copy)
+  ok   B. index.html has one JSON-LD block and it parses — 1 block(s)
+  ok   B. @ids stable: #website, #blake, #zuniga, #profilepage, #vinyl-vault
+  ok   B. node types unchanged (WebSite, Person, MusicGroup, ProfilePage, Collection)
+  ok   B. Person #blake description carries the official-site / Blake Z / Zuniga Music / former member / Zuniga Volume One facts
+  ok   B. description never calls him a current member ("member of The Curl Tapes" only after "former")
+  ok   B. band relation is former-member (OrganizationRole roleName "former member", or alumniOf + "former member" wording)
+  ok   B. no unqualified current member / memberOf of #band from Person
+  ok   B. no node lists #blake as a current member
+  ok   B. no endDate / startDate invented in the Person graph
+  ok   B. Person sameAs keeps youtube, link.me, carrd and the apex slash Curl Tapes about URL
+  ok   B. Person sameAs holds only verified URLs (no duplicates)
+  ok   B. JSON-LD has no www.thecurltapes.com, instagram, bandcamp or music.apple.com/profile
+  ok   B. target phrases still in the Person / WebSite graph (Blake Zuniga, Blake Z Music, Zuniga, Zuniga Music, guitar, blues folk)
+  ok   B. tiny Collection #vinyl-vault: creator #blake, url set, no inlined albums, < 600 B — 208 B
+  ok   B. index.html has exactly one rel=alternate application/ld+json link to collection.jsonld — <link rel="alternate" type="application/ld+json" href="apps/vinyl-vault/collection.jsonld">
+  ok   B. collection.jsonld is referenced by index.html only through that link (no preload, script, fetch)
+  ok   B. linked collection.jsonld exists, parses and is #vinyl-vault
+  ok   C. /llms.txt exists at the site root
+  ok   C. llms.txt is plain text (no HTML wrapper or tags)
+  ok   C. llms.txt states he is a former member of The Curl Tapes
+  ok   C. llms.txt never calls him a current member
+  ok   C. llms.txt names blakezuniga.com
+  ok   C. llms.txt lists the key pages and entity @ids
+  ok   C. llms.txt uses all six phrases
+  ok   C. llms.txt reads naturally (each multi-word phrase <= 6 times, no bare keyword-list line, < 4 KB)
+  ok   C. llms.txt has no secrets (key / token / password patterns)
+       script-src + link tags: before 19 -> after 24; added ["<link rel=\"alternate\" type=\"application/ld+json\" href=\"apps/vinyl-vault/collection.jsonld\">","<link rel=\"modulepreload\" href=\"shared/assets.js\">","<link rel=\"modulepreload\" href=\"shared/device.js\">","<link rel=\"modulepreload\" href=\"shared/skin.js\">","<link rel=\"modulepreload\" href=\"shared/orbit.js\">"]; removed []
+       t640u orbit modulepreload: allowed only at tag index 12 (right after the skin modulepreload); found at 12 (count 1)
+  ok   D. first-paint script/link tags = baseline + the one alternate jsonld link + the one t640u shared/assets.js modulepreload right after the last baseline modulepreload (+ optionally the one t640u shared/device.js modulepreload right after it, + optionally then the one t640u shared/skin.js modulepreload right after that, + optionally then the one t640u shared/orbit.js modulepreload right after that) (same order)
+  ok   D. inline <script> / <style> block counts unchanged
+  FAIL D. index.html identical to baseline outside JSON-LD except: -.seo-copy CSS line, -.seo-copy div, +alternate link
+  ok   D. no hidden-text CSS in index.html (1px box, clip, sr-only, text-indent) — before 5 -> after 0
+  ok   D. no CSS file gains hidden-text rules
+  ok   D. apps/vinyl-vault/vinyl-vault.js byte-identical to baseline
+  ok   D. robots.txt byte-identical to baseline
+  ok   D. harness.css byte-identical to baseline
+  ok   D. harness.js byte-identical to baseline
+  ok   D. widgets.js byte-identical to baseline (t640u: or exactly baseline minus the deleted photosWidget() block)
+  ok   D. chrome.css byte-identical to baseline
+  ok   D. chrome.js byte-identical to baseline
+  ok   D. amp-chrome.css byte-identical to baseline
+  ok   D. amp-chrome.js byte-identical to baseline
+  ok   D. amp-transit.css byte-identical to baseline
+  ok   D. layout.json byte-identical to baseline
+  ok   D. 404.html byte-identical to baseline
+  ok   D. CNAME byte-identical to baseline
+  ok   D. records 001–113 identical to baseline
+  ok   D. records.json adds only id 114 The Edgar Winter Group — They Only Come Out at Night
+  ok   D. collection.jsonld is 114 MusicAlbums including They Only Come Out at Night
+  ok   D. sitemap.xml lists the new 114 cover plus the OG image
+  ok   D. index.html gzip-6 and gzip-9 deltas each < 1024 B
+  FAIL t495u-bz-seo-ai (1 failing)
+=== S11. root amp-chrome.js: one extra space (byte identity; expect t479u f amp-chrome FAIL, t495u amp-chrome FAIL)
+--- checks/t479u-vv-seo.mjs exit 1
+  ok   records.json has 114 records — 114
+  ok   a. vinyl-vault.js exports pure coverAlt(record)
+  ok   a. all 114 records get a non-empty alt — 114/114
+  ok   b. every alt has artist, album, year and exactly one family (= id % 6) — 114/114
+  ok   c. six families equal (max - min <= 1)
+  ok   a. grid img.alt = coverAlt(r)
+  ok   a. show() sets popImg.alt = coverAlt(r)
+  ok   a. no empty alt assignments left (.alt = '')
+  ok   a. no other alt wording left — 2 assignments
+  ok   d. sitemap.xml: no bare & (well-formed entities)
+  ok   d. sitemap.xml declares the image namespace
+  ok   d. homepage <url> present
+  ok   d. OG image entry still present
+  ok   d. all 114 covers in the image sitemap with loc, title, caption (artist, album, year, family) — 114/114
+  ok   d. sitemap image count = 114 covers + OG — 115
+  ok   e. apps/vinyl-vault/collection.jsonld exists and parses
+  ok   e. collection.jsonld: schema.org Collection #vinyl-vault, creator #blake
+  ok   e. 114 MusicAlbum entries with name, byArtist, datePublished, image, isPartOf #vinyl-vault — 114/114
+  ok   e. index.html JSON-LD parses
+  ok   e. existing graph (WebSite, Person #blake, MusicGroup, ProfilePage) unchanged outside the t495u Person edits
+  ok   e. t495u: Person alumniOf = OrganizationRole "former member" around the unchanged baseline band node
+  ok   e. t495u: every baseline Person sameAs kept (Curl Tapes about URL in apex slash form)
+  ok   e. index.html has one tiny Collection node linked to #blake (no inlined albums) — 208 bytes
+  ok   f. harness.css byte-identical to baseline
+  ok   f. harness.js byte-identical to baseline
+  ok   f. widgets.js byte-identical to baseline (t640u: or exactly baseline minus the deleted photosWidget() block)
+  ok   f. chrome.css byte-identical to baseline
+  ok   f. chrome.js byte-identical to baseline
+  ok   f. amp-chrome.css byte-identical to baseline
+  FAIL f. amp-chrome.js byte-identical to baseline
+  ok   f. amp-transit.css byte-identical to baseline
+  ok   f. widget-ids.js byte-identical to baseline
+  ok   f. layout-runtime.js byte-identical to baseline
+  FAIL f. index.html identical to baseline outside the JSON-LD block (t495u: -.seo-copy CSS line, -.seo-copy div, +alternate link)
+  ok   f. vinyl-vault.js identical to baseline except comments, alt assignments and the helper block
+  ok   f. helper block is pure (no fetch / import / URL / src / DOM / style)
+  ok   f. vinyl-vault.js network primitives unchanged (fetch, import(), new URL, .src, preload, img) — 1,0,5,2,0,2 -> 1,0,5,2,0,2
+  ok   f. index.html does not reference collection.jsonld or the build script (except the one t495u alternate link)
+  ok   f. widgets.js does not reference collection.jsonld or the build script
+  ok   f. harness.js does not reference collection.jsonld or the build script
+  ok   f. apps/vinyl-vault/vinyl-vault.js does not reference collection.jsonld or the build script
+  ok   f. 404.html does not reference collection.jsonld or the build script
+  ok   g. index.html gzip delta < 2048 B
+  ok   g. records 001–113 unchanged vs ba754ae
+  ok   g. records.json adds only id 114 after the ba754ae list
+       t640u shared/orbit.js modulepreload reference found and excluded
+       t640u index.html:import:./shared/orbit.js excluded once (orbit preload exclusion applied)
+       t640u index.html:import:./shared/orbit.js excluded once (orbit preload exclusion applied)
+       t640u index.html:import:./shared/math.js excluded once (orbit preload exclusion applied)
+       t640u shared/orbit.js:import:./math.js excluded once (orbit preload exclusion applied)
+       t640u layout/title.js:import:../shared/orbit.js excluded once (orbit preload exclusion applied)
+       t640u layout/camera.js:import:../shared/orbit.js excluded once (orbit preload exclusion applied)
+       first-paint diff vs baseline after exclusions: added []; removed []
+  ok   g. first-paint request references unchanged (same count, same order; t495u alternate jsonld link, t640u shared/assets.js modulepreload + its 2 import specifiers, t640u shared/device.js modulepreload + its <= 2 index.html import specifiers, t640u step 7 shared/skin.js modulepreload + its 3 specifiers, t640u step 8 shared/orbit.js modulepreload + its 6 listed specifiers, and the t640u photosWidget()/speed-layout removals excluded once each under their gates)
+  ok   g. vinyl-vault.js not in the first-paint module set
+  ok   h. robots.txt keeps Sitemap: https://blakezuniga.com/sitemap.xml
+  ok   i. no Zuniga Philosophy / layout editor / photo manager files
+  ok   i. no ?zp=1 / ?edit=1 hook in index.html
+  FAIL t479u-vv-seo (2 failing)
+--- checks/t495u-bz-seo-ai.mjs exit 1
+  ok   A. no .seo-copy CSS rule or element left in index.html — 0 mention(s)
+  ok   A. exactly one <noscript> block — 1
+  ok   A. <noscript> has no attributes (not styled or hidden)
+  ok   A. <noscript> is byte-identical to the baseline fallback (same facts)
+  ok   A. <noscript> holds one h1 and the existing bio
+  ok   A. bio / h1 appear nowhere outside <noscript> (no second hidden copy)
+  ok   B. index.html has one JSON-LD block and it parses — 1 block(s)
+  ok   B. @ids stable: #website, #blake, #zuniga, #profilepage, #vinyl-vault
+  ok   B. node types unchanged (WebSite, Person, MusicGroup, ProfilePage, Collection)
+  ok   B. Person #blake description carries the official-site / Blake Z / Zuniga Music / former member / Zuniga Volume One facts
+  ok   B. description never calls him a current member ("member of The Curl Tapes" only after "former")
+  ok   B. band relation is former-member (OrganizationRole roleName "former member", or alumniOf + "former member" wording)
+  ok   B. no unqualified current member / memberOf of #band from Person
+  ok   B. no node lists #blake as a current member
+  ok   B. no endDate / startDate invented in the Person graph
+  ok   B. Person sameAs keeps youtube, link.me, carrd and the apex slash Curl Tapes about URL
+  ok   B. Person sameAs holds only verified URLs (no duplicates)
+  ok   B. JSON-LD has no www.thecurltapes.com, instagram, bandcamp or music.apple.com/profile
+  ok   B. target phrases still in the Person / WebSite graph (Blake Zuniga, Blake Z Music, Zuniga, Zuniga Music, guitar, blues folk)
+  ok   B. tiny Collection #vinyl-vault: creator #blake, url set, no inlined albums, < 600 B — 208 B
+  ok   B. index.html has exactly one rel=alternate application/ld+json link to collection.jsonld — <link rel="alternate" type="application/ld+json" href="apps/vinyl-vault/collection.jsonld">
+  ok   B. collection.jsonld is referenced by index.html only through that link (no preload, script, fetch)
+  ok   B. linked collection.jsonld exists, parses and is #vinyl-vault
+  ok   C. /llms.txt exists at the site root
+  ok   C. llms.txt is plain text (no HTML wrapper or tags)
+  ok   C. llms.txt states he is a former member of The Curl Tapes
+  ok   C. llms.txt never calls him a current member
+  ok   C. llms.txt names blakezuniga.com
+  ok   C. llms.txt lists the key pages and entity @ids
+  ok   C. llms.txt uses all six phrases
+  ok   C. llms.txt reads naturally (each multi-word phrase <= 6 times, no bare keyword-list line, < 4 KB)
+  ok   C. llms.txt has no secrets (key / token / password patterns)
+       script-src + link tags: before 19 -> after 24; added ["<link rel=\"alternate\" type=\"application/ld+json\" href=\"apps/vinyl-vault/collection.jsonld\">","<link rel=\"modulepreload\" href=\"shared/assets.js\">","<link rel=\"modulepreload\" href=\"shared/device.js\">","<link rel=\"modulepreload\" href=\"shared/skin.js\">","<link rel=\"modulepreload\" href=\"shared/orbit.js\">"]; removed []
+       t640u orbit modulepreload: allowed only at tag index 12 (right after the skin modulepreload); found at 12 (count 1)
+  ok   D. first-paint script/link tags = baseline + the one alternate jsonld link + the one t640u shared/assets.js modulepreload right after the last baseline modulepreload (+ optionally the one t640u shared/device.js modulepreload right after it, + optionally then the one t640u shared/skin.js modulepreload right after that, + optionally then the one t640u shared/orbit.js modulepreload right after that) (same order)
+  ok   D. inline <script> / <style> block counts unchanged
+  FAIL D. index.html identical to baseline outside JSON-LD except: -.seo-copy CSS line, -.seo-copy div, +alternate link
+  ok   D. no hidden-text CSS in index.html (1px box, clip, sr-only, text-indent) — before 5 -> after 0
+  ok   D. no CSS file gains hidden-text rules
+  ok   D. apps/vinyl-vault/vinyl-vault.js byte-identical to baseline
+  ok   D. robots.txt byte-identical to baseline
+  ok   D. harness.css byte-identical to baseline
+  ok   D. harness.js byte-identical to baseline
+  ok   D. widgets.js byte-identical to baseline (t640u: or exactly baseline minus the deleted photosWidget() block)
+  ok   D. chrome.css byte-identical to baseline
+  ok   D. chrome.js byte-identical to baseline
+  ok   D. amp-chrome.css byte-identical to baseline
+  FAIL D. amp-chrome.js byte-identical to baseline
+  ok   D. amp-transit.css byte-identical to baseline
+  ok   D. layout.json byte-identical to baseline
+  ok   D. 404.html byte-identical to baseline
+  ok   D. CNAME byte-identical to baseline
+  ok   D. records 001–113 identical to baseline
+  ok   D. records.json adds only id 114 The Edgar Winter Group — They Only Come Out at Night
+  ok   D. collection.jsonld is 114 MusicAlbums including They Only Come Out at Night
+  ok   D. sitemap.xml lists the new 114 cover plus the OG image
+  ok   D. index.html gzip-6 and gzip-9 deltas each < 1024 B
+  FAIL t495u-bz-seo-ai (2 failing)

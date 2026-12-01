@@ -1,0 +1,19 @@
+root: /tmp/t8/head
+PASS (0) all 24 old fragments found verbatim in f13fb07 (each exactly as often as expected)
+PASS (0) the old home spin / damp / drag fragments read no reduced-motion setting (so the reduced-motion series = the plain series)
+FAIL (A) shared/orbit.js exists under the root (/tmp/t8/head/shared/orbit.js)
+info (C) step 0 snapshot on disk: dragRight120px sign -1 reliable true; idle sign 0 reliable false (pinned here: -1)
+PASS (C) page / settled (reveal done + amp13 requested + 6 s network quiet) in 57 s
+info (C) idle (8 s apart, NOT gated: step 0 SF-3): dx 0 sign 0 reliable false (errAtBest 2342.77, errAtZero 2342.77, meanPixelDiff 8.748)
+info (C) warm-up net-zero drag: showT -1000000000 -> 0.7 (layout hold was on, released by the drag)
+info (C) drag part 1/4 (+30 px, 3 moves): shot at showT 0.5 (12594 ms after mouse up); dx -13 sign -1 reliable false (errAtBest 7871.32, errAtZero 8519.43, meanPixelDiff 18.406)
+info (C) drag part 2/4 (+30 px, 3 moves): shot at showT 0.5 (11212 ms after mouse up); dx -12 sign -1 reliable false (errAtBest 8928.9, errAtZero 9569.96, meanPixelDiff 21.521)
+info (C) drag part 3/4 (+30 px, 3 moves): shot at showT 0.5 (10670 ms after mouse up); dx -10 sign -1 reliable false (errAtBest 8428.98, errAtZero 8942.98, meanPixelDiff 18.04)
+info (C) drag part 4/4 (+30 px, 3 moves): shot at showT 0.5 (10498 ms after mouse up); dx -10 sign -1 reliable false (errAtBest 4863.11, errAtZero 5047.61, meanPixelDiff 14.603)
+info (C) __dbg read-only (Decision 23): before the drag mode show showT 0.7; after mode show showT 0.667
+PASS (C) every drag part reached the orbit (showT restarted from 0; each shot taken at showT in [0.5, 3): settled, spin not yet back)
+PASS (C) drag right 120 px (mouse, 12 moves in 4 parts), step 0 measure (maxDx 250): dx -50 sign -1 reliable true (errAtBest 6055.39, errAtZero 8503.71, meanPixelDiff 23.501); step 0 snapshot sign -1
+PASS (C) each 30 px part shifts the same way: signs [-1,-1,-1,-1] (dx [-13,-12,-10,-10], reliable [false,false,false,false]); no part without a shift (0) or reversed (+1)
+PASS (C) no uncaught page errors (0)
+FAIL t640u-orbit-shared
+exit 1

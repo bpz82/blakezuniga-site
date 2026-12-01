@@ -1,6 +1,7 @@
 // layout/title.js: billboards the ZUNIGA title mesh at a saved screen position (cx, cy, s, rz at a depth in front of
 // the camera). Contract: place(mesh, cam, T) runs from the layout frame hook right before each render, so it wins
 // over the per-tick word placement in index.html (zgWordTick) and keeps working while the camera orbits.
+import { HOME_CAMERA } from '../shared/orbit.js';   // t640u step 8 (H5): the home camera fov the saved title scale is tuned for
 let titleMesh = null;
 const fw = { x: 0, y: 0, z: 0 }, up = { x: 0, y: 0, z: 0 }, rt = { x: 0, y: 0, z: 0 };
 
@@ -131,7 +132,7 @@ export function place(mesh, cam, T) {
   const D = T.depth || 420;
   if (I.s0 == null) I.s0 = mesh.scale.x;   // only used when the layout has no saved scale
   // Blake t452u: the saved scale is tuned for home fov 38; at amp / walk fov (72+) scale it so the on-screen size matches the home pose
-  const fk = Math.tan(cam.fov * Math.PI / 360) / Math.tan(38 * Math.PI / 360);
+  const fk = Math.tan(cam.fov * Math.PI / 360) / Math.tan(HOME_CAMERA.fov * Math.PI / 360);   // t640u step 8 (H5): home fov from shared/orbit.js
   const cx = T.cx || 0, cy = T.cy || 0, s = (T.s != null ? T.s : I.s0) * fk, rz = T.rz || 0;
   const now = performance.now();
   const k = mode === 'show' ? introK(now) : null;
