@@ -1,0 +1,23 @@
+root: /tmp/t640u-s6-head
+PASS (0) all 17 old formulas found verbatim in ec73022 (each exactly as often as expected)
+FAIL (A) shared/device.js exists under the root (../../../tmp/t640u-s6-head/shared/device.js)
+PASS (D fine) emulation: matchMedia('(pointer: coarse)') = false (want false); 'ontouchstart' in window = false
+PASS (D fine) the amp was added and shown (window.__amp7Shown)
+info (D fine) boot-ready: lights DirectionalLight:3,HemisphereLight:1,PointLight:1,SpotLight:9 shadows:1, AMP7 slots 3, programs 32; end: lights DirectionalLight:3,HemisphereLight:1,PointLight:1,SpotLight:9 shadows:1, slots 0, programs 49; 65 frames probed; signature changes [{"sig":"DirectionalLight:3,HemisphereLight:1,PointLight:1,SpotLight:9 shadows:1","amp":false,"slots":3,"t":45164}]
+PASS (D fine) probe ran without error
+PASS (D fine) AMP7 light slots at boot-ready = 3 (want 3: 2 spot + 1 point, the old formula's count)
+PASS (D fine) scene light signature identical on every frame from boot-ready to amp shown + 3 s (1 distinct; DirectionalLight:3,HemisphereLight:1,PointLight:1,SpotLight:9 shadows:1 -> DirectionalLight:3,HemisphereLight:1,PointLight:1,SpotLight:9 shadows:1)
+PASS (D fine) all 32 programs present at boot-ready are still in renderer.info.programs after the amp (0 gone; 17 added)
+PASS (D fine) no recompile: each of the 62 boot-ready materials still in the scene (of 62) uses the same program after the amp (0 switched to a new program)
+PASS (D fine) no uncaught page errors (0)
+PASS (D coarse) emulation: matchMedia('(pointer: coarse)') = true (want true); 'ontouchstart' in window = true
+PASS (D coarse) the amp was added and shown (window.__amp7Shown)
+info (D coarse) boot-ready: lights DirectionalLight:3,HemisphereLight:1,SpotLight:9 shadows:1, AMP7 slots 2, programs 31; end: lights DirectionalLight:3,HemisphereLight:1,SpotLight:9 shadows:1, slots 0, programs 48; 76 frames probed; signature changes [{"sig":"DirectionalLight:3,HemisphereLight:1,SpotLight:9 shadows:1","amp":false,"slots":2,"t":52703}]
+PASS (D coarse) probe ran without error
+PASS (D coarse) AMP7 light slots at boot-ready = 2 (want 2: 2 spot + 0 point, the old formula's count)
+PASS (D coarse) scene light signature identical on every frame from boot-ready to amp shown + 3 s (1 distinct; DirectionalLight:3,HemisphereLight:1,SpotLight:9 shadows:1 -> DirectionalLight:3,HemisphereLight:1,SpotLight:9 shadows:1)
+PASS (D coarse) all 31 programs present at boot-ready are still in renderer.info.programs after the amp (0 gone; 17 added)
+PASS (D coarse) no recompile: each of the 62 boot-ready materials still in the scene (of 62) uses the same program after the amp (0 switched to a new program)
+PASS (D coarse) no uncaught page errors (0)
+FAIL t640u-device-one-source
+exit 1

@@ -1,74 +1,11 @@
 {
-  "note": "Official allowlist for t640u-module-boundaries, Decision 6 set by WEBSITE with Claude PASS (review-step3-out.md) per Blake t667u, 1:17 PM ET Dec 1 2026. Promoted from t640u-allowlist.proposed.json (kept as the pre-approval copy). GAP rows (F3 TextureLoaders, F7 zuniga3d.js) and count caps included. deleteBy = planned step date + 7 days (step 4: 2026-12-09; step 6: 2026-12-12; step 7: 2026-12-15; step 8: 2026-12-16; step 9: 2026-12-17; step 2 rows: 2026-12-08; permanent yearly review: 2027-12-01). Re-dating a deleteBy needs no extra OK (bylaw rule 4). Step 2 (t640u): removed the zuniga3d.js mesh row (F7) and the photo-tv/speed-layout.js viewport row (H9); both files deleted and now on the RETIRED path list in checks/t640u-module-boundaries.mjs. t640u-allowlist.proposed.json is the pre-Decision-6 snapshot and is intentionally NOT kept in sync.",
+  "note": "Official allowlist for t640u-module-boundaries, Decision 6 set by WEBSITE with Claude PASS (review-step3-out.md) per Blake t667u, 1:17 PM ET Dec 1 2026. Promoted from t640u-allowlist.proposed.json (kept as the pre-approval copy). GAP rows (F3 TextureLoaders, F7 zuniga3d.js) and count caps included. deleteBy = planned step date + 7 days (step 4: 2026-12-09; step 6: 2026-12-12; step 7: 2026-12-15; step 8: 2026-12-16; step 9: 2026-12-17; step 2 rows: 2026-12-08; permanent yearly review: 2027-12-01). Re-dating a deleteBy needs no extra OK (bylaw rule 4). Step 2 (t640u): removed the zuniga3d.js mesh row (F7) and the photo-tv/speed-layout.js viewport row (H9); both files deleted and now on the RETIRED path list in checks/t640u-module-boundaries.mjs. t640u-allowlist.proposed.json is the pre-Decision-6 snapshot and is intentionally NOT kept in sync. Step 6 (t640u): removed the 8 rows whose copies are gone (index.html coarse x3 and AMP7_SLOTS.push, amp13/amp.js AMP10_PHONE and pilot pointLight, amp13/amp-walk.js isTouch, amp13/amp-chrome.js, walk-help.js, photo-tv/photo-tv.js viewport re-type); all now read shared/device.js or layout/doc.js viewportOf. Kept: the root amp-chrome.js row (copy still there: t479u f / t495u D pin amp-chrome.js byte-identical, so step 6 did not edit it; needs a WEBSITE decision) and the harness.js width-only row (documented distinct rule).",
   "entries": [
-    {
-      "file": "index.html",
-      "pattern": "^(?!.*AMP7_SLOTS).*matchMedia\\('\\(pointer:\\s*coarse\\)'\\)",
-      "count": 3,
-      "reason": "F4 device rule copies (TOUCH at the guitar boot; touch flags in the amp placement code). Removed by shared/device.js in step 6. Step 2 deleted the 2 copies in the amp6 range, cap 5 -> 3 (else a new copy would slip under the cap).",
-      "ask": "t640u/t646u/t667u",
-      "deleteBy": "2026-12-12",
-      "status": "approved Decision 6 (WEBSITE, Blake t667u 1:17 PM ET Dec 1; Claude PASS review-step3-out.md)"
-    },
-    {
-      "file": "index.html",
-      "pattern": "AMP7_SLOTS\\.push",
-      "count": 1,
-      "reason": "F5 light-slot rule (must equal amp13/amp.js:2497 by convention). Becomes LIGHT_SLOT_COARSE in shared/device.js in step 6.",
-      "ask": "t640u/t646u/t667u",
-      "deleteBy": "2026-12-12",
-      "status": "approved Decision 6 (WEBSITE, Blake t667u 1:17 PM ET Dec 1; Claude PASS review-step3-out.md)"
-    },
-    {
-      "file": "amp13/amp.js",
-      "pattern": "const AMP10_PHONE = ",
-      "count": 1,
-      "reason": "F4 device rule copy (AMP10_PHONE == PHONE_TIER). Step 6.",
-      "ask": "t640u/t646u/t667u",
-      "deleteBy": "2026-12-12",
-      "status": "approved Decision 6 (WEBSITE, Blake t667u 1:17 PM ET Dec 1; Claude PASS review-step3-out.md)"
-    },
-    {
-      "file": "amp13/amp.js",
-      "pattern": "^&& matchMedia\\('\\(pointer:\\s*coarse\\)'\\)\\.matches\\)",
-      "count": 1,
-      "reason": "F5 light-slot rule (pair of index.html AMP7_SLOTS). Step 6.",
-      "ask": "t640u/t646u/t667u",
-      "deleteBy": "2026-12-12",
-      "status": "approved Decision 6 (WEBSITE, Blake t667u 1:17 PM ET Dec 1; Claude PASS review-step3-out.md)"
-    },
-    {
-      "file": "amp13/amp-walk.js",
-      "pattern": "const isTouch = ",
-      "count": 1,
-      "reason": "F4 device rule copy (amp-walk isTouch == TOUCH_INPUT). Step 6.",
-      "ask": "t640u/t646u/t667u",
-      "deleteBy": "2026-12-12",
-      "status": "approved Decision 6 (WEBSITE, Blake t667u 1:17 PM ET Dec 1; Claude PASS review-step3-out.md)"
-    },
     {
       "file": "amp-chrome.js",
       "pattern": "pointer:\\s*coarse|on[t]ouchstart",
       "count": 2,
       "reason": "F4 device rule copy in the root amp-chrome.js (F14 duplicate of amp13/amp-chrome.js; step 2 deletion candidate, else step 6).",
-      "ask": "t640u/t646u/t667u",
-      "deleteBy": "2026-12-12",
-      "status": "approved Decision 6 (WEBSITE, Blake t667u 1:17 PM ET Dec 1; Claude PASS review-step3-out.md)"
-    },
-    {
-      "file": "amp13/amp-chrome.js",
-      "pattern": "pointer:\\s*coarse|on[t]ouchstart",
-      "count": 3,
-      "reason": "F4 device rule copies (HINT_WALK_TOUCH, body.touch). Step 6.",
-      "ask": "t640u/t646u/t667u",
-      "deleteBy": "2026-12-12",
-      "status": "approved Decision 6 (WEBSITE, Blake t667u 1:17 PM ET Dec 1; Claude PASS review-step3-out.md)"
-    },
-    {
-      "file": "walk-help.js",
-      "pattern": "pointer:\\s*coarse|on[t]ouchstart",
-      "count": 2,
-      "reason": "F4 live touch rule, incl. its media-query-or-touchstart-handler variant (becomes coarseNow() in shared/device.js). Step 6.",
       "ask": "t640u/t646u/t667u",
       "deleteBy": "2026-12-12",
       "status": "approved Decision 6 (WEBSITE, Blake t667u 1:17 PM ET Dec 1; Claude PASS review-step3-out.md)"
@@ -92,22 +29,13 @@
       "status": "approved Decision 6 (WEBSITE, Blake t667u 1:17 PM ET Dec 1; Claude PASS review-step3-out.md)"
     },
     {
-      "file": "photo-tv/photo-tv.js",
-      "pattern": "innerWidth < 600 \\|\\| innerWidth < innerHeight",
-      "count": 1,
-      "reason": "H9 re-typed viewportOf rule (import layout/doc.js viewportOf instead).",
-      "ask": "t640u/t646u/t667u",
-      "deleteBy": "2026-12-12",
-      "status": "approved Decision 6 (WEBSITE, Blake t667u 1:17 PM ET Dec 1; Claude PASS review-step3-out.md)"
-    },
-    {
       "file": "harness.js",
       "pattern": "vw < 600",
       "count": 4,
-      "reason": "H9 width-only viewport variant (PLAN cites harness.js:582, 714-715; the tool also finds the same rule at :393, the tile scale). Import viewportOf or write the width-only rule down as distinct.",
+      "reason": "H9 width-only rule, documented as DISTINCT from layout/doc.js viewportOf (t640u step 6): harness.js uses `vw < 600` (width only, portrait ignored) for the tile scale (:393), the phone tile gap (:582) and the row margin / phone flag (:714-715). viewportOf is `w < 600 || w < h`; merging would make portrait tablets / narrow desktop windows phone-sized tiles, i.e. a tile layout change, so it is NOT merged (PLAN H9: write the width-only rule down as distinct). Behaviour unchanged.",
       "ask": "t640u/t646u/t667u",
-      "deleteBy": "2026-12-12",
-      "status": "approved Decision 6 (WEBSITE, Blake t667u 1:17 PM ET Dec 1; Claude PASS review-step3-out.md)"
+      "deleteBy": "2027-12-01",
+      "status": "approved Decision 6 (WEBSITE, Blake t667u 1:17 PM ET Dec 1; Claude PASS review-step3-out.md); step 6: reason re-worded only (documented distinct width-only rule); deleteBy re-dated 2027-12-01 (permanent yearly review) by WEBSITE after Claude PASS review-step6-out.md, bylaw rule 4"
     },
     {
       "file": "models/guitar.skin.js",

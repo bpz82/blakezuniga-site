@@ -95,7 +95,8 @@ try {
   }
 
   // (3) planted regressions
-  for (const rel of ['photo-tv', 'shared', 'layout.json', 'checks/lib.mjs', ...CHECKS.map((id) => `checks/${id}.mjs`)]) copyTree(rel);
+  // t640u step 6: + layout/doc.js (photo-tv.js now imports viewportOf from it, H9). Copy list only; no assertion changed.
+  for (const rel of ['photo-tv', 'shared', 'layout.json', 'layout/doc.js', 'checks/lib.mjs', ...CHECKS.map((id) => `checks/${id}.mjs`)]) copyTree(rel);
   const orig = {};
   const FILES = { ptv: 'photo-tv/photo-tv.js', inlay: 'photo-tv/sign-inlay.js', pose: 'photo-tv/panel-pose.js' };
   for (const [k, rel] of Object.entries(FILES)) orig[k] = fs.readFileSync(path.join(tmp, rel), 'utf8');

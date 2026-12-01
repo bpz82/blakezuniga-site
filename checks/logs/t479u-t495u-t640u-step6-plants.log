@@ -1,0 +1,189 @@
+=== P0. control: copy unmodified (expect t479u g ok, t495u tags ok; only index identity FAILs)
+--- checks/t479u-vv-seo.mjs exit 1
+  FAIL f. index.html identical to baseline outside the JSON-LD block (t495u: -.seo-copy CSS line, -.seo-copy div, +alternate link)
+  ok   f. index.html does not reference collection.jsonld or the build script (except the one t495u alternate link)
+       t640u shared/device.js modulepreload reference found and excluded
+       t640u index.html:import:./shared/device.js #1 excluded once (device preload exclusion applied)
+       t640u index.html:import:./shared/device.js #2 excluded once (device preload exclusion applied)
+       first-paint diff vs baseline after exclusions: added []; removed []
+  ok   g. first-paint request references unchanged (same count, same order; t495u alternate jsonld link, t640u shared/assets.js modulepreload + its 2 import specifiers, t640u shared/device.js modulepreload + its <= 2 index.html import specifiers, and the t640u p
+  ok   g. vinyl-vault.js not in the first-paint module set
+  FAIL t479u-vv-seo (1 failing)
+--- checks/t495u-bz-seo-ai.mjs exit 1
+       script-src + link tags: before 19 -> after 22; added ["<link rel=\"alternate\" type=\"application/ld+json\" href=\"apps/vinyl-vault/collection.jsonld\">","<link rel=\"modulepreload\" href=\"shared/assets.js\">","<link rel=\"modulepreload\" href=\"shared/d
+       t640u assets modulepreload: expected at tag index 9 (after baseline's last modulepreload); found at 9 (count 1)
+       t640u device modulepreload: allowed only at tag index 10 (right after the assets modulepreload); found at 10 (count 1)
+  ok   D. first-paint script/link tags = baseline + the one alternate jsonld link + the one t640u shared/assets.js modulepreload right after the last baseline modulepreload (+ optionally the one t640u shared/device.js modulepreload right after it) (same order)
+  FAIL D. index.html identical to baseline outside JSON-LD except: -.seo-copy CSS line, -.seo-copy div, +alternate link
+  ok   D. index.html gzip-6 and gzip-9 deltas each < 1024 B
+  FAIL t495u-bz-seo-ai (1 failing)
+=== P1. index.html: device modulepreload removed (imports no longer excluded; expect t479u g FAIL, t495u tags ok = step-1 list)
+--- checks/t479u-vv-seo.mjs exit 1
+  FAIL f. index.html identical to baseline outside the JSON-LD block (t495u: -.seo-copy CSS line, -.seo-copy div, +alternate link)
+  ok   f. index.html does not reference collection.jsonld or the build script (except the one t495u alternate link)
+       t640u shared/device.js modulepreload reference NOT excluded (needs exactly one device preload tag and the assets preload exclusion)
+       t640u index.html:import:./shared/device.js #1 NOT excluded (device preload exclusion did not apply)
+       t640u index.html:import:./shared/device.js #2 NOT excluded (device preload exclusion did not apply)
+       first-paint diff vs baseline after exclusions: added ["index.html:import:./shared/device.js","index.html:import:./shared/device.js"]; removed []
+  FAIL g. first-paint request references unchanged (same count, same order; t495u alternate jsonld link, t640u shared/assets.js modulepreload + its 2 import specifiers, t640u shared/device.js modulepreload + its <= 2 index.html import specifiers, and the t640u p
+  ok   g. vinyl-vault.js not in the first-paint module set
+  FAIL t479u-vv-seo (2 failing)
+--- checks/t495u-bz-seo-ai.mjs exit 1
+       t640u assets modulepreload: expected at tag index 9 (after baseline's last modulepreload); found at 9 (count 1)
+       t640u device modulepreload: allowed only at tag index 10 (right after the assets modulepreload); found at -1 (count 0)
+  ok   D. first-paint script/link tags = baseline + the one alternate jsonld link + the one t640u shared/assets.js modulepreload right after the last baseline modulepreload (+ optionally the one t640u shared/device.js modulepreload right after it) (same order)
+  FAIL D. index.html identical to baseline outside JSON-LD except: -.seo-copy CSS line, -.seo-copy div, +alternate link
+  ok   D. index.html gzip-6 and gzip-9 deltas each < 1024 B
+  FAIL t495u-bz-seo-ai (1 failing)
+=== P2. index.html: device modulepreload duplicated (expect t479u g FAIL, t495u tags FAIL)
+--- checks/t479u-vv-seo.mjs exit 1
+  FAIL f. index.html identical to baseline outside the JSON-LD block (t495u: -.seo-copy CSS line, -.seo-copy div, +alternate link)
+  ok   f. index.html does not reference collection.jsonld or the build script (except the one t495u alternate link)
+       t640u shared/device.js modulepreload reference NOT excluded (needs exactly one device preload tag and the assets preload exclusion)
+       t640u index.html:import:./shared/device.js #1 NOT excluded (device preload exclusion did not apply)
+       t640u index.html:import:./shared/device.js #2 NOT excluded (device preload exclusion did not apply)
+       first-paint diff vs baseline after exclusions: added ["index.html:link:shared/device.js","index.html:link:shared/device.js","index.html:import:./shared/device.js","index.html:import:./shared/device.js"]; removed []
+  FAIL g. first-paint request references unchanged (same count, same order; t495u alternate jsonld link, t640u shared/assets.js modulepreload + its 2 import specifiers, t640u shared/device.js modulepreload + its <= 2 index.html import specifiers, and the t640u p
+  ok   g. vinyl-vault.js not in the first-paint module set
+  FAIL t479u-vv-seo (2 failing)
+--- checks/t495u-bz-seo-ai.mjs exit 1
+       script-src + link tags: before 19 -> after 23; added ["<link rel=\"alternate\" type=\"application/ld+json\" href=\"apps/vinyl-vault/collection.jsonld\">","<link rel=\"modulepreload\" href=\"shared/assets.js\">","<link rel=\"modulepreload\" href=\"shared/d
+       t640u assets modulepreload: expected at tag index 9 (after baseline's last modulepreload); found at 9 (count 1)
+       t640u device modulepreload: allowed only at tag index 10 (right after the assets modulepreload); found at 10 (count 2)
+  FAIL D. first-paint script/link tags = baseline + the one alternate jsonld link + the one t640u shared/assets.js modulepreload right after the last baseline modulepreload (+ optionally the one t640u shared/device.js modulepreload right after it) (same order)
+  FAIL D. index.html identical to baseline outside JSON-LD except: -.seo-copy CSS line, -.seo-copy div, +alternate link
+  ok   D. index.html gzip-6 and gzip-9 deltas each < 1024 B
+  FAIL t495u-bz-seo-ai (2 failing)
+=== P3. index.html: device modulepreload moved before the assets preload (expect t495u tags FAIL)
+--- checks/t479u-vv-seo.mjs exit 1
+  FAIL f. index.html identical to baseline outside the JSON-LD block (t495u: -.seo-copy CSS line, -.seo-copy div, +alternate link)
+  ok   f. index.html does not reference collection.jsonld or the build script (except the one t495u alternate link)
+       t640u shared/device.js modulepreload reference found and excluded
+       t640u index.html:import:./shared/device.js #1 excluded once (device preload exclusion applied)
+       t640u index.html:import:./shared/device.js #2 excluded once (device preload exclusion applied)
+       first-paint diff vs baseline after exclusions: added []; removed []
+  ok   g. first-paint request references unchanged (same count, same order; t495u alternate jsonld link, t640u shared/assets.js modulepreload + its 2 import specifiers, t640u shared/device.js modulepreload + its <= 2 index.html import specifiers, and the t640u p
+  ok   g. vinyl-vault.js not in the first-paint module set
+  FAIL t479u-vv-seo (1 failing)
+--- checks/t495u-bz-seo-ai.mjs exit 1
+       script-src + link tags: before 19 -> after 22; added ["<link rel=\"alternate\" type=\"application/ld+json\" href=\"apps/vinyl-vault/collection.jsonld\">","<link rel=\"modulepreload\" href=\"shared/device.js\">","<link rel=\"modulepreload\" href=\"shared/a
+       t640u assets modulepreload: expected at tag index 9 (after baseline's last modulepreload); found at 10 (count 1)
+       t640u device modulepreload: allowed only at tag index 10 (right after the assets modulepreload); found at 9 (count 1)
+  FAIL D. first-paint script/link tags = baseline + the one alternate jsonld link + the one t640u shared/assets.js modulepreload right after the last baseline modulepreload (+ optionally the one t640u shared/device.js modulepreload right after it) (same order)
+  FAIL D. index.html identical to baseline outside JSON-LD except: -.seo-copy CSS line, -.seo-copy div, +alternate link
+  ok   D. index.html gzip-6 and gzip-9 deltas each < 1024 B
+  FAIL t495u-bz-seo-ai (2 failing)
+=== P4. index.html: device modulepreload moved before the first modulepreload (expect t495u tags FAIL)
+--- checks/t479u-vv-seo.mjs exit 1
+  FAIL f. index.html identical to baseline outside the JSON-LD block (t495u: -.seo-copy CSS line, -.seo-copy div, +alternate link)
+  ok   f. index.html does not reference collection.jsonld or the build script (except the one t495u alternate link)
+       t640u shared/device.js modulepreload reference found and excluded
+       t640u index.html:import:./shared/device.js #1 excluded once (device preload exclusion applied)
+       t640u index.html:import:./shared/device.js #2 excluded once (device preload exclusion applied)
+       first-paint diff vs baseline after exclusions: added []; removed []
+  ok   g. first-paint request references unchanged (same count, same order; t495u alternate jsonld link, t640u shared/assets.js modulepreload + its 2 import specifiers, t640u shared/device.js modulepreload + its <= 2 index.html import specifiers, and the t640u p
+  ok   g. vinyl-vault.js not in the first-paint module set
+  FAIL t479u-vv-seo (1 failing)
+--- checks/t495u-bz-seo-ai.mjs exit 1
+       script-src + link tags: before 19 -> after 22; added ["<link rel=\"alternate\" type=\"application/ld+json\" href=\"apps/vinyl-vault/collection.jsonld\">","<link rel=\"modulepreload\" href=\"shared/device.js\">","<link rel=\"modulepreload\" href=\"shared/a
+       t640u assets modulepreload: expected at tag index 9 (after baseline's last modulepreload); found at 10 (count 1)
+       t640u device modulepreload: allowed only at tag index 10 (right after the assets modulepreload); found at 3 (count 1)
+  FAIL D. first-paint script/link tags = baseline + the one alternate jsonld link + the one t640u shared/assets.js modulepreload right after the last baseline modulepreload (+ optionally the one t640u shared/device.js modulepreload right after it) (same order)
+  FAIL D. index.html identical to baseline outside JSON-LD except: -.seo-copy CSS line, -.seo-copy div, +alternate link
+  ok   D. index.html gzip-6 and gzip-9 deltas each < 1024 B
+  FAIL t495u-bz-seo-ai (2 failing)
+=== P5. index.html: a 3rd import of ./shared/device.js (in the walk-help loader script; expect t479u g FAIL)
+--- checks/t479u-vv-seo.mjs exit 1
+  FAIL f. index.html identical to baseline outside the JSON-LD block (t495u: -.seo-copy CSS line, -.seo-copy div, +alternate link)
+  ok   f. index.html does not reference collection.jsonld or the build script (except the one t495u alternate link)
+       t640u shared/device.js modulepreload reference found and excluded
+       t640u index.html:import:./shared/device.js #1 excluded once (device preload exclusion applied)
+       t640u index.html:import:./shared/device.js #2 excluded once (device preload exclusion applied)
+       first-paint diff vs baseline after exclusions: added ["index.html:import:./shared/device.js"]; removed []
+  FAIL g. first-paint request references unchanged (same count, same order; t495u alternate jsonld link, t640u shared/assets.js modulepreload + its 2 import specifiers, t640u shared/device.js modulepreload + its <= 2 index.html import specifiers, and the t640u p
+  ok   g. vinyl-vault.js not in the first-paint module set
+  FAIL t479u-vv-seo (2 failing)
+--- checks/t495u-bz-seo-ai.mjs exit 1
+       script-src + link tags: before 19 -> after 22; added ["<link rel=\"alternate\" type=\"application/ld+json\" href=\"apps/vinyl-vault/collection.jsonld\">","<link rel=\"modulepreload\" href=\"shared/assets.js\">","<link rel=\"modulepreload\" href=\"shared/d
+       t640u assets modulepreload: expected at tag index 9 (after baseline's last modulepreload); found at 9 (count 1)
+       t640u device modulepreload: allowed only at tag index 10 (right after the assets modulepreload); found at 10 (count 1)
+  ok   D. first-paint script/link tags = baseline + the one alternate jsonld link + the one t640u shared/assets.js modulepreload right after the last baseline modulepreload (+ optionally the one t640u shared/device.js modulepreload right after it) (same order)
+  FAIL D. index.html identical to baseline outside JSON-LD except: -.seo-copy CSS line, -.seo-copy div, +alternate link
+  ok   D. index.html gzip-6 and gzip-9 deltas each < 1024 B
+  FAIL t495u-bz-seo-ai (1 failing)
+=== P6. layout/doc.js: extra import of ../shared/device.js (expect t479u g FAIL)
+--- checks/t479u-vv-seo.mjs exit 1
+  FAIL f. index.html identical to baseline outside the JSON-LD block (t495u: -.seo-copy CSS line, -.seo-copy div, +alternate link)
+  ok   f. index.html does not reference collection.jsonld or the build script (except the one t495u alternate link)
+       t640u shared/device.js modulepreload reference found and excluded
+       t640u index.html:import:./shared/device.js #1 excluded once (device preload exclusion applied)
+       t640u index.html:import:./shared/device.js #2 excluded once (device preload exclusion applied)
+       first-paint diff vs baseline after exclusions: added ["layout/doc.js:import:../shared/device.js"]; removed []
+  FAIL g. first-paint request references unchanged (same count, same order; t495u alternate jsonld link, t640u shared/assets.js modulepreload + its 2 import specifiers, t640u shared/device.js modulepreload + its <= 2 index.html import specifiers, and the t640u p
+  ok   g. vinyl-vault.js not in the first-paint module set
+  FAIL t479u-vv-seo (2 failing)
+--- checks/t495u-bz-seo-ai.mjs exit 1
+       script-src + link tags: before 19 -> after 22; added ["<link rel=\"alternate\" type=\"application/ld+json\" href=\"apps/vinyl-vault/collection.jsonld\">","<link rel=\"modulepreload\" href=\"shared/assets.js\">","<link rel=\"modulepreload\" href=\"shared/d
+       t640u assets modulepreload: expected at tag index 9 (after baseline's last modulepreload); found at 9 (count 1)
+       t640u device modulepreload: allowed only at tag index 10 (right after the assets modulepreload); found at 10 (count 1)
+  ok   D. first-paint script/link tags = baseline + the one alternate jsonld link + the one t640u shared/assets.js modulepreload right after the last baseline modulepreload (+ optionally the one t640u shared/device.js modulepreload right after it) (same order)
+  FAIL D. index.html identical to baseline outside JSON-LD except: -.seo-copy CSS line, -.seo-copy div, +alternate link
+  ok   D. index.html gzip-6 and gzip-9 deltas each < 1024 B
+  FAIL t495u-bz-seo-ai (1 failing)
+=== P7. index.html: assets modulepreload removed (device gate off too; expect t479u g FAIL, t495u tags FAIL)
+--- checks/t479u-vv-seo.mjs exit 1
+  FAIL f. index.html identical to baseline outside the JSON-LD block (t495u: -.seo-copy CSS line, -.seo-copy div, +alternate link)
+  ok   f. index.html does not reference collection.jsonld or the build script (except the one t495u alternate link)
+       t640u shared/device.js modulepreload reference NOT excluded (needs exactly one device preload tag and the assets preload exclusion)
+       t640u index.html:import:./shared/device.js #1 NOT excluded (device preload exclusion did not apply)
+       t640u index.html:import:./shared/device.js #2 NOT excluded (device preload exclusion did not apply)
+       first-paint diff vs baseline after exclusions: added ["index.html:link:shared/device.js","index.html:import:./shared/assets.js","index.html:import:./shared/device.js","index.html:import:./shared/device.js","layout/doc.js:import:../shared/assets.js"]; remo
+  FAIL g. first-paint request references unchanged (same count, same order; t495u alternate jsonld link, t640u shared/assets.js modulepreload + its 2 import specifiers, t640u shared/device.js modulepreload + its <= 2 index.html import specifiers, and the t640u p
+  ok   g. vinyl-vault.js not in the first-paint module set
+  FAIL t479u-vv-seo (2 failing)
+--- checks/t495u-bz-seo-ai.mjs exit 1
+       script-src + link tags: before 19 -> after 21; added ["<link rel=\"alternate\" type=\"application/ld+json\" href=\"apps/vinyl-vault/collection.jsonld\">","<link rel=\"modulepreload\" href=\"shared/device.js\">"]; removed []
+       t640u assets modulepreload: expected at tag index 9 (after baseline's last modulepreload); found at -1 (count 0)
+       t640u device modulepreload: allowed only at tag index 10 (right after the assets modulepreload); found at 9 (count 1)
+  FAIL D. first-paint script/link tags = baseline + the one alternate jsonld link + the one t640u shared/assets.js modulepreload right after the last baseline modulepreload (+ optionally the one t640u shared/device.js modulepreload right after it) (same order)
+  FAIL D. index.html identical to baseline outside JSON-LD except: -.seo-copy CSS line, -.seo-copy div, +alternate link
+  ok   D. index.html gzip-6 and gzip-9 deltas each < 1024 B
+  FAIL t495u-bz-seo-ai (2 failing)
+=== P8. index.html: extra modulepreload shared/models.js after the device preload (expect t479u g FAIL, t495u tags FAIL)
+--- checks/t479u-vv-seo.mjs exit 1
+  FAIL f. index.html identical to baseline outside the JSON-LD block (t495u: -.seo-copy CSS line, -.seo-copy div, +alternate link)
+  ok   f. index.html does not reference collection.jsonld or the build script (except the one t495u alternate link)
+       t640u shared/device.js modulepreload reference found and excluded
+       t640u index.html:import:./shared/device.js #1 excluded once (device preload exclusion applied)
+       t640u index.html:import:./shared/device.js #2 excluded once (device preload exclusion applied)
+       first-paint diff vs baseline after exclusions: added ["index.html:link:shared/models.js"]; removed []
+  FAIL g. first-paint request references unchanged (same count, same order; t495u alternate jsonld link, t640u shared/assets.js modulepreload + its 2 import specifiers, t640u shared/device.js modulepreload + its <= 2 index.html import specifiers, and the t640u p
+  ok   g. vinyl-vault.js not in the first-paint module set
+  FAIL t479u-vv-seo (2 failing)
+--- checks/t495u-bz-seo-ai.mjs exit 1
+       script-src + link tags: before 19 -> after 23; added ["<link rel=\"alternate\" type=\"application/ld+json\" href=\"apps/vinyl-vault/collection.jsonld\">","<link rel=\"modulepreload\" href=\"shared/assets.js\">","<link rel=\"modulepreload\" href=\"shared/d
+       t640u assets modulepreload: expected at tag index 9 (after baseline's last modulepreload); found at 9 (count 1)
+       t640u device modulepreload: allowed only at tag index 10 (right after the assets modulepreload); found at 10 (count 1)
+  FAIL D. first-paint script/link tags = baseline + the one alternate jsonld link + the one t640u shared/assets.js modulepreload right after the last baseline modulepreload (+ optionally the one t640u shared/device.js modulepreload right after it) (same order)
+  FAIL D. index.html identical to baseline outside JSON-LD except: -.seo-copy CSS line, -.seo-copy div, +alternate link
+  ok   D. index.html gzip-6 and gzip-9 deltas each < 1024 B
+  FAIL t495u-bz-seo-ai (2 failing)
+=== P9. index.html: device preload tag href changed to ./shared/device.js (expect t479u g FAIL, t495u tags FAIL)
+--- checks/t479u-vv-seo.mjs exit 1
+  FAIL f. index.html identical to baseline outside the JSON-LD block (t495u: -.seo-copy CSS line, -.seo-copy div, +alternate link)
+  ok   f. index.html does not reference collection.jsonld or the build script (except the one t495u alternate link)
+       t640u shared/device.js modulepreload reference NOT excluded (needs exactly one device preload tag and the assets preload exclusion)
+       t640u index.html:import:./shared/device.js #1 NOT excluded (device preload exclusion did not apply)
+       t640u index.html:import:./shared/device.js #2 NOT excluded (device preload exclusion did not apply)
+       first-paint diff vs baseline after exclusions: added ["index.html:link:./shared/device.js","index.html:import:./shared/device.js","index.html:import:./shared/device.js"]; removed []
+  FAIL g. first-paint request references unchanged (same count, same order; t495u alternate jsonld link, t640u shared/assets.js modulepreload + its 2 import specifiers, t640u shared/device.js modulepreload + its <= 2 index.html import specifiers, and the t640u p
+  ok   g. vinyl-vault.js not in the first-paint module set
+  FAIL t479u-vv-seo (2 failing)
+--- checks/t495u-bz-seo-ai.mjs exit 1
+       script-src + link tags: before 19 -> after 22; added ["<link rel=\"alternate\" type=\"application/ld+json\" href=\"apps/vinyl-vault/collection.jsonld\">","<link rel=\"modulepreload\" href=\"shared/assets.js\">","<link rel=\"modulepreload\" href=\"./shared
+       t640u assets modulepreload: expected at tag index 9 (after baseline's last modulepreload); found at 9 (count 1)
+       t640u device modulepreload: allowed only at tag index 10 (right after the assets modulepreload); found at -1 (count 0)
+  FAIL D. first-paint script/link tags = baseline + the one alternate jsonld link + the one t640u shared/assets.js modulepreload right after the last baseline modulepreload (+ optionally the one t640u shared/device.js modulepreload right after it) (same order)
+  FAIL D. index.html identical to baseline outside JSON-LD except: -.seo-copy CSS line, -.seo-copy div, +alternate link
+  ok   D. index.html gzip-6 and gzip-9 deltas each < 1024 B
+  FAIL t495u-bz-seo-ai (2 failing)
