@@ -1,11 +1,11 @@
 {
-  "note": "Official allowlist for t640u-module-boundaries, Decision 6 set by WEBSITE with Claude PASS (review-step3-out.md) per Blake t667u, 1:17 PM ET Dec 1 2026. Promoted from t640u-allowlist.proposed.json (kept as the pre-approval copy). GAP rows (F3 TextureLoaders, F7 zuniga3d.js) and count caps included. deleteBy = planned step date + 7 days (step 4: 2026-12-09; step 6: 2026-12-12; step 7: 2026-12-15; step 8: 2026-12-16; step 9: 2026-12-17; step 2 rows: 2026-12-08; permanent yearly review: 2027-12-01). Re-dating a deleteBy needs no extra OK (bylaw rule 4).",
+  "note": "Official allowlist for t640u-module-boundaries, Decision 6 set by WEBSITE with Claude PASS (review-step3-out.md) per Blake t667u, 1:17 PM ET Dec 1 2026. Promoted from t640u-allowlist.proposed.json (kept as the pre-approval copy). GAP rows (F3 TextureLoaders, F7 zuniga3d.js) and count caps included. deleteBy = planned step date + 7 days (step 4: 2026-12-09; step 6: 2026-12-12; step 7: 2026-12-15; step 8: 2026-12-16; step 9: 2026-12-17; step 2 rows: 2026-12-08; permanent yearly review: 2027-12-01). Re-dating a deleteBy needs no extra OK (bylaw rule 4). Step 2 (t640u): removed the zuniga3d.js mesh row (F7) and the photo-tv/speed-layout.js viewport row (H9); both files deleted and now on the RETIRED path list in checks/t640u-module-boundaries.mjs. t640u-allowlist.proposed.json is the pre-Decision-6 snapshot and is intentionally NOT kept in sync.",
   "entries": [
     {
       "file": "index.html",
       "pattern": "^(?!.*AMP7_SLOTS).*matchMedia\\('\\(pointer:\\s*coarse\\)'\\)",
-      "count": 5,
-      "reason": "F4 device rule copies (TOUCH at the guitar boot; touch flags in the amp placement code). Removed by shared/device.js in step 6 (lines in the amp6 range go earlier if step 2 deletes them).",
+      "count": 3,
+      "reason": "F4 device rule copies (TOUCH at the guitar boot; touch flags in the amp placement code). Removed by shared/device.js in step 6. Step 2 deleted the 2 copies in the amp6 range, cap 5 -> 3 (else a new copy would slip under the cap).",
       "ask": "t640u/t646u/t667u",
       "deleteBy": "2026-12-12",
       "status": "approved Decision 6 (WEBSITE, Blake t667u 1:17 PM ET Dec 1; Claude PASS review-step3-out.md)"
@@ -101,15 +101,6 @@
       "status": "approved Decision 6 (WEBSITE, Blake t667u 1:17 PM ET Dec 1; Claude PASS review-step3-out.md)"
     },
     {
-      "file": "photo-tv/speed-layout.js",
-      "pattern": "innerWidth < 600 \\|\\| innerWidth < innerHeight",
-      "count": 1,
-      "reason": "H9 re-typed viewportOf rule (speed-layout.js is also an H12 deletion candidate in step 2).",
-      "ask": "t640u/t646u/t667u",
-      "deleteBy": "2026-12-12",
-      "status": "approved Decision 6 (WEBSITE, Blake t667u 1:17 PM ET Dec 1; Claude PASS review-step3-out.md)"
-    },
-    {
       "file": "harness.js",
       "pattern": "vw < 600",
       "count": 4,
@@ -197,15 +188,6 @@
       "reason": "F3 amp texture loader. Goes when loadSkin owns loading in step 7.",
       "ask": "t640u/t646u/t667u",
       "deleteBy": "2026-12-15",
-      "status": "approved Decision 6 (WEBSITE, Blake t667u 1:17 PM ET Dec 1; Claude PASS review-step3-out.md)"
-    },
-    {
-      "file": "zuniga3d.js",
-      "pattern": "new THREE\\.Mesh\\(",
-      "count": 5,
-      "reason": "F7 unused, out-of-date file that builds meshes; step 2 deletion candidate (Decision 12). If deleted, this row goes with it and zuniga3d.js joins the retired-names list.",
-      "ask": "t640u/t646u/t667u",
-      "deleteBy": "2026-12-08",
       "status": "approved Decision 6 (WEBSITE, Blake t667u 1:17 PM ET Dec 1; Claude PASS review-step3-out.md)"
     }
   ]

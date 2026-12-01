@@ -1,7 +1,7 @@
 {
-  "note": "t640u step 3: factual snapshot of every window double-underscore global name (window + '.__' + name) in the JS of HEAD 3e2927e (comments stripped; .js/.mjs/.cjs + HTML <script>; excluding checks/, amp10/, retired/). NOT an allowlist of exceptions; needs no Decision 6. t640u-module-boundaries fails only on a name not in this list. A step that retires a global may remove its name; adding a name needs Blake OK.",
+  "note": "t640u step 3: factual snapshot of every window double-underscore global name (window + '.__' + name) in the JS of HEAD 3e2927e (comments stripped; .js/.mjs/.cjs + HTML <script>; excluding checks/, amp10/, retired/). NOT an allowlist of exceptions; needs no Decision 6. t640u-module-boundaries fails only on a name not in this list. A step that retires a global may remove its name; adding a name needs Blake OK. After step 2, __speedLayout and __photosOrder dropped (files that wrote them were deleted; tightening so they cannot return unnoticed).",
   "head": "3e2927e",
-  "count": 41,
+  "count": 39,
   "names": [
     "__amp",
     "__amp7FloorBase",
@@ -33,8 +33,6 @@
     "__homeWalkHold",
     "__layoutRuntime",
     "__photoTV",
-    "__photosOrder",
-    "__speedLayout",
     "__zgBoot",
     "__zgIntroPath",
     "__zgKeepRT",

@@ -63,7 +63,9 @@ const fullTail = css.includes('.zg-panel--full') ? css.slice(css.indexOf('.zg-pa
 const vvDef = (widgets.match(/id:\s*'vinyl-vault'[\s\S]{0,300}/) || [''])[0];
 t("vinyl-vault widget declares panel: 'full'", /panel:\s*'full'/.test(vvDef));
 t('harness.js maps def.panel full -> zg-panel--full', /def\.panel\s*===\s*'full'/.test(harness) && /zg-panel--full/.test(harness));
-t('Photos still uses wide (not changed)', /id:\s*'photos'[\s\S]{0,300}panel:\s*'wide'/.test(widgets));
+// MEASUREMENT CHANGE (Blake t668u/t667u, step 2): photosWidget() was deleted with Blake's OK (unused, retired t307u).
+// Tightening: if a photos widget is present it must still use panel:'wide'; it may also be absent. Vinyl Vault fullscreen assertions are unchanged.
+t('Photos uses wide if present (or is absent)', !/id:\s*'photos'/.test(widgets) || /id:\s*'photos'[\s\S]{0,300}panel:\s*'wide'/.test(widgets));
 t("only Vinyl Vault uses panel 'full' (Contact / Collab keep the inset panel)", (widgets.match(/panel:\s*'full'/g) || []).length === 1);
 
 // --- fullscreen geometry at phone 390, the 700 boundary and desktop 1280

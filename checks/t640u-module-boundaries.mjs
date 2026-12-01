@@ -21,7 +21,8 @@
 //     viewport-retype  a re-typed viewportOf rule (`X < 600 || X < Y`, or the width-only `innerWidth|vw|w|width < 600`)
 //                      outside layout/doc.js (the owner, layout/doc.js:7)
 //     font-check       `fonts.check(` (a font check() used as a success test; H1)
-//     retired-names    names Blake deleted in step 2. Step 2 has not happened, so the list is EMPTY (RETIRED below).
+//     retired-names    names deleted in step 2 (RETIRED below), matched on comment-stripped code in every scanned file;
+//                      plus retired PATHS that must not exist under the root (fs check, so amp10/ and .json files count too)
 // - Model scan: any scanned file with `new THREE.Mesh(` or `new THREE.<X>Geometry(` must be a MODELS owner
 //   (shared/models.js) or allowlisted. shared/stage.js is excluded by name (stage parts, not models); no other file is.
 //   KNOWN LIMIT: the scan is per file, so a NEW model added inside an existing owner file (index.html, amp13/amp.js,
@@ -46,7 +47,23 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SKIP_TOP = new Set(['checks', 'amp10', 'retired']);
 const SCAN_EXT = new Set(['.js', '.mjs', '.cjs', '.html']);
-const RETIRED = Object.freeze([]);   // step 2 not done: no names. Step 2 appends e.g. { name: 'amp6PlaceV1', re: /\bamp6PlaceV1\b/ }, { file: 'zuniga3d.js' }.
+// Step 2 (t640u, Blake t667u) deleted these. Names: matched on comment-stripped code (comments may keep mentioning them).
+// Paths: must not exist under the root (checked with fs, so files the walk does not scan, e.g. .json or amp10/, are covered).
+const RETIRED = Object.freeze([
+  { name: 'amp6PlaceV1', re: /\bamp6PlaceV1\b/ },
+  { name: 'amp6PlaceV2', re: /\bamp6PlaceV2\b/ },
+  { name: 'amp6Place3', re: /\bamp6Place3\b/ },
+  { name: 'amp7PlaceAuto', re: /\bamp7PlaceAuto\b/ },   // \b: the live amp7PlaceAutoGen does not match
+  { name: 'amp7AfterIntro', re: /\bamp7AfterIntro\b/ },
+  { name: 'computePlacement', re: /\bcomputePlacement\b/ },
+  { name: 'photosWidget', re: /\bphotosWidget\b/ },
+  { path: 'zuniga3d.js' },
+  { path: 'photos.js' },
+  { path: 'photos/photos.json' },
+  { path: 'photo-tv/speed-layout.js' },
+  { path: 'amp10/', dir: true },
+  { path: 'amp13/assets/fonts/zuniga-mission-v3.typeface.json' },
+]);
 const STAGE_EXCLUDED = 'shared/stage.js';
 
 const RULES = [
@@ -185,7 +202,12 @@ export async function runCheck({ root, allowlist = [], globalsList = null, plant
       for (const rt of RETIRED) if (rt.re && rt.re.test(ln)) hits.push({ rule: 'retired-names', file: f, line: k + 1, text });
       if (globalsList) for (const m of ln.matchAll(GLOBAL_RE)) if (!globalsList.has(m[1])) hits.push({ rule: 'window-globals', file: f, line: k + 1, text: `new name window.${m[1]}: ${text}` });
     });
-    for (const rt of RETIRED) if (rt.file && rt.file === f) hits.push({ rule: 'retired-names', file: f, line: 1, text: `retired file ${f} is back` });
+  }
+  // retired paths: on disk under the root, or planted (fixtures)
+  for (const rt of RETIRED) {
+    if (!rt.path) continue;
+    const back = fs.existsSync(path.join(root, rt.path)) || Object.keys(plant).some((p) => (rt.dir ? p.startsWith(rt.path) : p === rt.path));
+    if (back) hits.push({ rule: 'retired-names', file: rt.path, line: 0, text: `retired path ${rt.path} is back` });
   }
 
   // models list
@@ -234,7 +256,7 @@ export async function runCheck({ root, allowlist = [], globalsList = null, plant
     let extra = '';
     if (id === 'window-globals' && !globalsList) { viol.push({ rule: id, file: 'checks/t640u-window-globals.json', line: 0, text: 'baseline inventory missing' }); }
     if (id === 'window-globals' && globalsList) extra = ` (baseline ${globalsList.size} names)`;
-    if (id === 'retired-names') extra = RETIRED.length ? ` (${RETIRED.length} names)` : ' (list EMPTY: step 2 deletions not done)';
+    if (id === 'retired-names') extra = ` (${RETIRED.filter((r) => r.re).length} names, ${RETIRED.filter((r) => r.path).length} paths)`;
     return { id, all, viol, extra };
   });
   results.push({ id: 'allowlist', all: [], viol: alErrors.map((t) => ({ text: t })), extra: ` (${entries.length} entries)` });
@@ -263,6 +285,8 @@ async function fixtures(root, allowlist, globalsList) {
     { name: '(c) allowlist entry with deleteBy in the past', rule: 'allowlist', extra: [{ file: 'index.html', pattern: 'planted', reason: 'planted fixture', ask: 't640u', deleteBy: '2025-01-01' }] },
     { name: '(d) new window global name', rule: 'window-globals', plant: { 'layout/planted-global.js': J('window.', '__plantedNewGlobal = 1;\n') } },
     { name: '(e) extra copy of an allowlisted rule in index.html (count cap)', rule: 'touch-detect', plant: 'index.html' },
+    { name: '(f) retired name called again (comment mention alone passes)', rule: 'retired-names', plant: { 'layout/planted-retired.js': '// amp6PlaceV1 was deleted in step 2 (comment: not a hit)\nexport const p = amp6PlaceV1(box);\n' } },
+    { name: '(g) retired path back (photos/photos.json, not a scanned type)', rule: 'retired-names', plant: { 'photos/photos.json': '[]\n' } },
   ];
   const base = await runCheck({ root, allowlist, globalsList });
   console.log(`baseline (no plant) with this allowlist: ${base.ok ? 'PASS' : 'FAIL (fixtures need a passing baseline to be meaningful)'}`);
