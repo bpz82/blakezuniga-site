@@ -1,0 +1,68 @@
+// t633u-phone-top-texture (Blake ask t633u "lighter photos on phones without any visible quality loss"): on phones (MOBILE) the body
+// top photo must be the 1536-class WebP (assets/phone/top-1536-q90.webp, same aspect/UVs as top-2048-v2.jpg, <= 200 KB), never softer
+// than 1500 px long edge (1024 was rejected in app8 for softness near the knobs), total estimated texture memory of all MOBILE files
+// <= 40 MB; desktop keeps top-2048-v2.jpg. Parses `const files = {...}` in index.html and reads image sizes from file headers.
+// Exits nonzero on fail. Runs: Node (no browser, no deps). Runtime < 1 s.
+// Evidence (new check: FAIL before the change, PASS after):
+//   before (7565617): checks/logs/t633u-phone-top-texture-before.log -> FAIL (exit 1)
+//   after:            checks/logs/t633u-phone-top-texture-after.log  -> PASS (exit 0)
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+let fails = 0;
+const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; return c; };
+
+function size(buf) {
+  if (buf[0] === 0x89 && buf.toString('latin1', 1, 4) === 'PNG') return [buf.readUInt32BE(16), buf.readUInt32BE(20)];
+  if (buf[0] === 0xff && buf[1] === 0xd8) {
+    let p = 2;
+    while (p < buf.length) {
+      if (buf[p] !== 0xff) { p++; continue; }
+      const m = buf[p + 1];
+      if (m === 0xff) { p++; continue; }
+      if (m === 0xd8 || m === 0x01 || (m >= 0xd0 && m <= 0xd7)) { p += 2; continue; }
+      const len = buf.readUInt16BE(p + 2);
+      if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return [buf.readUInt16BE(p + 7), buf.readUInt16BE(p + 5)];
+      p += 2 + len;
+    }
+  }
+  if (buf.toString('latin1', 0, 4) === 'RIFF' && buf.toString('latin1', 8, 12) === 'WEBP') {
+    const t = buf.toString('latin1', 12, 16);
+    if (t === 'VP8 ') return [buf.readUInt16LE(26) & 0x3fff, buf.readUInt16LE(28) & 0x3fff];
+    if (t === 'VP8L') { const b = buf.readUInt32LE(21); return [(b & 0x3fff) + 1, ((b >> 14) & 0x3fff) + 1]; }
+    if (t === 'VP8X') return [buf.readUIntLE(24, 3) + 1, buf.readUIntLE(27, 3) + 1];
+  }
+  throw new Error('unknown image format');
+}
+
+const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const m = html.match(/const files = (\{[^;]*?\});/);
+ok(!!m, '(a) found `const files = {...}` in index.html');
+if (!m) process.exit(1);
+const evalFiles = mob => new Function('MOBILE', 'return ' + m[1])(mob);
+const ph = evalFiles(true), dk = evalFiles(false);
+
+let mem = 0, top = null;
+const ref = size(fs.readFileSync(path.join(root, 'assets/top-2048-v2.jpg')));
+for (const [k, f] of Object.entries(ph)) {
+  const fp = path.join(root, 'assets', f);
+  if (!ok(fs.existsSync(fp), '(b) MOBILE ' + k + ': assets/' + f + ' exists')) continue;
+  const buf = fs.readFileSync(fp), [w, h] = size(buf);
+  mem += w * h * 4 * 1.33;
+  console.log('     ' + k + ': ' + f + ' ' + w + 'x' + h + ' ' + buf.length + ' bytes');
+  if (k === 'top') top = { f, w, h, bytes: buf.length };
+}
+if (ok(!!top, '(b) MOBILE top texture present')) {
+  const long = Math.max(top.w, top.h);
+  ok(long <= 1902, '(b) top long edge ' + long + ' <= 1902');
+  ok(long >= 1500, '(b) top long edge ' + long + ' >= 1500 (not softer than 1536-class)');
+  ok(top.bytes <= 200000, '(b) top bytes ' + top.bytes + ' <= 200000');
+  const a = top.w / top.h, ra = ref[0] / ref[1];
+  ok(Math.abs(a - ra) / ra <= 0.005, '(b) top aspect ' + a.toFixed(4) + ' within 0.5% of top-2048-v2.jpg ' + ra.toFixed(4));
+}
+const mb = mem / 1048576;
+ok(mb <= 40, '(b) MOBILE texture memory est. ' + mb.toFixed(1) + ' MB <= 40 MB');
+ok(dk.top === 'top-2048-v2.jpg', '(c) desktop top is still top-2048-v2.jpg (got ' + dk.top + ')');
+console.log(fails ? 'FAILED (' + fails + ')' : 'ALL PASS');
+process.exit(fails ? 1 : 0);
