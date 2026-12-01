@@ -3,6 +3,10 @@
 // than 1500 px long edge (1024 was rejected in app8 for softness near the knobs), total estimated texture memory of all MOBILE files
 // <= 40 MB; desktop keeps top-2048-v2.jpg. Parses `const files = {...}` in index.html and reads image sizes from file headers.
 // Exits nonzero on fail. Runs: Node (no browser, no deps). Runtime < 1 s.
+// t641u follow-up TIGHTENING (added, nothing removed): section (d) parses the amp10 10h GATE B strip-uploader threshold
+// (`t.image.width * t.image.height >= <expr>`) in index.html and asserts the phone top photo's pixel count (from its WebP header) is
+// >= the MOBILE threshold (so it still uploads in 256-row strips, not one long initTexture task) and the desktop threshold is still 4e6.
+//   strip-before: checks/logs/t633u-phone-top-texture-strip-before.log -> FAIL;  strip-after: ...-strip-after.log -> PASS
 // Evidence (new check: FAIL before the change, PASS after):
 //   before (7565617): checks/logs/t633u-phone-top-texture-before.log -> FAIL (exit 1)
 //   after:            checks/logs/t633u-phone-top-texture-after.log  -> PASS (exit 0)
@@ -64,5 +68,13 @@ if (ok(!!top, '(b) MOBILE top texture present')) {
 const mb = mem / 1048576;
 ok(mb <= 40, '(b) MOBILE texture memory est. ' + mb.toFixed(1) + ' MB <= 40 MB');
 ok(dk.top === 'top-2048-v2.jpg', '(c) desktop top is still top-2048-v2.jpg (got ' + dk.top + ')');
+// (d) strip-uploader threshold (added t641u follow-up)
+const tm = html.match(/t\.image\.width \* t\.image\.height >= (\(MOBILE \? [0-9.e+]+ : [0-9.e+]+\)|[0-9.e+]+)/);
+if (ok(!!tm, '(d) found strip threshold expression in index.html' + (tm ? ': ' + tm[1] : ''))) {
+  const thr = mob => new Function('MOBILE', 'return ' + tm[1])(mob);
+  const thM = thr(true), thD = thr(false);
+  if (top) ok(top.w * top.h >= thM, '(d) MOBILE top photo pixels ' + top.w * top.h + ' >= MOBILE strip threshold ' + thM + ' (must still use the strip uploader)');
+  ok(thD === 4e6, '(d) desktop strip threshold is still 4e6 (got ' + thD + ')');
+}
 console.log(fails ? 'FAILED (' + fails + ')' : 'ALL PASS');
 process.exit(fails ? 1 : 0);

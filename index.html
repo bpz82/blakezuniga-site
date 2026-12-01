@@ -3377,7 +3377,7 @@ async function bootFinish() {
       const d = performance.now() - t1; BOOT.stripMipMs = Math.round(d); if (d > BOOT.maxTaskMs) BOOT.maxTaskMs = Math.round(d);
     };
     for (const t of order) {
-      if (t.image && t.image instanceof HTMLImageElement && t.image.width * t.image.height >= 4e6 && typeof createImageBitmap === 'function' && !(new URLSearchParams(location.search)).has('nostrip')) {
+      if (t.image && t.image instanceof HTMLImageElement && t.image.width * t.image.height >= (MOBILE ? 2.5e6 : 4e6) /* t633u (Blake): phone top 1535x1902 still strips */ && typeof createImageBitmap === 'function' && !(new URLSearchParams(location.search)).has('nostrip')) {
         try { await stripTex(t); BOOT.stripped = (BOOT.stripped || 0) + 1; continue; }
         catch (e) { console.warn('[zg] strip upload fell back to one upload:', e); try { t.needsUpdate = true; } catch (_) { } }
       }
