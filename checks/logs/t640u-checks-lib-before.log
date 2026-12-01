@@ -1,0 +1,71 @@
+root /tmp/t640u-step5-49f05bd
+FAIL checks/lib.mjs missing
+ok   three not installed into the site (no node_modules/three)
+ok   three not added as a package.json dependency
+ok   no site file imports checks/lib.mjs (never shipped)
+FAIL t470u-panel-steady loads checks/lib.mjs and calls importFrom
+ok   t470u-panel-steady PASS on this tree (exit 0)
+FAIL t457u-sign-centered loads checks/lib.mjs and calls importFrom
+ok   t457u-sign-centered PASS on this tree (exit 0)
+FAIL t470u-panel-steady without lib.mjs: FAIL (exit 1)
+FAIL t457u-sign-centered without lib.mjs: FAIL (exit 1)
+ok   control: unmutated temp copy, t470u-panel-steady PASS (exit 0)
+ok   control: unmutated temp copy, t457u-sign-centered PASS (exit 0)
+ok   t457u-sign-centered plant "inlaySign x = 0": FAIL (exit 1)
+ok   t457u-sign-centered plant "rail side": FAIL (exit 1)
+ok   t457u-sign-centered plant "rail y": FAIL (exit 1)
+ok   t457u-sign-centered plant "source pin textAlign center": FAIL (exit 1)
+ok   t457u-sign-centered plant "source pin tx = w / 2": FAIL (exit 1)
+FAIL t457u-sign-centered plant "runtime textAlign (source pins still pass)": FAIL (exit 0; expected line /^FAIL fillText textAlign 'start' is 'center'/m not seen)
+
+FAIL t457u-sign-centered plant "runtime x = w / 2 (source pins still pass)": FAIL (exit 0; expected line /^FAIL fillText x = w \/ 2 \+ -40/m not seen)
+
+FAIL t457u-sign-centered plant "runtime draw sequence": FAIL (exit 0; expected line /^FAIL draw sequence/m not seen)
+
+FAIL t457u-sign-centered plant "signTextures exported": plant target found 0x (want 1): export function signTextures(
+FAIL t457u-sign-centered plant "signTextures runs": FAIL (exit 0; expected line /^FAIL signTextures\('Zuniga Mission'\) runs on the stub canvas \(planted\)/m not seen)
+
+FAIL t457u-sign-centered plant "lettering text": FAIL (exit 0; expected line /^FAIL every text draw is 'Precious Memories' \(0 of 5\)/m not seen)
+
+FAIL t457u-sign-centered plant "canvas 1024 wide": FAIL (exit 0; expected line /^FAIL lettering drawn on 2 canvases 1024 wide/m not seen)
+
+ok   t470u-panel-steady plant "applyPanelWorldPose = stored pose": FAIL (exit 1)
+ok   t470u-panel-steady plant "steadyPanel never reads live camera": FAIL (exit 1)
+ok   t470u-panel-steady plant "steadyPanel waits for the reference": FAIL (exit 1)
+ok   t470u-panel-steady plant "steadyPanel hides the lock until baked": FAIL (exit 1)
+ok   t470u-panel-steady plant "steadyPanel bakes once when ready": FAIL (exit 1)
+FAIL t470u-panel-steady plant "place() bakes through bakePanel": FAIL (exit 0; expected line /^FAIL place\(\), orbit \+ layout ready: baked once from the reference camera \(bakes 0\)/m not seen)
+
+ok   t470u-panel-steady plant "steadyPanel no rebake": FAIL (exit 1)
+FAIL t470u-panel-steady plant "refCamPose null until ready (no live fallback)": FAIL (exit 0; expected line /^FAIL refCamPose, no orbit: null/m not seen)
+
+FAIL t470u-panel-steady plant "refCamPose source: no return-camera fallback": FAIL (exit 0; expected line /^FAIL refCamPose\(\): no `return c` \/ live-camera fallback/m not seen)
+
+FAIL t470u-panel-steady plant "refCamPose pose from layout yaw / pitch": FAIL (exit 0; expected line /^FAIL refCamPose, ready \(defaults\): position on the orbit/m not seen)
+
+FAIL t470u-panel-steady plant "refCamPose fov / near / far": plant target found 0x (want 1): refC.fov = 38; refC.aspect = cam.aspect;
+FAIL t470u-panel-steady plant "refCamPose reads live camera aspect only": plant target found 0x (want 1):   refC.lookAt(O.cx, O.cy, O.cz);
+  refC.updateMatrixWorld(true);
+  ret
+FAIL t470u-panel-steady plant "place() never copies live camera (runtime)": FAIL (exit 1; expected line /^FAIL place\(\), orbit not ready: no bake, lock hidden, live camera not read \(live camera boot read: quaternion\)/m not seen)
+      FAIL place(): never copies the live camera onto the lock
+      FAIL t470u-panel-steady
+ok   t470u-panel-steady plant "place() never copies live camera (source)": FAIL (exit 1)
+FAIL t470u-panel-steady plant "place() waits for orbit + layout": FAIL (exit 0; expected line /^FAIL place\(\), orbit not ready: no bake/m not seen)
+
+FAIL t470u-panel-steady plant "place() waits for layout runtime": FAIL (exit 0; expected line /^FAIL place\(\), layout runtime not ready: no bake/m not seen)
+
+FAIL t470u-panel-steady plant "place() ignores non-perspective cameras": FAIL (exit 0; expected line /^FAIL place\(\), non-perspective camera: ignored/m not seen)
+
+ok   t470u-panel-steady plant "place() goes through steadyPanel": FAIL (exit 1)
+ok   t470u-panel-steady plant "place() pose camera is the reference camera": FAIL (exit 1)
+ok   t470u-panel-steady plant "place() no "pivot follows the camera" path": FAIL (exit 1)
+FAIL t470u-panel-steady plant "mount: refCam thin caller": plant target found 0x (want 1): const refCam = () => refCamPose(refC, dbg.homeOrbit, window, camera);
+FAIL t470u-panel-steady plant "mount: place thin caller": plant target found 0x (want 1): const place = makePanelPlace(dbg, poseState, lock, bakePanel, steadyPa
+FAIL t470u-panel-steady plant "bakePanel pose camera = refCam()": FAIL (exit 0; expected line /^FAIL bakePanel\(\): pose camera is `const c = refCam\(\);`/m not seen)
+
+FAIL t470u-panel-steady plant "hooks call place()": FAIL (exit 0; expected line /^FAIL onBeforeRender hooks \+ renderer\.render wrapper call place\(\)/m not seen)
+
+FAIL t470u-panel-steady plant "refCamPose / makePanelPlace exported": plant target found 0x (want 1): export function makePanelPlace(
+FAIL t640u-checks-lib
+exit 1

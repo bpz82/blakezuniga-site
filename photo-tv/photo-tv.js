@@ -50,7 +50,7 @@ function glowTexture() {
    a grey wood-grain map for the walnut board (tinted by the board material) + the gold lettering / pinstripe on transparent. */
 const NEON_CW = 1024, NEON_CH = 192, SIGN_TEXT_W = 800;
 const SIGN_WALNUT = 0x6a4126;   // stained walnut (sRGB), multiplied by the grain map
-function signTextures(fontFamily) {
+export function signTextures(fontFamily) {
   const family = '"' + fontFamily + '", "Zuniga Mission", fantasy, sans-serif';
   let seed = 41625; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;   // fixed wear pattern (same every load)
   const board = canvasTex(256, 64, (g, w, h) => {   // walnut grain: light grey (mean ~0.8) so the board keeps the walnut colour
@@ -527,6 +527,37 @@ function ptsRect(pts, cam, mw, OX, OY, CW, CH, out) {   // screen aabb of flat x
   out[0] = x0; out[1] = y0; out[2] = x1; out[3] = y1; return out;
 }
 
+/* ---------- panel pose (t640u step 5): lifted out of mountPhotoTV so checks can call them; mountPhotoTV keeps one-line callers ---------- */
+// The REFERENCE home camera for the photo panel: layout.json camera yaw / pitch on the live home-orbit centre and radius.
+// O = dbg.homeOrbit, win = window (reads __homeLayout), cam = the live camera (only its aspect is read). Null until the orbit is ready.
+export function refCamPose(refC, O, win, cam) {
+  if (!O || !O.ok || !(O.R > 0)) return null;   // no home frame yet: wait (never the live camera)
+  const Lc = (win.__homeLayout || {}).camera || {};
+  const y = Lc.yaw != null ? +Lc.yaw : 0.6, p = Lc.pitch != null ? +Lc.pitch : 0.55;   // 0.6 / 0.55 = index.html BOOT_HOME
+  refC.fov = 38; refC.aspect = cam.aspect; refC.near = 2; refC.far = 2000;   // 38 = the home (show) camera fov in index.html
+  refC.position.set(O.cx + Math.sin(y) * Math.cos(p) * O.R, O.cy + Math.sin(p) * O.R, O.cz + Math.cos(y) * Math.cos(p) * O.R);
+  refC.lookAt(O.cx, O.cy, O.cz);
+  refC.updateMatrixWorld(true);
+  return refC;
+}
+// The panel lock's per-frame place() hook (onBeforeRender + the renderer.render wrapper). Parameters are the values the old
+// closure captured. The body sits at its old 4-space indent inside a block so checks/t623u-slow-layout-panel.mjs can still cut
+// the place arrow function out of this file as text and execute it with exactly these five names in scope.
+export function makePanelPlace(dbg, poseState, lock, bakePanel, steadyPanel) {
+  {
+    const place = (r, s, c0) => {   // upper-middle of the reference view on desktop, a wide band behind the scene on phones
+      if (!c0 || !c0.isPerspectiveCamera) return;
+      const orbit = dbg.homeOrbit, orbitReady = !!(orbit && orbit.ok && orbit.R > 0);
+      // t470u: stored world pose; bakePanel runs once (reference camera only), every later call just re-applies the stored pose
+      // t623u: also wait for the layout to settle (layout.json loaded or given up, layout applied, home orbit centre ease done); a late layout.json bumps __homeLayoutVer and re-bakes once
+      // t623u mixed-cache: no __homeLayoutVer = an older cached layout/doc.js, so skip only the file clause (runtime-ready + orbit-ease clauses stay)
+      const layoutSettled = (window.__homeLayoutFileOk === true || window.__homeLayoutGaveUp === true || typeof window.__homeLayoutVer !== 'number') && !!(window.__layoutRuntime && window.__layoutRuntime.ready) && !(window.__amp7Home && window.__amp7Home.done === false);
+      steadyPanel(poseState, lock, c0, orbitReady && layoutSettled, bakePanel, window.__homeLayoutVer || 0);
+    };
+    return place;
+  }
+}
+
 /* ---------- mount ---------- */
 export async function mountPhotoTV(opts) {
   const S = window.__photoTV;
@@ -584,26 +615,7 @@ export async function mountPhotoTV(opts) {
     // orbit is ready the lock stays hidden instead of following the live camera.
     const refC = new THREE.PerspectiveCamera(38, 1, 2, 2000);
     const poseState = { pose: null };
-    const refCam = () => {
-      const O = dbg.homeOrbit;
-      if (!O || !O.ok || !(O.R > 0)) return null;   // no home frame yet: wait (never the live camera)
-      const Lc = (window.__homeLayout || {}).camera || {};
-      const y = Lc.yaw != null ? +Lc.yaw : 0.6, p = Lc.pitch != null ? +Lc.pitch : 0.55;   // 0.6 / 0.55 = index.html BOOT_HOME
-      refC.fov = 38; refC.aspect = camera.aspect; refC.near = 2; refC.far = 2000;   // 38 = the home (show) camera fov in index.html
-      refC.position.set(O.cx + Math.sin(y) * Math.cos(p) * O.R, O.cy + Math.sin(p) * O.R, O.cz + Math.cos(y) * Math.cos(p) * O.R);
-      refC.lookAt(O.cx, O.cy, O.cz);
-      refC.updateMatrixWorld(true);
-      return refC;
-    };
-    const place = (r, s, c0) => {   // upper-middle of the reference view on desktop, a wide band behind the scene on phones
-      if (!c0 || !c0.isPerspectiveCamera) return;
-      const orbit = dbg.homeOrbit, orbitReady = !!(orbit && orbit.ok && orbit.R > 0);
-      // t470u: stored world pose; bakePanel runs once (reference camera only), every later call just re-applies the stored pose
-      // t623u: also wait for the layout to settle (layout.json loaded or given up, layout applied, home orbit centre ease done); a late layout.json bumps __homeLayoutVer and re-bakes once
-      // t623u mixed-cache: no __homeLayoutVer = an older cached layout/doc.js, so skip only the file clause (runtime-ready + orbit-ease clauses stay)
-      const layoutSettled = (window.__homeLayoutFileOk === true || window.__homeLayoutGaveUp === true || typeof window.__homeLayoutVer !== 'number') && !!(window.__layoutRuntime && window.__layoutRuntime.ready) && !(window.__amp7Home && window.__amp7Home.done === false);
-      steadyPanel(poseState, lock, c0, orbitReady && layoutSettled, bakePanel, window.__homeLayoutVer || 0);
-    };
+    const refCam = () => refCamPose(refC, dbg.homeOrbit, window, camera);   // top-level refCamPose (t640u step 5)
     const bakePanel = () => {
       const c = refCam();
       const L = window.__homeLayout || {}, P = L.panel || {}, N = L.neon;
@@ -652,6 +664,7 @@ export async function mountPhotoTV(opts) {
       { const e = tv.screen.matrixWorld.elements, ax = Math.hypot(e[0], e[1], e[2]), ay = Math.hypot(e[4], e[5], e[6]);
         if (ax > 0 && ay > 0) tv.screenU.uScr.value = (SCR_W * ax) / (SCR_H * ay); }
     };
+    const place = makePanelPlace(dbg, poseState, lock, bakePanel, steadyPanel);   // top-level makePanelPlace (t640u step 5)
     glow.onBeforeRender = place; tv.screen.onBeforeRender = place;
     if (!renderer.__panelPlaceHooked) {
       renderer.__panelPlaceHooked = true;
