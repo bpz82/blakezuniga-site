@@ -3,7 +3,10 @@
   "sha": "42c407f",
   "capturedAt": "2026-12-01T16:53:29.941Z",
   "notes": [
-    "(c) /zuniga-philosophy/ does not exist at this sha (ZP has not landed); only / was measured. Re-run on T0 adds it."
+    "(c) /zuniga-philosophy/ does not exist at this sha (ZP has not landed); only / was measured. Re-run on T0 adds it.",
+    "Request lists: the full in-order list is NOT stable between runs (desktop 66 vs 69 requests). Later steps compare sortedUnique and the amp13 list only, never inOrder or count (review-step0 SF-1).",
+    "Part (b) notebook series comes from the snapshot copy /workspace/website/module-system-notes/snap-zp-ebea31b/zuniga-philosophy/zp-entrance.js because ZP is not on this tree; on the T0 re-run it must import the landed site zuniga-philosophy/zp-entrance.js (review-step0 SF-2).",
+    "Deviation from PLAN.md step 0: the drag sign is measured on the real clock with a 2.5 s wait, not a frozen clock advanced in fixed steps; only the sign (-1) is reliable, not the shift size. Idle sign is unreliable (headless 1-4 fps) (review-step0 SF-3)."
   ],
   "errors": [],
   "i_guitarAvgColour": {
