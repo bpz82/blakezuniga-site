@@ -3,9 +3,12 @@
 // No side effects on import; imports no page code; never throws into callers and never rejects. Exports are append-only.
 
 // Delay before attempt i (attempt 0 is the first request, at once). Same timing as layout/doc.js load() (t623u).
-export const RETRY_DELAYS = [0, 1000, 2000, 4000, 8000];
+// Frozen: doc.js and this module share the one array, so no importer can change the other's timing (both only read it).
+export const RETRY_DELAYS = Object.freeze([0, 1000, 2000, 4000, 8000]);
 
-const log = [];   // one row per loadTexture call; read by checks through status() (no window global)
+// One row per loadTexture call; read by checks through status() (no window global). It grows per call for the life of the
+// page load and is never trimmed: small by design (the guitar loads 9 files once per page load).
+const log = [];
 
 export function status() { return log.map((r) => ({ ...r })); }
 

@@ -1,0 +1,18 @@
+$ node /workspace/website/t640u-build/checks/t640u-asset-never-black.mjs /workspace/website/t640u-step0
+root: /workspace/website/t640u-step0
+FAIL (1)(2) import shared/assets.js: ERR_MODULE_NOT_FOUND
+PASS (3) assets/top-2048-v2.jpg was requested and aborted (1x)
+FAIL (3) the reveal reached "done" with the top photo blocked (data-reveal=)
+FAIL (3) guitar area is not black: 0.0% of 19200 sampled pixels have a channel > 40 (mean 0.0; need > 5%)
+info (3) guitar-top box with the flat fallback: n/a (no reveal)
+FAIL (3) no uncaught page errors (1: texture top-2048-v2.jpg)
+FAIL (4) the reveal reached "done" after the first top-photo request failed (data-reveal=)
+FAIL (4) the top photo was requested again after the failure (1 requests; the retry is held until now)
+FAIL (4) the held retry for assets/top-2048-v2.jpg finished loading
+info (4) guitar-top box: before the retry lands n/a; after n/a
+FAIL (4) top-box pixel variance rises from the flat fallback to the real photo: n/a vs always-blocked n/a and pre-retry n/a (need > 3x both)
+FAIL (4) top-box neighbour detail rises too: n/a vs always-blocked n/a and pre-retry n/a (need > 1.8x both)
+FAIL (4) no uncaught page errors (1: texture top-2048-v2.jpg)
+FAIL t640u-asset-never-black
+exit 1
+wall 125.8 s

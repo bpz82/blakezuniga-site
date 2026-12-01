@@ -1,0 +1,28 @@
+$ node /workspace/website/t640u-build/checks/t640u-asset-never-black.mjs /workspace/website/t640u-build
+root: /workspace/website/t640u-build
+PASS (1) RETRY_DELAYS = [0,1000,2000,4000,8000]
+PASS (1) RETRY_DELAYS is frozen, so no importer can change the shared timing (true)
+PASS (1) layout/doc.js re-exports the one RETRY_DELAYS owned by shared/assets.js
+PASS (1) always-error loader: resolves null after the first attempt (resolved null)
+PASS (1) retries follow RETRY_DELAYS: waited [1000,2000,4000,8000] (want [1000,2000,4000,8000])
+PASS (1) 5 attempts in all (want 5), never rejected, onLate not called
+PASS (1) status() row {"url":"stub/always-404.jpg","ok":false,"tries":5,"ms":2,"late":false}
+PASS (1) a loader that throws: no throw into the caller, resolves null (resolved)
+PASS (2) first attempt has no timeout: no timer queued (0), still pending after 40 s (pending), 1 request (1)
+PASS (2) arrival after 40 s resolves with the texture (resolved slow)
+PASS (2) error, error, success on retry 2: resolved null at once (resolved null), onLate(texture) x1, 3 requests, status {"url":"stub/late.jpg","ok":true,"tries":3,"ms":0,"late":true}
+PASS (3) assets/top-2048-v2.jpg was requested and aborted (5x)
+PASS (3) the reveal reached "done" with the top photo blocked (data-reveal=done)
+PASS (3) guitar area is not black: 39.9% of 19200 sampled pixels have a channel > 40 (mean 36.9; need > 5%)
+info (3) guitar-top box with the flat fallback: mean 25.4, var 96.5, detail 2.11
+PASS (3) no uncaught page errors (0)
+PASS (4) the reveal reached "done" after the first top-photo request failed (data-reveal=done)
+PASS (4) the top photo was requested again after the failure (2 requests; the retry is held until now)
+PASS (4) the held retry for assets/top-2048-v2.jpg finished loading
+info (4) guitar-top box: before the retry lands mean 25.4, var 98.5, detail 2.09; after mean 31.3, var 514.5, detail 5.35
+PASS (4) top-box pixel variance rises from the flat fallback to the real photo: 514.5 vs always-blocked 96.5 and pre-retry 98.5 (need > 3x both)
+PASS (4) top-box neighbour detail rises too: 5.35 vs always-blocked 2.11 and pre-retry 2.09 (need > 1.8x both)
+PASS (4) no uncaught page errors (0)
+PASS t640u-asset-never-black
+exit 0
+wall 104.5 s

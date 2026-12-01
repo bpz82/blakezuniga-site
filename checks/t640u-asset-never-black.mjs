@@ -1,16 +1,23 @@
 // t640u-asset-never-black (Blake ask t640u / t664u "Go into detangling", PLAN.md rev 3.1 step 1, F1 black-screen fix).
 // Protects: a guitar texture that fails to load (or loads very slowly) must never leave a black page.
 //   (1) shared/assets.js loadTexture with a stub loader that always errors: resolves null, never rejects, never throws, and retries
-//       exactly on RETRY_DELAYS (fake timers); RETRY_DELAYS is [0,1000,2000,4000,8000] and layout/doc.js re-exports the same array.
+//       exactly on RETRY_DELAYS (fake timers); RETRY_DELAYS is [0,1000,2000,4000,8000], frozen, and layout/doc.js re-exports the same array.
 //   (2) a stub loader that succeeds only after a simulated 40 s: the first attempt is not timed out (no timer, still pending at 40 s,
 //       then resolves with the texture); and an error followed by a successful retry calls onLate(texture).
 //   (3) browser (Playwright chromium, local static server): / at 1280x800 with assets/top-2048-v2.jpg aborted: the reveal reaches
 //       "done", the canvas over the guitar area is not black (screenshot pixels), and no uncaught page errors.
-// Runs code only (no source-text matching). Usage: node checks/t640u-asset-never-black.mjs [siteRoot]  (default: this repo).
-// Exits nonzero on fail. Runs: Node + browser. Runtime ~55 s on the sandbox (software GL; FAIL on an old tree waits the full 100 s).
+//   (4) step 1b (review-step1 SF-2), same browser, new page: only the FIRST request for assets/top-2048-v2.jpg fails; the retry is held
+//       until the reveal is done, then let through, so the late swap (onLate -> scene.traverse on the built materials) runs end to
+//       end. Screenshot pixels only: in a fixed guitar-top box the luma variance and neighbour detail rise clearly above the flat
+//       fallback (measured in (3) and on this page before the retry lands); no uncaught page errors.
+// Runs code only (no source-text matching). Usage: node checks/t640u-asset-never-black.mjs [siteRoot] [shotDir]  (default: this repo;
+// shotDir, if given, gets the screenshots). Exits nonzero on fail. Runs: Node + browser. Runtime ~105 s on the sandbox
+// (software GL; (3) and (4) load at the same time on one browser; every browser step has a time limit and a 170 s watchdog fails
+// the check with its lines so far, under the suite's 180 s browser-row limit).
 // Evidence (new check: FAIL before, PASS after):
 //   before (t640u-step0 = 42c407f): checks/logs/t640u-asset-never-black-before.log -> FAIL (exit 1)
 //   after  (t640u-build step 1):    checks/logs/t640u-asset-never-black-after.log  -> PASS (exit 0)
+//   step 1b (adds (4) and the frozen assertion): checks/logs/t640u-asset-never-black-step1b-{before,after}.log
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
@@ -49,6 +56,7 @@ if (A) {
   const THREE = { TextureLoader: class { load(u, ok, p, err) { err(new Error('stub THREE loader')); } } };
   // (1) always errors
   report(JSON.stringify(A.RETRY_DELAYS) === '[0,1000,2000,4000,8000]', `(1) RETRY_DELAYS = ${JSON.stringify(A.RETRY_DELAYS)}`);
+  report(Object.isFrozen(A.RETRY_DELAYS), `(1) RETRY_DELAYS is frozen, so no importer can change the shared timing (${Object.isFrozen(A.RETRY_DELAYS)})`);
   try {
     globalThis.window = globalThis; globalThis.location = { search: '' }; globalThis.localStorage = { getItem: () => null, setItem() { } };
     const D = await import(pathToFileURL(path.join(root, 'layout/doc.js')).href);
@@ -162,43 +170,139 @@ const decodePng = (buf) => {
   return { w, h, bpp, px };
 };
 
+// Fixed guitar-top sample box (fractions of the 1280x800 view = px 575..615 x 350..395): the pickguard between the bass horn and the
+// neck pickup, which the top photo covers (tortoise pattern) and no hardware or later overlay touches (the "Precious Memories" panel
+// that fades in after the reveal starts at x ~690). Luma statistics over it, every 2nd pixel: var = luma variance; detail = mean
+// |luma difference| to the right and lower neighbours. Measured on the sandbox: flat fallback var ~101-107 / detail ~2.4; real photo
+// var ~702 / detail ~6.3. The check needs var > 3x and detail > 1.8x the fallback (both the always-blocked page and the same page
+// before the retry lands).
+const TOP_BOX = { x0: 575 / 1280, x1: 615 / 1280, y0: 350 / 800, y1: 395 / 800 };
+const VAR_RISE = 3, DETAIL_RISE = 1.8;
+const boxStats = (img, b = TOP_BOX) => {
+  const L = (x, y) => { const i = (y * img.w + x) * img.bpp; return 0.2126 * img.px[i] + 0.7152 * img.px[i + 1] + 0.0722 * img.px[i + 2]; };
+  let n = 0, s = 0, s2 = 0, d = 0;
+  for (let y = Math.round(img.h * b.y0); y < Math.round(img.h * b.y1) - 2; y += 2) for (let x = Math.round(img.w * b.x0); x < Math.round(img.w * b.x1) - 2; x += 2) {
+    const v = L(x, y); n++; s += v; s2 += v * v; d += (Math.abs(v - L(x + 1, y)) + Math.abs(v - L(x, y + 1))) / 2;
+  }
+  const mean = s / n;
+  return { n, mean, var: s2 / n - mean * mean, detail: d / n };
+};
+const fmt = (st) => `mean ${st.mean.toFixed(1)}, var ${st.var.toFixed(1)}, detail ${st.detail.toFixed(2)}`;
+const shotDir = process.argv[3] || '';   // optional: save the screenshots there (for eyeballing the sample box)
+
 const PW = loadPlaywright();
-if (!PW) report(false, '(3) Playwright not found (node-checks / playwright-core)');
+if (!PW) report(false, '(3)(4) Playwright not found (node-checks / playwright-core)');
 else {
   const srv = await serve();
   const port = srv.address().port;
   let browser = null;
   // same flags as the intro-polish probes; /usr/bin/google-chrome with --use-gl=swiftshader is ~5x faster here than ANGLE swiftshader
   const args = ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox', '--disable-dev-shm-usage'];
+  // Every browser step has its own time limit (a step that never settles once left the run hanging past the suite limit).
+  const within = (ms, p, what) => { let t; return Promise.race([p, new Promise((_, rej) => { t = realSetTimeout(() => rej(new Error(`${what}: no answer in ${ms / 1000} s`)), ms); })]).finally(() => clearTimeout(t)); };
+  // one page (own context) per case on the one browser; the route decides what happens to assets/top-2048-v2.jpg
+  const openCase = async (tag, onTop) => {
+    const ctx = await within(15000, browser.newContext({ viewport: { width: 1280, height: 800 } }), 'newContext');
+    const page = await within(15000, ctx.newPage(), 'newPage');
+    page.setDefaultTimeout(20000);
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.route('**/assets/top-2048-v2.jpg*', onTop);
+    // 'domcontentloaded', not 'load': in (4) the held retry is an image request, and it must not hold up navigation
+    await within(35000, page.goto(`http://127.0.0.1:${port}/`, { waitUntil: 'domcontentloaded', timeout: 30000 }), 'goto');
+    let revealed = true;
+    try { await within(105000, page.waitForFunction(() => document.body && document.body.dataset.reveal === 'done', null, { timeout: 100000, polling: 250 }), 'reveal'); }   // software GL: the reveal takes ~50-70 s here
+    catch (_) { revealed = false; }
+    await page.waitForTimeout(500);
+    const shot = async (name) => { const b = await within(25000, page.screenshot({ type: 'png' }), 'screenshot'); if (shotDir) fs.writeFileSync(path.join(shotDir, `t640u-${tag}-${name}.png`), b); return decodePng(b); };
+    const close = () => within(10000, ctx.close(), 'close').catch(() => { });
+    return { ctx, page, errors, revealed, shot, close, reveal: await within(10000, page.evaluate(() => document.body.dataset.reveal || ''), 'evaluate') };
+  };
+  // Each case collects its own lines; they print in case order at the end (or at the watchdog), so the two pages can run at once.
+  const lines = { 3: [], 4: [] };
+  const rep = (k) => (ok, msg) => { if (!ok) fail = true; lines[k].push(`${ok ? 'PASS' : 'FAIL'} ${msg}`); };
+  const flush = () => { for (const k of [3, 4]) { for (const l of lines[k]) console.log(l); lines[k] = []; } };
+  // Watchdog: the suite kills browser rows at 180 s and then shows no output; fail here first, with the lines so far.
+  realSetTimeout(() => { flush(); console.log('FAIL (3)(4) watchdog: the browser cases did not finish in 170 s'); console.log('FAIL t640u-asset-never-black'); process.exit(1); }, 170000).unref();
+  let release = () => { };
   try {
     for (const exe of browserCandidates()) { try { browser = await PW.chromium.launch({ args, executablePath: exe }); break; } catch (_) { } }
     if (!browser) browser = await PW.chromium.launch({ args });
-    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-    const errors = [], aborted = [];
-    page.on('pageerror', (e) => errors.push(e.message));
-    await page.route('**/assets/top-2048-v2.jpg*', (r) => { aborted.push(r.request().url()); return r.abort(); });
-    await page.goto(`http://127.0.0.1:${port}/`, { waitUntil: 'load', timeout: 30000 });
-    let revealed = true;
-    try { await page.waitForFunction(() => document.body && document.body.dataset.reveal === 'done', null, { timeout: 100000, polling: 250 }); }   // software GL: the reveal takes ~50 s here
-    catch (_) { revealed = false; }
-    await page.waitForTimeout(500);
-    report(aborted.length >= 1, `(3) assets/top-2048-v2.jpg was requested and aborted (${aborted.length}x)`);
-    report(revealed, `(3) the reveal reached "done" with the top photo blocked (data-reveal=${await page.evaluate(() => document.body.dataset.reveal || '')})`);
-    // canvas pixels over the guitar area (the guitar is centred: middle 50% x 60% of the 1280x800 view)
-    const img = decodePng(await page.screenshot({ type: 'png' }));
-    let lit = 0, n = 0, sum = 0;
-    for (let y = Math.round(img.h * 0.2); y < img.h * 0.8; y += 4) for (let x = Math.round(img.w * 0.25); x < img.w * 0.75; x += 4) {
-      const i = (y * img.w + x) * img.bpp, m = Math.max(img.px[i], img.px[i + 1], img.px[i + 2]);
-      n++; sum += img.px[i] + img.px[i + 1] + img.px[i + 2]; if (m > 40) lit++;
-    }
-    const frac = lit / n;
-    report(frac > 0.05, `(3) guitar area is not black: ${(100 * frac).toFixed(1)}% of ${n} sampled pixels have a channel > 40 (mean ${(sum / n / 3).toFixed(1)}; need > 5%)`);
-    if (process.env.T640U_SHOT) await page.screenshot({ path: process.env.T640U_SHOT });
-    report(errors.length === 0, `(3) no uncaught page errors (${errors.length}${errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''})`);
+    // ---------- (3) top photo blocked for good ----------
+    const case3 = async () => {
+      const report = rep(3), log = (s) => lines[3].push(s);
+      let blocked = null;
+      try {
+      const aborted = [];
+      const c = await openCase('blocked', (r) => { aborted.push(r.request().url()); return r.abort(); });
+      report(aborted.length >= 1, `(3) assets/top-2048-v2.jpg was requested and aborted (${aborted.length}x)`);
+      report(c.revealed, `(3) the reveal reached "done" with the top photo blocked (data-reveal=${c.reveal})`);
+      // canvas pixels over the guitar area (the guitar is centred: middle 50% x 60% of the 1280x800 view)
+      const img = await c.shot('fallback');
+      let lit = 0, n = 0, sum = 0;
+      for (let y = Math.round(img.h * 0.2); y < img.h * 0.8; y += 4) for (let x = Math.round(img.w * 0.25); x < img.w * 0.75; x += 4) {
+        const i = (y * img.w + x) * img.bpp, m = Math.max(img.px[i], img.px[i + 1], img.px[i + 2]);
+        n++; sum += img.px[i] + img.px[i + 1] + img.px[i + 2]; if (m > 40) lit++;
+      }
+      const frac = lit / n;
+      report(frac > 0.05, `(3) guitar area is not black: ${(100 * frac).toFixed(1)}% of ${n} sampled pixels have a channel > 40 (mean ${(sum / n / 3).toFixed(1)}; need > 5%)`);
+      if (process.env.T640U_SHOT) await c.page.screenshot({ path: process.env.T640U_SHOT });
+      if (c.revealed) blocked = boxStats(img);
+      log(`info (3) guitar-top box with the flat fallback: ${blocked ? fmt(blocked) : 'n/a (no reveal)'}`);
+      report(c.errors.length === 0, `(3) no uncaught page errors (${c.errors.length}${c.errors.length ? ': ' + c.errors.slice(0, 3).join(' | ') : ''})`);
+      await c.close();
+      } catch (e) { report(false, '(3) browser run: ' + e.message.split('\n')[0]); }
+      return blocked;
+    };
+    // ---------- (4) first request fails, the retry gets through (after the guitar is built) ----------
+    // Request 1 is aborted (the guitar builds with the fallback). The retry (RETRY_DELAYS[1] later) is held until the reveal is done and
+    // a fallback screenshot is taken, then let through: so the swap runs onLate -> scene.traverse on the built materials, end to end.
+    // The baseline from (3) is awaited only for the final comparison, so both pages load at the same time.
+    const case4 = async (blockedP) => {
+      const report = rep(4), log = (s) => lines[4].push(s);
+      try {
+      const seen = []; const released = new Promise((r) => { release = r; });
+      const c = await openCase('retry', async (r) => {
+        const n = seen.push(r.request().url());
+        if (n === 1) return r.abort();
+        await released; return r.continue();
+      });
+      report(c.revealed, `(4) the reveal reached "done" after the first top-photo request failed (data-reveal=${c.reveal})`);
+      report(seen.length >= 2, `(4) the top photo was requested again after the failure (${seen.length} requests; the retry is held until now)`);
+      const pre = c.revealed ? boxStats(await c.shot('before-release')) : null;
+      const finished = c.page.waitForEvent('requestfinished', { predicate: (q) => /top-2048-v2\.jpg/.test(q.url()), timeout: 20000 }).then(() => true, () => false);
+      release();
+      const got = await finished;
+      report(got, '(4) the held retry for assets/top-2048-v2.jpg finished loading');
+      // the swap needs decode + upload + a few frames in software GL: poll the box (fixed camera) until the photo shows, up to 30 s
+      let post = null;
+      const varBase = pre ? pre.var : Infinity, detBase = pre ? pre.detail : Infinity;
+      for (let t0 = Date.now(); got && c.revealed && Date.now() - t0 < 30000;) {
+        await c.page.waitForTimeout(1000);
+        post = boxStats(await c.shot('after-release'));
+        if (post.var > VAR_RISE * varBase && post.detail > DETAIL_RISE * detBase) break;
+      }
+      // settle: a couple more frames after the first frame that shows the photo (mipmaps / upload), then the measured shot
+      if (post && got && c.revealed) { await c.page.waitForTimeout(1500); post = boxStats(await c.shot('after-release')); }
+      const blocked = await blockedP;
+      log(`info (4) guitar-top box: before the retry lands ${pre ? fmt(pre) : 'n/a'}; after ${post ? fmt(post) : 'n/a'}`);
+      report(!!(blocked && pre && post) && post.var > VAR_RISE * blocked.var && post.var > VAR_RISE * pre.var,
+        `(4) top-box pixel variance rises from the flat fallback to the real photo: ${post ? post.var.toFixed(1) : 'n/a'} vs always-blocked ${blocked ? blocked.var.toFixed(1) : 'n/a'} and pre-retry ${pre ? pre.var.toFixed(1) : 'n/a'} (need > ${VAR_RISE}x both)`);
+      report(!!(blocked && pre && post) && post.detail > DETAIL_RISE * blocked.detail && post.detail > DETAIL_RISE * pre.detail,
+        `(4) top-box neighbour detail rises too: ${post ? post.detail.toFixed(2) : 'n/a'} vs always-blocked ${blocked ? blocked.detail.toFixed(2) : 'n/a'} and pre-retry ${pre ? pre.detail.toFixed(2) : 'n/a'} (need > ${DETAIL_RISE}x both)`);
+      report(c.errors.length === 0, `(4) no uncaught page errors (${c.errors.length}${c.errors.length ? ': ' + c.errors.slice(0, 3).join(' | ') : ''})`);
+      await c.close();
+      } catch (e) { report(false, '(4) browser run: ' + e.message.split('\n')[0]); }
+      finally { release(); }   // never leave the held request pending
+    };
+    const p3 = case3();
+    await Promise.all([p3, case4(p3)]);
   } catch (e) {
-    report(false, '(3) browser run: ' + e.message.split('\n')[0]);
+    report(false, '(3)(4) browser launch: ' + e.message.split('\n')[0]);
   } finally {
-    try { if (browser) await browser.close(); } catch (_) { }
+    release();
+    flush();
+    try { if (browser) await within(15000, browser.close(), 'browser.close'); } catch (_) { }
     try { srv.closeAllConnections(); } catch (_) { }
     await new Promise((r) => srv.close(r));
   }

@@ -1784,7 +1784,8 @@ let nLoaded = 0;
 // amp10 (Blake t196u) 10e: the loads start now (network + decode off the critical path) but are awaited only when the guitar is built
 const TXP = Promise.all(Object.entries(files).map(([k, f]) => loadTexture(THREE, 'assets/' + f, { loader, onLate: (t) => {
   const fb = TX[k]; TX[k] = texSet(t); t.needsUpdate = true;   // late arrival: every material map that got the fallback gets the real texture
-  scene.traverse((o) => { for (const m of [].concat(o.material || [])) for (const p in m) if (m[p] === fb) { m[p] = t; m.needsUpdate = true; } });
+  try { scene.traverse((o) => { for (const m of [].concat(o.material || [])) for (const p in m) if (m[p] === fb) { m[p] = t; m.needsUpdate = true; } }); }
+  finally { if (fb && fb !== t) fb.dispose(); }   // the replaced 1x1 fallback is no longer referenced: free its GPU copy
 } }).then((t) => {
   const c = FALLBACK[k];
   TX[k] = texSet(t || new THREE.DataTexture(new Uint8Array([c >> 16 & 255, c >> 8 & 255, c & 255, 255]), 1, 1));
