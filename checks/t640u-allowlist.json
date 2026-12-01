@@ -1,0 +1,212 @@
+{
+  "note": "Official allowlist for t640u-module-boundaries, Decision 6 set by WEBSITE with Claude PASS (review-step3-out.md) per Blake t667u, 1:17 PM ET Dec 1 2026. Promoted from t640u-allowlist.proposed.json (kept as the pre-approval copy). GAP rows (F3 TextureLoaders, F7 zuniga3d.js) and count caps included. deleteBy = planned step date + 7 days (step 4: 2026-12-09; step 6: 2026-12-12; step 7: 2026-12-15; step 8: 2026-12-16; step 9: 2026-12-17; step 2 rows: 2026-12-08; permanent yearly review: 2027-12-01). Re-dating a deleteBy needs no extra OK (bylaw rule 4).",
+  "entries": [
+    {
+      "file": "index.html",
+      "pattern": "^(?!.*AMP7_SLOTS).*matchMedia\\('\\(pointer:\\s*coarse\\)'\\)",
+      "count": 5,
+      "reason": "F4 device rule copies (TOUCH at the guitar boot; touch flags in the amp placement code). Removed by shared/device.js in step 6 (lines in the amp6 range go earlier if step 2 deletes them).",
+      "ask": "t640u/t646u/t667u",
+      "deleteBy": "2026-12-12",
+      "status": "approved Decision 6 (WEBSITE, Blake t667u 1:17 PM ET Dec 1; Claude PASS review-step3-out.md)"
+    },
+    {
+      "file": "index.html",
+      "pattern": "AMP7_SLOTS\\.push",
+      "count": 1,
+      "reason": "F5 light-slot rule (must equal amp13/amp.js:2497 by convention). Becomes LIGHT_SLOT_COARSE in shared/device.js in step 6.",
+      "ask": "t640u/t646u/t667u",
+      "deleteBy": "2026-12-12",
+      "status": "approved Decision 6 (WEBSITE, Blake t667u 1:17 PM ET Dec 1; Claude PASS review-step3-out.md)"
+    },
+    {
+      "file": "amp13/amp.js",
+      "pattern": "const AMP10_PHONE = ",
+      "count": 1,
+      "reason": "F4 device rule copy (AMP10_PHONE == PHONE_TIER). Step 6.",
+      "ask": "t640u/t646u/t667u",
+      "deleteBy": "2026-12-12",
+      "status": "approved Decision 6 (WEBSITE, Blake t667u 1:17 PM ET Dec 1; Claude PASS review-step3-out.md)"
+    },
+    {
+      "file": "amp13/amp.js",
+      "pattern": "^&& matchMedia\\('\\(pointer:\\s*coarse\\)'\\)\\.matches\\)",
+      "count": 1,
+      "reason": "F5 light-slot rule (pair of index.html AMP7_SLOTS). Step 6.",
+      "ask": "t640u/t646u/t667u",
+      "deleteBy": "2026-12-12",
+      "status": "approved Decision 6 (WEBSITE, Blake t667u 1:17 PM ET Dec 1; Claude PASS review-step3-out.md)"
+    },
+    {
+      "file": "amp13/amp-walk.js",
+      "pattern": "const isTouch = ",
+      "count": 1,
+      "reason": "F4 device rule copy (amp-walk isTouch == TOUCH_INPUT). Step 6.",
+      "ask": "t640u/t646u/t667u",
+      "deleteBy": "2026-12-12",
+      "status": "approved Decision 6 (WEBSITE, Blake t667u 1:17 PM ET Dec 1; Claude PASS review-step3-out.md)"
+    },
+    {
+      "file": "amp-chrome.js",
+      "pattern": "pointer:\\s*coarse|on[t]ouchstart",
+      "count": 2,
+      "reason": "F4 device rule copy in the root amp-chrome.js (F14 duplicate of amp13/amp-chrome.js; step 2 deletion candidate, else step 6).",
+      "ask": "t640u/t646u/t667u",
+      "deleteBy": "2026-12-12",
+      "status": "approved Decision 6 (WEBSITE, Blake t667u 1:17 PM ET Dec 1; Claude PASS review-step3-out.md)"
+    },
+    {
+      "file": "amp13/amp-chrome.js",
+      "pattern": "pointer:\\s*coarse|on[t]ouchstart",
+      "count": 3,
+      "reason": "F4 device rule copies (HINT_WALK_TOUCH, body.touch). Step 6.",
+      "ask": "t640u/t646u/t667u",
+      "deleteBy": "2026-12-12",
+      "status": "approved Decision 6 (WEBSITE, Blake t667u 1:17 PM ET Dec 1; Claude PASS review-step3-out.md)"
+    },
+    {
+      "file": "walk-help.js",
+      "pattern": "pointer:\\s*coarse|on[t]ouchstart",
+      "count": 2,
+      "reason": "F4 live touch rule, incl. its media-query-or-touchstart-handler variant (becomes coarseNow() in shared/device.js). Step 6.",
+      "ask": "t640u/t646u/t667u",
+      "deleteBy": "2026-12-12",
+      "status": "approved Decision 6 (WEBSITE, Blake t667u 1:17 PM ET Dec 1; Claude PASS review-step3-out.md)"
+    },
+    {
+      "file": "index.html",
+      "pattern": "^function setup[S]tage\\(",
+      "count": 1,
+      "reason": "F6 home stage setup function inline (moves word-for-word to shared/stage.js). Step 9.",
+      "ask": "t640u/t646u/t667u",
+      "deleteBy": "2026-12-17",
+      "status": "approved Decision 6 (WEBSITE, Blake t667u 1:17 PM ET Dec 1; Claude PASS review-step3-out.md)"
+    },
+    {
+      "file": "index.html",
+      "pattern": "showYaw -=\\s*dx \\* s \\* 1\\.2",
+      "count": 1,
+      "reason": "F2 guitar orbit drag maths inline (becomes createOrbit(GUITAR_ORBIT) in shared/orbit.js). Step 8.",
+      "ask": "t640u/t646u/t667u",
+      "deleteBy": "2026-12-16",
+      "status": "approved Decision 6 (WEBSITE, Blake t667u 1:17 PM ET Dec 1; Claude PASS review-step3-out.md)"
+    },
+    {
+      "file": "photo-tv/photo-tv.js",
+      "pattern": "innerWidth < 600 \\|\\| innerWidth < innerHeight",
+      "count": 1,
+      "reason": "H9 re-typed viewportOf rule (import layout/doc.js viewportOf instead).",
+      "ask": "t640u/t646u/t667u",
+      "deleteBy": "2026-12-12",
+      "status": "approved Decision 6 (WEBSITE, Blake t667u 1:17 PM ET Dec 1; Claude PASS review-step3-out.md)"
+    },
+    {
+      "file": "photo-tv/speed-layout.js",
+      "pattern": "innerWidth < 600 \\|\\| innerWidth < innerHeight",
+      "count": 1,
+      "reason": "H9 re-typed viewportOf rule (speed-layout.js is also an H12 deletion candidate in step 2).",
+      "ask": "t640u/t646u/t667u",
+      "deleteBy": "2026-12-12",
+      "status": "approved Decision 6 (WEBSITE, Blake t667u 1:17 PM ET Dec 1; Claude PASS review-step3-out.md)"
+    },
+    {
+      "file": "harness.js",
+      "pattern": "vw < 600",
+      "count": 4,
+      "reason": "H9 width-only viewport variant (PLAN cites harness.js:582, 714-715; the tool also finds the same rule at :393, the tile scale). Import viewportOf or write the width-only rule down as distinct.",
+      "ask": "t640u/t646u/t667u",
+      "deleteBy": "2026-12-12",
+      "status": "approved Decision 6 (WEBSITE, Blake t667u 1:17 PM ET Dec 1; Claude PASS review-step3-out.md)"
+    },
+    {
+      "file": "photo-tv/photo-tv.js",
+      "pattern": "document\\.fonts\\.check\\(",
+      "count": 1,
+      "reason": "H1 font check() used as the success test (iOS can fool it). Replaced by shared/assets.js loadFont in step 4 (Decision 4).",
+      "ask": "t640u/t646u/t667u",
+      "deleteBy": "2026-12-09",
+      "status": "approved Decision 6 (WEBSITE, Blake t667u 1:17 PM ET Dec 1; Claude PASS review-step3-out.md)"
+    },
+    {
+      "file": "models/guitar.skin.js",
+      "pattern": "^manifest missing",
+      "count": 1,
+      "reason": "manifest pending until step 7 (step 7 creates models/guitar.skin.js and deletes this row).",
+      "ask": "t640u/t646u/t667u",
+      "deleteBy": "2026-12-15",
+      "status": "approved Decision 6 (WEBSITE, Blake t667u 1:17 PM ET Dec 1; Claude PASS review-step3-out.md)"
+    },
+    {
+      "file": "amp13/amp.skin.js",
+      "pattern": "^manifest missing",
+      "count": 1,
+      "reason": "manifest pending until step 7 (step 7 creates amp13/amp.skin.js and deletes this row).",
+      "ask": "t640u/t646u/t667u",
+      "deleteBy": "2026-12-15",
+      "status": "approved Decision 6 (WEBSITE, Blake t667u 1:17 PM ET Dec 1; Claude PASS review-step3-out.md)"
+    },
+    {
+      "file": "photo-tv/panel.skin.js",
+      "pattern": "^manifest missing",
+      "count": 1,
+      "reason": "manifest pending until step 7 (step 7 creates photo-tv/panel.skin.js with the canvasSize reads and deletes this row).",
+      "ask": "t640u/t646u/t667u",
+      "deleteBy": "2026-12-15",
+      "status": "approved Decision 6 (WEBSITE, Blake t667u 1:17 PM ET Dec 1; Claude PASS review-step3-out.md)"
+    },
+    {
+      "file": "amp13/index.html",
+      "pattern": "new THREE\\.(Mesh|CircleGeometry)\\(",
+      "count": 2,
+      "reason": "standalone amp test page; builds only a floor disc, no model. Permanent; yearly review.",
+      "ask": "t640u/t646u/t667u",
+      "deleteBy": "2027-12-01",
+      "status": "approved Decision 6 (WEBSITE, Blake t667u 1:17 PM ET Dec 1; Claude PASS review-step3-out.md)"
+    },
+    {
+      "file": "index.html",
+      "pattern": "P\\.yaw -=\\s*dx \\* s;",
+      "count": 1,
+      "reason": "guitar walker look (walk mode, lookBy): different surface from the orbit; constants already shared. Permanent; yearly review.",
+      "ask": "t640u/t646u/t667u",
+      "deleteBy": "2027-12-01",
+      "status": "approved Decision 6 (WEBSITE, Blake t667u 1:17 PM ET Dec 1; Claude PASS review-step3-out.md)"
+    },
+    {
+      "file": "amp13/amp-walk.js",
+      "pattern": "S\\.yawT -=\\s*dx \\* sens;",
+      "count": 1,
+      "reason": "amp walker look: different surface from the orbit; constants already shared. Permanent; yearly review.",
+      "ask": "t640u/t646u/t667u",
+      "deleteBy": "2027-12-01",
+      "status": "approved Decision 6 (WEBSITE, Blake t667u 1:17 PM ET Dec 1; Claude PASS review-step3-out.md)"
+    },
+    {
+      "file": "index.html",
+      "pattern": "new THREE\\.TextureLoader\\(\\)",
+      "count": 1,
+      "reason": "F3 guitar texture loader (the loader step 1 passes into shared/assets.js loadTexture). Goes when loadSkin owns loading in step 7.",
+      "ask": "t640u/t646u/t667u",
+      "deleteBy": "2026-12-15",
+      "status": "approved Decision 6 (WEBSITE, Blake t667u 1:17 PM ET Dec 1; Claude PASS review-step3-out.md)"
+    },
+    {
+      "file": "amp13/amp.js",
+      "pattern": "new THREE\\.TextureLoader\\(\\)",
+      "count": 1,
+      "reason": "F3 amp texture loader. Goes when loadSkin owns loading in step 7.",
+      "ask": "t640u/t646u/t667u",
+      "deleteBy": "2026-12-15",
+      "status": "approved Decision 6 (WEBSITE, Blake t667u 1:17 PM ET Dec 1; Claude PASS review-step3-out.md)"
+    },
+    {
+      "file": "zuniga3d.js",
+      "pattern": "new THREE\\.Mesh\\(",
+      "count": 5,
+      "reason": "F7 unused, out-of-date file that builds meshes; step 2 deletion candidate (Decision 12). If deleted, this row goes with it and zuniga3d.js joins the retired-names list.",
+      "ask": "t640u/t646u/t667u",
+      "deleteBy": "2026-12-08",
+      "status": "approved Decision 6 (WEBSITE, Blake t667u 1:17 PM ET Dec 1; Claude PASS review-step3-out.md)"
+    }
+  ]
+}

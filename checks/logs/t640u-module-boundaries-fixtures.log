@@ -1,0 +1,18 @@
+# PLANTED FIXTURES (in memory only; nothing written to disk), each run WITH the proposed allowlist: (a) texture loader outside shared/, (b) unlisted file that builds a Mesh, (c) allowlist entry with deleteBy in the past, (d) new window global name, (e) extra copy of an allowlisted line in index.html (count cap). Each must make the check FAIL; the runner exits 0 only if every fixture was caught AND the unplanted baseline passes. A re-added retired name is not planted: the retired list is empty until step 2.
+# tree: /workspace/website/t640u-build, branch t640u-build, HEAD 3e2927e + uncommitted step 3 files
+# command: node checks/t640u-module-boundaries.mjs --fixtures --allowlist checks/t640u-allowlist.proposed.json
+t640u-module-boundaries  root=/workspace/website/t640u-build  allowlist checks/t640u-allowlist.proposed.json  today=2026-12-01
+baseline (no plant) with this allowlist: PASS
+OK   fixture (a) TextureLoader outside shared/: check FAILED; rule texture-loader FAIL
+       photo-tv/planted-loader.js:2 export const t = new THREE.TextureLoader().load('x.jpg');
+OK   fixture (b) unlisted file builds a Mesh: check FAILED; rule model-scan FAIL
+       models/planted-lamp.js:2 export const lamp = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1));
+OK   fixture (c) allowlist entry with deleteBy in the past: check FAILED; rule allowlist FAIL
+       entry #23 (index.html /planted/): EXPIRED, deleteBy 2025-01-01 < today 2026-12-01
+OK   fixture (d) new window global name: check FAILED; rule window-globals FAIL
+       layout/planted-global.js:1 new name window.__plantedNewGlobal: window.__plantedNewGlobal = 1;
+OK   fixture (e) extra copy of an allowlisted rule in index.html (count cap): check FAILED; rule touch-detect FAIL
+       index.html:4865 <script>const PLANTED_TOUCH = (window.matchMedia && matchMedia('(pointer: coarse)').matches) || 'ontouchstart' in window;</script>
+ALL FIXTURES CAUGHT
+(677 ms)
+# exit code: 0

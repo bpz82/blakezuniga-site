@@ -1,0 +1,58 @@
+# FAIL-BEFORE: official allowlist absent (checks/t640u-allowlist.json not created; Decision 6 not granted) => allowlist EMPTY. Must exit nonzero and list today’s copies.
+# tree: /workspace/website/t640u-build, branch t640u-build, HEAD 3e2927e + uncommitted step 3 files
+# command: node checks/t640u-module-boundaries.mjs 
+t640u-module-boundaries  root=/workspace/website/t640u-build  allowlist checks/t640u-allowlist.json absent: EMPTY  today=2026-12-01
+FAIL texture-loader: 2 violation(s), 0 allowlisted
+FAIL touch-detect: 16 violation(s), 0 allowlisted
+FAIL setup-stage: 1 violation(s), 0 allowlisted
+FAIL orbit-drag: 3 violation(s), 0 allowlisted
+PASS window-globals: 0 violation(s), 0 allowlisted (baseline 41 names)
+FAIL viewport-retype: 6 violation(s), 0 allowlisted
+FAIL font-check: 1 violation(s), 0 allowlisted
+PASS retired-names: 0 violation(s), 0 allowlisted (list EMPTY: step 2 deletions not done)
+FAIL model-scan: 7 violation(s), 0 allowlisted
+FAIL models-list: 3 violation(s), 0 allowlisted
+PASS allowlist: 0 violation(s), 0 allowlisted (0 entries)
+--- summary: 34 files scanned; 39 hit(s), 39 not allowlisted
+  [VIOLATION] touch-detect: amp-chrome.js:37  const coarse = window.matchMedia && matchMedia('(pointer: coarse)').matches;
+  [VIOLATION] touch-detect: amp-chrome.js:38  if (coarse || 'ontouchstart' in window) document.body.classList.add('touch');
+  [VIOLATION] touch-detect: amp13/amp-chrome.js:22  const HINT_WALK_TOUCH = (() => { try { return !!((window.matchMedia && matchMedia('(pointer: coarse)').matches) || 'ontouchstart' in window); } catch (_) { retu
+  [VIOLATION] touch-detect: amp13/amp-chrome.js:42  const coarse = window.matchMedia && matchMedia('(pointer: coarse)').matches;
+  [VIOLATION] touch-detect: amp13/amp-chrome.js:43  if (coarse || 'ontouchstart' in window) document.body.classList.add('touch');
+  [VIOLATION] touch-detect: amp13/amp-walk.js:61  const isTouch = () => { try { return !!((window.matchMedia && matchMedia('(pointer: coarse)').matches) || 'ontouchstart' in window); } catch (_) { return false;
+  [VIOLATION] orbit-drag: amp13/amp-walk.js:618  S.yawT -= dx * sens;
+  [VIOLATION] touch-detect: amp13/amp.js:165  const AMP10_PHONE = (() => { try { return matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window || Math.min(screen.width, screen.height) < 600; } 
+  [VIOLATION] texture-loader: amp13/amp.js:207  const loader = new THREE.TextureLoader();
+  [VIOLATION] touch-detect: amp13/amp.js:2497  && matchMedia('(pointer: coarse)').matches)
+  [VIOLATION] viewport-retype: harness.js:393  const tw = vw < 600 ? size * tileScale() : size;
+  [VIOLATION] viewport-retype: harness.js:582  const ph = vw < 600;
+  [VIOLATION] viewport-retype: harness.js:714  const margin = vw < 600 ? 16 : 24;
+  [VIOLATION] viewport-retype: harness.js:715  const phone = vw < 600;
+  [VIOLATION] setup-stage: index.html:127  function setupStage(renderer, scene, camera, focus) {
+  [VIOLATION] touch-detect: index.html:1747  const TOUCH = (window.matchMedia && matchMedia('(pointer: coarse)').matches) || 'ontouchstart' in window;
+  [VIOLATION] texture-loader: index.html:1771  const loader = new THREE.TextureLoader();
+  [VIOLATION] touch-detect: index.html:1803  try { if (!(window.matchMedia && matchMedia('(pointer: coarse)').matches)) AMP7_SLOTS.push(new THREE.PointLight(0x000000, 0, 1, 0)); } catch (_) { }
+  [VIOLATION] orbit-drag: index.html:2908  if (mode === 'walk') { if (FLY.active) return; P.yaw -= dx * s; P.pitch = Math.max(-1.35, Math.min(1.35, P.pitch - dy * s)); }
+  [VIOLATION] orbit-drag: index.html:2909  else { showYaw -= dx * s * 1.2; showPitch = Math.max(-1.35, Math.min(1.45, showPitch + dy * s * 1.2)); showT = 0; }   // v3: full orbit incl. underneath
+  [VIOLATION] touch-detect: index.html:3543  if (window.innerWidth > 0 && window.innerHeight > 0) views.push({ w: window.innerWidth, h: window.innerHeight, touch: !!(window.matchMedia && matchMedia('(point
+  [VIOLATION] touch-detect: index.html:3612  try { touch = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches); } catch (_) { touch = false; }
+  [VIOLATION] touch-detect: index.html:3822  try { touch = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches); } catch (_) { touch = false; }
+  [VIOLATION] touch-detect: index.html:4152  try { touch = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches); } catch (_) { touch = false; }
+  [VIOLATION] font-check: photo-tv/photo-tv.js:133  const ok = () => { try { return document.fonts.check(spec, NEON_TEXT); } catch (_) { return false; } };
+  [VIOLATION] viewport-retype: photo-tv/photo-tv.js:783  const D = P.depth || 600, th = Math.tan(c.fov * Math.PI / 360), Hv = 2 * D * th, Wv = Hv * c.aspect, ph = innerWidth < 600 || innerWidth < innerHeight;
+  [VIOLATION] viewport-retype: photo-tv/speed-layout.js:20  C = innerWidth < 600 || innerWidth < innerHeight ? (innerHeight < 760 ? SHORT : PHONE) : DESK;
+  [VIOLATION] touch-detect: walk-help.js:16  const mq = window.matchMedia ? matchMedia('(pointer: coarse)') : null;
+  [VIOLATION] touch-detect: walk-help.js:17  const isTouch = () => (mq ? mq.matches : 'ontouchstart' in window);
+  [VIOLATION] models-list: models/guitar.skin.js:0  manifest missing (MODELS id guitar)
+  [VIOLATION] models-list: amp13/amp.skin.js:0  manifest missing (MODELS id amp)
+  [VIOLATION] models-list: photo-tv/panel.skin.js:0  manifest missing (MODELS id photo-panel)
+  [VIOLATION] model-scan: amp13/index.html:102  const floor = new THREE.Mesh(
+  [VIOLATION] model-scan: amp13/index.html:103  new THREE.CircleGeometry(90, 48),
+  [VIOLATION] model-scan: zuniga3d.js:55  const mesh = new THREE.Mesh(geo, mat);
+  [VIOLATION] model-scan: zuniga3d.js:89  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), smat);
+  [VIOLATION] model-scan: zuniga3d.js:106  const veil = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), veilMat);
+  [VIOLATION] model-scan: zuniga3d.js:127  const sub = new THREE.Mesh(sgeo, mat);
+  [VIOLATION] model-scan: zuniga3d.js:142  const sh = new THREE.Mesh(sgeo, shadowMat);
+FAIL t640u-module-boundaries
+(158 ms)
+# exit code: 1
