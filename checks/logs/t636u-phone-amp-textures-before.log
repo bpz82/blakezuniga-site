@@ -1,0 +1,59 @@
+PASS (a) found `const specs = {...}` in loadTextures
+PASS (b) phone tolex: amp13/assets/tolex.jpg exists
+     tolex: tolex.jpg 512x512 36154 bytes
+PASS (b) phone normal: amp13/assets/tolex-normal.jpg exists
+     normal: tolex-normal.jpg 512x512 53937 bytes
+PASS (b) phone grille: amp13/assets/grille.jpg exists
+     grille: grille.jpg 512x512 137481 bytes
+PASS (b) grille bytes 137481 <= desktop grille.jpg 137481
+PASS (b) grille aspect 1.0000 within 1% of desktop 1.0000
+PASS (b) phone leather: amp13/assets/leather.jpg exists
+     leather: leather.jpg 512x128 16109 bytes
+PASS (b) phone panel: amp13/assets/panel.jpg exists
+     panel: panel.jpg 2048x256 87062 bytes
+FAIL (b) panel w 2048 <= 1536
+PASS (b) panel bytes 87062 <= desktop panel.jpg 87062
+PASS (b) panel aspect 8.0000 within 1% of desktop 8.0000
+PASS (b) phone rearStrip: amp13/assets/phone/rear-strip-1024.webp exists
+     rearStrip: phone/rear-strip-1024.webp 1024x115 6050 bytes
+PASS (b) phone rear: amp13/assets/rear.jpg exists
+     rear: rear.jpg 1024x1024 135478 bytes
+FAIL (b) rear long 1024 <= 768
+PASS (b) rear bytes 135478 <= desktop rear.jpg 135478
+PASS (b) rear aspect 1.0000 within 1% of desktop 1.0000
+PASS (b) phone speaker: amp13/assets/speaker.jpg exists
+     speaker: speaker.jpg 512x512 36420 bytes
+PASS (b) speaker bytes 36420 <= desktop speaker.jpg 36420
+PASS (b) speaker aspect 1.0000 within 1% of desktop 1.0000
+PASS (b) phone chromeRough: amp13/assets/chrome-rough.jpg exists
+     chromeRough: chrome-rough.jpg 128x128 763 bytes
+PASS (b) phone badge: amp13/assets/badge-amp7.webp exists
+     badge: badge-amp7.webp 1024x283 145180 bytes
+FAIL (b) badge long 1024 <= 768
+PASS (b) badge bytes 145180 <= desktop badge-amp7.webp 145180
+PASS (b) badge aspect 3.6184 within 1% of desktop 3.6184
+PASS (b) phone zingaro: amp13/assets/zingaro-logo4-cutout-amp7.webp exists
+     zingaro: zingaro-logo4-cutout-amp7.webp 1024x477 93498 bytes
+FAIL (b) zingaro long 1024 <= 768
+PASS (b) zingaro bytes 93498 <= desktop zingaro-logo4-cutout-amp7.webp 93498
+PASS (b) zingaro aspect 2.1468 within 1% of desktop 2.1468
+PASS (b) phone knobCap: amp13/assets/knob-1-inlay-extended-amp7.webp exists
+     knobCap: knob-1-inlay-extended-amp7.webp 512x512 28160 bytes
+PASS (b) phone leg: amp13/assets/leg-amp8.webp exists
+     leg: leg-amp8.webp 124x1024 25570 bytes
+PASS (b) phone handle5: amp13/assets/handle-red5-amp9.webp exists
+     handle5: handle-red5-amp9.webp 1024x256 19084 bytes
+FAIL (b) handle5 long 1024 <= 768
+PASS (b) handle5 bytes 19084 <= desktop handle-red5-amp9.webp 19084
+PASS (b) handle5 aspect 4.0000 within 1% of desktop 4.0000
+FAIL (b) total phone bytes of the 7 keys 654203 <= 400000
+FAIL (b) phone texture memory est. (all specs) 21.6 MB <= 16 MB
+PASS (c) desktop rear is still rear.jpg (got rear.jpg)
+PASS (c) desktop panel is still panel.jpg (got panel.jpg)
+PASS (c) desktop badge is still badge-amp7.webp (got badge-amp7.webp)
+PASS (c) desktop zingaro is still zingaro-logo4-cutout-amp7.webp (got zingaro-logo4-cutout-amp7.webp)
+PASS (c) desktop handle5 is still handle-red5-amp9.webp (got handle-red5-amp9.webp)
+PASS (c) desktop grille is still grille.jpg (got grille.jpg)
+PASS (c) desktop speaker is still speaker.jpg (got speaker.jpg)
+FAILED (7)
+exit 1

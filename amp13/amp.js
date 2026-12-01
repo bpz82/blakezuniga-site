@@ -205,22 +205,23 @@ function disposeObject(object) {
 
 async function loadTextures(base, aniso, bag) {
   const loader = new THREE.TextureLoader();
+  // t636u (Blake): phones get downscaled WebP amp textures (same aspect/UVs); desktop unchanged
   const specs = {
     tolex: ['tolex.jpg', true, true],
     normal: ['tolex-normal.jpg', false, true],
-    grille: ['grille.jpg', true, true],
+    grille: [AMP10_PHONE ? 'phone/grille-512.webp' : 'grille.jpg', true, true],
     leather: ['leather.jpg', true, true],
-    panel: ['panel.jpg', true, false],
+    panel: [AMP10_PHONE ? 'phone/panel-1536.webp' : 'panel.jpg', true, false],
     // amp10 (Blake t196u) 10d: phones get a 1024x115 webp of the rear strip (was 2048x230, 1.8 MB level-0); desktop unchanged
     rearStrip: [AMP10_PHONE ? 'phone/rear-strip-1024.webp' : 'rear-strip.jpg', true, false],
-    rear: ['rear.jpg', true, false],
-    speaker: ['speaker.jpg', true, false],
+    rear: [AMP10_PHONE ? 'phone/rear-768.webp' : 'rear.jpg', true, false],
+    speaker: [AMP10_PHONE ? 'phone/speaker-512.webp' : 'speaker.jpg', true, false],
     chromeRough: ['chrome-rough.jpg', false, true],
-    badge: ['badge-amp7.webp', true, false],
-    zingaro: ['zingaro-logo4-cutout-amp7.webp', true, false],
+    badge: [AMP10_PHONE ? 'phone/badge-768.webp' : 'badge-amp7.webp', true, false],
+    zingaro: [AMP10_PHONE ? 'phone/zingaro-768.webp' : 'zingaro-logo4-cutout-amp7.webp', true, false],
     knobCap: ['knob-1-inlay-extended-amp7.webp', true, false],
     leg: ['leg-amp8.webp', true, false],  // amp8 (Blake t174u/t178u): tilt-back leg photo, 124x1024 webp+alpha
-    handle5: ['handle-red5-amp9.webp', true, false]   // amp9 (Blake t188u): red handle #5 grain + stitching, 1024x256
+    handle5: [AMP10_PHONE ? 'phone/handle-768.webp' : 'handle-red5-amp9.webp', true, false]   // amp9 (Blake t188u): red handle #5 grain + stitching, 1024x256
   };
 
   const entries = await Promise.all(Object.entries(specs).map(
