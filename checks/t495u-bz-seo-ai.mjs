@@ -30,10 +30,23 @@
 //   Draft fix disclosed: the first draft's "no second copy" test also scanned <head>, so the unchanged <title> / meta
 //   descriptions ("formerly of The Curl Tapes") failed it on the fixed tree too; it now scans <body> only (the hidden
 //   .seo-copy div lived there). Copies of these logs: checks/logs/t495u-bz-seo-ai-*.log.
+// MEASUREMENT CHANGE (t640u step 1 + 2; Blake t667u re-baseline of the step-1 modulepreload only; Blake t668u photosWidget()
+//   deletion; WEBSITE decides under t667u, Claude review pending). Two assertions changed, each tightened to one exact edit:
+//     D. script/link tags: after removing the one alternate jsonld link (exactly one), the list must EQUAL the 58d2532 list
+//        with exactly one <link rel="modulepreload" href="shared/assets.js"> inserted immediately after the baseline's last
+//        <link rel="modulepreload" tag (where the committed index.html has it). Moved earlier/later, missing, duplicated, or
+//        any other added/removed/reordered tag FAILS (position pinned by WEBSITE t667u tight extension; plants F3, T11–T13).
+//     D. widgets.js: byte-identical to 58d2532, OR re-inserting the exact photosWidget() block from `git show 42c407f:widgets.js`
+//        (1047 B, sha256 pinned below) at its 58d2532 offset gives 58d2532 byte for byte. Any other byte still FAILS.
+//   NOT changed: "index.html identical outside JSON-LD" (still FAILS on this tree, as on 42c407f) and every other assertion.
+//   Evidence: checks/logs/t495u-bz-seo-ai-t640u-rebaseline-before.log (old file, exit 1, 3 failing),
+//             checks/logs/t495u-bz-seo-ai-t640u-rebaseline-after.log (this file, exit 1, 1 failing: index.html identity),
+//             checks/logs/t479u-t495u-t640u-rebaseline-plants.log (planted widgets.js / index.html edits in a /tmp copy).
 import { fileURLToPath } from 'node:url';
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { gzipSync } from 'node:zlib';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 
 const BASE = '58d2532b1ecccf4f22da5d6b5051f9b61b0b5c6e';
@@ -176,12 +189,38 @@ t('C. llms.txt reads naturally (each multi-word phrase <= 6 times, no bare keywo
 t('C. llms.txt has no secrets (key / token / password patterns)', !/(api[_-]?key|secret|token|password|passwd|bearer\s|sk-[A-Za-z0-9]{8,}|ghp_[A-Za-z0-9]{8,})/i.test(L));
 
 // ---------------- D. no visitor-visible or load-time change ----------------
+// t640u MEASUREMENT CHANGE (Blake t668u, WEBSITE t667u): widgets.js passes if byte-identical, OR if re-inserting the exact
+// photosWidget() block deleted in t640u step 2 (taken from `git show 42c407f:widgets.js`, sha256 pinned) at its baseline
+// offset makes the current file byte-identical to the baseline. Any other byte change still FAILS.
+const T640U_PW_REV = '42c407f', T640U_PW_SHA = '51518185be2580685dcbbe6bfed63bbf7aafb6b4135357b7c9a40cd4db241705';
+function t640uOnlyPhotosWidgetDeleted(b, c) {
+  let src;
+  try { src = execFileSync('git', ['-C', root, 'show', `${T640U_PW_REV}:widgets.js`], { stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 << 20 }); } catch (_) { return false; }
+  const head = Buffer.from('function photosWidget() {\n');
+  const s = src.indexOf(head), e = s >= 0 ? src.indexOf(Buffer.from('\n}\n'), s) : -1;
+  if (s < 0 || e < 0) return false;
+  const blk = src.subarray(s, e + 3);
+  if (createHash('sha256').update(blk).digest('hex') !== T640U_PW_SHA) return false;
+  const i = b.indexOf(blk);
+  if (i < 0 || b.indexOf(blk, i + 1) >= 0) return false;
+  return Buffer.compare(Buffer.concat([c.subarray(0, i), blk, c.subarray(i)]), b) === 0;
+}
 const tags = (h) => [...h.matchAll(/<script\b[^>]*\bsrc=[^>]*>|<link\b[^>]*>/g)].map((m) => m[0]);
 const tagsA = tags(html), tagsB = tags(baseHtml);
 const added = tagsA.filter((x) => !tagsB.includes(x)), removed = tagsB.filter((x) => !tagsA.includes(x));
 info(`script-src + link tags: before ${tagsB.length} -> after ${tagsA.length}; added ${JSON.stringify(added)}; removed ${JSON.stringify(removed)}`);
-t('D. first-paint script/link tags unchanged except the one alternate jsonld link (same order)',
-  !removed.length && added.length === 1 && added[0] === ALT_LINK && JSON.stringify(tagsA.filter((x) => x !== ALT_LINK)) === JSON.stringify(tagsB));
+// t640u MEASUREMENT CHANGE (Blake t667u; position pinned by WEBSITE t667u tight extension, Claude review pending): after
+// removing the one alternate jsonld link (exactly one required), the tag list must EQUAL the baseline list with the exact
+// <link rel="modulepreload" href="shared/assets.js"> inserted immediately after the baseline's last <link rel="modulepreload"
+// tag. Moved earlier / later, missing, duplicated, or any other added / removed / reordered tag FAILS.
+const T640U_PRELOAD = '<link rel="modulepreload" href="shared/assets.js">';
+const altN = tagsA.filter((x) => x === ALT_LINK).length;
+const tagsA2 = tagsA.slice(); if (altN === 1) tagsA2.splice(tagsA2.indexOf(ALT_LINK), 1);
+const lastPre = tagsB.reduce((k, x, i) => (x.startsWith('<link rel="modulepreload"') ? i : k), -1);
+const tagsExp = lastPre >= 0 ? [...tagsB.slice(0, lastPre + 1), T640U_PRELOAD, ...tagsB.slice(lastPre + 1)] : null;
+info(`t640u assets modulepreload: expected at tag index ${lastPre + 1} (after baseline's last modulepreload); found at ${tagsA2.indexOf(T640U_PRELOAD)} (count ${tagsA2.filter((x) => x === T640U_PRELOAD).length})`);
+t('D. first-paint script/link tags = baseline + the one alternate jsonld link + the one t640u shared/assets.js modulepreload right after the last baseline modulepreload (same order)',
+  altN === 1 && !!tagsExp && JSON.stringify(tagsA2) === JSON.stringify(tagsExp));
 t('D. inline <script> / <style> block counts unchanged', count(html, /<script\b/) === count(baseHtml, /<script\b/) && count(html, /<style\b/) === count(baseHtml, /<style\b/));
 // undo the approved t495u edits, drop JSON-LD, and the page must be the baseline byte for byte
 const SEO_CSS = '  .seo-copy{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);clip-path:inset(50%);white-space:nowrap;border:0}\n';
@@ -205,7 +244,10 @@ t('D. no CSS file gains hidden-text rules', cssGrew.length === 0, cssGrew.join('
 for (const p of ['apps/vinyl-vault/vinyl-vault.js', 'robots.txt',
   'harness.css', 'harness.js', 'widgets.js', 'chrome.css', 'chrome.js', 'amp-chrome.css', 'amp-chrome.js', 'amp-transit.css', 'layout.json', '404.html', 'CNAME']) {
   const b = base(p), c = rdB(p);
-  t(`D. ${p} byte-identical to baseline`, !!b && !!c && Buffer.compare(b, c) === 0);
+  if (p !== 'widgets.js') { t(`D. ${p} byte-identical to baseline`, !!b && !!c && Buffer.compare(b, c) === 0); continue; }
+  const same = !!b && !!c && Buffer.compare(b, c) === 0, pw = !same && !!b && !!c && t640uOnlyPhotosWidgetDeleted(b, c);
+  info(`widgets.js: ${same ? 'byte-identical' : pw ? 'baseline minus the exact t640u photosWidget() block' : 'differs from baseline beyond the t640u photosWidget() deletion'}`);
+  t('D. widgets.js byte-identical to baseline (t640u: or exactly baseline minus the deleted photosWidget() block)', same || pw);
 }
 // t545u MEASUREMENT CHANGE (Nov 28 2026): records.json, collection.jsonld and sitemap.xml may
 // differ from 58d2532 only by the addition of Vinyl Vault record 114 (They Only Come Out at Night).

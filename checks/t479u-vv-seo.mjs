@@ -46,10 +46,30 @@
 //   shape checks is unchanged. Gate for the new album itself: checks/t545u-vv-edgar-winter.mjs.
 //   Fail-before on 589a2eb: checks/logs/t479u-vv-seo-t545u-before.log (exit 1).
 //   Pass-after: checks/logs/t479u-vv-seo-t545u-after.log (exit 0).
+// MEASUREMENT CHANGE (t640u step 1 + 2; Blake t667u re-baseline of the step-1 modulepreload only; Blake t668u photosWidget()
+//   deletion; WEBSITE decides under t667u, Claude review pending). Two assertions changed, each tightened to one exact edit:
+//     f. widgets.js: byte-identical to ba754ae, OR re-inserting the exact photosWidget() block from `git show 42c407f:widgets.js`
+//        (1047 B, sha256 pinned below) at its ba754ae offset gives ba754ae byte for byte. Any other byte (comment, whitespace,
+//        code) still FAILS. The "widgets.js does not reference collection.jsonld or the build script" test is unchanged.
+//     g. first-paint: the one index:link:shared/assets.js reference is dropped once, only if index.html holds exactly one
+//        <link rel="modulepreload" href="shared/assets.js">; an info line now prints the remaining added / removed refs.
+//   NOT changed: "index.html identical outside JSON-LD" (still FAILS on this tree, as on 42c407f) and every other assertion.
+//   g. tight extension (WEBSITE t667u: direct consequences of approved steps 1 + 2; Claude review pending). Five more refs,
+//   each at most once and only under its own gate; the ordered comparison is otherwise unchanged:
+//     + index.html:import:./shared/assets.js and layout/doc.js:import:../shared/assets.js: only when the preload exclusion
+//       above applied (exactly one assets modulepreload tag). Missing / duplicated tag: NOT excluded.
+//     - widgets.js:dynimport:./photos.js and widgets.js:url:photos/photos.json: only when widgets.js is exactly baseline minus
+//       photosWidget() (t640uOnlyPhotosWidgetDeleted). Any other widgets.js change: NOT accepted.
+//     - photo-tv/boot.js:dynimport:./speed-layout.js: only when boot.js exists and has no import('./speed-layout.js').
+//   Any other added / removed / reordered first-paint ref still FAILS.
+//   Evidence: checks/logs/t479u-vv-seo-t640u-rebaseline-before.log (old file, exit 1, 3 failing),
+//             checks/logs/t479u-vv-seo-t640u-rebaseline-after.log (this file, exit 1, 1 failing: index.html identity only),
+//             checks/logs/t479u-t495u-t640u-rebaseline-plants.log (planted edits in a /tmp copy; sections W*, F*, T*).
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { gzipSync } from 'node:zlib';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 
 const BASE = 'ba754aea4f2ba7b85faf1e527056f2d8336a3121';
@@ -211,9 +231,28 @@ if (g1 && g0) {
 }
 
 // ---------- f: no visual / load-path change ----------
+// t640u MEASUREMENT CHANGE (Blake t668u, WEBSITE t667u): widgets.js passes if byte-identical, OR if re-inserting the exact
+// photosWidget() block deleted in t640u step 2 (taken from `git show 42c407f:widgets.js`, sha256 pinned) at its baseline
+// offset makes the current file byte-identical to the baseline. Any other byte change still FAILS.
+const T640U_PW_REV = '42c407f', T640U_PW_SHA = '51518185be2580685dcbbe6bfed63bbf7aafb6b4135357b7c9a40cd4db241705';
+function t640uOnlyPhotosWidgetDeleted(b, c) {
+  let src;
+  try { src = execFileSync('git', ['-C', root, 'show', `${T640U_PW_REV}:widgets.js`], { stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 << 20 }); } catch (_) { return false; }
+  const head = Buffer.from('function photosWidget() {\n');
+  const s = src.indexOf(head), e = s >= 0 ? src.indexOf(Buffer.from('\n}\n'), s) : -1;
+  if (s < 0 || e < 0) return false;
+  const blk = src.subarray(s, e + 3);
+  if (createHash('sha256').update(blk).digest('hex') !== T640U_PW_SHA) return false;
+  const i = b.indexOf(blk);
+  if (i < 0 || b.indexOf(blk, i + 1) >= 0) return false;
+  return Buffer.compare(Buffer.concat([c.subarray(0, i), blk, c.subarray(i)]), b) === 0;
+}
 for (const p of ['harness.css', 'harness.js', 'widgets.js', 'chrome.css', 'chrome.js', 'amp-chrome.css', 'amp-chrome.js', 'amp-transit.css', 'widget-ids.js', 'layout-runtime.js']) {
   const b = base(p), c = existsSync(path.join(root, p)) ? readFileSync(path.join(root, p)) : null;
-  t(`f. ${p} byte-identical to baseline`, !!b && !!c && Buffer.compare(b, c) === 0);
+  if (p !== 'widgets.js') { t(`f. ${p} byte-identical to baseline`, !!b && !!c && Buffer.compare(b, c) === 0); continue; }
+  const same = !!b && !!c && Buffer.compare(b, c) === 0, pw = !same && !!b && !!c && t640uOnlyPhotosWidgetDeleted(b, c);
+  info(`widgets.js: ${same ? 'byte-identical' : pw ? 'baseline minus the exact t640u photosWidget() block' : 'differs from baseline beyond the t640u photosWidget() deletion'}`);
+  t('f. widgets.js byte-identical to baseline (t640u: or exactly baseline minus the deleted photosWidget() block)', same || pw);
 }
 const noLd = (h) => h.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, '');
 // t495u MEASUREMENT CHANGE: exactly the .seo-copy CSS line + div removed and exactly one alternate link added
@@ -285,7 +324,35 @@ info(`first-paint URL references: before ${fpB.refs.length} (${fpB.files.length}
 const altRef = 'index.html:link:apps/vinyl-vault/collection.jsonld';
 const fpA2 = fpA.refs.slice(); const ai = fpA2.indexOf(altRef); if (ai >= 0) fpA2.splice(ai, 1);
 info(`t495u alternate link reference ${ai >= 0 ? 'found and excluded' : 'not present'}`);
-t('g. first-paint request references unchanged (same count, same set; t495u alternate jsonld link excluded once)', fpA2.length === fpB.refs.length && fpA2.join('\n') === fpB.refs.join('\n'));
+// t640u MEASUREMENT CHANGE (Blake t667u): drop the one step-1 modulepreload reference, once, and only if index.html has
+// exactly one <link rel="modulepreload" href="shared/assets.js"> tag. Every other added / removed reference still FAILS.
+const T640U_PRELOAD = '<link rel="modulepreload" href="shared/assets.js">';
+const preRef = 'index.html:link:shared/assets.js';
+const pi = html.split(T640U_PRELOAD).length - 1 === 1 ? fpA2.indexOf(preRef) : -1; if (pi >= 0) fpA2.splice(pi, 1);
+info(`t640u shared/assets.js modulepreload reference ${pi >= 0 ? 'found and excluded' : 'not present'}`);
+// t640u MEASUREMENT CHANGE (WEBSITE t667u tight extension, Claude review pending): five more refs, each dropped at most once
+// and only under its own gate. Added: the two import specifiers of that same preloaded module, only when the preload
+// exclusion above applied. Removed (taken out of the BASELINE list): photosWidget()'s two refs, only when widgets.js is
+// exactly baseline minus photosWidget(); boot.js's ./speed-layout.js dynamic import, only when boot.js still exists and has
+// no import('./speed-layout.js'). The ordered list comparison below is otherwise unchanged.
+const fpB2 = fpB.refs.slice();
+const dropOnce = (list, r, ok) => { const k = ok ? list.indexOf(r) : -1; if (k >= 0) list.splice(k, 1); return k >= 0; };
+const T640U_ADD = ['index.html:import:./shared/assets.js', 'layout/doc.js:import:../shared/assets.js'];
+const T640U_PW_REFS = ['widgets.js:dynimport:./photos.js', 'widgets.js:url:photos/photos.json'];
+const T640U_SL_REF = 'photo-tv/boot.js:dynimport:./speed-layout.js';
+const wB = base('widgets.js'), wC = existsSync(path.join(root, 'widgets.js')) ? readFileSync(path.join(root, 'widgets.js')) : null;
+const pwGate = !!wB && !!wC && Buffer.compare(wB, wC) !== 0 && t640uOnlyPhotosWidgetDeleted(wB, wC);
+const bootSrc = rdOpt('photo-tv/boot.js');
+const slGate = bootSrc != null && !/\bimport\s*\(\s*['"`]\.\/speed-layout\.js['"`]/.test(bootSrc);
+for (const r of T640U_ADD) info(`t640u ${r} ${dropOnce(fpA2, r, pi >= 0) ? 'excluded once (preload exclusion applied)' : pi >= 0 ? 'not present' : 'NOT excluded (preload exclusion did not apply)'}`);
+for (const r of T640U_PW_REFS) info(`t640u removed ${r} ${dropOnce(fpB2, r, pwGate) ? 'accepted once (widgets.js = baseline minus photosWidget())' : pwGate ? 'not in baseline' : 'NOT accepted (widgets.js gate does not hold)'}`);
+info(`t640u removed ${T640U_SL_REF} ${dropOnce(fpB2, T640U_SL_REF, slGate) ? 'accepted once (boot.js present, no ./speed-layout.js dynamic import)' : slGate ? 'not in baseline' : 'NOT accepted (boot.js missing or still imports ./speed-layout.js)'}`);
+{
+  const left = fpB2.slice(), extra = [];
+  for (const r of fpA2) { const k = left.indexOf(r); if (k >= 0) left.splice(k, 1); else extra.push(r); }
+  info(`first-paint diff vs baseline after exclusions: added ${JSON.stringify(extra)}; removed ${JSON.stringify(left)}`);
+}
+t('g. first-paint request references unchanged (same count, same order; t495u alternate jsonld link, t640u shared/assets.js modulepreload + its 2 import specifiers, and the t640u photosWidget()/speed-layout removals excluded once each under their gates)', fpA2.length === fpB2.length && fpA2.join('\n') === fpB2.join('\n'));
 t('g. vinyl-vault.js not in the first-paint module set', !fpA.files.includes('apps/vinyl-vault/vinyl-vault.js'));
 
 // ---------- h: robots ----------
