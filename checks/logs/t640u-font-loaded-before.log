@@ -1,0 +1,24 @@
+root /workspace/website/module-system-notes/build-t640u/step4-before-f3d6851
+note shared/assets.js exports loadFont: false, FONT_URL: (none)
+A iOS lie, face loads in 300 ms: fontOk=true reported=Zuniga Mission realFontAtDraw=false t=1 ms faces=0
+ok   A ensureFont does not throw
+FAIL A sign drawn with the real font (a loaded face is in the set when ensureFont returns)
+FAIL A never reports the font OK while it is not loaded (old check()/early-return path)
+FAIL A waited for the face to load (1 ms >= 280)
+FAIL A explicit FontFace uses the same font URL as before (no face built)
+B iOS lie, first load errors, retry loads: fontOk=true reported=Zuniga Mission realFontAtDraw=false t=1 ms faces=0
+ok   B ensureFont does not throw
+FAIL B reported state matches what the sign is drawn with
+FAIL B retry brings the real font before the sign is drawn
+C font never loads: fontOk=true reported=Zuniga Mission realFontAtDraw=false t=0 ms faces=0
+ok   C ensureFont does not throw
+FAIL C reports the fallback (S.neon.font = fallback) when no face loaded
+ok   C gives up in bounded time (0 ms < 15000)
+D desktop, CSS face loaded: fontOk=true reported=Zuniga Mission realFontAtDraw=true t=0 ms faces=0
+ok   D reports Zuniga Mission and draws with it
+ok   D builds no extra FontFace (no second font request on the happy path)
+ok   D no added wait (0 ms < 50)
+FAIL E document.fonts.check() never called (calls: 1)
+FAIL F shared/assets.js exports loadFont
+FAIL t640u-font-loaded
+exit 1

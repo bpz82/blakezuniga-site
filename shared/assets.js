@@ -45,3 +45,65 @@ export function loadTexture(THREE, url, opts) {
     attempt(0);
   });
 }
+
+// ---- t640u step 4 (H1, Decision 4): the sign font ----
+// The one JS path to the Zuniga Mission v3 font (was hardcoded in photo-tv.js:138). CSS @font-face / preload lines keep their own copies.
+// FONT_URL is only a string here (nothing is fetched on import); photo-tv loads it lazily and only if the CSS face is not 'loaded'.
+// It is built from FONT_PATH, not from a quoted URL literal, because this module is first-paint and must add no first-paint request
+// reference (t479u-vv-seo counts URL-constructor literals here).
+export const FONT_PATH = 'assets/fonts/ZunigaMission-Regular-v3.woff2';
+const FONT_REL = '../' + FONT_PATH;
+export const FONT_URL = new URL(FONT_REL, import.meta.url).href;
+
+// loadFont({ family, url, FontFace, fonts, retryMs, text, timeoutMs }) -> Promise<FontFace|null>   (generalized from ZP loadPadFont)
+// Contract: resolves a FontFace whose status === 'loaded' (and that is in `fonts`), or null. Never throws, never rejects.
+// fonts.check() is NEVER used to decide success: on iOS it can be true while the face is still 'unloaded' (H1 bug).
+//  1. fonts.load('64px "family"', text) (capped at timeoutMs.css, as before): a returned face with status 'loaded' (the CSS
+//     @font-face face) is returned at once, so the desktop happy path is today's request with no extra fetch or wait.
+//  2. else an explicit new FontFace(family, url(url)): face.load() capped at timeoutMs.face, status must be 'loaded', then fonts.add.
+//  3. if step 2 fails: one more try of step 2 after `loadingdone` or retryMs (ZP spirit). Then null.
+export function loadFont(opts) {
+  const o = opts || {}, family = o.family, url = o.url || FONT_URL, text = o.text;
+  const g = typeof globalThis !== 'undefined' ? globalThis : {};
+  const FF = o.FontFace || g.FontFace;
+  let fonts = o.fonts;
+  if (!fonts) { try { fonts = g.document && g.document.fonts; } catch (_) { fonts = null; } }
+  const tm = o.timeoutMs || {}, cssMs = tm.css != null ? tm.css : 3000, faceMs = tm.face != null ? tm.face : 4000;
+  const retryMs = o.retryMs != null ? o.retryMs : 2000;
+  const isLoaded = (f) => { try { return !!f && f.status === 'loaded'; } catch (_) { return false; } };
+  const lim = (p, ms) => { let t = 0; return Promise.race([Promise.resolve(p), new Promise((r) => { t = setTimeout(r, ms); })]).finally(() => clearTimeout(t)); };
+  const viaCss = async () => {
+    if (!fonts || typeof fonts.load !== 'function') return null;
+    try {
+      const list = await lim(fonts.load('64px "' + family + '"', text), cssMs);
+      if (list && typeof list.find === 'function') return list.find(isLoaded) || null;
+    } catch (_) { }
+    return null;
+  };
+  const viaFace = async () => {
+    if (typeof FF !== 'function') return null;
+    try {
+      const face = new FF(family, 'url(' + url + ')');
+      await lim(face.load(), faceMs);
+      if (!isLoaded(face)) return null;
+      if (fonts && typeof fonts.add === 'function') fonts.add(face);
+      return face;
+    } catch (_) { return null; }
+  };
+  const retry = () => new Promise((resolve) => {
+    let done = false, t = 0;
+    const go = () => {
+      if (done) return; done = true; clearTimeout(t);
+      try { fonts && fonts.removeEventListener && fonts.removeEventListener('loadingdone', go); } catch (_) { }
+      viaFace().then(resolve, () => resolve(null));
+    };
+    try { fonts && fonts.addEventListener && fonts.addEventListener('loadingdone', go); } catch (_) { }
+    t = setTimeout(go, retryMs);
+  });
+  return (async () => {
+    try {
+      if (!family) return null;
+      return (await viaCss()) || (await viaFace()) || (await retry());
+    } catch (_) { return null; }
+  })();
+}

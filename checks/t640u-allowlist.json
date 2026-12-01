@@ -110,15 +110,6 @@
       "status": "approved Decision 6 (WEBSITE, Blake t667u 1:17 PM ET Dec 1; Claude PASS review-step3-out.md)"
     },
     {
-      "file": "photo-tv/photo-tv.js",
-      "pattern": "document\\.fonts\\.check\\(",
-      "count": 1,
-      "reason": "H1 font check() used as the success test (iOS can fool it). Replaced by shared/assets.js loadFont in step 4 (Decision 4).",
-      "ask": "t640u/t646u/t667u",
-      "deleteBy": "2026-12-09",
-      "status": "approved Decision 6 (WEBSITE, Blake t667u 1:17 PM ET Dec 1; Claude PASS review-step3-out.md)"
-    },
-    {
       "file": "models/guitar.skin.js",
       "pattern": "^manifest missing",
       "count": 1,

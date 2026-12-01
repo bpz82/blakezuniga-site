@@ -12,6 +12,7 @@ import { neonLevel, NEON_DELAY_MS } from './neon-flicker.js';
 import { inlaySign } from './sign-inlay.js';
 import { steadyPanel } from './panel-pose.js';
 import { createSlideshowQueue } from './slideshow-order.js';
+import { loadFont, FONT_URL } from '../shared/assets.js';
 
 const now = () => Math.round(performance.now());
 const reduced = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -128,18 +129,10 @@ function signBoardGeo(w, h) {   // the walnut board: a slightly rounded slab, uv
   for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / w + 0.5, p.getY(i) / h + 0.5);
   return g;
 }
-async function ensureFont() {   // Zuniga Mission v3 is already declared + loaded by harness.css; make sure, with a fallback FontFace
-  const spec = '64px "' + NEON_FONT + '"';
-  const ok = () => { try { return document.fonts.check(spec, NEON_TEXT); } catch (_) { return false; } };
-  const lim = (p, ms) => Promise.race([p, new Promise(r => setTimeout(r, ms))]);
-  try { await lim(document.fonts.load(spec, NEON_TEXT), 3000); } catch (_) { }
-  if (ok()) return true;
-  try {
-    const url = new URL('../assets/fonts/ZunigaMission-Regular-v3.woff2', import.meta.url).href;
-    const ff = new FontFace(NEON_FONT, 'url(' + url + ')'); await lim(ff.load(), 4000); document.fonts.add(ff);
-    await lim(document.fonts.load(spec, NEON_TEXT), 1500);
-  } catch (e) { console.warn('[photo-tv] neon font fallback failed', e); }
-  return ok();
+async function ensureFont() {   // H1 (t640u step 4): OK only when shared/assets.js loadFont returns a Zuniga Mission face with status 'loaded'
+  const face = await loadFont({ family: NEON_FONT, url: FONT_URL, text: NEON_TEXT });
+  if (!face) console.warn('[photo-tv] neon font did not load; the sign uses the fallback font');
+  return !!face && face.status === 'loaded';
 }
 
 /* ---------- the screen shader (rounded-rect curved glass, 1.45:1) ---------- */
