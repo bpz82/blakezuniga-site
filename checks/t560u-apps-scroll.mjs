@@ -11,6 +11,12 @@
 // Evidence (new check: FAIL before, PASS after):
 //   before (committed HEAD 58e32f3 files copied to zp-landing-notes/before-pass3/root): checks/logs/t560u-apps-scroll-before.log -> FAIL (exit 1)
 //   after  (preview-zp-landing worktree):                                             checks/logs/t560u-apps-scroll-after.log  -> PASS (exit 0)
+// MEASUREMENT CHANGE (tight, Blake t688u, 11:38 AM ET Dec 2 2026: phone swipe on the apps row did nothing): the drag row used to
+//   require the literal `s.mouse`, i.e. the bug (drag start limited to mouse; touch can't pan natively because index.html keeps
+//   touch-action:none + touchmove preventDefault). It now requires the start NOT be gated on pointer type (no `s.mouse &&`) and the
+//   exact ungated start `!s.moved && track && dist >= TAP_PX && maxScroll > 0`; lastDrag and `track.scrollLeft = s.scroll - dx` kept.
+//   All other rows unchanged. Fail-before (95814c0): module-system-notes/build-t640u/swipe-t560u-mc-before.log;
+//   pass-after (worktree): module-system-notes/build-t640u/swipe-t560u-mc-after.log.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -74,7 +80,8 @@ t('harness.js no JS scroll offset var (`let scroll`) any more; tiles live in the
 t('wheel handler maps deltaY to horizontal only while overflowing (maxScroll > 0), non-passive, preventDefault',
   /addEventListener\(\s*'wheel'/.test(jsCode) && /!\(maxScroll > 0\)/.test(jsCode) && /track\.scrollLeft \+= dy/.test(jsCode) && /preventDefault\(\)/.test(jsCode) && /passive:\s*false/.test(jsCode));
 t('keyboard focus scrolls the focused tile into view', /addEventListener\('focus'[\s\S]{0,300}scrollIntoView\(/.test(jsCode));
-t('a mouse drag scrolls the track and never clicks (lastDrag guard)', /s\.mouse/.test(jsCode) && /lastDrag/.test(jsCode) && /track\.scrollLeft = s\.scroll - dx/.test(jsCode));
+t('a drag by ANY pointer type (mouse, touch, pen; start not gated on s.mouse) scrolls the track and never clicks (lastDrag guard)',
+  !/s\.mouse\s*&&/.test(jsCode) && /!s\.moved && track && dist >= TAP_PX && maxScroll > 0/.test(jsCode) && /lastDrag/.test(jsCode) && /track\.scrollLeft = s\.scroll - dx/.test(jsCode));
 t('dots element has an aria-label, buttons have aria-labels, click scrolls to the tile', /className\s*=\s*'zg-dots'/.test(jsCode) && /setAttribute\('aria-label',\s*'Scroll the apps list'\)/.test(jsCode) && /setAttribute\('aria-label',\s*'Show page '/.test(jsCode) && /track\.scrollTo\(/.test(jsCode));
 t("reduced motion: dot jump uses behavior 'auto' (no smooth animation)", /behavior:\s*reduced\s*\?\s*'auto'\s*:\s*'smooth'/.test(jsCode));
 t('fades and dots only while overflowing: zg-more-left / zg-more-right gated on lay.overflow && maxScroll > 0; dots hidden when it fits',
