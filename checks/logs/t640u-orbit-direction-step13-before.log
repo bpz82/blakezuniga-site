@@ -1,0 +1,53 @@
+# 2026-12-02T03:46:46.274Z t640u step 13 --before for t640u-orbit-direction (home reused from checks/logs/t640u-orbit-direction-step13-home.json; copies in /workspace/website/module-system-notes/build-t640u/step13-orbit-direction-copies; worktree untouched)
+
+## BEFORE: 45f753c site (zp-orbit.js camera frame, signs unflipped)
+  root /workspace/website/module-system-notes/build-t640u/step13-orbit-direction-copies/before/c0
+  FAIL (S) zp-orbit.js: createOrbit(NOTEBOOK_ORBIT = { ...GUITAR_ORBIT, frame: 'object' }) from shared/orbit.js, pitch not nulled, no yaw / drag / spin maths of its own
+  FAIL (N) idle 0-30 s: notebook camera x = -guitar camera x (mirrored about the look target), y / z / pitch equal, 1800 frames — max |zp.x + guitar.x| 1.41e+2, max |dy|,|dz| 0.00e+0, pitch same true, x sign relation 1 at |guitar.x| 70.488
+  FAIL (N) mouse drag +120 px (12 x 10), 3 s settle, then idle 10 s: notebook camera x = -guitar camera x (mirrored about the look target), y / z / pitch equal, 852 frames — max |zp.x + guitar.x| 6.99e+1, max |dy|,|dz| 0.00e+0, pitch same true, x sign relation 1 at |guitar.x| 34.938
+  FAIL (N) touch drag +120 px (12 x 10), 3 s settle, then idle 10 s: notebook camera x = -guitar camera x (mirrored about the look target), y / z / pitch equal, 852 frames — max |zp.x + guitar.x| 1.22e+2, max |dy|,|dz| 0.00e+0, pitch same true, x sign relation 1 at |guitar.x| 60.899
+  FAIL (N) touch drag -80 px + vertical 60 px (pitch kept), idle 6 s: notebook camera x = -guitar camera x (mirrored about the look target), y / z / pitch equal, 434 frames — max |zp.x + guitar.x| 7.98e+1, max |dy|,|dz| 0.00e+0, pitch same true, x sign relation 1 at |guitar.x| 39.909
+  ok   Playwright available
+       home (guitar) measurements reused from /workspace/website/preview-zp-landing-t640u/checks/logs/t640u-orbit-direction-step13-home.json (measured 2026-12-02T03:31:38.171Z on root /workspace/website/preview-zp-landing-t640u; the plants only change ZP files)
+       / (guitar) @393 touch [534 s, boot 50 s]
+         warm-up net-zero drag: showT -1000000000 -> 0.65 (layout hold was on, released by the drag)
+         middle-half band rows (CSS px) [213,601], ending above the HUD; overlays reaching the middle half: div.zg-trackwrap.zg-more-right [0,606,393x192]; div.zg-track [0,606,393x192]; div.zg-dots [0,628,393x24]
+         drag right 120 px: dx -195 sign -1 reliable true (err 12.791 vs 14.398 at 0, maxDx 250); parts dx [-138,-131,-51,-48] signs [-1,-1,-1,-1] reliable [true,false,false,false] showT at shots [0.567,0.55,0.55,0.55]
+         idle: dx 88 sign 1 reliable true (err 8.024 vs 12.595 at 0, maxDx 250) showT [a0, a1, b0, b1] [5.53,5.8,11.82,12.08]
+       /zuniga-philosophy/ (notebook) @393 touch [352 s]
+         pad yellow bbox [x, y, w, h] [127,285,889,1143]; near band (rows 70-100% of the pad) [0,1085,1179,480]
+         (logged only) near-band column cross-correlation dx: whole -45, parts [-57,-20,-9,-32] (ambiguous: the band foreshortens about the pivot column)
+         drag right 120 px: dx 52.89 sign 1 reliable true (err - vs - at 0, maxDx centroid); parts dx [11.71,7.74,16.38,17.06] signs [1,1,1,1] reliable [true,true,true,true] (0.6 s page time after each part)
+         idle: dx -9.7 sign -1 reliable true (err - vs - at 0, maxDx centroid) windows dx [-9.7,-13.3] (4 s page time each), window 2 dx -13.3 sign -1 reliable true (err - vs - at 0, maxDx centroid)
+  ok   (393) home page loaded, measured, every drag part shot at page time in [0.5, 3) s
+  ok   (393) home no uncaught page errors
+  ok   (393) zp page loaded, measured, every drag part shot at page time in [0.5, 3) s
+  ok   (393) zp no uncaught page errors
+  ok   (393) home drag shift reliable (whole 120 px clear minimum, all 4 parts the same sign; a whole saturated at the maxDx edge passes only if still a clear minimum and the whole + all 4 part signs are the pinned -1) — dx -195 sign -1 reliable true (err 12.791 vs 14.398 at 0, maxDx 250); part signs [-1,-1,-1,-1]; whole reliable true, combined reliable true, window-saturated false
+  ok   (393) zp drag shift reliable (whole near-point shift >= 1 px, >= 3 of 4 parts the whole's sign, none opposite) — dx 52.89 sign 1 reliable true (err - vs - at 0, maxDx centroid); part dx [11.71,7.74,16.38,17.06] signs [1,1,1,1]; 4 same, 0 opposite, combined (all-4) reliable true
+  ok   (393) guitar drag-right screen-shift sign is the pinned -1 — measured -1
+  FAIL (393) DRAG: notebook near-band screen-shift sign equals the guitar's (Decision 10) — notebook 1 (dx 52.89) vs guitar -1 (dx -195)
+  FAIL (393) IDLE (browser, both reliable): notebook screen-shift sign equals the guitar's — notebook -1 (dx -9.7) vs guitar 1 (dx 88)
+       / (guitar) @1280 mouse [586 s, boot 228 s]
+         warm-up net-zero drag: showT -1000000000 -> 0.6 (layout hold was on, released by the drag)
+         middle-half band rows (CSS px) [200,571], ending above the HUD; overlays reaching the middle half: div.zg-trackwrap [0,575,1280x177]; div.zg-track [0,575,1280x177]; button.zg-tile [358,588,124x124]; a.zg-tile [503,588,124x124]; button.zg-tile [648,588,124x124]; a.zg-tile [793,588,124x124]
+         drag right 120 px: dx -250 sign -1 reliable false (err 34.891 vs 46.639 at 0, maxDx 250); parts dx [-7,-216,-12,-17] signs [-1,-1,-1,-1] reliable [false,true,true,true] showT at shots [0.567,0.517,0.55,0.55]
+         idle: dx 15 sign 1 reliable false (err 19.125 vs 19.916 at 0, maxDx 250) showT [a0, a1, b0, b1] [5.52,5.72,11.72,11.88]
+       /zuniga-philosophy/ (notebook) @1280 mouse ERROR page.screenshot: Timeout 180000ms exceeded. [545 s]
+         pad yellow bbox [x, y, w, h] [491,91,285,365]; near band (rows 70-100% of the pad) [0,347,1280,153]
+         (logged only) near-band column cross-correlation dx: whole -11, parts [-1,-2,-3,-4] (ambiguous: the band foreshortens about the pivot column)
+         drag right 120 px: dx 8.89 sign 1 reliable true (err - vs - at 0, maxDx centroid); parts dx [2.31,2.44,2.33,1.81] signs [1,1,1,1] reliable [true,true,true,true] (0.6 s page time after each part)
+  ok   (1280) home page loaded, measured, every drag part shot at page time in [0.5, 3) s
+  ok   (1280) home no uncaught page errors
+  FAIL (1280) zp page loaded, measured, every drag part shot at page time in [0.5, 3) s — page.screenshot: Timeout 180000ms exceeded.
+  ok   (1280) zp no uncaught page errors
+  ok   (1280) home drag shift reliable (whole 120 px clear minimum, all 4 parts the same sign; a whole saturated at the maxDx edge passes only if still a clear minimum and the whole + all 4 part signs are the pinned -1) — dx -250 sign -1 reliable false (err 34.891 vs 46.639 at 0, maxDx 250); part signs [-1,-1,-1,-1]; whole reliable false, combined reliable false, window-saturated true
+  ok   (1280) zp drag shift reliable (whole near-point shift >= 1 px, >= 3 of 4 parts the whole's sign, none opposite) — dx 8.89 sign 1 reliable true (err - vs - at 0, maxDx centroid); part dx [2.31,2.44,2.33,1.81] signs [1,1,1,1]; 4 same, 0 opposite, combined (all-4) reliable true
+  ok   (1280) guitar drag-right screen-shift sign is the pinned -1 — measured -1
+  FAIL (1280) DRAG: notebook near-band screen-shift sign equals the guitar's (Decision 10) — notebook 1 (dx 8.89) vs guitar -1 (dx -250)
+       (1280) IDLE (browser): NOT gated, not reliable on both pages (guitar false, notebook none); the idle direction is gated by (N) idle 0-30 s
+  FAIL t640u-orbit-direction (9 failing)
+  
+  => exit 1; expected FAIL with /^FAIL \(S\)/m, /^FAIL \(N\) idle 0-30 s/m, /^FAIL \(393\) DRAG/m, /^FAIL \(1280\) DRAG/m: MET
+
+PASS t640u-orbit-direction --before (1 run(s))

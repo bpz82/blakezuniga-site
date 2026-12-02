@@ -1,3 +1,14 @@
+// t640u step 13 MEASUREMENT CHANGE (Decision 10, Blake 7:58 PM ET Dec 1 2026: the notebook's drag and idle spin shift the screen the
+// same way as the guitar's; zp-orbit.js now hands { ...GUITAR_ORBIT, frame: 'object' }, CONFIG ONLY). Tight, nothing loosened:
+//   (A) the orbit row now expects exactly NOTEBOOK_ORBIT = Object.freeze({ ...GUITAR_ORBIT, frame: 'object' }) passed to createOrbit, no
+//       other spread / override, pitch not nulled (step 12 expected the camera frame and no spread).
+//   (B) every frame's camera position equals af8164b with x MIRRORED about the look target (pos.x - look.x === -(snap), 1e-12); pos y / z,
+//       look target, aspect and the setSize / render order stay exactly equal. frame 'object' negates yaw only, so sin(yaw) flips and
+//       cos(yaw) does not: this is the whole and only change.
+//   (C) the pixel sha256 at t = 2 s (before any drag or spin: yaw 0, x 0) stays equal. The two margin-centroid sign rows are DROPPED
+//       (logged only): they are even in yaw at the start pose (review-step12-out.md nit) and superseded by checks/t640u-orbit-direction.mjs,
+//       which measures the screen-shift sign of the pad's near band against the guitar's on the real pages.
+//   Plants: P3 is now the reverse sign drift (frame 'camera', the af8164b signs).
 // t640u-zp-adopts-shared (t640u module PLAN step 12, rev 3.1 :485: ZP adopts shared/).
 // Protects: the Zuniga Philosophy page builds its stage, orbit and notebook skin through shared/, with NO behaviour change vs af8164b.
 // (A) Node, structure:
@@ -5,20 +16,20 @@
 //   - shared/models.js MODELS has a 'notebook' row: owner zuniga-philosophy/zp-landing.js, skin zuniga-philosophy/notebook.skin.js, motion GUITAR_ORBIT
 //   - zp-scene.js is a THIN WRAPPER: imports ../shared/stage.js and calls it with post: false + deps { THREE }; keeps the THREE re-export,
 //     HOME_L, pixelRatioFor and the 5-argument caller shape; builds nothing itself (no new THREE.*, no lights / PMREM / materials)
-//   - zp-orbit.js calls shared/orbit.js createOrbit(GUITAR_ORBIT) and has no drag / spin / damp maths of its own; NOT frame 'object'
-//     (step 12 keeps the signs; step 13 decides them)
+//   - zp-orbit.js calls shared/orbit.js createOrbit(NOTEBOOK_ORBIT = { ...GUITAR_ORBIT, frame: 'object' }) (step 13 MC) and has no
+//     drag / spin / damp maths of its own
 //   - zp-landing.js reads the paper canvas width with canvasSize(NOTEBOOK_SKIN, 'paper', mobile) (tier = ZP `mobile`, Decision 9 not applied)
 // (B) Node, behaviour: the REAL page (checks/t640u-zp-harness.mjs: real zp-*.js + shared/*.js, recording three stand-in) driven at a fixed
 //     dt through entrance, a touch drag right+down, a mouse drag left, idle spin: every frame's camera position / look target / aspect,
 //     the setSize / setPixelRatio / render order and the pad canvas width equal checks/t640u-zp-snapshot-af8164b.json (captured on a clean
-//     af8164b copy). Exact equality (1e-12).
+//     af8164b copy), camera x mirrored about the look target (step 13 MC). Exact equality (1e-12).
 // (C) Browser (Playwright chromium, swiftshader, local static server, real three from the importmap CDN), /zuniga-philosophy/ at 393x852
 //     (touch, dpr 3) and 1280x800 (mouse, dpr 1): requestAnimationFrame is driven by a fixed clock (test-only init script; WebGL contexts get
 //     preserveDrawingBuffer so the canvas can be read back). sha256 of the WebGL canvas pixels after the entrance (t = 2 s) equals the snapshot
-//     (grain is the CSS overlay, not in the canvas). Real-page screen-shift signs: the red margin's screen x relative to the yellow paper
-//     centroid moves the same way as the snapshot after a rightward drag, and after 6 s of idle spin (direction unchanged in step 12).
+//     (grain is the CSS overlay, not in the canvas). The red-margin-vs-paper-centroid signs after a drag / 6 s spin are logged only
+//     (step 13 MC: dropped as gates, superseded by checks/t640u-orbit-direction.mjs).
 // Plants (checks/logs/t640u-zp-adopts-shared-plants.log): notebook.skin.js missing; zp-scene.js not calling shared/stage.js (old mirror
-//   restored); a sign drift (zp-orbit.js frame 'object'); a look drift (shared stage exposure). Each FAILs.
+//   restored); a sign drift (zp-orbit.js frame 'camera', the af8164b signs; step 13 MC); a look drift (shared stage exposure). Each FAILs.
 // Usage: node checks/t640u-zp-adopts-shared.mjs [--root <dir>] [--no-browser] [--capture <snapshot.json>]
 //        node checks/t640u-zp-adopts-shared.mjs --series <root> <case>   (internal: one harness page per process, prints JSON)
 import fs from 'node:fs';
@@ -95,9 +106,10 @@ if (!capture) {
   ok(!/new THREE\.|PMREMGenerator|SpotLight|HemisphereLight|toneMapping|shadowMap|\bfunction setupStage\b|renderer\.render\(/.test(scene),
     '(A) zp-scene.js is a thin wrapper (builds nothing: no new THREE.*, lights, PMREM, renderer settings or render call of its own)');
   const orb = strip(rd('zuniga-philosophy/zp-orbit.js'));
-  ok(/from '\.\.\/shared\/orbit\.js'/.test(orb) && /sharedOrbit\(GUITAR_ORBIT,/.test(orb) && !/frame:\s*'object'|\.\.\.GUITAR_ORBIT/.test(orb)
+  ok(/from '\.\.\/shared\/orbit\.js'/.test(orb) && /const NOTEBOOK_ORBIT = Object\.freeze\(\{ \.\.\.GUITAR_ORBIT, frame: 'object' \}\);/.test(orb) && /sharedOrbit\(NOTEBOOK_ORBIT, \{ yaw, pitch \}\)/.test(orb)
+    && (orb.match(/\.\.\./g) || []).length === 1 && (orb.match(/frame:/g) || []).length === 1 && !/sharedOrbit\(GUITAR_ORBIT|pitch:\s*null/.test(orb)
     && !/[-+]=\s*-?\s*dx|Math\.exp|u \* u \* \(3 - 2 \* u\)|0\.0048|0\.0026|0\.032/.test(orb),
-  '(A) zp-orbit.js = shared/orbit.js createOrbit(GUITAR_ORBIT) unchanged (camera frame), no maths of its own');
+  "(A) zp-orbit.js = shared/orbit.js createOrbit(NOTEBOOK_ORBIT = { ...GUITAR_ORBIT, frame: 'object' }) (step 13 MC: config only, pitch kept), no maths of its own");
   const land = strip(rd('zuniga-philosophy/zp-landing.js'));
   ok(/import NOTEBOOK_SKIN from '\.\/notebook\.skin\.js'/.test(land) && /import \{ canvasSize \} from '\.\.\/shared\/skin\.js'/.test(land) && /buildPad\(THREE, k, maxAniso, canvasSize\(NOTEBOOK_SKIN, 'paper', mobile\)\)/.test(land)
     && /const mobile = touch \|\| Math\.min\(screen\.width, screen\.height\) < 600;/.test(land),
@@ -120,9 +132,11 @@ if (!capture && snap) {
     for (let i = 0; i < n && bad < 0; i++) {
       const a = m.frames[i], b = s.frames[i];
       if (!a || !b || a.calls !== b.calls || !a.cam !== !b.cam) { bad = i; break; }
-      for (let j = 0; j < (a.cam || []).length; j++) { worst = Math.max(worst, Math.abs(a.cam[j] - b.cam[j])); if (!close(a.cam[j], b.cam[j])) bad = i; }
+      // step 13 MC: cam = [pos x, y, z, look x, y, z, aspect]; pos.x is compared mirrored about the look target, the rest exactly
+      const want = b.cam ? [2 * b.cam[3] - b.cam[0], ...b.cam.slice(1)] : null;
+      for (let j = 0; j < (a.cam || []).length; j++) { worst = Math.max(worst, Math.abs(a.cam[j] - want[j])); if (!close(a.cam[j], want[j])) bad = i; }
     }
-    ok(bad < 0, `(B ${k}) ${n} fixed-dt frames (entrance, touch drag right+down, mouse drag left, idle spin, resize): camera pos / look / aspect and setSize/render order equal ${SNAP_REV}`,
+    ok(bad < 0, `(B ${k}) ${n} fixed-dt frames (entrance, touch drag right+down, mouse drag left, idle spin, resize): camera pos (x mirrored about the look target, step 13 MC) / look / aspect and setSize/render order equal ${SNAP_REV}`,
       bad < 0 ? `worst |diff| ${worst}` : `first differing frame ${bad}: ${JSON.stringify(m.frames[bad])} vs ${JSON.stringify(s.frames[bad])}`);
     ok(JSON.stringify(m.boot) === JSON.stringify(s.boot) && m.pr === s.pr, `(B ${k}) boot setSize / setPixelRatio / render sequence and pixel ratio equal ${SNAP_REV}`, `${m.boot.join(',')} pr ${m.pr} vs ${s.boot.join(',')} pr ${s.pr}`);
   }
@@ -220,8 +234,7 @@ if (browserOn) {
         const s = snap.browser[tag] || {};
         if (!ok(!m.err && !!m.sha && m.yellow > 1000 && m.red > 20, `(C ${tag}) /zuniga-philosophy/ renders the notebook (WebGL canvas read back)`, m.err || '')) continue;
         ok(m.sha === s.sha && JSON.stringify(m.size) === JSON.stringify(s.size), `(C ${tag}) WebGL canvas pixels at t = 2 s: sha256 equal to ${SNAP_REV} (pixel diff 0)`, `${String(m.sha).slice(0, 16)} ${JSON.stringify(m.size)} vs ${String(s.sha).slice(0, 16)} ${JSON.stringify(s.size)}`);
-        ok(m.dragSign !== 0 && m.dragSign === s.dragSign, `(C ${tag}) real-page screen-shift sign after a rightward drag equals ${SNAP_REV} (no flip in step 12)`, `${m.dragSign} vs ${s.dragSign}`);
-        ok(m.spinSign !== 0 && m.spinSign === s.spinSign, `(C ${tag}) real-page screen-shift sign of the idle spin equals ${SNAP_REV} (no flip in step 12)`, `${m.spinSign} vs ${s.spinSign}`);
+        console.log(`     (C ${tag}) margin-centroid signs (logged only, step 13 MC; superseded by t640u-orbit-direction): drag ${m.dragSign} spin ${m.spinSign} (${SNAP_REV}: ${s.dragSign} / ${s.spinSign})`);
         ok(m.errs.length === 0, `(C ${tag}) no page errors`, m.errs.join(' | '));
       }
     }

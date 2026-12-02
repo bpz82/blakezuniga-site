@@ -1,0 +1,299 @@
+{
+ "root": "/workspace/website/preview-zp-landing-t640u",
+ "at": "2026-12-02T03:31:38.171Z",
+ "home": {
+  "393": {
+   "page": "home",
+   "size": "393",
+   "input": "touch",
+   "errs": [],
+   "settled": true,
+   "bootS": 50,
+   "hud": [
+    "div.zg-trackwrap.zg-more-right [0,606,393x192]",
+    "div.zg-track [0,606,393x192]",
+    "div.zg-dots [0,628,393x24]"
+   ],
+   "bandRowsCss": [
+    213,
+    601
+   ],
+   "warm": {
+    "from": -1000000000,
+    "to": 0.65,
+    "holdWasOn": true
+   },
+   "partShowT": [
+    0.567,
+    0.55,
+    0.55,
+    0.55
+   ],
+   "partsAll": [
+    {
+     "dx": -138,
+     "sign": -1,
+     "reliable": true,
+     "maxDx": 250,
+     "errAtBest": 10.535,
+     "errAtZero": 14.86,
+     "band": [
+      0,
+      639,
+      1179,
+      1803
+     ]
+    },
+    {
+     "dx": -131,
+     "sign": -1,
+     "reliable": false,
+     "maxDx": 250,
+     "errAtBest": 16.951,
+     "errAtZero": 17.185,
+     "band": [
+      0,
+      639,
+      1179,
+      1803
+     ]
+    },
+    {
+     "dx": -51,
+     "sign": -1,
+     "reliable": false,
+     "maxDx": 250,
+     "errAtBest": 11.718,
+     "errAtZero": 12.039,
+     "band": [
+      0,
+      639,
+      1179,
+      1803
+     ]
+    },
+    {
+     "dx": -48,
+     "sign": -1,
+     "reliable": false,
+     "maxDx": 250,
+     "errAtBest": 8.095,
+     "errAtZero": 8.274,
+     "band": [
+      0,
+      639,
+      1179,
+      1803
+     ]
+    }
+   ],
+   "drag": {
+    "dx": -195,
+    "sign": -1,
+    "reliable": true,
+    "whole": {
+     "dx": -195,
+     "sign": -1,
+     "reliable": true,
+     "maxDx": 250,
+     "errAtBest": 12.791,
+     "errAtZero": 14.398,
+     "band": [
+      0,
+      639,
+      1179,
+      1803
+     ]
+    },
+    "parts": [
+     -138,
+     -131,
+     -51,
+     -48
+    ],
+    "partSigns": [
+     -1,
+     -1,
+     -1,
+     -1
+    ],
+    "partReliable": [
+     true,
+     false,
+     false,
+     false
+    ],
+    "reached": true
+   },
+   "idle": {
+    "dx": 88,
+    "sign": 1,
+    "reliable": true,
+    "maxDx": 250,
+    "errAtBest": 8.024,
+    "errAtZero": 12.595,
+    "band": [
+     0,
+     639,
+     1179,
+     1803
+    ],
+    "showT": [
+     5.53,
+     5.8,
+     11.82,
+     12.08
+    ]
+   },
+   "wallS": 534
+  },
+  "1280": {
+   "page": "home",
+   "size": "1280",
+   "input": "mouse",
+   "errs": [],
+   "settled": true,
+   "bootS": 228,
+   "hud": [
+    "div.zg-trackwrap [0,575,1280x177]",
+    "div.zg-track [0,575,1280x177]",
+    "button.zg-tile [358,588,124x124]",
+    "a.zg-tile [503,588,124x124]",
+    "button.zg-tile [648,588,124x124]",
+    "a.zg-tile [793,588,124x124]"
+   ],
+   "bandRowsCss": [
+    200,
+    571
+   ],
+   "warm": {
+    "from": -1000000000,
+    "to": 0.6,
+    "holdWasOn": true
+   },
+   "partShowT": [
+    0.567,
+    0.517,
+    0.55,
+    0.55
+   ],
+   "partsAll": [
+    {
+     "dx": -7,
+     "sign": -1,
+     "reliable": false,
+     "maxDx": 250,
+     "errAtBest": 9.815,
+     "errAtZero": 10.131,
+     "band": [
+      0,
+      200,
+      1280,
+      571
+     ]
+    },
+    {
+     "dx": -216,
+     "sign": -1,
+     "reliable": true,
+     "maxDx": 250,
+     "errAtBest": 33.948,
+     "errAtZero": 51.026,
+     "band": [
+      0,
+      200,
+      1280,
+      571
+     ]
+    },
+    {
+     "dx": -12,
+     "sign": -1,
+     "reliable": true,
+     "maxDx": 250,
+     "errAtBest": 13.441,
+     "errAtZero": 15.64,
+     "band": [
+      0,
+      200,
+      1280,
+      571
+     ]
+    },
+    {
+     "dx": -17,
+     "sign": -1,
+     "reliable": true,
+     "maxDx": 250,
+     "errAtBest": 16.313,
+     "errAtZero": 18.377,
+     "band": [
+      0,
+      200,
+      1280,
+      571
+     ]
+    }
+   ],
+   "drag": {
+    "dx": -250,
+    "sign": -1,
+    "reliable": false,
+    "whole": {
+     "dx": -250,
+     "sign": -1,
+     "reliable": false,
+     "maxDx": 250,
+     "errAtBest": 34.891,
+     "errAtZero": 46.639,
+     "band": [
+      0,
+      200,
+      1280,
+      571
+     ]
+    },
+    "parts": [
+     -7,
+     -216,
+     -12,
+     -17
+    ],
+    "partSigns": [
+     -1,
+     -1,
+     -1,
+     -1
+    ],
+    "partReliable": [
+     false,
+     true,
+     true,
+     true
+    ],
+    "reached": true
+   },
+   "idle": {
+    "dx": 15,
+    "sign": 1,
+    "reliable": false,
+    "maxDx": 250,
+    "errAtBest": 19.125,
+    "errAtZero": 19.916,
+    "band": [
+     0,
+     200,
+     1280,
+     571
+    ],
+    "showT": [
+     5.52,
+     5.72,
+     11.72,
+     11.88
+    ]
+   },
+   "wallS": 586
+  }
+ }
+}

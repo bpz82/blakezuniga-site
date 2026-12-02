@@ -35,9 +35,11 @@ const plants = [
     [/^FAIL \(A\) zuniga-philosophy\/notebook\.skin\.js default-exports/m, /^FAIL \(A\) shared\/models\.js MODELS has the notebook row/m, /^FAIL \(B phone\) page boots/m]],
   ['P2. zp-scene.js not calling shared/stage.js: the af8164b own-stage mirror restored (expect (A) wrapper rows FAIL)', 'zuniga-philosophy/zp-scene.js', () => fs.readFileSync(path.join(CLEAN, 'zuniga-philosophy/zp-scene.js'), 'utf8'), false,
     [/^FAIL \(A\) zp-scene\.js calls shared\/stage\.js setupStage/m, /^FAIL \(A\) zp-scene\.js is a thin wrapper/m]],
-  ["P3. sign drift: zp-orbit.js hands { ...GUITAR_ORBIT, frame: 'object' } (expect (A) orbit row, (B) frames and (C) real-page drag signs FAIL)", 'zuniga-philosophy/zp-orbit.js',
-    swap('sharedOrbit(GUITAR_ORBIT, { yaw, pitch })', "sharedOrbit({ ...GUITAR_ORBIT, frame: 'object' }, { yaw, pitch })"), true,
-    [/^FAIL \(A\) zp-orbit\.js = shared\/orbit\.js createOrbit/m, /^FAIL \(B phone\) \d+ fixed-dt frames/m, /^FAIL \(B desktop\) \d+ fixed-dt frames/m, /^FAIL \(C 393\) real-page screen-shift sign after a rightward drag/m, /^FAIL \(C 1280\) real-page screen-shift sign after a rightward drag/m]],
+  // t640u step 13 MC: the correct config is now frame 'object' (Decision 10), so the sign drift is the reverse: back to frame 'camera'
+  // (the af8164b signs). The (C) margin sign rows are dropped (logged only; checks/t640u-orbit-direction.mjs is the screen-space proof).
+  ["P3. sign drift: zp-orbit.js NOTEBOOK_ORBIT frame 'camera' (the af8164b signs) (expect (A) orbit row and (B) frames FAIL)", 'zuniga-philosophy/zp-orbit.js',
+    swap("Object.freeze({ ...GUITAR_ORBIT, frame: 'object' })", "Object.freeze({ ...GUITAR_ORBIT, frame: 'camera' })"), false,
+    [/^FAIL \(A\) zp-orbit\.js = shared\/orbit\.js createOrbit/m, /^FAIL \(B phone\) \d+ fixed-dt frames/m, /^FAIL \(B desktop\) \d+ fixed-dt frames/m]],
   ['P4. look drift: shared/stage.js toneMappingExposure 1.08 -> 1.12 (expect (C) pixel sha256 FAIL at 393 and 1280)', 'shared/stage.js',
     swap('renderer.toneMappingExposure = 1.08;', 'renderer.toneMappingExposure = 1.12;'), true,
     [/^FAIL \(C 393\) WebGL canvas pixels/m, /^FAIL \(C 1280\) WebGL canvas pixels/m]],
