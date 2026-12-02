@@ -127,6 +127,7 @@ import { GUITAR_ORBIT, HOME_CAMERA, orbitPosition, createOrbit } from './shared/
 import { damp } from './shared/math.js';   // t640u step 8: damp's second user (shared/orbit.js) moved it out of this script
 import { setupStage } from './shared/stage.js';   // t640u step 9 (F6, F5): the home stage (lights, floor, post chain); THREE + postprocessing handed in as deps
 import { setMode as setModeSignal, setReveal } from './shared/signals.js';   // t640u step 10 (H3, H8): mode + reveal signals (attribute/class + event together)
+import { INTRO } from './layout/title.js';   // t640u step 11 (H4, Decision 13): the one down/fly duration (1.5 s), shared with the word's fly
 let TX = {}, Q = {};
 
 /* body6 (Fable Nov 14 14:55, Blake pic #1 'change picture #1 to the strap button'): second strap button on the bass-shoulder wall by the neck
@@ -1774,7 +1775,6 @@ const zgW = {
     // Load-in (Blake t143u): fade/scale at center, hold, float down while the guitar and widgets reveal.
     const IN_S = 0.7;
     const HOLD_S = 0.45;
-    const DOWN_S = 1.2;
     const QUICK_S = 0.35;
     let phase = 'pending'; // pending | in | hold | down | done
     let phaseT = 0;
@@ -2310,7 +2310,7 @@ const zgW = {
             emit('widgets');
           }
         } else if (phase === 'down') {
-          const u = phaseU(DOWN_S);
+          const u = phaseU(INTRO.downS);
           const e = easeInOut(u);
           pos.lerpVectors(downFrom, tgt, e);
           introScale = 1;
@@ -2389,7 +2389,7 @@ const zgW = {
       shadow.position.z = _fitDest.z;
       shadow.rotation.y = yaw;
       shadow.scale.set(width * 1.5 * k * sc, size * 1.6 * k * sc, 1);
-      smat.opacity = showShadow ? (0.95 - 0.2 * h) * fo * (phase === 'down' ? phaseU(DOWN_S) : 1) : 0;
+      smat.opacity = showShadow ? (0.95 - 0.2 * h) * fo * (phase === 'down' ? phaseU(INTRO.downS) : 1) : 0;
 
       if (veil.visible) {
         const distRest = Math.max(L * 0.4, cp.distanceTo(tgt));

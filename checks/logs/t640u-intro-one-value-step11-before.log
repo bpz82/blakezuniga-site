@@ -1,0 +1,24 @@
+INFO --rev 956730f: clean copy at /tmp/t640u-intro-pY83kb (index.html present)
+FAIL (A) layout/title.js exports INTRO
+FAIL (A) INTRO is frozen and INTRO.downS === 1.5 (got n/a, frozen n/a)
+FAIL (A) title.js fly progress divides by INTRO.downS * 1000
+FAIL (A) title.js holds no FLY_MS name and no 1500 literal (FLY_MS 2, 1500 1)
+FAIL (A) title.js defines downS once (0)
+FAIL (A) index.html imports { INTRO } from './layout/title.js' exactly once (0)
+FAIL (A) index.html holds no DOWN_S name (3)
+FAIL (A) index.html phase clock uses phaseU(INTRO.downS) at both down sites (0)
+FAIL (A) the 'down' branch's clock is phaseU(INTRO.downS) (got phaseU(DOWN_S))
+PASS (A) index.html IN_S 0.7 / HOLD_S 0.45 / QUICK_S 0.35 unchanged
+PASS (A) title.js IN_MS 700 unchanged
+FAIL (A) one source in the site: no DOWN_S, no second downS / INTRO, no intro FLY_MS outside layout/title.js (amp13/amp-walk.js FLY_MS = amp camera fly, excluded) (2: index.html: DOWN_S, layout/title.js: FLY_MS)
+PASS (B) the intro reached 'done' and was sampled for 1.3 s after it (done seen)
+info (B) zg:reveal done detail {"phase":"done","skipped":false}; samples 164
+PASS (B) zg:reveal 'down' seen (not skipped)
+info (B) pinned clock: 33.33 ms per frame; down -> done 1200.0 ms (pinned); pinned frame gap at done 33.3 ms (median 33.3 ms)
+info (B) word pose at down: ndc (-0.0000, 0.1289) scale 3.0513; settled: ndc (-0.0367, 0.7849) scale 2.3800
+info (B) samples 0..400 ms after done: +0ms(-0.0351,0.7561,2.409,down) +33ms(-0.0355,0.7639,2.401,done) +67ms(-0.0359,0.7701,2.395,done) +100ms(-0.0362,0.7750,2.390,done) +133ms(-0.0364,0.7787,2.386,done) +167ms(-0.0365,0.7813,2.384,done) +200ms(-0.0366,0.7830,2.382,done) +233ms(-0.0367,0.7841,2.381,done) +267ms(-0.0367,0.7846,2.380,done) +300ms(-0.0367,0.7848,2.380,done) +333ms(-0.0367,0.7849,2.380,done) +367ms(-0.0367,0.7849,2.380,done) +400ms(-0.0367,0.7849,2.380,done)
+info (B) EVIDENCE settle - done = 266.7 ms (last sample that differs from the settled pose at t=266.7 ms vs done)
+FAIL (B) the word stops moving within one frame of 'done' (last moving sample 266.7 ms after done; one pinned frame = 33.3 ms)
+FAIL (B) the veil/phase clock 'down' -> 'done' takes INTRO.downS = 1500 ms (+- one frame): 1200.0 ms
+PASS (B) no uncaught page errors (0)
+FAIL t640u-intro-one-value

@@ -66,9 +66,11 @@ function setTop(mesh, on) {
 }
 
 // Round 2 OG intro (Blake t418u, as 0ed7f1d): 'in' / 'hold' = POP pose (screen centre, 1 / 0.78 larger, scale 0.84 -> 1), then
-// 'down' eases (easeInOut, 1.5 s, by elapsed time, so a late frame never stutters it) into the saved layout pose. Folk Blues is a
+// 'down' eases (easeInOut, INTRO.downS, by elapsed time, so a late frame never stutters it) into the saved layout pose. Folk Blues is a
 // child and travels with it. index.html still owns the fade / veil / phases. Reduced motion, ?edit=1, a tap skip: saved pose.
-const IN_MS = 700, FLY_MS = 1500, POP_NEAR = 0.78, POP_MAX_W = 0.9;
+// layout/title.js — the one shared down/fly duration (Decision 13: 1.5 s everywhere)
+export const INTRO = Object.freeze({ downS: 1.5 });   // t640u step 11 (H4): index.html's veil / phase clock reads the same value
+const IN_MS = 700, POP_NEAR = 0.78, POP_MAX_W = 0.9;
 const I = { inAt: 0, downAt: 0, over: false };
 const easeOut = (u) => 1 - Math.pow(1 - Math.min(1, Math.max(0, u)), 3);
 const easeInOut = (u) => { u = Math.min(1, Math.max(0, u)); return u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; };
@@ -99,7 +101,7 @@ function introK(now) {
   if (I.over) return null;
   const done = document.body.classList.contains('zg-reveal-done'), ph = document.body.dataset.reveal || '';
   if (reducedMotion() || editMode()) { I.over = true; return null; }
-  if (I.downAt) { const u = (now - I.downAt) / FLY_MS; if (u >= 1) { I.over = true; return null; } return easeInOut(u); }
+  if (I.downAt) { const u = (now - I.downAt) / (INTRO.downS * 1000); if (u >= 1) { I.over = true; return null; } return easeInOut(u); }
   if (ph === 'down') { I.downAt = now; return 0; }   // module hooked late: start the fly from here
   if (done) { I.over = true; return null; }          // reveal finished without a 'down' (word failed / skipped): saved pose
   return 0;                                           // pending / wait / in / hold: the pop pose

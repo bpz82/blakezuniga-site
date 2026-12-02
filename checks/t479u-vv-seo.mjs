@@ -124,6 +124,14 @@
 //   Evidence: checks/logs/t479u-vv-seo-t640u-step10-before-d1.log (old file, step-10 tree: exit 1, 4 failing),
 //             checks/logs/t479u-vv-seo-t640u-step10-after.log (this file: exit 1, 1 failing: index.html identity only),
 //             checks/logs/t479u-t495u-t640u-step10-plants.log (planted edits in a /tmp copy).
+// MEASUREMENT CHANGE (t640u step 11, D1; Decision 13 intro 1.5 s; WEBSITE decides under Blake t667u, Claude review pending).
+//   g. tight extension: index.html:import:./layout/title.js dropped at most ONCE, only under the step-10 signals gate (the guitar
+//     script's `import { INTRO } from './layout/title.js'`). layout/title.js is already first-paint via layout/index.js; no new
+//     modulepreload. A second title.js specifier anywhere in index.html, any new ref title.js gains, the signals gate off: FAIL.
+//   NOT changed: "index.html identical outside JSON-LD" (still FAILS), harness.js / amp-chrome.js pins, every other assertion.
+//   Evidence: checks/logs/t479u-vv-seo-t640u-step11-before-d1.log (old file, step-11 tree: exit 1, 2 failing),
+//             checks/logs/t479u-vv-seo-t640u-step11-after.log (this file: exit 1, 1 failing: index.html identity only),
+//             checks/logs/t479u-t495u-t640u-step11-plants.log (planted edits in a /tmp copy).
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -483,12 +491,17 @@ const T640U_SIG_ADD = ['index.html:import:./shared/signals.js', 'harness.js:impo
 const sigGate = stageGate && html.split(T640U_SIG_PRELOAD).length - 1 === 1 && dropOnce(fpA2, sigRef, true);
 info(`t640u shared/signals.js modulepreload reference ${sigGate ? 'found and excluded' : 'NOT excluded (needs exactly one signals preload tag and the stage preload exclusion)'}`);
 for (const r of T640U_SIG_ADD) info(`t640u ${r} ${dropOnce(fpA2, r, sigGate) ? 'excluded once (signals preload exclusion applied)' : sigGate ? 'not present' : 'NOT excluded (signals preload exclusion did not apply)'}`);
+// t640u step 11 MEASUREMENT CHANGE (D1, Decision 13; WEBSITE under Blake t667u, Claude review pending): only under the signals gate,
+// index.html:import:./layout/title.js at most ONCE (the guitar script's `import { INTRO } from './layout/title.js'`; title.js is
+// already first-paint via layout/index.js, so no preload). A second specifier, or any ref title.js gains, shows as added: FAIL.
+const T640U_INTRO_ADD = ['index.html:import:./layout/title.js'];
+for (const r of T640U_INTRO_ADD) info(`t640u ${r} ${dropOnce(fpA2, r, sigGate) ? 'excluded once (signals gate applied; step 11 INTRO import)' : sigGate ? 'not present' : 'NOT excluded (signals gate did not apply)'}`);
 {
   const left = fpB2.slice(), extra = [];
   for (const r of fpA2) { const k = left.indexOf(r); if (k >= 0) left.splice(k, 1); else extra.push(r); }
   info(`first-paint diff vs baseline after exclusions: added ${JSON.stringify(extra)}; removed ${JSON.stringify(left)}`);
 }
-t('g. first-paint request references unchanged (same count, same order; t495u alternate jsonld link, t640u shared/assets.js modulepreload + its 2 import specifiers, t640u shared/device.js modulepreload + its <= 2 index.html import specifiers, t640u step 7 shared/skin.js modulepreload + its 3 specifiers, t640u step 8 shared/orbit.js modulepreload + its 6 listed specifiers, t640u step 9 shared/stage.js modulepreload + its 1 index.html specifier, t640u step 10 shared/signals.js modulepreload + its 3 listed specifiers (index.html, harness.js, amp-chrome.js; each once), and the t640u photosWidget()/speed-layout removals excluded once each under their gates)', fpA2.length === fpB2.length && fpA2.join('\n') === fpB2.join('\n'));
+t('g. first-paint request references unchanged (same count, same order; t495u alternate jsonld link, t640u shared/assets.js modulepreload + its 2 import specifiers, t640u shared/device.js modulepreload + its <= 2 index.html import specifiers, t640u step 7 shared/skin.js modulepreload + its 3 specifiers, t640u step 8 shared/orbit.js modulepreload + its 6 listed specifiers, t640u step 9 shared/stage.js modulepreload + its 1 index.html specifier, t640u step 10 shared/signals.js modulepreload + its 3 listed specifiers (index.html, harness.js, amp-chrome.js; each once), t640u step 11 index.html import of ./layout/title.js (INTRO; once, under the signals gate), and the t640u photosWidget()/speed-layout removals excluded once each under their gates)', fpA2.length === fpB2.length && fpA2.join('\n') === fpB2.join('\n'));
 t('g. vinyl-vault.js not in the first-paint module set', !fpA.files.includes('apps/vinyl-vault/vinyl-vault.js'));
 
 // ---------- h: robots ----------
