@@ -1,3 +1,4 @@
+// t697u MEASUREMENT CHANGE (Blake t697u/t698u, 5:31 PM ET Dec 2 2026): closing line 'The source material.' -> 'A truly unique data set, and ever growing.' Only that last-line pin moves; heading and the other three lines, fonts, size budget, and every non-copy row unchanged. Fail-before on 2e8ae85: module-system-notes/build-t640u/t560u-zp-copy-mc-before.log; pass-after: t560u-zp-copy-mc-after.log.
 // t689u MEASUREMENT CHANGE (Blake t689u, 12:31 PM ET Dec 2 2026: "turn down the sensitivity 2 or 3 notches" -- the look-around, not the app row):
 // GUITAR_ORBIT sensTouch / sensMouse 0.0048 / 0.0026 -> 0.00288 / 0.00156 (0.6x). Only the sensitivity number pins (and their products) move;
 // every sign, dragK 1.2, 0.032 rad/s, delay 3, ease 2, damp 12, pitch -1.35..1.45 and every tolerance are unchanged. Earlier history kept below.
@@ -311,7 +312,7 @@ t("performance.mark('zp-entrance-done') + data-zp-done=1 when the entrance finis
 // #zp-copy is static HTML: one Zuniga Mission title + 4 Times New Roman lines, nothing else, no JS, no fetch.
 // t619u MC: Blake's pt619u copy replaces the t582u strings (heading + 3 lines; t619u-zp-one-screen pins U+2019 + "2521")
 const EXPECT_TITLE = 'Most Songwriters Are Avid Readers.'; // t640u MC (Blake pt640u)
-const EXPECT_LINES = ['Gain access to Blake’s personal book notes.', '2521 highlights from almost 40 books.', 'Philosophy, biographies, and autobiographies of the musicians and philosophers who inspire Blake’s music.', 'The source material.'];
+const EXPECT_LINES = ['Gain access to Blake’s personal book notes.', '2521 highlights from almost 40 books.', 'Philosophy, biographies, and autobiographies of the musicians and philosophers who inspire Blake’s music.', 'A truly unique data set, and ever growing.'];
 const copyInner = copy ? copy[2] : '';
 const kids = [...copyInner.matchAll(/<(\w+)\b([^>]*)>([^<]*)<\/\1>/g)];
 const leftover = copyInner.replace(/<(\w+)\b[^>]*>[^<]*<\/\1>/g, '').replace(/\s+/g, '');

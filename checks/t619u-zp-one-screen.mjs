@@ -1,3 +1,4 @@
+// t697u MEASUREMENT CHANGE (Blake t697u/t698u, 5:31 PM ET Dec 2 2026): closing line 'The source material.' -> 'A truly unique data set, and ever growing.' Only that last-line pin moves unless the longer line wraps and a fit/spacing row legitimately moves (recorded below if so). Heading and the other three lines otherwise unchanged. Fail-before on 2e8ae85: module-system-notes/build-t640u/t619u-zp-copy-mc-before.log; pass-after: t619u-zp-copy-mc-after.log.
 // t619u-zp-one-screen (Blake ask t619u, pt619u Nov 30 2026 5:03 PM ET: "Put Zuniga philosophy on the notebook. And size it so
 // it looks right. This will free up space on the bottom. We want everything readable with no scrolling. ... Then a button that
 // says apply for access.") Preview branch only.
@@ -193,7 +194,7 @@ const EXPECT = [
   ['p', 'zp-copy-line', 'Gain access to Blake’s personal book notes.'],
   ['p', 'zp-copy-line', '2521 highlights from almost 40 books.'],
   ['p', 'zp-copy-line', 'Philosophy, biographies, and autobiographies of the musicians and philosophers who inspire Blake’s music.'],
-  ['p', 'zp-copy-line', 'The source material.'],
+  ['p', 'zp-copy-line', 'A truly unique data set, and ever growing.'],
 ];
 const copy = /<section id="zp-copy"[^>]*>([\s\S]*?)<\/section>/.exec(page);
 const kids = copy ? [...copy[1].matchAll(/<(\w+)\b([^>]*)>([^<]*)<\/\1>/g)] : [];
