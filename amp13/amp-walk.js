@@ -38,6 +38,7 @@
  */
 
 import { TOUCH_INPUT, reducedMotion } from '../shared/device.js';   // t640u step 6: the device rules (F4)
+import { GUITAR_ORBIT } from '../shared/orbit.js';   // t689u: owner of the look sensitivities (sensTouch / sensMouse)
 
 const DEFAULT_BOX = {
   xMin: -19.875 / 2, xMax: 19.875 / 2,
@@ -53,8 +54,10 @@ const WALK_FOV = 72;
 // amp9 (Blake t188u): look + move mechanics identical to the guitar walker. Numbers copied from
 // site1-amp9/index.html: SPEED/SPRINT/ACCEL/DECEL line 1742, LOOK_DAMP line 1743, SENS_TOUCH/SENS_MOUSE line 1827,
 // pitch clamp ±1.35 line 1837, TOUCH line 1658. Guitar SPEED 7.6 world u/s; world = inches x3 on both.
+// t689u (Blake, look-around 0.6x): SENS_TOUCH / SENS_MOUSE are the shared look values from shared/orbit.js GUITAR_ORBIT,
+// the same ones the home orbit and the guitar walker read (one value, one file; no local copy).
 export const GUITAR_WALK = Object.freeze({ SPEED: 7.6, SPRINT: 1.6, ACCEL: 8, DECEL: 11, LOOK_DAMP: 22,
-  SENS_TOUCH: 0.0048, SENS_MOUSE: 0.0026, PITCH_MAX: 1.35 });
+  SENS_TOUCH: GUITAR_ORBIT.sensTouch, SENS_MOUSE: GUITAR_ORBIT.sensMouse, PITCH_MAX: 1.35 });
 const SPEED = GUITAR_WALK.SPEED / 3, SPRINT = GUITAR_WALK.SPRINT, ACCEL = GUITAR_WALK.ACCEL, DECEL = GUITAR_WALK.DECEL;   // in/s
 const LOOK_DAMP = GUITAR_WALK.LOOK_DAMP, UP_DAMP = 12;   // 1/s; UP_DAMP settles the edge roll in ~0.25 s
 const SENS_TOUCH = GUITAR_WALK.SENS_TOUCH, SENS_MOUSE = GUITAR_WALK.SENS_MOUSE;   // amp9: one mouse sens (locked or drag), like the guitar
