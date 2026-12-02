@@ -1,5 +1,6 @@
 // Amp chrome: "Explore the Amp" + Home + walk hint. Visibility is CSS (body[data-mode]).
 // The walk joystick (#amp-joy) is created by amp-walk.js; its look lives in amp-chrome.css.
+import { setMode } from './shared/signals.js';
 function makeButton(id, text, ariaLabel) {
   let b = document.getElementById(id);
   if (!b) {
@@ -53,7 +54,7 @@ function init() {
   home.addEventListener('click', () => {
     const h = getHandle();
     if (h && typeof h.exit === 'function') h.exit();
-    else if (document.body.dataset.mode === 'amp') document.body.dataset.mode = 'show';
+    else if (document.body.dataset.mode === 'amp') setMode('show');
   });
 }
 

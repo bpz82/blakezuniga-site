@@ -21,6 +21,7 @@
     import * as THREE from 'three';
     import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
     import { mountAmp, ampTick, fitAmpCamera } from './amp.js';
+    import { setMode } from '../shared/signals.js';   // t640u step 10 (H3): dataset.mode + zg:mode together
 
     const AMP_SCALE = 3;
     const AMP_POS = { x: 0, y: 0, z: 0 };
@@ -110,14 +111,13 @@
     window.__dbg = {
       ready: false, renderer, scene, camera,
       show() {
-        document.body.dataset.mode = 'show';
         camera.fov = 42; camera.near = 0.2; camera.far = 2000; camera.zoom = 1;
         camera.updateProjectionMatrix();
         frameHome();
         goHome();
         if (window.__ampHandle) window.__ampHandle.exploring = false;
         document.body.classList.remove('zg-amp');
-        document.dispatchEvent(new CustomEvent('zg:mode', { detail: 'show' }));
+        setMode('show');   // t640u step 10: attribute + event together (was: attribute first, event last)
       },
       cam(x,y,z,lx,ly,lz,fov){ camera.position.set(x,y,z); camera.lookAt(lx,ly,lz); if(fov){camera.fov=fov;camera.updateProjectionMatrix();} }
     };

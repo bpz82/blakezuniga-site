@@ -1,0 +1,31 @@
+INFO --rev e0c2381: clean copy at /tmp/t640u-signals-rev-IED0me (index.html present)
+FAIL A. shared/signals.js exists and exports setMode, onMode, setReveal
+PASS A. shared/signals.js adds no window globals and needs no THREE
+PASS B. index.html present
+PASS B. index.html: every setModeSignal / setReveal it calls is imported from shared/signals.js
+PASS B. amp13/amp.js present
+PASS B. amp13/amp.js: every setMode it calls is imported from shared/signals.js
+PASS B. amp13/index.html present
+PASS B. amp13/index.html: every setMode it calls is imported from shared/signals.js
+PASS B. amp-chrome.js present
+PASS B. amp-chrome.js: every setMode it calls is imported from shared/signals.js
+PASS B. amp13/amp-chrome.js present
+PASS B. amp13/amp-chrome.js: every setMode it calls is imported from shared/signals.js
+PASS B. harness.js present
+PASS B. harness.js: every setReveal / setMode it calls is imported from shared/signals.js
+PASS B. index.html setMode('walk'): body.dataset.mode + zg:mode together - [{"type":"zg:mode","detail":"walk","mode":"walk","done":false}]
+PASS B. index.html setMode('show'): body.dataset.mode + zg:mode together - [{"type":"zg:mode","detail":"show","mode":"show","done":false}]
+PASS B. index.html emit('in'): class + dataset.reveal + zg:reveal together, detail { phase, skipped, ...extra }, zg-intro / _busy kept - [{"type":"zg:reveal","detail":{"phase":"in","skipped":false},"reveal":"in","done":false}]
+PASS B. index.html emit('hold'): class + dataset.reveal + zg:reveal together, detail { phase, skipped, ...extra }, zg-intro / _busy kept - [{"type":"zg:reveal","detail":{"phase":"hold","skipped":false},"reveal":"hold","done":false}]
+PASS B. index.html emit('down'): class + dataset.reveal + zg:reveal together, detail { phase, skipped, ...extra }, zg-intro / _busy kept - [{"type":"zg:reveal","detail":{"phase":"down","skipped":false},"reveal":"down","done":false}]
+PASS B. index.html emit('widgets', {"at":1}): class + dataset.reveal + zg:reveal together, detail { phase, skipped, ...extra }, zg-intro / _busy kept - [{"type":"zg:reveal","detail":{"phase":"widgets","skipped":false,"at":1},"reveal":"down","done":false}]
+PASS B. index.html emit('done'): class + dataset.reveal + zg:reveal together, detail { phase, skipped, ...extra }, zg-intro / _busy kept - [{"type":"zg:reveal","detail":{"phase":"done","skipped":false},"reveal":"done","done":true}]
+PASS B. index.html word-failed warn(): class + dataset.reveal done + zg:reveal { phase done, skipped, failed } together - [{"type":"zg:reveal","detail":{"phase":"done","skipped":true,"failed":true},"reveal":"done","done":true}]
+PASS B. amp13/amp.js emitMode('amp'): body.dataset.mode + zg:mode together - [{"type":"zg:mode","detail":"amp","mode":"amp","done":false}]
+PASS B. amp13/index.html __dbg.show(): body.dataset.mode show + zg:mode together - [{"type":"zg:mode","detail":"show","mode":"show","done":false}]
+FAIL B. Decision 15: amp-chrome.js Home fallback (no amp handle, mode amp): body.dataset.mode show AND zg:mode show - []
+FAIL B. Decision 15: amp13/amp-chrome.js Home fallback (no amp handle, mode amp): body.dataset.mode show AND zg:mode show - []
+FAIL B. Decision 15: harness.js reveal fallback: class zg-reveal-done AND dataset.reveal done AND zg:reveal done - []
+FAIL C. no mode / reveal writer outside shared/signals.js (body.dataset.mode|reveal =, CustomEvent zg:mode|zg:reveal, add zg-reveal-done) - amp-chrome.js:56, amp13/amp-chrome.js:76, amp13/amp.js:2030, amp13/amp.js:2031, amp13/index.html:113, amp13/index.html:120, harness.js:869, index.html:1615, index.html:1616, index.html:1617, index.html:1807, index.html:1812, index.html:1813, index.html:2779
+RESULT FAIL (5)
+exit 1

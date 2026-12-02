@@ -1,6 +1,7 @@
 // Amp chrome: "Explore the Amp" + Home + walk hint. Visibility is CSS (body[data-mode]).
 // The walk joystick (#amp-joy) is created by amp-walk.js; its look lives in amp-chrome.css.
 import { TOUCH_INPUT } from '../shared/device.js';   // t640u step 6: the device rule (F4)
+import { setMode } from '../shared/signals.js';   // t640u step 10 (H3, Decision 15): the one mode writer
 
 function makeButton(id, text, ariaLabel) {
   let b = document.getElementById(id);
@@ -73,7 +74,7 @@ function init() {
   home.addEventListener('click', () => {
     const h = getHandle();
     if (h && typeof h.exit === 'function') h.exit();
-    else if (document.body.dataset.mode === 'amp') document.body.dataset.mode = 'show';
+    else if (document.body.dataset.mode === 'amp') setMode('show');   // t640u step 10 (Decision 15): attribute + zg:mode together
   });
 }
 

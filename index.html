@@ -67,6 +67,7 @@
 <link rel="modulepreload" href="shared/skin.js">
 <link rel="modulepreload" href="shared/orbit.js">
 <link rel="modulepreload" href="shared/stage.js">
+<link rel="modulepreload" href="shared/signals.js">
 <link rel="preload" href="assets/fonts/zuniga-mission-v3.typeface.json" as="fetch" crossorigin>
 <link rel="stylesheet" href="harness.css">
 <link rel="stylesheet" href="chrome.css">
@@ -125,6 +126,7 @@ import { PHONE_TIER, TOUCH_INPUT, reducedMotion, LIGHT_SLOT_COARSE, anisoFor } f
 import { GUITAR_ORBIT, HOME_CAMERA, orbitPosition, createOrbit } from './shared/orbit.js';   // t640u step 8 (F2, H5): the home orbit + home camera
 import { damp } from './shared/math.js';   // t640u step 8: damp's second user (shared/orbit.js) moved it out of this script
 import { setupStage } from './shared/stage.js';   // t640u step 9 (F6, F5): the home stage (lights, floor, post chain); THREE + postprocessing handed in as deps
+import { setMode as setModeSignal, setReveal } from './shared/signals.js';   // t640u step 10 (H3, H8): mode + reveal signals (attribute/class + event together)
 let TX = {}, Q = {};
 
 /* body6 (Fable Nov 14 14:55, Blake pic #1 'change picture #1 to the strap button'): second strap button on the bass-shoulder wall by the neck
@@ -1612,9 +1614,7 @@ const zgW = {
     console.warn('[zuniga3d] floating word disabled:', e && e.message ? e.message : e);
     try {
       document.body.classList.remove('zg-intro');
-      document.body.classList.add('zg-reveal-done');
-      document.body.dataset.reveal = 'done';
-      document.dispatchEvent(new CustomEvent('zg:reveal', { detail: { phase: 'done', skipped: true, failed: true } }));
+      setReveal('done', { skipped: true, failed: true });   // t640u step 10: class + dataset + event (shared/signals.js)
     } catch (_) {
       /* ignore */
     }
@@ -1795,22 +1795,16 @@ const zgW = {
     function emit(p, extra) {
       window.__zgWordPending = false;
       try {
-        if (p === 'in' || p === 'hold') {
-          document.body.classList.add('zg-intro');
-          document.body.classList.remove('zg-reveal-done');
-        }
-        if (p === 'down' || p === 'widgets') {
+        if (p === 'in' || p === 'hold' || p === 'down' || p === 'widgets') {
           document.body.classList.add('zg-intro');
         }
         if (p === 'done') {
           document.body.classList.remove('zg-intro');
-          document.body.classList.add('zg-reveal-done');
           zgW._busy = false;
         } else {
           zgW._busy = true;
         }
-        document.body.dataset.reveal = p === 'widgets' ? 'down' : p;
-        document.dispatchEvent(new CustomEvent('zg:reveal', { detail: Object.assign({ phase: p, skipped }, extra || {}) }));
+        setReveal(p, Object.assign({ skipped }, extra || {}));   // t640u step 10: zg-reveal-done + dataset.reveal + zg:reveal together (shared/signals.js)
       } catch (_) {
         /* ignore */
       }
@@ -2776,7 +2770,7 @@ function amp6FlyApply() {   // amp6 fly: called right after the walk camera is s
 }
 function setMode(m, keepFlip) {
   if (m !== 'walk') FLY.active = false;   // amp6 fly
-  mode = m; free = false; ORB.wake(); releaseAll(); document.body.dataset.mode = m; document.dispatchEvent(new CustomEvent('zg:mode', { detail: m }));   // site1 hook
+  mode = m; free = false; ORB.wake(); releaseAll(); setModeSignal(m);   // site1 hook; t640u step 10: dataset.mode + zg:mode together (shared/signals.js)
   if (m === 'walk' && flipV !== flipTarget) { flipV = flipTarget; applyFlip(flipV); }   // v4: walk on whichever face is up (no snap upright)
   if (m === 'walk') setSide(flipTarget);
   if (m === 'show') ORB.snap();

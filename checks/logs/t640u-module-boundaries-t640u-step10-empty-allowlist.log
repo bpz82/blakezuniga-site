@@ -1,0 +1,26 @@
+t640u-module-boundaries  root=/workspace/website/t640u-build  allowlist checks/__absent-empty-allowlist.json absent: EMPTY  today=2026-12-01
+PASS texture-loader: 0 violation(s), 0 allowlisted
+FAIL touch-detect: 2 violation(s), 0 allowlisted
+PASS setup-stage: 0 violation(s), 0 allowlisted
+FAIL orbit-drag: 2 violation(s), 0 allowlisted
+PASS window-globals: 0 violation(s), 0 allowlisted (baseline 39 names)
+FAIL viewport-retype: 4 violation(s), 0 allowlisted
+PASS font-check: 0 violation(s), 0 allowlisted
+PASS retired-names: 0 violation(s), 0 allowlisted (7 names, 6 paths)
+FAIL model-scan: 2 violation(s), 0 allowlisted
+PASS models-list: 0 violation(s), 0 allowlisted
+PASS allowlist: 0 violation(s), 0 allowlisted (0 entries)
+--- summary: 40 files scanned; 10 hit(s), 10 not allowlisted
+  [VIOLATION] touch-detect: amp-chrome.js:38  const coarse = window.matchMedia && matchMedia('(pointer: coarse)').matches;
+  [VIOLATION] touch-detect: amp-chrome.js:39  if (coarse || 'ontouchstart' in window) document.body.classList.add('touch');
+  [VIOLATION] orbit-drag: amp13/amp-walk.js:617  S.yawT -= dx * sens;
+  [VIOLATION] viewport-retype: harness.js:394  const tw = vw < 600 ? size * tileScale() : size;
+  [VIOLATION] viewport-retype: harness.js:583  const ph = vw < 600;
+  [VIOLATION] viewport-retype: harness.js:715  const margin = vw < 600 ? 16 : 24;
+  [VIOLATION] viewport-retype: harness.js:716  const phone = vw < 600;
+  [VIOLATION] orbit-drag: index.html:2656  if (mode === 'walk') { if (FLY.active) return; P.yaw -= dx * s; P.pitch = Math.max(-1.35, Math.min(1.35, P.pitch - dy * s)); }
+  [VIOLATION] model-scan: amp13/index.html:103  const floor = new THREE.Mesh(
+  [VIOLATION] model-scan: amp13/index.html:104  new THREE.CircleGeometry(90, 48),
+FAIL t640u-module-boundaries
+(163 ms)
+exit 1

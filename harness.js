@@ -43,6 +43,7 @@
  */
 import { ACTIVE, RETIRED } from './widget-ids.js';
 import { widgets, brokenWidget } from './widgets.js';
+import { setReveal } from './shared/signals.js';
 
 const ID_RE = /^[a-z][a-z0-9-]{1,31}$/;
 const MAX_TITLE = 32;
@@ -865,11 +866,7 @@ function boot() {
       if (!revealPhase) {
         revealPhase = 'done';
         maybeShowRing();
-        try {
-          document.body.classList.add('zg-reveal-done');
-        } catch (_) {
-          /* ignore */
-        }
+        setReveal('done');
       }
     };
     setTimeout(fallback, REVEAL_FALLBACK_MS);

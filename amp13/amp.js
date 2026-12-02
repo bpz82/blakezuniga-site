@@ -63,6 +63,7 @@ import * as THREE from 'three';
 import { PHONE_TIER, LIGHT_SLOT_COARSE } from '../shared/device.js';   // t640u step 6: the device rules (F4/F5)
 import { loadSkin } from '../shared/skin.js';   // t640u step 7 (F3): amp textures load through the skin
 import AMP_SKIN from './amp.skin.js';   // t640u step 7: the amp's files per device tier
+import { setMode } from '../shared/signals.js';   // t640u step 10 (H3): the one mode writer
 
 export const AMP_ID = 'amp';
 
@@ -2026,9 +2027,7 @@ function attachExplore(handle, camera, renderer, opts) {
   }
 
   function emitMode(mode) {
-    if (!document.body) return;
-    document.body.dataset.mode = mode;
-    document.dispatchEvent(new CustomEvent('zg:mode', { detail: mode }));
+    setMode(mode);   // t640u step 10 (H3): shared/signals.js (dataset.mode + zg:mode together; no body -> no-op)
   }
 
   function applyCam() {

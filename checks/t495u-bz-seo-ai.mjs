@@ -74,6 +74,16 @@
 //   Evidence: checks/logs/t495u-bz-seo-ai-t640u-step9-before.log (old file, step-9 tree: exit 1, 2 failing),
 //             checks/logs/t495u-bz-seo-ai-t640u-step9-after.log (this file: exit 1, 1 failing: index.html identity only),
 //             checks/logs/t479u-t495u-t640u-step9-plants.log (planted edits in a /tmp copy).
+// MEASUREMENT CHANGE (t640u step 10, D1 + Decision 15; WEBSITE decides under Blake t667u, Claude review pending). D. script/link
+//   tags: the list may ALSO equal the step-9 stage list with exactly one <link rel="modulepreload" href="shared/signals.js">
+//   inserted immediately after the t640u shared/stage.js modulepreload. D. harness.js / amp-chrome.js byte-identity: each may ALSO
+//   be exactly the baseline + the one `import { setReveal|setMode } from './shared/signals.js';` line at its pinned spot + the one
+//   fallback hunk (harness: try { classList.add('zg-reveal-done') } -> setReveal('done'); amp-chrome.js: dataset.mode = 'show' ->
+//   setMode('show')); each anchor must occur exactly once in the baseline. Any other byte change, a moved / duplicated / missing
+//   signals tag: FAIL. NOT changed: "index.html identical outside JSON-LD" (still FAILS), every other assertion.
+//   Evidence: checks/logs/t495u-bz-seo-ai-t640u-step10-before-d1.log (old file, step-10 tree: exit 1, 4 failing),
+//             checks/logs/t495u-bz-seo-ai-t640u-step10-after.log (this file: exit 1, 1 failing: index.html identity only),
+//             checks/logs/t479u-t495u-t640u-step10-plants.log (planted edits in a /tmp copy).
 import { fileURLToPath } from 'node:url';
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -271,8 +281,13 @@ info(`t640u orbit modulepreload: allowed only at tag index ${lastPre + 4} (right
 const T640U_STAGE_PRELOAD = '<link rel="modulepreload" href="shared/stage.js">';
 const tagsExpStage = tagsExpOrbit ? [...tagsExpOrbit.slice(0, lastPre + 5), T640U_STAGE_PRELOAD, ...tagsExpOrbit.slice(lastPre + 5)] : null;
 info(`t640u stage modulepreload: allowed only at tag index ${lastPre + 5} (right after the orbit modulepreload); found at ${tagsA2.indexOf(T640U_STAGE_PRELOAD)} (count ${tagsA2.filter((x) => x === T640U_STAGE_PRELOAD).length})`);
-t('D. first-paint script/link tags = baseline + the one alternate jsonld link + the one t640u shared/assets.js modulepreload right after the last baseline modulepreload (+ optionally the one t640u shared/device.js modulepreload right after it, + optionally then the one t640u shared/skin.js modulepreload right after that, + optionally then the one t640u shared/orbit.js modulepreload right after that, + optionally then the one t640u shared/stage.js modulepreload right after that) (same order)',
-  altN === 1 && !!tagsExp && (JSON.stringify(tagsA2) === JSON.stringify(tagsExp) || JSON.stringify(tagsA2) === JSON.stringify(tagsExpDev) || JSON.stringify(tagsA2) === JSON.stringify(tagsExpSkin) || JSON.stringify(tagsA2) === JSON.stringify(tagsExpOrbit) || JSON.stringify(tagsA2) === JSON.stringify(tagsExpStage)));
+// t640u step 10 (D1, WEBSITE under Blake t667u, Claude review pending): OR the stage list with the one shared/signals.js modulepreload
+// immediately after the stage.js modulepreload. Nothing else is accepted.
+const T640U_SIG_PRELOAD = '<link rel="modulepreload" href="shared/signals.js">';
+const tagsExpSig = tagsExpStage ? [...tagsExpStage.slice(0, lastPre + 6), T640U_SIG_PRELOAD, ...tagsExpStage.slice(lastPre + 6)] : null;
+info(`t640u signals modulepreload: allowed only at tag index ${lastPre + 6} (right after the stage modulepreload); found at ${tagsA2.indexOf(T640U_SIG_PRELOAD)} (count ${tagsA2.filter((x) => x === T640U_SIG_PRELOAD).length})`);
+t('D. first-paint script/link tags = baseline + the one alternate jsonld link + the one t640u shared/assets.js modulepreload right after the last baseline modulepreload (+ optionally the one t640u shared/device.js modulepreload right after it, + optionally then the one t640u shared/skin.js modulepreload right after that, + optionally then the one t640u shared/orbit.js modulepreload right after that, + optionally then the one t640u shared/stage.js modulepreload right after that, + optionally then the one t640u shared/signals.js modulepreload right after that) (same order)',
+  altN === 1 && !!tagsExp && (JSON.stringify(tagsA2) === JSON.stringify(tagsExp) || JSON.stringify(tagsA2) === JSON.stringify(tagsExpDev) || JSON.stringify(tagsA2) === JSON.stringify(tagsExpSkin) || JSON.stringify(tagsA2) === JSON.stringify(tagsExpOrbit) || JSON.stringify(tagsA2) === JSON.stringify(tagsExpStage) || JSON.stringify(tagsA2) === JSON.stringify(tagsExpSig)));
 t('D. inline <script> / <style> block counts unchanged', count(html, /<script\b/) === count(baseHtml, /<script\b/) && count(html, /<style\b/) === count(baseHtml, /<style\b/));
 // undo the approved t495u edits, drop JSON-LD, and the page must be the baseline byte for byte
 const SEO_CSS = '  .seo-copy{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);clip-path:inset(50%);white-space:nowrap;border:0}\n';
@@ -293,9 +308,28 @@ const walkDir = (dd) => { for (const e of readdirSync(path.join(root, dd), { wit
 walkDir('');
 const cssGrew = cssFiles.filter((p) => { const b = base(p); return hideCount(rd(p)) > (b ? hideCount(b.toString('utf8')) : 0); });
 t('D. no CSS file gains hidden-text rules', cssGrew.length === 0, cssGrew.join(', '));
+const T640U_SIG_REPIN = {   // t640u step 10: the exact hunks (same pins as checks/t479u-vv-seo.mjs)
+  'harness.js': [
+    ["import { widgets, brokenWidget } from './widgets.js';\n", "import { widgets, brokenWidget } from './widgets.js';\nimport { setReveal } from './shared/signals.js';\n"],
+    ["        try {\n          document.body.classList.add('zg-reveal-done');\n        } catch (_) {\n          /* ignore */\n        }\n", "        setReveal('done');\n"]],
+  'amp-chrome.js': [
+    ["// The walk joystick (#amp-joy) is created by amp-walk.js; its look lives in amp-chrome.css.\n", "// The walk joystick (#amp-joy) is created by amp-walk.js; its look lives in amp-chrome.css.\nimport { setMode } from './shared/signals.js';\n"],
+    ["    else if (document.body.dataset.mode === 'amp') document.body.dataset.mode = 'show';\n", "    else if (document.body.dataset.mode === 'amp') setMode('show');\n"]]
+};
+function t640uOnlySignalsHunks(p, b, c) {
+  let s = b.toString('utf8');
+  for (const [from, to] of T640U_SIG_REPIN[p]) { const k = s.indexOf(from); if (k < 0 || s.indexOf(from, k + 1) >= 0) return false; s = s.slice(0, k) + to + s.slice(k + from.length); }
+  return Buffer.compare(Buffer.from(s), c) === 0;
+}
 for (const p of ['apps/vinyl-vault/vinyl-vault.js', 'robots.txt',
   'harness.css', 'harness.js', 'widgets.js', 'chrome.css', 'chrome.js', 'amp-chrome.css', 'amp-chrome.js', 'amp-transit.css', 'layout.json', '404.html', 'CNAME']) {
   const b = base(p), c = rdB(p);
+  if (T640U_SIG_REPIN[p]) {   // t640u step 10 (see header): byte-identical, or exactly baseline + the import + the one fallback hunk
+    const same = !!b && !!c && Buffer.compare(b, c) === 0, hk = !same && !!b && !!c && t640uOnlySignalsHunks(p, b, c);
+    info(`${p}: ${same ? 'byte-identical' : hk ? 'baseline + exactly the t640u step-10 signals.js import + fallback hunk' : 'differs from baseline beyond the t640u step-10 hunks'}`);
+    t(`D. ${p} byte-identical to baseline (t640u step 10: or exactly baseline + the shared/signals.js import + the one fallback hunk)`, same || hk);
+    continue;
+  }
   if (p !== 'widgets.js') { t(`D. ${p} byte-identical to baseline`, !!b && !!c && Buffer.compare(b, c) === 0); continue; }
   const same = !!b && !!c && Buffer.compare(b, c) === 0, pw = !same && !!b && !!c && t640uOnlyPhotosWidgetDeleted(b, c);
   info(`widgets.js: ${same ? 'byte-identical' : pw ? 'baseline minus the exact t640u photosWidget() block' : 'differs from baseline beyond the t640u photosWidget() deletion'}`);

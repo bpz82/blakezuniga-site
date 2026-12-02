@@ -110,6 +110,20 @@
 //   Evidence: checks/logs/t479u-vv-seo-t640u-step9-before.log (old file, step-9 tree: exit 1, 2 failing),
 //             checks/logs/t479u-vv-seo-t640u-step9-after.log (this file: exit 1, 1 failing: index.html identity only),
 //             checks/logs/t479u-t495u-t640u-step9-plants.log (planted edits in a /tmp copy).
+// MEASUREMENT CHANGE (t640u step 10, D1 + Decision 15; WEBSITE decides under Blake t667u, Claude review pending).
+//   g. tight extension for the new shared module shared/signals.js (it imports nothing):
+//     - index.html:link:shared/signals.js dropped once, only if index.html holds exactly one
+//       <link rel="modulepreload" href="shared/signals.js"> AND the stage.js preload exclusion above applied (signals gate);
+//     - under the signals gate, each at most ONCE: index.html:import:./shared/signals.js (guitar script alias import),
+//       harness.js:import:./shared/signals.js, amp-chrome.js:import:./shared/signals.js (both first-paint module scripts).
+//   f. harness.js / amp-chrome.js byte-identity re-pinned tightly: byte-identical, OR exactly baseline + the one
+//     `import { setReveal|setMode } from './shared/signals.js';` line at its pinned spot + the one fallback hunk (harness: the
+//     5-line try { classList.add('zg-reveal-done') } -> setReveal('done'); amp-chrome.js: dataset.mode = 'show' -> setMode('show')).
+//   A second signals specifier, any ref signals.js gains, a missing / duplicated preload, any other byte in harness.js /
+//   amp-chrome.js: FAIL. NOT changed: "index.html identical outside JSON-LD" (still FAILS), every other assertion.
+//   Evidence: checks/logs/t479u-vv-seo-t640u-step10-before-d1.log (old file, step-10 tree: exit 1, 4 failing),
+//             checks/logs/t479u-vv-seo-t640u-step10-after.log (this file: exit 1, 1 failing: index.html identity only),
+//             checks/logs/t479u-t495u-t640u-step10-plants.log (planted edits in a /tmp copy).
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -292,8 +306,32 @@ function t640uOnlyPhotosWidgetDeleted(b, c) {
   if (i < 0 || b.indexOf(blk, i + 1) >= 0) return false;
   return Buffer.compare(Buffer.concat([c.subarray(0, i), blk, c.subarray(i)]), b) === 0;
 }
+// t640u step 10 MEASUREMENT CHANGE (D1, Decision 15, WEBSITE under Blake t667u, Claude review pending): harness.js and amp-chrome.js
+// pass if byte-identical, OR if the current file is byte-for-byte the baseline with EXACTLY the step-10 hunks applied (each anchor
+// found exactly once in the baseline): one `import { setReveal|setMode } from './shared/signals.js';` line at a pinned spot, plus
+// the one fallback line replaced (harness: the 5-line try { classList.add('zg-reveal-done') } -> setReveal('done');
+// amp-chrome.js: `document.body.dataset.mode = 'show';` -> `setMode('show');`). Any other byte change still FAILS.
+const T640U_SIG_REPIN = {
+  'harness.js': [
+    ["import { widgets, brokenWidget } from './widgets.js';\n", "import { widgets, brokenWidget } from './widgets.js';\nimport { setReveal } from './shared/signals.js';\n"],
+    ["        try {\n          document.body.classList.add('zg-reveal-done');\n        } catch (_) {\n          /* ignore */\n        }\n", "        setReveal('done');\n"]],
+  'amp-chrome.js': [
+    ["// The walk joystick (#amp-joy) is created by amp-walk.js; its look lives in amp-chrome.css.\n", "// The walk joystick (#amp-joy) is created by amp-walk.js; its look lives in amp-chrome.css.\nimport { setMode } from './shared/signals.js';\n"],
+    ["    else if (document.body.dataset.mode === 'amp') document.body.dataset.mode = 'show';\n", "    else if (document.body.dataset.mode === 'amp') setMode('show');\n"]]
+};
+function t640uOnlySignalsHunks(p, b, c) {
+  let s = b.toString('utf8');
+  for (const [from, to] of T640U_SIG_REPIN[p]) { const k = s.indexOf(from); if (k < 0 || s.indexOf(from, k + 1) >= 0) return false; s = s.slice(0, k) + to + s.slice(k + from.length); }
+  return Buffer.compare(Buffer.from(s), c) === 0;
+}
 for (const p of ['harness.css', 'harness.js', 'widgets.js', 'chrome.css', 'chrome.js', 'amp-chrome.css', 'amp-chrome.js', 'amp-transit.css', 'widget-ids.js', 'layout-runtime.js']) {
   const b = base(p), c = existsSync(path.join(root, p)) ? readFileSync(path.join(root, p)) : null;
+  if (T640U_SIG_REPIN[p]) {
+    const same = !!b && !!c && Buffer.compare(b, c) === 0, hk = !same && !!b && !!c && t640uOnlySignalsHunks(p, b, c);
+    info(`${p}: ${same ? 'byte-identical' : hk ? 'baseline + exactly the t640u step-10 signals.js import + fallback hunk' : 'differs from baseline beyond the t640u step-10 hunks'}`);
+    t(`f. ${p} byte-identical to baseline (t640u step 10: or exactly baseline + the shared/signals.js import + the one fallback hunk)`, same || hk);
+    continue;
+  }
   if (p !== 'widgets.js') { t(`f. ${p} byte-identical to baseline`, !!b && !!c && Buffer.compare(b, c) === 0); continue; }
   const same = !!b && !!c && Buffer.compare(b, c) === 0, pw = !same && !!b && !!c && t640uOnlyPhotosWidgetDeleted(b, c);
   info(`widgets.js: ${same ? 'byte-identical' : pw ? 'baseline minus the exact t640u photosWidget() block' : 'differs from baseline beyond the t640u photosWidget() deletion'}`);
@@ -434,12 +472,23 @@ const T640U_STAGE_ADD = ['index.html:import:./shared/stage.js'];
 const stageGate = orbitGate && html.split(T640U_STAGE_PRELOAD).length - 1 === 1 && dropOnce(fpA2, stageRef, true);
 info(`t640u shared/stage.js modulepreload reference ${stageGate ? 'found and excluded' : 'NOT excluded (needs exactly one stage preload tag and the orbit preload exclusion)'}`);
 for (const r of T640U_STAGE_ADD) info(`t640u ${r} ${dropOnce(fpA2, r, stageGate) ? 'excluded once (stage preload exclusion applied)' : stageGate ? 'not present' : 'NOT excluded (stage preload exclusion did not apply)'}`);
+// t640u step 10 MEASUREMENT CHANGE (D1, WEBSITE under Blake t667u, Claude review pending): the ONE shared/signals.js preload (exactly
+// one tag, and only after the stage preload exclusion applied), then, only under that signals gate, each at most ONCE:
+// index.html:import:./shared/signals.js (the guitar script's alias import), harness.js:import:./shared/signals.js and
+// amp-chrome.js:import:./shared/signals.js (both first-paint module scripts; Decision 15 fallbacks). shared/signals.js imports
+// nothing (any ref it gained would show as added and FAIL). A second specifier anywhere, a missing / duplicated preload: FAIL.
+const T640U_SIG_PRELOAD = '<link rel="modulepreload" href="shared/signals.js">';
+const sigRef = 'index.html:link:shared/signals.js';
+const T640U_SIG_ADD = ['index.html:import:./shared/signals.js', 'harness.js:import:./shared/signals.js', 'amp-chrome.js:import:./shared/signals.js'];
+const sigGate = stageGate && html.split(T640U_SIG_PRELOAD).length - 1 === 1 && dropOnce(fpA2, sigRef, true);
+info(`t640u shared/signals.js modulepreload reference ${sigGate ? 'found and excluded' : 'NOT excluded (needs exactly one signals preload tag and the stage preload exclusion)'}`);
+for (const r of T640U_SIG_ADD) info(`t640u ${r} ${dropOnce(fpA2, r, sigGate) ? 'excluded once (signals preload exclusion applied)' : sigGate ? 'not present' : 'NOT excluded (signals preload exclusion did not apply)'}`);
 {
   const left = fpB2.slice(), extra = [];
   for (const r of fpA2) { const k = left.indexOf(r); if (k >= 0) left.splice(k, 1); else extra.push(r); }
   info(`first-paint diff vs baseline after exclusions: added ${JSON.stringify(extra)}; removed ${JSON.stringify(left)}`);
 }
-t('g. first-paint request references unchanged (same count, same order; t495u alternate jsonld link, t640u shared/assets.js modulepreload + its 2 import specifiers, t640u shared/device.js modulepreload + its <= 2 index.html import specifiers, t640u step 7 shared/skin.js modulepreload + its 3 specifiers, t640u step 8 shared/orbit.js modulepreload + its 6 listed specifiers, t640u step 9 shared/stage.js modulepreload + its 1 index.html specifier, and the t640u photosWidget()/speed-layout removals excluded once each under their gates)', fpA2.length === fpB2.length && fpA2.join('\n') === fpB2.join('\n'));
+t('g. first-paint request references unchanged (same count, same order; t495u alternate jsonld link, t640u shared/assets.js modulepreload + its 2 import specifiers, t640u shared/device.js modulepreload + its <= 2 index.html import specifiers, t640u step 7 shared/skin.js modulepreload + its 3 specifiers, t640u step 8 shared/orbit.js modulepreload + its 6 listed specifiers, t640u step 9 shared/stage.js modulepreload + its 1 index.html specifier, t640u step 10 shared/signals.js modulepreload + its 3 listed specifiers (index.html, harness.js, amp-chrome.js; each once), and the t640u photosWidget()/speed-layout removals excluded once each under their gates)', fpA2.length === fpB2.length && fpA2.join('\n') === fpB2.join('\n'));
 t('g. vinyl-vault.js not in the first-paint module set', !fpA.files.includes('apps/vinyl-vault/vinyl-vault.js'));
 
 // ---------- h: robots ----------

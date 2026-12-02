@@ -1,0 +1,365 @@
+# 2026-12-02T00:18:52.651Z t640u step 10 tight signals.js D1 plants (WEBSITE t667u). Copy: /tmp/t640u-plants-step10-prFPNI (edited files restored per plant). Worktree untouched.
+=== S0. control: copy unmodified (expect only the two index.html identity FAILs)
+--- checks/t479u-vv-seo.mjs exit 1
+       harness.js: baseline + exactly the t640u step-10 signals.js import + fallback hunk
+  ok   f. harness.js byte-identical to baseline (t640u step 10: or exactly baseline + the shared/signals.js import + the one fallback hunk)
+       amp-chrome.js: baseline + exactly the t640u step-10 signals.js import + fallback hunk
+  ok   f. amp-chrome.js byte-identical to baseline (t640u step 10: or exactly baseline + the shared/signals.js import + the one fallback hunk)
+  FAIL f. index.html identical to baseline outside the JSON-LD block (t495u: -.seo-copy CSS line, -.seo-copy div, +alternate link)
+  ok   f. harness.js does not reference collection.jsonld or the build script
+       first-paint URL references: before 61 (22 local modules) -> after 81 (30 local modules)
+       t640u shared/signals.js modulepreload reference found and excluded
+       t640u index.html:import:./shared/signals.js excluded once (signals preload exclusion applied)
+       t640u harness.js:import:./shared/signals.js excluded once (signals preload exclusion applied)
+       t640u amp-chrome.js:import:./shared/signals.js excluded once (signals preload exclusion applied)
+       first-paint diff vs baseline after exclusions: added []; removed []
+  ok   g. first-paint request references unchanged (same count, same order; t495u alternate jsonld link, t640u shared/assets.js modulepreload + its 2 import specifiers, t640u shared/device.js modulepreload + its <= 2 index.html import specifiers, t640u step 7 sh
+  ok   g. vinyl-vault.js not in the first-paint module set
+  FAIL t479u-vv-seo (1 failing)
+--- checks/t495u-bz-seo-ai.mjs exit 1
+       script-src + link tags: before 19 -> after 26; added ["<link rel=\"alternate\" type=\"application/ld+json\" href=\"apps/vinyl-vault/collection.jsonld\">","<link rel=\"modulepreload\" href=\"shared/assets.js\">","<link rel=\"modulepreload\" href=\"shared/d
+       t640u signals modulepreload: allowed only at tag index 14 (right after the stage modulepreload); found at 14 (count 1)
+  ok   D. first-paint script/link tags = baseline + the one alternate jsonld link + the one t640u shared/assets.js modulepreload right after the last baseline modulepreload (+ optionally the one t640u shared/device.js modulepreload right after it, + optionally t
+  FAIL D. index.html identical to baseline outside JSON-LD except: -.seo-copy CSS line, -.seo-copy div, +alternate link
+       harness.js: baseline + exactly the t640u step-10 signals.js import + fallback hunk
+  ok   D. harness.js byte-identical to baseline (t640u step 10: or exactly baseline + the shared/signals.js import + the one fallback hunk)
+       amp-chrome.js: baseline + exactly the t640u step-10 signals.js import + fallback hunk
+  ok   D. amp-chrome.js byte-identical to baseline (t640u step 10: or exactly baseline + the shared/signals.js import + the one fallback hunk)
+  FAIL t495u-bz-seo-ai (1 failing)
+  expectation met (idx479=FAIL, idx495=FAIL, g=ok, fH=ok, fA=ok, D=ok, DH=ok, DA=ok)
+=== S1. index.html: signals modulepreload removed (gate off; expect t479u g FAIL; t495u tags ok = step-9 stage list)
+--- checks/t479u-vv-seo.mjs exit 1
+       harness.js: baseline + exactly the t640u step-10 signals.js import + fallback hunk
+  ok   f. harness.js byte-identical to baseline (t640u step 10: or exactly baseline + the shared/signals.js import + the one fallback hunk)
+       amp-chrome.js: baseline + exactly the t640u step-10 signals.js import + fallback hunk
+  ok   f. amp-chrome.js byte-identical to baseline (t640u step 10: or exactly baseline + the shared/signals.js import + the one fallback hunk)
+  FAIL f. index.html identical to baseline outside the JSON-LD block (t495u: -.seo-copy CSS line, -.seo-copy div, +alternate link)
+  ok   f. harness.js does not reference collection.jsonld or the build script
+       first-paint URL references: before 61 (22 local modules) -> after 80 (30 local modules)
+       t640u shared/signals.js modulepreload reference NOT excluded (needs exactly one signals preload tag and the stage preload exclusion)
+       t640u index.html:import:./shared/signals.js NOT excluded (signals preload exclusion did not apply)
+       t640u harness.js:import:./shared/signals.js NOT excluded (signals preload exclusion did not apply)
+       t640u amp-chrome.js:import:./shared/signals.js NOT excluded (signals preload exclusion did not apply)
+       first-paint diff vs baseline after exclusions: added ["index.html:import:./shared/signals.js","harness.js:import:./shared/signals.js","amp-chrome.js:import:./shared/signals.js"]; removed []
+  FAIL g. first-paint request references unchanged (same count, same order; t495u alternate jsonld link, t640u shared/assets.js modulepreload + its 2 import specifiers, t640u shared/device.js modulepreload + its <= 2 index.html import specifiers, t640u step 7 sh
+  ok   g. vinyl-vault.js not in the first-paint module set
+  FAIL t479u-vv-seo (2 failing)
+--- checks/t495u-bz-seo-ai.mjs exit 1
+       t640u signals modulepreload: allowed only at tag index 14 (right after the stage modulepreload); found at -1 (count 0)
+  ok   D. first-paint script/link tags = baseline + the one alternate jsonld link + the one t640u shared/assets.js modulepreload right after the last baseline modulepreload (+ optionally the one t640u shared/device.js modulepreload right after it, + optionally t
+  FAIL D. index.html identical to baseline outside JSON-LD except: -.seo-copy CSS line, -.seo-copy div, +alternate link
+       harness.js: baseline + exactly the t640u step-10 signals.js import + fallback hunk
+  ok   D. harness.js byte-identical to baseline (t640u step 10: or exactly baseline + the shared/signals.js import + the one fallback hunk)
+       amp-chrome.js: baseline + exactly the t640u step-10 signals.js import + fallback hunk
+  ok   D. amp-chrome.js byte-identical to baseline (t640u step 10: or exactly baseline + the shared/signals.js import + the one fallback hunk)
+  FAIL t495u-bz-seo-ai (1 failing)
+  expectation met (g=FAIL, D=ok)
+=== S2. index.html: signals modulepreload duplicated (expect t479u g FAIL, t495u tags FAIL)
+--- checks/t479u-vv-seo.mjs exit 1
+       harness.js: baseline + exactly the t640u step-10 signals.js import + fallback hunk
+  ok   f. harness.js byte-identical to baseline (t640u step 10: or exactly baseline + the shared/signals.js import + the one fallback hunk)
+       amp-chrome.js: baseline + exactly the t640u step-10 signals.js import + fallback hunk
+  ok   f. amp-chrome.js byte-identical to baseline (t640u step 10: or exactly baseline + the shared/signals.js import + the one fallback hunk)
+  FAIL f. index.html identical to baseline outside the JSON-LD block (t495u: -.seo-copy CSS line, -.seo-copy div, +alternate link)
+  ok   f. harness.js does not reference collection.jsonld or the build script
+       first-paint URL references: before 61 (22 local modules) -> after 82 (30 local modules)
+       t640u shared/signals.js modulepreload reference NOT excluded (needs exactly one signals preload tag and the stage preload exclusion)
+       t640u index.html:import:./shared/signals.js NOT excluded (signals preload exclusion did not apply)
+       t640u harness.js:import:./shared/signals.js NOT excluded (signals preload exclusion did not apply)
+       t640u amp-chrome.js:import:./shared/signals.js NOT excluded (signals preload exclusion did not apply)
+       first-paint diff vs baseline after exclusions: added ["index.html:link:shared/signals.js","index.html:link:shared/signals.js","index.html:import:./shared/signals.js","harness.js:import:./shared/signals.js","amp-chrome.js:import:./shared/signals.js"]; remo
+  FAIL g. first-paint request references unchanged (same count, same order; t495u alternate jsonld link, t640u shared/assets.js modulepreload + its 2 import specifiers, t640u shared/device.js modulepreload + its <= 2 index.html import specifiers, t640u step 7 sh
+  ok   g. vinyl-vault.js not in the first-paint module set
+  FAIL t479u-vv-seo (2 failing)
+--- checks/t495u-bz-seo-ai.mjs exit 1
+       script-src + link tags: before 19 -> after 27; added ["<link rel=\"alternate\" type=\"application/ld+json\" href=\"apps/vinyl-vault/collection.jsonld\">","<link rel=\"modulepreload\" href=\"shared/assets.js\">","<link rel=\"modulepreload\" href=\"shared/d
+       t640u signals modulepreload: allowed only at tag index 14 (right after the stage modulepreload); found at 14 (count 2)
+  FAIL D. first-paint script/link tags = baseline + the one alternate jsonld link + the one t640u shared/assets.js modulepreload right after the last baseline modulepreload (+ optionally the one t640u shared/device.js modulepreload right after it, + optionally t
+  FAIL D. index.html identical to baseline outside JSON-LD except: -.seo-copy CSS line, -.seo-copy div, +alternate link
+       harness.js: baseline + exactly the t640u step-10 signals.js import + fallback hunk
+  ok   D. harness.js byte-identical to baseline (t640u step 10: or exactly baseline + the shared/signals.js import + the one fallback hunk)
+       amp-chrome.js: baseline + exactly the t640u step-10 signals.js import + fallback hunk
+  ok   D. amp-chrome.js byte-identical to baseline (t640u step 10: or exactly baseline + the shared/signals.js import + the one fallback hunk)
+  FAIL t495u-bz-seo-ai (2 failing)
+  expectation met (g=FAIL, D=FAIL)
+=== S3. index.html: signals modulepreload moved before the stage preload (expect t495u tags FAIL)
+--- checks/t479u-vv-seo.mjs exit 1
+       harness.js: baseline + exactly the t640u step-10 signals.js import + fallback hunk
+  ok   f. harness.js byte-identical to baseline (t640u step 10: or exactly baseline + the shared/signals.js import + the one fallback hunk)
+       amp-chrome.js: baseline + exactly the t640u step-10 signals.js import + fallback hunk
+  ok   f. amp-chrome.js byte-identical to baseline (t640u step 10: or exactly baseline + the shared/signals.js import + the one fallback hunk)
+  FAIL f. index.html identical to baseline outside the JSON-LD block (t495u: -.seo-copy CSS line, -.seo-copy div, +alternate link)
+  ok   f. harness.js does not reference collection.jsonld or the build script
+       first-paint URL references: before 61 (22 local modules) -> after 81 (30 local modules)
+       t640u shared/signals.js modulepreload reference found and excluded
+       t640u index.html:import:./shared/signals.js excluded once (signals preload exclusion applied)
+       t640u harness.js:import:./shared/signals.js excluded once (signals preload exclusion applied)
+       t640u amp-chrome.js:import:./shared/signals.js excluded once (signals preload exclusion applied)
+       first-paint diff vs baseline after exclusions: added []; removed []
+  ok   g. first-paint request references unchanged (same count, same order; t495u alternate jsonld link, t640u shared/assets.js modulepreload + its 2 import specifiers, t640u shared/device.js modulepreload + its <= 2 index.html import specifiers, t640u step 7 sh
+  ok   g. vinyl-vault.js not in the first-paint module set
+  FAIL t479u-vv-seo (1 failing)
+--- checks/t495u-bz-seo-ai.mjs exit 1
+       script-src + link tags: before 19 -> after 26; added ["<link rel=\"alternate\" type=\"application/ld+json\" href=\"apps/vinyl-vault/collection.jsonld\">","<link rel=\"modulepreload\" href=\"shared/assets.js\">","<link rel=\"modulepreload\" href=\"shared/d
+       t640u signals modulepreload: allowed only at tag index 14 (right after the stage modulepreload); found at 13 (count 1)
+  FAIL D. first-paint script/link tags = baseline + the one alternate jsonld link + the one t640u shared/assets.js modulepreload right after the last baseline modulepreload (+ optionally the one t640u shared/device.js modulepreload right after it, + optionally t
+  FAIL D. index.html identical to baseline outside JSON-LD except: -.seo-copy CSS line, -.seo-copy div, +alternate link
+       harness.js: baseline + exactly the t640u step-10 signals.js import + fallback hunk
+  ok   D. harness.js byte-identical to baseline (t640u step 10: or exactly baseline + the shared/signals.js import + the one fallback hunk)
+       amp-chrome.js: baseline + exactly the t640u step-10 signals.js import + fallback hunk
+  ok   D. amp-chrome.js byte-identical to baseline (t640u step 10: or exactly baseline + the shared/signals.js import + the one fallback hunk)
+  FAIL t495u-bz-seo-ai (2 failing)
+  expectation met (D=FAIL)
+=== S4. index.html: stage modulepreload removed, signals kept (chain gate off; expect t479u g FAIL, t495u tags FAIL)
+--- checks/t479u-vv-seo.mjs exit 1
+       harness.js: baseline + exactly the t640u step-10 signals.js import + fallback hunk
+  ok   f. harness.js byte-identical to baseline (t640u step 10: or exactly baseline + the shared/signals.js import + the one fallback hunk)
+       amp-chrome.js: baseline + exactly the t640u step-10 signals.js import + fallback hunk
+  ok   f. amp-chrome.js byte-identical to baseline (t640u step 10: or exactly baseline + the shared/signals.js import + the one fallback hunk)
+  FAIL f. index.html identical to baseline outside the JSON-LD block (t495u: -.seo-copy CSS line, -.seo-copy div, +alternate link)
+  ok   f. harness.js does not reference collection.jsonld or the build script
+       first-paint URL references: before 61 (22 local modules) -> after 80 (30 local modules)
+       t640u shared/signals.js modulepreload reference NOT excluded (needs exactly one signals preload tag and the stage preload exclusion)
+       t640u index.html:import:./shared/signals.js NOT excluded (signals preload exclusion did not apply)
+       t640u harness.js:import:./shared/signals.js NOT excluded (signals preload exclusion did not apply)
+       t640u amp-chrome.js:import:./shared/signals.js NOT excluded (signals preload exclusion did not apply)
+       first-paint diff vs baseline after exclusions: added ["index.html:link:shared/signals.js","index.html:import:./shared/stage.js","index.html:import:./shared/signals.js","harness.js:import:./shared/signals.js","amp-chrome.js:import:./shared/signals.js"]; re
+  FAIL g. first-paint request references unchanged (same count, same order; t495u alternate jsonld link, t640u shared/assets.js modulepreload + its 2 import specifiers, t640u shared/device.js modulepreload + its <= 2 index.html import specifiers, t640u step 7 sh
+  ok   g. vinyl-vault.js not in the first-paint module set
+  FAIL t479u-vv-seo (2 failing)
+--- checks/t495u-bz-seo-ai.mjs exit 1
+       script-src + link tags: before 19 -> after 25; added ["<link rel=\"alternate\" type=\"application/ld+json\" href=\"apps/vinyl-vault/collection.jsonld\">","<link rel=\"modulepreload\" href=\"shared/assets.js\">","<link rel=\"modulepreload\" href=\"shared/d
+       t640u signals modulepreload: allowed only at tag index 14 (right after the stage modulepreload); found at 13 (count 1)
+  FAIL D. first-paint script/link tags = baseline + the one alternate jsonld link + the one t640u shared/assets.js modulepreload right after the last baseline modulepreload (+ optionally the one t640u shared/device.js modulepreload right after it, + optionally t
+  FAIL D. index.html identical to baseline outside JSON-LD except: -.seo-copy CSS line, -.seo-copy div, +alternate link
+       harness.js: baseline + exactly the t640u step-10 signals.js import + fallback hunk
+  ok   D. harness.js byte-identical to baseline (t640u step 10: or exactly baseline + the shared/signals.js import + the one fallback hunk)
+       amp-chrome.js: baseline + exactly the t640u step-10 signals.js import + fallback hunk
+  ok   D. amp-chrome.js byte-identical to baseline (t640u step 10: or exactly baseline + the shared/signals.js import + the one fallback hunk)
+  FAIL t495u-bz-seo-ai (2 failing)
+  expectation met (g=FAIL, D=FAIL)
+=== S5. index.html: a second import specifier of ./shared/signals.js (amp-loader script) (expect t479u g FAIL)
+--- checks/t479u-vv-seo.mjs exit 1
+       harness.js: baseline + exactly the t640u step-10 signals.js import + fallback hunk
+  ok   f. harness.js byte-identical to baseline (t640u step 10: or exactly baseline + the shared/signals.js import + the one fallback hunk)
+       amp-chrome.js: baseline + exactly the t640u step-10 signals.js import + fallback hunk
+  ok   f. amp-chrome.js byte-identical to baseline (t640u step 10: or exactly baseline + the shared/signals.js import + the one fallback hunk)
+  FAIL f. index.html identical to baseline outside the JSON-LD block (t495u: -.seo-copy CSS line, -.seo-copy div, +alternate link)
+  ok   f. harness.js does not reference collection.jsonld or the build script
+       first-paint URL references: before 61 (22 local modules) -> after 82 (30 local modules)
+       t640u shared/signals.js modulepreload reference found and excluded
+       t640u index.html:import:./shared/signals.js excluded once (signals preload exclusion applied)
+       t640u harness.js:import:./shared/signals.js excluded once (signals preload exclusion applied)
+       t640u amp-chrome.js:import:./shared/signals.js excluded once (signals preload exclusion applied)
+       first-paint diff vs baseline after exclusions: added ["index.html:import:./shared/signals.js"]; removed []
+  FAIL g. first-paint request references unchanged (same count, same order; t495u alternate jsonld link, t640u shared/assets.js modulepreload + its 2 import specifiers, t640u shared/device.js modulepreload + its <= 2 index.html import specifiers, t640u step 7 sh
+  ok   g. vinyl-vault.js not in the first-paint module set
+  FAIL t479u-vv-seo (2 failing)
+--- checks/t495u-bz-seo-ai.mjs exit 1
+       script-src + link tags: before 19 -> after 26; added ["<link rel=\"alternate\" type=\"application/ld+json\" href=\"apps/vinyl-vault/collection.jsonld\">","<link rel=\"modulepreload\" href=\"shared/assets.js\">","<link rel=\"modulepreload\" href=\"shared/d
+       t640u signals modulepreload: allowed only at tag index 14 (right after the stage modulepreload); found at 14 (count 1)
+  ok   D. first-paint script/link tags = baseline + the one alternate jsonld link + the one t640u shared/assets.js modulepreload right after the last baseline modulepreload (+ optionally the one t640u shared/device.js modulepreload right after it, + optionally t
+  FAIL D. index.html identical to baseline outside JSON-LD except: -.seo-copy CSS line, -.seo-copy div, +alternate link
+       harness.js: baseline + exactly the t640u step-10 signals.js import + fallback hunk
+  ok   D. harness.js byte-identical to baseline (t640u step 10: or exactly baseline + the shared/signals.js import + the one fallback hunk)
+       amp-chrome.js: baseline + exactly the t640u step-10 signals.js import + fallback hunk
+  ok   D. amp-chrome.js byte-identical to baseline (t640u step 10: or exactly baseline + the shared/signals.js import + the one fallback hunk)
+  FAIL t495u-bz-seo-ai (1 failing)
+  expectation met (g=FAIL)
+=== S6. shared/signals.js imports a shared module (./device.js) (expect t479u g FAIL)
+--- checks/t479u-vv-seo.mjs exit 1
+       harness.js: baseline + exactly the t640u step-10 signals.js import + fallback hunk
+  ok   f. harness.js byte-identical to baseline (t640u step 10: or exactly baseline + the shared/signals.js import + the one fallback hunk)
+       amp-chrome.js: baseline + exactly the t640u step-10 signals.js import + fallback hunk
+  ok   f. amp-chrome.js byte-identical to baseline (t640u step 10: or exactly baseline + the shared/signals.js import + the one fallback hunk)
+  FAIL f. index.html identical to baseline outside the JSON-LD block (t495u: -.seo-copy CSS line, -.seo-copy div, +alternate link)
+  ok   f. harness.js does not reference collection.jsonld or the build script
+       first-paint URL references: before 61 (22 local modules) -> after 82 (30 local modules)
+       t640u shared/signals.js modulepreload reference found and excluded
+       t640u index.html:import:./shared/signals.js excluded once (signals preload exclusion applied)
+       t640u harness.js:import:./shared/signals.js excluded once (signals preload exclusion applied)
+       t640u amp-chrome.js:import:./shared/signals.js excluded once (signals preload exclusion applied)
+       first-paint diff vs baseline after exclusions: added ["shared/signals.js:import:./device.js"]; removed []
+  FAIL g. first-paint request references unchanged (same count, same order; t495u alternate jsonld link, t640u shared/assets.js modulepreload + its 2 import specifiers, t640u shared/device.js modulepreload + its <= 2 index.html import specifiers, t640u step 7 sh
+  ok   g. vinyl-vault.js not in the first-paint module set
+  FAIL t479u-vv-seo (2 failing)
+--- checks/t495u-bz-seo-ai.mjs exit 1
+       script-src + link tags: before 19 -> after 26; added ["<link rel=\"alternate\" type=\"application/ld+json\" href=\"apps/vinyl-vault/collection.jsonld\">","<link rel=\"modulepreload\" href=\"shared/assets.js\">","<link rel=\"modulepreload\" href=\"shared/d
+       t640u signals modulepreload: allowed only at tag index 14 (right after the stage modulepreload); found at 14 (count 1)
+  ok   D. first-paint script/link tags = baseline + the one alternate jsonld link + the one t640u shared/assets.js modulepreload right after the last baseline modulepreload (+ optionally the one t640u shared/device.js modulepreload right after it, + optionally t
+  FAIL D. index.html identical to baseline outside JSON-LD except: -.seo-copy CSS line, -.seo-copy div, +alternate link
+       harness.js: baseline + exactly the t640u step-10 signals.js import + fallback hunk
+  ok   D. harness.js byte-identical to baseline (t640u step 10: or exactly baseline + the shared/signals.js import + the one fallback hunk)
+       amp-chrome.js: baseline + exactly the t640u step-10 signals.js import + fallback hunk
+  ok   D. amp-chrome.js byte-identical to baseline (t640u step 10: or exactly baseline + the shared/signals.js import + the one fallback hunk)
+  FAIL t495u-bz-seo-ai (1 failing)
+  expectation met (g=FAIL)
+=== S7. harness.js: one extra comment line besides the hunks (expect t479u f harness FAIL, t495u D harness FAIL)
+--- checks/t479u-vv-seo.mjs exit 1
+       harness.js: differs from baseline beyond the t640u step-10 hunks
+  FAIL f. harness.js byte-identical to baseline (t640u step 10: or exactly baseline + the shared/signals.js import + the one fallback hunk)
+       amp-chrome.js: baseline + exactly the t640u step-10 signals.js import + fallback hunk
+  ok   f. amp-chrome.js byte-identical to baseline (t640u step 10: or exactly baseline + the shared/signals.js import + the one fallback hunk)
+  FAIL f. index.html identical to baseline outside the JSON-LD block (t495u: -.seo-copy CSS line, -.seo-copy div, +alternate link)
+  ok   f. harness.js does not reference collection.jsonld or the build script
+       first-paint URL references: before 61 (22 local modules) -> after 81 (30 local modules)
+       t640u shared/signals.js modulepreload reference found and excluded
+       t640u index.html:import:./shared/signals.js excluded once (signals preload exclusion applied)
+       t640u harness.js:import:./shared/signals.js excluded once (signals preload exclusion applied)
+       t640u amp-chrome.js:import:./shared/signals.js excluded once (signals preload exclusion applied)
+       first-paint diff vs baseline after exclusions: added []; removed []
+  ok   g. first-paint request references unchanged (same count, same order; t495u alternate jsonld link, t640u shared/assets.js modulepreload + its 2 import specifiers, t640u shared/device.js modulepreload + its <= 2 index.html import specifiers, t640u step 7 sh
+  ok   g. vinyl-vault.js not in the first-paint module set
+  FAIL t479u-vv-seo (2 failing)
+--- checks/t495u-bz-seo-ai.mjs exit 1
+       script-src + link tags: before 19 -> after 26; added ["<link rel=\"alternate\" type=\"application/ld+json\" href=\"apps/vinyl-vault/collection.jsonld\">","<link rel=\"modulepreload\" href=\"shared/assets.js\">","<link rel=\"modulepreload\" href=\"shared/d
+       t640u signals modulepreload: allowed only at tag index 14 (right after the stage modulepreload); found at 14 (count 1)
+  ok   D. first-paint script/link tags = baseline + the one alternate jsonld link + the one t640u shared/assets.js modulepreload right after the last baseline modulepreload (+ optionally the one t640u shared/device.js modulepreload right after it, + optionally t
+  FAIL D. index.html identical to baseline outside JSON-LD except: -.seo-copy CSS line, -.seo-copy div, +alternate link
+       harness.js: differs from baseline beyond the t640u step-10 hunks
+  FAIL D. harness.js byte-identical to baseline (t640u step 10: or exactly baseline + the shared/signals.js import + the one fallback hunk)
+       amp-chrome.js: baseline + exactly the t640u step-10 signals.js import + fallback hunk
+  ok   D. amp-chrome.js byte-identical to baseline (t640u step 10: or exactly baseline + the shared/signals.js import + the one fallback hunk)
+  FAIL t495u-bz-seo-ai (2 failing)
+  expectation met (fH=FAIL, DH=FAIL)
+=== S8. harness.js: import kept, fallback reverted to class only (partial hunk; expect harness identity FAIL x2)
+--- checks/t479u-vv-seo.mjs exit 1
+       harness.js: differs from baseline beyond the t640u step-10 hunks
+  FAIL f. harness.js byte-identical to baseline (t640u step 10: or exactly baseline + the shared/signals.js import + the one fallback hunk)
+       amp-chrome.js: baseline + exactly the t640u step-10 signals.js import + fallback hunk
+  ok   f. amp-chrome.js byte-identical to baseline (t640u step 10: or exactly baseline + the shared/signals.js import + the one fallback hunk)
+  FAIL f. index.html identical to baseline outside the JSON-LD block (t495u: -.seo-copy CSS line, -.seo-copy div, +alternate link)
+  ok   f. harness.js does not reference collection.jsonld or the build script
+       first-paint URL references: before 61 (22 local modules) -> after 81 (30 local modules)
+       t640u shared/signals.js modulepreload reference found and excluded
+       t640u index.html:import:./shared/signals.js excluded once (signals preload exclusion applied)
+       t640u harness.js:import:./shared/signals.js excluded once (signals preload exclusion applied)
+       t640u amp-chrome.js:import:./shared/signals.js excluded once (signals preload exclusion applied)
+       first-paint diff vs baseline after exclusions: added []; removed []
+  ok   g. first-paint request references unchanged (same count, same order; t495u alternate jsonld link, t640u shared/assets.js modulepreload + its 2 import specifiers, t640u shared/device.js modulepreload + its <= 2 index.html import specifiers, t640u step 7 sh
+  ok   g. vinyl-vault.js not in the first-paint module set
+  FAIL t479u-vv-seo (2 failing)
+--- checks/t495u-bz-seo-ai.mjs exit 1
+       script-src + link tags: before 19 -> after 26; added ["<link rel=\"alternate\" type=\"application/ld+json\" href=\"apps/vinyl-vault/collection.jsonld\">","<link rel=\"modulepreload\" href=\"shared/assets.js\">","<link rel=\"modulepreload\" href=\"shared/d
+       t640u signals modulepreload: allowed only at tag index 14 (right after the stage modulepreload); found at 14 (count 1)
+  ok   D. first-paint script/link tags = baseline + the one alternate jsonld link + the one t640u shared/assets.js modulepreload right after the last baseline modulepreload (+ optionally the one t640u shared/device.js modulepreload right after it, + optionally t
+  FAIL D. index.html identical to baseline outside JSON-LD except: -.seo-copy CSS line, -.seo-copy div, +alternate link
+       harness.js: differs from baseline beyond the t640u step-10 hunks
+  FAIL D. harness.js byte-identical to baseline (t640u step 10: or exactly baseline + the shared/signals.js import + the one fallback hunk)
+       amp-chrome.js: baseline + exactly the t640u step-10 signals.js import + fallback hunk
+  ok   D. amp-chrome.js byte-identical to baseline (t640u step 10: or exactly baseline + the shared/signals.js import + the one fallback hunk)
+  FAIL t495u-bz-seo-ai (2 failing)
+  expectation met (fH=FAIL, DH=FAIL)
+=== S9. root amp-chrome.js: fallback hunk changed (setMode('walk')) (expect amp-chrome identity FAIL x2)
+--- checks/t479u-vv-seo.mjs exit 1
+       harness.js: baseline + exactly the t640u step-10 signals.js import + fallback hunk
+  ok   f. harness.js byte-identical to baseline (t640u step 10: or exactly baseline + the shared/signals.js import + the one fallback hunk)
+       amp-chrome.js: differs from baseline beyond the t640u step-10 hunks
+  FAIL f. amp-chrome.js byte-identical to baseline (t640u step 10: or exactly baseline + the shared/signals.js import + the one fallback hunk)
+  FAIL f. index.html identical to baseline outside the JSON-LD block (t495u: -.seo-copy CSS line, -.seo-copy div, +alternate link)
+  ok   f. harness.js does not reference collection.jsonld or the build script
+       first-paint URL references: before 61 (22 local modules) -> after 81 (30 local modules)
+       t640u shared/signals.js modulepreload reference found and excluded
+       t640u index.html:import:./shared/signals.js excluded once (signals preload exclusion applied)
+       t640u harness.js:import:./shared/signals.js excluded once (signals preload exclusion applied)
+       t640u amp-chrome.js:import:./shared/signals.js excluded once (signals preload exclusion applied)
+       first-paint diff vs baseline after exclusions: added []; removed []
+  ok   g. first-paint request references unchanged (same count, same order; t495u alternate jsonld link, t640u shared/assets.js modulepreload + its 2 import specifiers, t640u shared/device.js modulepreload + its <= 2 index.html import specifiers, t640u step 7 sh
+  ok   g. vinyl-vault.js not in the first-paint module set
+  FAIL t479u-vv-seo (2 failing)
+--- checks/t495u-bz-seo-ai.mjs exit 1
+       script-src + link tags: before 19 -> after 26; added ["<link rel=\"alternate\" type=\"application/ld+json\" href=\"apps/vinyl-vault/collection.jsonld\">","<link rel=\"modulepreload\" href=\"shared/assets.js\">","<link rel=\"modulepreload\" href=\"shared/d
+       t640u signals modulepreload: allowed only at tag index 14 (right after the stage modulepreload); found at 14 (count 1)
+  ok   D. first-paint script/link tags = baseline + the one alternate jsonld link + the one t640u shared/assets.js modulepreload right after the last baseline modulepreload (+ optionally the one t640u shared/device.js modulepreload right after it, + optionally t
+  FAIL D. index.html identical to baseline outside JSON-LD except: -.seo-copy CSS line, -.seo-copy div, +alternate link
+       harness.js: baseline + exactly the t640u step-10 signals.js import + fallback hunk
+  ok   D. harness.js byte-identical to baseline (t640u step 10: or exactly baseline + the shared/signals.js import + the one fallback hunk)
+       amp-chrome.js: differs from baseline beyond the t640u step-10 hunks
+  FAIL D. amp-chrome.js byte-identical to baseline (t640u step 10: or exactly baseline + the shared/signals.js import + the one fallback hunk)
+  FAIL t495u-bz-seo-ai (2 failing)
+  expectation met (fA=FAIL, DA=FAIL)
+=== S10. root amp-chrome.js: import moved below makeButton (expect amp-chrome identity FAIL x2)
+--- checks/t479u-vv-seo.mjs exit 1
+       harness.js: baseline + exactly the t640u step-10 signals.js import + fallback hunk
+  ok   f. harness.js byte-identical to baseline (t640u step 10: or exactly baseline + the shared/signals.js import + the one fallback hunk)
+       amp-chrome.js: differs from baseline beyond the t640u step-10 hunks
+  FAIL f. amp-chrome.js byte-identical to baseline (t640u step 10: or exactly baseline + the shared/signals.js import + the one fallback hunk)
+  FAIL f. index.html identical to baseline outside the JSON-LD block (t495u: -.seo-copy CSS line, -.seo-copy div, +alternate link)
+  ok   f. harness.js does not reference collection.jsonld or the build script
+       first-paint URL references: before 61 (22 local modules) -> after 81 (30 local modules)
+       t640u shared/signals.js modulepreload reference found and excluded
+       t640u index.html:import:./shared/signals.js excluded once (signals preload exclusion applied)
+       t640u harness.js:import:./shared/signals.js excluded once (signals preload exclusion applied)
+       t640u amp-chrome.js:import:./shared/signals.js excluded once (signals preload exclusion applied)
+       first-paint diff vs baseline after exclusions: added []; removed []
+  ok   g. first-paint request references unchanged (same count, same order; t495u alternate jsonld link, t640u shared/assets.js modulepreload + its 2 import specifiers, t640u shared/device.js modulepreload + its <= 2 index.html import specifiers, t640u step 7 sh
+  ok   g. vinyl-vault.js not in the first-paint module set
+  FAIL t479u-vv-seo (2 failing)
+--- checks/t495u-bz-seo-ai.mjs exit 1
+       script-src + link tags: before 19 -> after 26; added ["<link rel=\"alternate\" type=\"application/ld+json\" href=\"apps/vinyl-vault/collection.jsonld\">","<link rel=\"modulepreload\" href=\"shared/assets.js\">","<link rel=\"modulepreload\" href=\"shared/d
+       t640u signals modulepreload: allowed only at tag index 14 (right after the stage modulepreload); found at 14 (count 1)
+  ok   D. first-paint script/link tags = baseline + the one alternate jsonld link + the one t640u shared/assets.js modulepreload right after the last baseline modulepreload (+ optionally the one t640u shared/device.js modulepreload right after it, + optionally t
+  FAIL D. index.html identical to baseline outside JSON-LD except: -.seo-copy CSS line, -.seo-copy div, +alternate link
+       harness.js: baseline + exactly the t640u step-10 signals.js import + fallback hunk
+  ok   D. harness.js byte-identical to baseline (t640u step 10: or exactly baseline + the shared/signals.js import + the one fallback hunk)
+       amp-chrome.js: differs from baseline beyond the t640u step-10 hunks
+  FAIL D. amp-chrome.js byte-identical to baseline (t640u step 10: or exactly baseline + the shared/signals.js import + the one fallback hunk)
+  FAIL t495u-bz-seo-ai (2 failing)
+  expectation met (fA=FAIL, DA=FAIL)
+=== S11. root amp-chrome.js: one extra space (byte identity; expect amp-chrome identity FAIL x2)
+--- checks/t479u-vv-seo.mjs exit 1
+       harness.js: baseline + exactly the t640u step-10 signals.js import + fallback hunk
+  ok   f. harness.js byte-identical to baseline (t640u step 10: or exactly baseline + the shared/signals.js import + the one fallback hunk)
+       amp-chrome.js: differs from baseline beyond the t640u step-10 hunks
+  FAIL f. amp-chrome.js byte-identical to baseline (t640u step 10: or exactly baseline + the shared/signals.js import + the one fallback hunk)
+  FAIL f. index.html identical to baseline outside the JSON-LD block (t495u: -.seo-copy CSS line, -.seo-copy div, +alternate link)
+  ok   f. harness.js does not reference collection.jsonld or the build script
+       first-paint URL references: before 61 (22 local modules) -> after 81 (30 local modules)
+       t640u shared/signals.js modulepreload reference found and excluded
+       t640u index.html:import:./shared/signals.js excluded once (signals preload exclusion applied)
+       t640u harness.js:import:./shared/signals.js excluded once (signals preload exclusion applied)
+       t640u amp-chrome.js:import:./shared/signals.js excluded once (signals preload exclusion applied)
+       first-paint diff vs baseline after exclusions: added []; removed []
+  ok   g. first-paint request references unchanged (same count, same order; t495u alternate jsonld link, t640u shared/assets.js modulepreload + its 2 import specifiers, t640u shared/device.js modulepreload + its <= 2 index.html import specifiers, t640u step 7 sh
+  ok   g. vinyl-vault.js not in the first-paint module set
+  FAIL t479u-vv-seo (2 failing)
+--- checks/t495u-bz-seo-ai.mjs exit 1
+       script-src + link tags: before 19 -> after 26; added ["<link rel=\"alternate\" type=\"application/ld+json\" href=\"apps/vinyl-vault/collection.jsonld\">","<link rel=\"modulepreload\" href=\"shared/assets.js\">","<link rel=\"modulepreload\" href=\"shared/d
+       t640u signals modulepreload: allowed only at tag index 14 (right after the stage modulepreload); found at 14 (count 1)
+  ok   D. first-paint script/link tags = baseline + the one alternate jsonld link + the one t640u shared/assets.js modulepreload right after the last baseline modulepreload (+ optionally the one t640u shared/device.js modulepreload right after it, + optionally t
+  FAIL D. index.html identical to baseline outside JSON-LD except: -.seo-copy CSS line, -.seo-copy div, +alternate link
+       harness.js: baseline + exactly the t640u step-10 signals.js import + fallback hunk
+  ok   D. harness.js byte-identical to baseline (t640u step 10: or exactly baseline + the shared/signals.js import + the one fallback hunk)
+       amp-chrome.js: differs from baseline beyond the t640u step-10 hunks
+  FAIL D. amp-chrome.js byte-identical to baseline (t640u step 10: or exactly baseline + the shared/signals.js import + the one fallback hunk)
+  FAIL t495u-bz-seo-ai (2 failing)
+  expectation met (fA=FAIL, DA=FAIL)
+=== S12. harness.js: a second import of ./shared/signals.js (expect t479u g FAIL and harness identity FAIL x2)
+--- checks/t479u-vv-seo.mjs exit 1
+       harness.js: differs from baseline beyond the t640u step-10 hunks
+  FAIL f. harness.js byte-identical to baseline (t640u step 10: or exactly baseline + the shared/signals.js import + the one fallback hunk)
+       amp-chrome.js: baseline + exactly the t640u step-10 signals.js import + fallback hunk
+  ok   f. amp-chrome.js byte-identical to baseline (t640u step 10: or exactly baseline + the shared/signals.js import + the one fallback hunk)
+  FAIL f. index.html identical to baseline outside the JSON-LD block (t495u: -.seo-copy CSS line, -.seo-copy div, +alternate link)
+  ok   f. harness.js does not reference collection.jsonld or the build script
+       first-paint URL references: before 61 (22 local modules) -> after 82 (30 local modules)
+       t640u shared/signals.js modulepreload reference found and excluded
+       t640u index.html:import:./shared/signals.js excluded once (signals preload exclusion applied)
+       t640u harness.js:import:./shared/signals.js excluded once (signals preload exclusion applied)
+       t640u amp-chrome.js:import:./shared/signals.js excluded once (signals preload exclusion applied)
+       first-paint diff vs baseline after exclusions: added ["harness.js:import:./shared/signals.js"]; removed []
+  FAIL g. first-paint request references unchanged (same count, same order; t495u alternate jsonld link, t640u shared/assets.js modulepreload + its 2 import specifiers, t640u shared/device.js modulepreload + its <= 2 index.html import specifiers, t640u step 7 sh
+  ok   g. vinyl-vault.js not in the first-paint module set
+  FAIL t479u-vv-seo (3 failing)
+--- checks/t495u-bz-seo-ai.mjs exit 1
+       script-src + link tags: before 19 -> after 26; added ["<link rel=\"alternate\" type=\"application/ld+json\" href=\"apps/vinyl-vault/collection.jsonld\">","<link rel=\"modulepreload\" href=\"shared/assets.js\">","<link rel=\"modulepreload\" href=\"shared/d
+       t640u signals modulepreload: allowed only at tag index 14 (right after the stage modulepreload); found at 14 (count 1)
+  ok   D. first-paint script/link tags = baseline + the one alternate jsonld link + the one t640u shared/assets.js modulepreload right after the last baseline modulepreload (+ optionally the one t640u shared/device.js modulepreload right after it, + optionally t
+  FAIL D. index.html identical to baseline outside JSON-LD except: -.seo-copy CSS line, -.seo-copy div, +alternate link
+       harness.js: differs from baseline beyond the t640u step-10 hunks
+  FAIL D. harness.js byte-identical to baseline (t640u step 10: or exactly baseline + the shared/signals.js import + the one fallback hunk)
+       amp-chrome.js: baseline + exactly the t640u step-10 signals.js import + fallback hunk
+  ok   D. amp-chrome.js byte-identical to baseline (t640u step 10: or exactly baseline + the shared/signals.js import + the one fallback hunk)
+  FAIL t495u-bz-seo-ai (2 failing)
+  expectation met (g=FAIL, fH=FAIL, DH=FAIL)
+RESULT all plant expectations met
