@@ -145,6 +145,13 @@
 //   EVERY OTHER assertion is unchanged (VV alt text, sitemap, collection.jsonld, JSON-LD graph, no hidden text, records, sizes, robots, ...).
 //   Evidence: original check on this tree -> checks/logs/t479u-vv-seo-t564u-before.log (FAIL); updated -> checks/logs/t479u-vv-seo-t564u-after.log (PASS);
 //   still-bites scratch runs: checks/logs/t479u-vv-seo-t564u-bites-*.log (scratch trees under checks/logs/t564u-scratch/).
+// t677u SF-7 MEASUREMENT CHANGE (Blake t677u 7:57 PM ET Dec 1 2026, Claude review pending): after the local rebase of a copy of
+//   preview-zp-landing onto t640u-build (dc27357) as preview-zp-landing-t640u (official preview-zp-landing left at 4de7c3a).
+//   f. harness.css and widget-ids.js stay pinned by sha256 to 5689f16 (unchanged). harness.js passes iff it is 5689f16, or 5689f16
+//   plus the two t640u step-10 signals hunks. widgets.js passes iff it is 5689f16, or 5689f16 minus the pinned photosWidget() block.
+//   The photosWidget first-paint gate uses the 5689f16 widgets.js baseline. Every other assertion unchanged (index.html identity still FAILS).
+//   Evidence: checks/logs/t479u-vv-seo-t677u-rebase-before-repin.log (old pins, exit 1, 6 failing),
+//             checks/logs/t479u-vv-seo-t677u-rebase-after-repin.log (this file: exit 1, 1 failing: index.html identity only).
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -345,8 +352,47 @@ function t640uOnlySignalsHunks(p, b, c) {
   for (const [from, to] of T640U_SIG_REPIN[p]) { const k = s.indexOf(from); if (k < 0 || s.indexOf(from, k + 1) >= 0) return false; s = s.slice(0, k) + to + s.slice(k + from.length); }
   return Buffer.compare(Buffer.from(s), c) === 0;
 }
+// t677u SF-7 re-pin (Blake t677u 7:57 PM ET Dec 1 2026): after preview-zp-landing (4de7c3a) was rebased onto t640u-build (dc27357)
+// as new branch preview-zp-landing-t640u. Official preview-zp-landing left at 4de7c3a. The four t564u files use 5689f16 as their
+// ZP baseline (sha256 pinned; 5689f16 remains reachable in this repo via preview-zp-landing, it is not an ancestor of this branch):
+//   harness.css and widget-ids.js are byte-identical to 5689f16 (t640u did not edit them);
+//   harness.js is exactly 5689f16 plus the two t640u step-10 signals hunks (import + setReveal('done') fallback);
+//   widgets.js is exactly 5689f16 minus the t640u step-2 photosWidget() block (same pinned block).
+// Any other byte still FAILS. amp-chrome.js and the other six files stay on the ba754ae / t640u step-10 pins.
+const T564U_REV = '5689f16';
+const T564U_PINS = {
+  'harness.css': '266cedf342819c7da48b8680729029c56cc6c7f5eab3431f4d7ee81ec5f704d0',
+  'harness.js': '772d171d64d71f23db4ed555006b2df08441c473490f61c3cc85a9ddc9c387c5',
+  'widgets.js': '574c76ac20b5ff689b329ce7e81baa39d230f7f2e1b0197f01691175be660993',
+  'widget-ids.js': '26aaf4e6144b32c34a29a4b18e7f1d9053a281e3ae8f81136d2e421c49aa8a38',
+};
+function baseZp(p) {
+  if (!T564U_PINS[p]) return null;
+  let buf;
+  try { buf = execFileSync('git', ['-C', root, 'show', `${T564U_REV}:${p}`], { stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 << 20 }); } catch (_) { return null; }
+  if (createHash('sha256').update(buf).digest('hex') !== T564U_PINS[p]) return null;
+  return buf;
+}
 for (const p of ['harness.css', 'harness.js', 'widgets.js', 'chrome.css', 'chrome.js', 'amp-chrome.css', 'amp-chrome.js', 'amp-transit.css', 'widget-ids.js', 'layout-runtime.js']) {
-  const b = base(p), c = existsSync(path.join(root, p)) ? readFileSync(path.join(root, p)) : null;
+  const c = existsSync(path.join(root, p)) ? readFileSync(path.join(root, p)) : null;
+  if (p === 'harness.css' || p === 'widget-ids.js') {
+    const got = c ? createHash('sha256').update(c).digest('hex') : null, want = T564U_PINS[p];
+    t(`f. ${p} byte-identical to the t564u baseline (sha256 of 5689f16:${p}; t677u SF-7: unchanged vs 5689f16)`, got === want, got === want ? '' : `sha256 ${got}`);
+    continue;
+  }
+  if (p === 'harness.js') {
+    const b = baseZp(p), same = !!b && !!c && Buffer.compare(b, c) === 0, hk = !same && !!b && !!c && t640uOnlySignalsHunks(p, b, c);
+    info(`${p}: ${same ? 'byte-identical to 5689f16' : hk ? '5689f16 + exactly the t640u step-10 signals.js import + fallback hunk' : 'differs from 5689f16 beyond the t640u step-10 hunks'}`);
+    t(`f. ${p} byte-identical to the t564u baseline (t677u SF-7: or exactly 5689f16 + the shared/signals.js import + the one fallback hunk)`, same || hk);
+    continue;
+  }
+  if (p === 'widgets.js') {
+    const b = baseZp(p), same = !!b && !!c && Buffer.compare(b, c) === 0, pw = !same && !!b && !!c && t640uOnlyPhotosWidgetDeleted(b, c);
+    info(`widgets.js: ${same ? 'byte-identical to 5689f16' : pw ? '5689f16 minus the exact t640u photosWidget() block' : 'differs from 5689f16 beyond the t640u photosWidget() deletion'}`);
+    t('f. widgets.js byte-identical to the t564u baseline (t677u SF-7: or exactly 5689f16 minus the deleted photosWidget() block)', same || pw);
+    continue;
+  }
+  const b = base(p);
   if (T640U_SIG_REPIN[p]) {
     const same = !!b && !!c && Buffer.compare(b, c) === 0, hk = !same && !!b && !!c && t640uOnlySignalsHunks(p, b, c);
     info(`${p}: ${same ? 'byte-identical' : hk ? 'baseline + exactly the t640u step-10 signals.js import + fallback hunk' : 'differs from baseline beyond the t640u step-10 hunks'}`);
@@ -448,7 +494,7 @@ const dropOnce = (list, r, ok) => { const k = ok ? list.indexOf(r) : -1; if (k >
 const T640U_ADD = ['index.html:import:./shared/assets.js', 'layout/doc.js:import:../shared/assets.js'];
 const T640U_PW_REFS = ['widgets.js:dynimport:./photos.js', 'widgets.js:url:photos/photos.json'];
 const T640U_SL_REF = 'photo-tv/boot.js:dynimport:./speed-layout.js';
-const wB = base('widgets.js'), wC = existsSync(path.join(root, 'widgets.js')) ? readFileSync(path.join(root, 'widgets.js')) : null;
+const wB = baseZp('widgets.js'), wC = existsSync(path.join(root, 'widgets.js')) ? readFileSync(path.join(root, 'widgets.js')) : null;
 const pwGate = !!wB && !!wC && Buffer.compare(wB, wC) !== 0 && t640uOnlyPhotosWidgetDeleted(wB, wC);
 const bootSrc = rdOpt('photo-tv/boot.js');
 const slGate = bootSrc != null && !/\bimport\s*\(\s*['"`]\.\/speed-layout\.js['"`]/.test(bootSrc);
