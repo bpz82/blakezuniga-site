@@ -132,6 +132,15 @@
 //   Evidence: checks/logs/t479u-vv-seo-t640u-step11-before-d1.log (old file, step-11 tree: exit 1, 2 failing),
 //             checks/logs/t479u-vv-seo-t640u-step11-after.log (this file: exit 1, 1 failing: index.html identity only),
 //             checks/logs/t479u-t495u-t640u-step11-plants.log (planted edits in a /tmp copy).
+// MEASUREMENT CHANGE (t640u step 14, D1; Decision 14 amp avoids the real apps row; WEBSITE decides under Blake t667u, Claude review pending).
+//   g. tight extension: index.html:import:./apps-row.js dropped at most ONCE, only under the step-10 signals gate AND only while
+//     harness.js:import:./apps-row.js is in the after list (the amp-loader script's `import { GAP, rowLayout } from './apps-row.js'`;
+//     apps-row.js is already first-paint via harness.js, same module instance, no new request; no new modulepreload). A second
+//     apps-row.js specifier anywhere in index.html, any ref apps-row.js gains, harness.js no longer importing it, the signals gate off: FAIL.
+//   NOT changed: "index.html identical outside JSON-LD" (still FAILS), harness.js / amp-chrome.js pins, every other assertion.
+//   Evidence: checks/logs/t479u-vv-seo-t640u-step14-before-d1.log (old file, step-14 tree: exit 1, 2 failing),
+//             checks/logs/t479u-vv-seo-t640u-step14-after.log (this file: exit 1, 1 failing: index.html identity only),
+//             checks/logs/t479u-t495u-t640u-step14-plants.log (planted edits in a /tmp copy).
 // t564u MEASUREMENT CHANGE (Blake OK by name, pt564u 29 Nov 2026 4:05 PM ET): Blake approved the Zuniga Philosophy landing page + home tile on
 //   branch preview-zp-landing (t560u). Exactly what changed in this check, and why:
 //   1. f. byte-identity of harness.css, harness.js, widgets.js, widget-ids.js: the baseline is no longer ba754ae. Each file is now pinned by sha256
@@ -559,12 +568,18 @@ for (const r of T640U_SIG_ADD) info(`t640u ${r} ${dropOnce(fpA2, r, sigGate) ? '
 // already first-paint via layout/index.js, so no preload). A second specifier, or any ref title.js gains, shows as added: FAIL.
 const T640U_INTRO_ADD = ['index.html:import:./layout/title.js'];
 for (const r of T640U_INTRO_ADD) info(`t640u ${r} ${dropOnce(fpA2, r, sigGate) ? 'excluded once (signals gate applied; step 11 INTRO import)' : sigGate ? 'not present' : 'NOT excluded (signals gate did not apply)'}`);
+// t640u step 14 MEASUREMENT CHANGE (D1, Decision 14; WEBSITE under Blake t667u, Claude review pending): only under the signals gate and
+// only while harness.js still imports ./apps-row.js (so apps-row.js is already first-paint), index.html:import:./apps-row.js at most
+// ONCE (the amp-loader script's rowLayout import). No preload. A second specifier, or any ref apps-row.js gains, shows as added: FAIL.
+const T640U_ROW_ADD = 'index.html:import:./apps-row.js';
+const rowGate = sigGate && fpA.refs.includes(appsRowRef);
+info(`t640u ${T640U_ROW_ADD} ${dropOnce(fpA2, T640U_ROW_ADD, rowGate) ? 'excluded once (signals gate + harness.js apps-row.js import; step 14 rowLayout import)' : rowGate ? 'not present' : 'NOT excluded (signals gate or harness.js apps-row.js import missing)'}`);
 {
   const left = fpB2.slice(), extra = [];
   for (const r of fpA2) { const k = left.indexOf(r); if (k >= 0) left.splice(k, 1); else extra.push(r); }
   info(`first-paint diff vs baseline after exclusions: added ${JSON.stringify(extra)}; removed ${JSON.stringify(left)}`);
 }
-t('g. first-paint request references unchanged (same count, same order; t495u alternate jsonld link, t640u shared/assets.js modulepreload + its 2 import specifiers, t640u shared/device.js modulepreload + its <= 2 index.html import specifiers, t640u step 7 shared/skin.js modulepreload + its 3 specifiers, t640u step 8 shared/orbit.js modulepreload + its 6 listed specifiers, t640u step 9 shared/stage.js modulepreload + its 1 index.html specifier, t640u step 10 shared/signals.js modulepreload + its 3 listed specifiers (index.html, harness.js, amp-chrome.js; each once), t640u step 11 index.html import of ./layout/title.js (INTRO; once, under the signals gate), and the t640u photosWidget()/speed-layout removals excluded once each under their gates)', fpA2.length === fpB2.length && fpA2.join('\n') === fpB2.join('\n'));
+t('g. first-paint request references unchanged (same count, same order; t495u alternate jsonld link, t640u shared/assets.js modulepreload + its 2 import specifiers, t640u shared/device.js modulepreload + its <= 2 index.html import specifiers, t640u step 7 shared/skin.js modulepreload + its 3 specifiers, t640u step 8 shared/orbit.js modulepreload + its 6 listed specifiers, t640u step 9 shared/stage.js modulepreload + its 1 index.html specifier, t640u step 10 shared/signals.js modulepreload + its 3 listed specifiers (index.html, harness.js, amp-chrome.js; each once), t640u step 11 index.html import of ./layout/title.js (INTRO; once, under the signals gate), t640u step 14 index.html import of ./apps-row.js (rowLayout; once, under the signals gate while harness.js imports it), and the t640u photosWidget()/speed-layout removals excluded once each under their gates)', fpA2.length === fpB2.length && fpA2.join('\n') === fpB2.join('\n'));
 t('g. vinyl-vault.js not in the first-paint module set', !fpA.files.includes('apps/vinyl-vault/vinyl-vault.js'));
 
 // ---------- h: robots ----------

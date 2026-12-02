@@ -1,0 +1,54 @@
+t479u / t495u step-14 plants: shared clone of /workspace/website/preview-zp-landing-t640u at HEAD + the step-14 working files, in /tmp/t640u-s14-plants-fmmvn5 (removed at the end)
+
+=== control (step-14 tree, no plant): t479u exit 1, 1 failing (want 1) AS EXPECTED; t495u exit 1 ===
+  t479u FAIL f. index.html identical to baseline outside the JSON-LD block (t495u: -.seo-copy CSS line, -.seo-copy div, +alternate link)
+  t479u      t564u apps-row.js import reference found and excluded
+  t479u      t640u index.html:import:./apps-row.js excluded once (signals gate + harness.js apps-row.js import; step 14 rowLayout import)
+  t479u      first-paint diff vs baseline after exclusions: added []; removed []
+  t479u ok   g. first-paint request references unchanged (same count, same order; t495u alternate jsonld link, t640u shared/assets.js modulepreload + its 2 import specifiers, t640u shared/device.js modulepreload + its <= 2 index.html import specifiers, t640u step 7 sh
+  t479u FAIL t479u-vv-seo (1 failing)
+  t495u FAIL D. index.html identical to baseline outside JSON-LD except: -.seo-copy CSS line, -.seo-copy div, +alternate link
+  t495u FAIL t495u-bz-seo-ai (1 failing)
+
+=== second apps-row.js specifier in index.html (duplicate import in the guitar script): t479u exit 1, 2 failing (want 2) AS EXPECTED; t495u exit 1 ===
+  t479u FAIL f. index.html identical to baseline outside the JSON-LD block (t495u: -.seo-copy CSS line, -.seo-copy div, +alternate link)
+  t479u      t564u apps-row.js import reference found and excluded
+  t479u      t640u index.html:import:./apps-row.js excluded once (signals gate + harness.js apps-row.js import; step 14 rowLayout import)
+  t479u      first-paint diff vs baseline after exclusions: added ["index.html:import:./apps-row.js"]; removed []
+  t479u FAIL g. first-paint request references unchanged (same count, same order; t495u alternate jsonld link, t640u shared/assets.js modulepreload + its 2 import specifiers, t640u shared/device.js modulepreload + its <= 2 index.html import specifiers, t640u step 7 sh
+  t479u FAIL t479u-vv-seo (2 failing)
+  t495u FAIL D. index.html identical to baseline outside JSON-LD except: -.seo-copy CSS line, -.seo-copy div, +alternate link
+  t495u FAIL t495u-bz-seo-ai (1 failing)
+
+=== apps-row.js gains an import (new request behind the excluded specifier): t479u exit 1, 2 failing (want 2) AS EXPECTED; t495u exit 1 ===
+  t479u FAIL f. index.html identical to baseline outside the JSON-LD block (t495u: -.seo-copy CSS line, -.seo-copy div, +alternate link)
+  t479u      t564u apps-row.js import reference found and excluded
+  t479u      t640u index.html:import:./apps-row.js excluded once (signals gate + harness.js apps-row.js import; step 14 rowLayout import)
+  t479u      first-paint diff vs baseline after exclusions: added ["apps-row.js:import:./shared/math.js"]; removed []
+  t479u FAIL g. first-paint request references unchanged (same count, same order; t495u alternate jsonld link, t640u shared/assets.js modulepreload + its 2 import specifiers, t640u shared/device.js modulepreload + its <= 2 index.html import specifiers, t640u step 7 sh
+  t479u FAIL t479u-vv-seo (2 failing)
+  t495u FAIL D. index.html identical to baseline outside JSON-LD except: -.seo-copy CSS line, -.seo-copy div, +alternate link
+  t495u FAIL t495u-bz-seo-ai (1 failing)
+
+=== a modulepreload for apps-row.js added (not allowed: not required): t479u exit 1, 2 failing (want 2) AS EXPECTED; t495u exit 1 ===
+  t479u FAIL f. index.html identical to baseline outside the JSON-LD block (t495u: -.seo-copy CSS line, -.seo-copy div, +alternate link)
+  t479u      t564u apps-row.js import reference found and excluded
+  t479u      t640u index.html:import:./apps-row.js excluded once (signals gate + harness.js apps-row.js import; step 14 rowLayout import)
+  t479u      first-paint diff vs baseline after exclusions: added ["index.html:link:apps-row.js"]; removed []
+  t479u FAIL g. first-paint request references unchanged (same count, same order; t495u alternate jsonld link, t640u shared/assets.js modulepreload + its 2 import specifiers, t640u shared/device.js modulepreload + its <= 2 index.html import specifiers, t640u step 7 sh
+  t479u FAIL t479u-vv-seo (2 failing)
+  t495u      script-src + link tags: before 19 -> after 27; added ["<link rel=\"alternate\" type=\"application/ld+json\" href=\"apps/vinyl-vault/collection.jsonld\">","<link rel=\"modulepreload\" href=\"shared/assets.js\">","<link rel=\"modulepreload\" href=\"shared/d
+  t495u FAIL D. first-paint script/link tags = baseline + the one alternate jsonld link + the one t640u shared/assets.js modulepreload right after the last baseline modulepreload (+ optionally the one t640u shared/device.js modulepreload right after it, + optionally t
+  t495u FAIL D. index.html identical to baseline outside JSON-LD except: -.seo-copy CSS line, -.seo-copy div, +alternate link
+  t495u FAIL t495u-bz-seo-ai (2 failing)
+
+=== signals gate off (signals.js preload removed): the step-14 exclusion must not apply: t479u exit 1, 2 failing (want 2) AS EXPECTED; t495u exit 1 ===
+  t479u FAIL f. index.html identical to baseline outside the JSON-LD block (t495u: -.seo-copy CSS line, -.seo-copy div, +alternate link)
+  t479u      t564u apps-row.js import reference found and excluded
+  t479u      t640u index.html:import:./apps-row.js NOT excluded (signals gate or harness.js apps-row.js import missing)
+  t479u      first-paint diff vs baseline after exclusions: added ["index.html:import:./shared/signals.js","index.html:import:./layout/title.js","index.html:import:./apps-row.js","harness.js:import:./shared/signals.js","amp-chrome.js:import:./shared/signals.js"]; remo
+  t479u FAIL g. first-paint request references unchanged (same count, same order; t495u alternate jsonld link, t640u shared/assets.js modulepreload + its 2 import specifiers, t640u shared/device.js modulepreload + its <= 2 index.html import specifiers, t640u step 7 sh
+  t479u FAIL t479u-vv-seo (2 failing)
+  t495u FAIL D. index.html identical to baseline outside JSON-LD except: -.seo-copy CSS line, -.seo-copy div, +alternate link
+  t495u FAIL t495u-bz-seo-ai (1 failing)
+PASS t479u step-14 plants (control 1 failing = index.html identity; every plant adds a failure)

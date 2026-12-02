@@ -3237,23 +3237,25 @@ if (document.body.classList.contains('zg-reveal-done')) whGo(); whMode();
 <script type="module">
 import { coarseNow, reducedMotion } from './shared/device.js';   // t640u step 6: the device rules (F4), same module as the guitar script
 import { HOME_CAMERA, orbitPosition } from './shared/orbit.js';   // t640u step 8 (H5): amp9 place / amp9Poses pose the same home camera
+import { GAP, rowLayout } from './apps-row.js';   // t640u step 14 (Decision 14): the apps row's own maths (harness.js layout() calls the same rowLayout)
 /* Lazy-load the amp after the guitar's first frame. A failure leaves the guitar running. */
 window.__ampFail = 0;
-/* amp11 (Blake t206u) 11a: the widget squares are ONE straight row at the bottom-left (harness.js layout()), not a ring.
-   amp11WidgetRow(W, H) mirrors that layout (tile size, margins, bottom pad, safe-area insets from the row container's padding) and
-   returns { x0, y0, x1, y1 } plus circles [cx, cy, r] along the row (centre line, spacing size/2, r = size/2) that stand in for the
-   old 48 ring samples in the amp placement overlap tests (ringFrac = the share of those circles the amp's screen box touches). */
+/* amp11 (Blake t206u) 11a: the widget squares are ONE straight row at the bottom (harness.js layout()), not a ring.
+   t640u step 14 (Decision 14): amp11WidgetRow(W, H) no longer mirrors the row maths. Across: rowLayout() from apps-row.js, the
+   module harness.js lays the row out with (tiles never shrink; vwid = the visual tile width; leftPad; a row wider than the screen
+   runs to the right edge). The scale and the vertical place are read off the real row on the page (its first .zg-tile, minus the
+   .zg-ring intro rise), so the bottom pad and the layout offsets live only in harness.js. No tile on the page: no row to avoid.
+   Returns { x0, y0, x1, y1, size, vwid, n } plus circles [cx, cy, r] along the row (centre line, spacing vwid/2, r = vwid/2) that
+   stand in for the old 48 ring samples in the amp placement overlap tests (ringFrac = the share of circles the amp's box touches). */
 function amp11WidgetRow(W, H) {
-  const n = Math.max(1, document.querySelectorAll('.zg-tile').length || 2), GAP = 16;
-  let size = Math.round(Math.min(129, Math.max(106, W * 0.168)));
-  let sl = 0, sb = 0;
-  try { const r = document.querySelector('.zg-ring'); if (r) { const cs = getComputedStyle(r); sl = parseFloat(cs.paddingLeft) || 0; sb = parseFloat(cs.paddingBottom) || 0; } } catch (_) { }
-  const margin = W < 600 ? 16 : 24;
-  { const fit = Math.floor((W - 2 * Math.max(margin, sl + margin) - (n - 1) * GAP) / n); if (size > fit) size = Math.max(72, fit); }   // Vinyl Vault: mirrors harness.js layout() shrink-to-fit
-  const pad = H > W ? 110 : 88, y1 = H - (sb + pad), y0 = y1 - size;   // home-v2: mirrors harness.js layout() (row centered, above Explore)
-  const total = n * size + (n - 1) * GAP, x0 = Math.max(Math.max(margin, sl + margin), (W - total) / 2), x1 = x0 + Math.min(total, W - 2 * x0), circles = [];
-  for (let x = x0 + size / 2; x <= x1 - size / 2 + 0.5; x += size / 2) circles.push([x, (y0 + y1) / 2, size / 2]);
-  return { x0, y0, x1, y1, size, circles };
+  const tiles = document.querySelectorAll('.zg-tile'), t = tiles[0], ring = document.querySelector('.zg-ring');
+  let sl = 0, rise = 0, sc = 1, y1 = NaN;
+  try { if (ring) { sl = parseFloat(getComputedStyle(ring).paddingLeft) || 0; rise = ring.getBoundingClientRect().top; } } catch (_) { }
+  try { if (t && t.offsetWidth) { const b = t.getBoundingClientRect(); sc = b.width / t.offsetWidth; y1 = b.bottom - rise; } } catch (_) { }
+  const n = tiles.length, lay = rowLayout({ vw: W, count: Math.max(1, n), sc, sl });
+  const vwid = lay.vwid, x0 = lay.leftPad, x1 = Math.min(W, x0 + n * vwid + (n - 1) * GAP), y0 = y1 - vwid, circles = [];
+  if (n && Number.isFinite(y1)) for (let x = x0 + vwid / 2; x <= x1 - vwid / 2 + 0.5; x += vwid / 2) circles.push([x, (y0 + y1) / 2, vwid / 2]);
+  return { x0, y0, x1, y1, size: lay.size, vwid, n, circles };
 }
 /* amp6 placement: on the floor the guitar's shadow falls on, just beyond the headstock end (the neck points at it),
    turned to face the home camera. Searched against the real home cameras (desktop 1280x800, phone 393x852 portrait,
@@ -3375,7 +3377,7 @@ function* amp7PlaceGen(THREE, box, qs, why, opt) {
   const tgap = Math.max(18, Math.round(Math.min(W, H) * 0.035));
   const tz = [title[0] - tgap, title[1] - tgap, title[2] + tgap, title[3] + tgap];
   // amp11 (Blake t206u) 11a: widget row (harness.js layout()), circles along the row (was 48 samples round the ellipse)
-  const ring = amp11WidgetRow(W, H).circles;
+  const row = amp11WidgetRow(W, H), ring = row.circles;
   // guitar: floor footprint (world xz) and on-screen silhouette (projected mesh bounds, sampled)
   const gw = []; { const st = Math.max(1, Math.ceil(pts.length / 200)); for (let i = 0; i < pts.length; i += st) { const w = G.localToWorld(new V(pts[i][0], 0, pts[i][1])); gw.push([w.x, w.z]); } }
   const gp = [];
@@ -3449,7 +3451,8 @@ function* amp7PlaceGen(THREE, box, qs, why, opt) {
     screenCx: best.e.acx !== undefined ? +(best.e.acx / W).toFixed(3) : null, guitarCx: +(gcx / W).toFixed(3), left: !!best.e.left,
     depthVsGuitar: +(Math.hypot(best.x - cam.position.x, best.z - cam.position.z) - Math.hypot(bc.x - cam.position.x, bc.z - cam.position.z)).toFixed(2),
     facingErrDeg: +Math.abs((((best.yaw - Math.atan2(cam.position.x - best.x, cam.position.z - best.z)) + 3 * Math.PI) % (2 * Math.PI) - Math.PI) * 180 / Math.PI).toFixed(2),
-    head: head.toArray(), L, candidates: n, feasibleCandidates: nOk, searchMs: Math.round(searchMs), moves };
+    head: head.toArray(), L, candidates: n, feasibleCandidates: nOk, searchMs: Math.round(searchMs), moves,
+    row: { x0: row.x0, y0: row.y0, x1: row.x1, y1: row.y1, size: row.size, vwid: row.vwid, n: row.n, circles: ring.length } };   // t640u step 14: the avoided row (test read)
   if (!best.e.ok && !(opt && opt.quiet)) console.warn('[amp] place v4: no spot fully clear for ' + W + 'x' + H + '; using the closest');
   return r;
 }
