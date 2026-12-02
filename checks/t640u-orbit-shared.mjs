@@ -1,4 +1,9 @@
 #!/usr/bin/env node
+// t689u MEASUREMENT CHANGE (Blake t689u, 12:31 PM ET Dec 2 2026: "turn down the sensitivity 2 or 3 notches" -- the look-around, not the app row):
+// GUITAR_ORBIT sensTouch / sensMouse 0.0048 / 0.0026 -> 0.00288 / 0.00156 (0.6x). Only the sensitivity number pins (and their products) move;
+// every sign, dragK 1.2, 0.032 rad/s, delay 3, ease 2, damp 12, pitch -1.35..1.45 and every tolerance are unchanged. The executed f13fb07 reference keeps its verbatim fragment check (0); only its
+// two SENS literals are swapped for the t689u values before execution (exact replace, asserted below), so (A) still compares every frame
+// to 1e-12 with the same old operations. Earlier history kept below.
 // | t640u-orbit-shared | t640u / t646u / t667u | the guitar's home orbit lives in shared/orbit.js and moves exactly like the old inline code | `node checks/t640u-orbit-shared.mjs [--root <dir>] [--no-browser]` (Node < 2 s; browser ~2-3 min) |
 // t640u-orbit-shared (Blake t640u / t667u; module PLAN step 8: F2 the guitar orbit is inline code, H5 the home camera is copied).
 // Protects: shared/orbit.js (GUITAR_ORBIT, HOME_CAMERA, orbitPosition, createOrbit) reproduces the OLD inline orbit maths of HEAD
@@ -107,6 +112,10 @@ const OLD = {
   report(!/reduc|prefers-reduced/i.test(spinText), '(0) the old home spin / damp / drag fragments read no reduced-motion setting (so the reduced-motion series = the plain series)');
 }
 
+// t689u MC: the executed reference uses the t689u sensitivities (exact swap of the two literals in the verbatim SENS fragment).
+const SENS_T689U = OLD.SENS.src.replace('= .0048,', '= .00288,').replace('= .0026;', '= .00156;');
+report(SENS_T689U === 'const SENS_TOUCH = .00288, SENS_MOUSE = .00156;', `(0) t689u: the executed SENS line is the f13fb07 fragment with only the two sensitivities swapped (${SENS_T689U})`);
+
 // The OLD orbit, executed from the fragments above (lookBy's walk branch is replaced by `if (false) {}`: walker look is a
 // different surface and not part of the orbit). env.intro drives document.body.classList.contains('zg-intro').
 const makeOld = new Function('env', `
@@ -114,7 +123,7 @@ const makeOld = new Function('env', `
   ${OLD.DAMP.src}
   ${OLD.AMP9.src}
   ${OLD.INIT.src}
-  ${OLD.SENS.src}
+  ${SENS_T689U}
   const releaseAll = () => {};
   function lookBy(dx, dy, touch) {
 ${OLD.LOOK_S.src.replace("\n  if (mode === 'walk')", '')}
@@ -264,7 +273,7 @@ if (M) {
   report(need.length === 0, `(A) shared/orbit.js exports GUITAR_ORBIT, HOME_CAMERA, orbitPosition, createOrbit${need.length ? ' (missing ' + need.join(', ') + ')' : ''}`);
   report(!/\bdocument\b|\bwindow\b|from\s+['"]three/.test(orbitSrc.replace(/\/\/.*$/gm, '')), '(A) shared/orbit.js is pure maths (no document / window / three import outside comments)');
   const G = M.GUITAR_ORBIT;
-  report(!!G && Object.isFrozen(G) && JSON.stringify(G) === JSON.stringify({ radPerSec: .032, delayS: 3, easeS: 2, sensTouch: .0048, sensMouse: .0026, dragK: 1.2, damp: 12, pitch: { min: -1.35, max: 1.45 }, frame: 'camera' }),
+  report(!!G && Object.isFrozen(G) && JSON.stringify(G) === JSON.stringify({ radPerSec: .032, delayS: 3, easeS: 2, sensTouch: .00288, sensMouse: .00156, dragK: 1.2, damp: 12, pitch: { min: -1.35, max: 1.45 }, frame: 'camera' }),
     `(A) GUITAR_ORBIT is frozen and equals the PLAN contract (${JSON.stringify(G)})`);
   report(!!M.HOME_CAMERA && Object.isFrozen(M.HOME_CAMERA) && JSON.stringify(M.HOME_CAMERA) === JSON.stringify({ fov: 38, near: 2, far: 2000, yaw: 0.6, pitch: 0.55 }), `(A) HOME_CAMERA is frozen and equals the PLAN contract (${JSON.stringify(M.HOME_CAMERA)})`);
   if (need.length === 0) {
