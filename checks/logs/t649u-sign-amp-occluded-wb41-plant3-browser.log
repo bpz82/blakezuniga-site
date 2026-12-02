@@ -1,0 +1,37 @@
+root: /workspace/website/preview-zp-landing-t640u  PLANT 3
+PASS A. bake loop `for (const [m, ro, z] of neonParts)` found in photo-tv.js
+PASS A. bake loop sets m.renderOrder = ro (the desktop order) on every viewport
+FAIL A. bake loop sets m.material.transparent = false on every viewport
+PASS A. no phone on-top bump `50 + ro` in the bake loop
+PASS A. no `transparent = ph` in the bake loop
+PASS A. no renderOrder >= 50 / Infinity assigned to a plaque part anywhere in photo-tv.js
+PASS B. Playwright available
+PASS B. 393x852 panel baked + amp shown + probe ran  [211 s, mode 'show']
+info 393x852 hold pose yaw -0.25 pitch 0.45 R 298.11
+info 393x852 inset {"x":0,"y":0.19290590185972384,"side":"top"}  buffer 589x1278
+PASS B. 393x852 three plaque parts found  [sign-plaque, sign-lettering, sign-neon-glow]
+FAIL B. 393x852 live sign-plaque: renderOrder -0.4 (< 0), transparent true (false), depthTest false
+FAIL B. 393x852 live sign-lettering: renderOrder -0.3 (< 0), transparent true (false), depthTest false
+FAIL B. 393x852 live sign-neon-glow: renderOrder -0.25 (< 0), transparent true (false), depthTest false
+PASS B. 393x852 amp-front view really puts the amp in front of the plaque  [sign 13302 px, amp 142037 px, overlap 11430 px, plaque-amp 325.819, amp radius 59.521]
+FAIL B. 393x852 amp-front: the amp covers the plaque (leak through the amp == 0 px)  [leak 11430 / overlap 11430 px; old on-top state in the same view: leak 11430 / 11430]
+PASS B. 393x852 home spin sweep: 24 orbit yaws (15 deg) at the hold pitch, plaque drawn at the hold yaw and >= 3 yaws  [drawn at 3 / 24]
+PASS B. 393x852 home spin sweep: the amp covers the plaque at every yaw where it is in front (leak 0 px)  [amp never in front of the plaque on this spin]
+PASS B. 393x852 home hold: plaque drawn  [sign 13353 px, visible 13353 px, amp 57764 px, amp/plaque overlap 0 px, leak 0]
+PASS B. 393x852 home hold: frame with the live state == frame with the old phone on-top state (look unchanged at the hold)  [0 px differ]
+PASS B. 393x852 no uncaught page errors
+PASS B. 1280x800 panel baked + amp shown + probe ran  [212 s, mode 'show']
+info 1280x800 hold pose yaw 0.6 pitch 0.37 R 225.24
+info 1280x800 inset {"x":0,"y":-0.18806846605975042,"side":"bottom"}  buffer 1280x800
+PASS B. 1280x800 three plaque parts found  [sign-plaque, sign-lettering, sign-neon-glow]
+FAIL B. 1280x800 live sign-plaque: renderOrder -0.4 (< 0), transparent true (false), depthTest false
+FAIL B. 1280x800 live sign-lettering: renderOrder -0.3 (< 0), transparent true (false), depthTest false
+FAIL B. 1280x800 live sign-neon-glow: renderOrder -0.25 (< 0), transparent true (false), depthTest false
+PASS B. 1280x800 amp-front view really puts the amp in front of the plaque  [sign 12442 px, amp 58159 px, overlap 11292 px, plaque-amp 415.987, amp radius 85.403]
+FAIL B. 1280x800 amp-front: the amp covers the plaque (leak through the amp == 0 px)  [leak 11290 / overlap 11292 px; old on-top state in the same view: leak 0 / 11292]
+PASS B. 1280x800 home spin sweep: 24 orbit yaws (15 deg) at the hold pitch, plaque drawn at the hold yaw and >= 3 yaws  [drawn at 8 / 24]
+FAIL B. 1280x800 home spin sweep: the amp covers the plaque at every yaw where it is in front (leak 0 px)  [285deg overlap 3642 leak 3642 (old 0); 300deg overlap 15635 leak 15635 (old 0); 315deg overlap 10607 leak 10607 (old 0)]
+PASS B. 1280x800 home hold: plaque drawn  [sign 20885 px, visible 20885 px, amp 76852 px, amp/plaque overlap 0 px, leak 0]
+PASS B. 1280x800 home hold: frame with the live state == frame with the old phone on-top state (look unchanged at the hold)  [0 px differ]
+PASS B. 1280x800 no uncaught page errors
+FAIL t649u-sign-amp-occluded (10 failing)

@@ -1,0 +1,24 @@
+root: /workspace/website/preview-zp-landing-t640u  PLANT 1
+PASS A. bake loop `for (const [m, ro, z] of neonParts)` found in photo-tv.js
+FAIL A. bake loop sets m.renderOrder = ro (the desktop order) on every viewport
+FAIL A. bake loop sets m.material.transparent = false on every viewport
+FAIL A. no phone on-top bump `50 + ro` in the bake loop
+FAIL A. no `transparent = ph` in the bake loop
+FAIL A. no renderOrder >= 50 / Infinity assigned to a plaque part anywhere in photo-tv.js  [if (m.renderOrder !== (ph ? 50 + ro : ro) || m.material.transparent !== ph) { m.renderOrde]
+FAIL t649u-sign-amp-occluded (5 failing)
+root: /workspace/website/preview-zp-landing-t640u  PLANT 2
+PASS A. bake loop `for (const [m, ro, z] of neonParts)` found in photo-tv.js
+FAIL A. bake loop sets m.renderOrder = ro (the desktop order) on every viewport
+FAIL A. bake loop sets m.material.transparent = false on every viewport
+FAIL A. no phone on-top bump `50 + ro` in the bake loop
+PASS A. no `transparent = ph` in the bake loop
+FAIL A. no renderOrder >= 50 / Infinity assigned to a plaque part anywhere in photo-tv.js  [if (m.renderOrder !== 50 + ro || m.material.transparent !== true) { m.renderOrder = 50 + r]
+FAIL t649u-sign-amp-occluded (4 failing)
+root: /workspace/website/preview-zp-landing-t640u  PLANT 3
+PASS A. bake loop `for (const [m, ro, z] of neonParts)` found in photo-tv.js
+PASS A. bake loop sets m.renderOrder = ro (the desktop order) on every viewport
+FAIL A. bake loop sets m.material.transparent = false on every viewport
+PASS A. no phone on-top bump `50 + ro` in the bake loop
+PASS A. no `transparent = ph` in the bake loop
+PASS A. no renderOrder >= 50 / Infinity assigned to a plaque part anywhere in photo-tv.js
+FAIL t649u-sign-amp-occluded (1 failing)
