@@ -361,7 +361,7 @@ function bindRowPointer(el, fn) {
     if (e.button > 0) return;
     if (current || walking) return;
     if (drag && drag.id !== e.pointerId) return;
-    drag = { id: e.pointerId, x: e.clientX, scroll: track ? track.scrollLeft : 0, moved: false, maxDist: 0, y: e.clientY, mouse: e.pointerType === 'mouse' };
+    drag = { id: e.pointerId, x: e.clientX, scroll: track ? track.scrollLeft : 0, moved: false, maxDist: 0, y: e.clientY };
     try {
       el.setPointerCapture(e.pointerId);
     } catch (_) {
@@ -377,9 +377,10 @@ function bindRowPointer(el, fn) {
     const dx = e.clientX - s.x;
     const dist = Math.hypot(dx, e.clientY - s.y);
     if (dist > s.maxDist) s.maxDist = dist;
-    // touch / pen scroll natively (touch-action: pan-x -> the browser pans the track and sends pointercancel);
-    // a mouse drag scrolls the same native track by hand, snap off while dragging, back on at release
-    if (!s.moved && s.mouse && track && dist >= TAP_PX && maxScroll > 0) { s.moved = true; track.style.scrollSnapType = 'none'; }
+    // every pointer type (mouse, touch, pen) scrolls the native track by hand, snap off while dragging, back on at release.
+    // Touch cannot pan natively here: index.html keeps html,body touch-action:none and document touchstart/touchmove
+    // preventDefault (they guard the 3D scene), so the tile's pan-x never takes effect (t688u; live main 92ef57b did this too).
+    if (!s.moved && track && dist >= TAP_PX && maxScroll > 0) { s.moved = true; track.style.scrollSnapType = 'none'; }
     if (!s.moved) return;
     track.scrollLeft = s.scroll - dx;
     if (ring && !ring.classList.contains('zg-dragging')) ring.classList.add('zg-dragging');
