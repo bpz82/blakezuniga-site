@@ -345,10 +345,21 @@ const orbSrc = strip(rd(ZP + '/zp-orbit.js'));
 t('zuniga-philosophy/zp-orbit.js imports in Node and exports createOrbit / dragOrbit / stepOrbit / orbitOffset / orbitSettled', !O.__err && ['createOrbit', 'dragOrbit', 'stepOrbit', 'orbitOffset', 'orbitSettled'].every((n) => typeof O[n] === 'function'), O.__err ? String(O.__err.message || O.__err) : '');
 // t640u step 12 MC: zp-orbit.js is an adapter over shared/orbit.js createOrbit(GUITAR_ORBIT): the constants are read from GUITAR_ORBIT
 // (the one source) and zp-orbit.js must hand exactly GUITAR_ORBIT (camera frame) to it; same numbers as before, the behaviour rows below unchanged
+// t640u step 13 MC (Decision 10, Blake 7:58 PM ET Dec 1 2026; tight, mirrors the step-13 MC on t640u-zp-orbit-mirror): zp-orbit.js now hands
+// NOTEBOOK_ORBIT = Object.freeze({ ...GUITAR_ORBIT, frame: 'object' }) (pitch kept, not nulled). Every GUITAR_ORBIT number pin is kept exactly
+// (and GUITAR_ORBIT itself stays frame 'camera'); the old "sharedOrbit(GUITAR_ORBIT, / no spread / no frame: 'object'" pin is replaced by an exact
+// pin of that one object (one spread, one frame:, no pitch: null, no GUITAR_ORBIT mutation, no sharedOrbit(GUITAR_ORBIT) plus a runtime
+// vertical-drag proof that pitch is kept. The behaviour rows flip SIGN only (frame 'object' = sign -1: spin yaw -=, drag yaw += dx * s * 1.2);
+// every magnitude / tolerance is unchanged.
 const GO = await imp('shared/orbit.js'), G = GO.GUITAR_ORBIT;
 t('spin constants = the home guitar (0.032 rad/s, 3 s delay, 2 s ease, sens 0.0048 / 0.0026 x 1.2, pitch -1.35..1.45, damp 12), in zp-orbit.js (t640u MC: GUITAR_ORBIT via shared/orbit.js createOrbit; the full ZP-vs-home mirror is t640u-zp-orbit-mirror)',
   !O.__err && !GO.__err && !!G && G.radPerSec === 0.032 && G.easeS === 2 && G.delayS === 3 && G.sensTouch === 0.0048 && G.sensMouse === 0.0026 && G.dragK === 1.2 && G.damp === 12 && G.frame === 'camera'
-  && /from '\.\.\/shared\/orbit\.js'/.test(orbSrc) && /sharedOrbit\(GUITAR_ORBIT,/.test(orbSrc) && !/frame:\s*'object'|\.\.\.GUITAR_ORBIT/.test(orbSrc) && O.PITCH_MIN === -1.35 && O.PITCH_MAX === 1.45);
+  && /from '\.\.\/shared\/orbit\.js'/.test(orbSrc) && O.PITCH_MIN === -1.35 && O.PITCH_MAX === 1.45
+  // step 13 MC: exactly { ...GUITAR_ORBIT, frame: 'object' } handed to createOrbit (was: sharedOrbit(GUITAR_ORBIT, ...) with no spread / frame: 'object')
+  && /const NOTEBOOK_ORBIT = Object\.freeze\(\{ \.\.\.GUITAR_ORBIT, frame: 'object' \}\);/.test(orbSrc) && /=> sharedOrbit\(NOTEBOOK_ORBIT, \{ yaw, pitch \}\)/.test(orbSrc)
+  && (orbSrc.match(/\.\.\./g) || []).length === 1 && (orbSrc.match(/frame:/g) || []).length === 1 && !/pitch:\s*null|GUITAR_ORBIT\.\w+\s*=|sharedOrbit\(GUITAR_ORBIT/.test(orbSrc)
+  && /PITCH_MIN = GUITAR_ORBIT\.pitch\.min, PITCH_MAX = GUITAR_ORBIT\.pitch\.max/.test(orbSrc)
+  && (() => { const v = O.createOrbit({ yaw: 0, pitch: 0 }); O.dragOrbit(v, 0, 100, true); return Math.abs(v.pitch - 100 * 0.0048 * 1.2) < 1e-12 && v.yaw === 0; })());
 // t640u MEASUREMENT CHANGE (round e): the home is UNCHANGED this round (the shared orbit module is WB-42), so the round c/d assertions that
 // required the home to load motion/orbit.js are REMOVED and replaced by: the home imports NO ZP / motion file, and ZP uses zuniga-philosophy/zp-orbit.js
 t('home index.html imports no ZP / motion module (no motion/orbit.js, no zp-orbit.js, no zuniga-philosophy import); ZP loads its own zp-orbit.js by a caught dynamic import',
@@ -358,19 +369,22 @@ if (!O.__err) {
   const run = (secs, spinning = true) => { const o = O.createOrbit({ yaw: 0, pitch: 0 }); for (let i = 0; i < Math.round(secs * 100); i++) O.stepOrbit(o, 0.01, spinning); return o; };
   t('no idle spin before 3 s', run(2.99).yaw === 0);
   const y4 = run(4).yaw, y5 = run(5).yaw, y6 = run(6).yaw;
-  t('eased ramp 3 s -> 5 s (slower than full speed, monotone)', y4 > 0 && y4 < 0.032 * 1 * 0.5 && y5 > y4 && y5 < 0.032 * 2, `y4 ${y4.toFixed(5)} y5 ${y5.toFixed(5)}`);
-  t('full 0.032 rad/s from 5 s on', Math.abs((y6 - y5) - 0.032) < 2e-4, (y6 - y5).toFixed(5));
-  t('yaw after 5 s = smoothstep integral (0.032 * 1 s)', Math.abs(y5 - 0.032 * 1) < 2e-3 + 0.0002, y5.toFixed(5));
+  // step 13 MC: frame 'object' spins yaw the negative way (sign flip only; |rate| 0.032, same bounds / tolerances, monotone in that direction)
+  t('eased ramp 3 s -> 5 s (slower than full speed, monotone; step 13: yaw decreasing, frame object)', y4 < 0 && y4 > -0.032 * 1 * 0.5 && y5 < y4 && y5 > -0.032 * 2, `y4 ${y4.toFixed(5)} y5 ${y5.toFixed(5)}`);
+  t('full 0.032 rad/s from 5 s on (step 13: -0.032, frame object)', Math.abs((y6 - y5) + 0.032) < 2e-4, (y6 - y5).toFixed(5));
+  t('yaw after 5 s = smoothstep integral (-0.032 * 1 s, step 13 frame object)', Math.abs(y5 + 0.032 * 1) < 2e-3 + 0.0002, y5.toFixed(5));
   t('reduced motion: no idle spin ever (spinning: false)', run(30, false).yaw === 0);
   const d = O.createOrbit({ yaw: 0, pitch: 0 }), dm = O.createOrbit({ yaw: 0, pitch: 0 });
   O.dragOrbit(d, 100, 0, true); O.dragOrbit(dm, 100, 0, false);
-  t('drag yaw -= dx * s * 1.2 (touch 0.0048, mouse 0.0026), drag right turns the camera the guitar\'s way', Math.abs(d.yaw + 100 * 0.0048 * 1.2) < 1e-12 && Math.abs(dm.yaw + 100 * 0.0026 * 1.2) < 1e-12 && (() => { const l = O.createOrbit(); O.dragOrbit(l, -50, 0, true); return l.yaw > 0; })());
+  // step 13 MC: frame 'object' drags yaw += dx (was yaw -= dx, the camera-frame pin); same sensitivities, same 1e-12 magnitudes
+  t('drag yaw += dx * s * 1.2 (touch 0.0048, mouse 0.0026; step 13 frame object), drag right moves the camera the Decision 10 way (opposite of the camera-frame pin)', Math.abs(d.yaw - 100 * 0.0048 * 1.2) < 1e-12 && Math.abs(dm.yaw - 100 * 0.0026 * 1.2) < 1e-12 && (() => { const l = O.createOrbit(); O.dragOrbit(l, -50, 0, true); return l.yaw < 0; })());
   const st = run(8); O.stepOrbit(st, 0.01, true); const was = st.t; O.dragOrbit(st, 0, 0, true);
   t('after a drag the clock restarts: no spin for 3 s again', st.t === 0 && run(2.9).yaw === 0 && was > 3);
   // t640u step 12 MC: the shared orbit state is read-only (getters), so "target 1, smoothed 0" is set up by a drag from rest instead of
   // writing dd.sYaw: yaw target Y = -dx * 0.0048 * 1.2, sYaw 0; one paused step must give sYaw = Y * (1 - exp(-12 dt)) (same formula)
   const dd = O.createOrbit({ yaw: 0, pitch: 0 }); O.dragOrbit(dd, -1 / (0.0048 * 1.2), 0, true); const Y = dd.yaw; O.stepOrbit(dd, 0.016, false);
-  t('smoothed angle follows with damp(12): 1 - exp(-12 dt)', Math.abs(Y - 1) < 1e-12 && Math.abs(dd.sYaw - Y * (1 - Math.exp(-12 * 0.016))) < 1e-12);
+  // step 13 MC: the same drag now sets target Y = -1 (frame object sign); |Y| = 1 pinned with its sign, same damp formula
+  t('smoothed angle follows with damp(12): 1 - exp(-12 dt) (step 13: target Y = -1, frame object)', Math.abs(Y + 1) < 1e-12 && Math.abs(dd.sYaw - Y * (1 - Math.exp(-12 * 0.016))) < 1e-12);
 }
 t('landing code: drag = M.dragOrbit(orb, dx, dy, ...) (yaw + pitch), pointer capture, no click handler', /M\.dragOrbit\(orb, dx, dy, e\.pointerType !== 'mouse'\)/.test(land) && /setPointerCapture/.test(land) && !/addEventListener\('click'/.test(land));
 t('landing code: spin starts after the entrance ends and never under reduced motion; the CAMERA orbits (orbitOffset), the pad is never rotated per frame; title untouched', /M\.stepOrbit\(orb, dt \/ 1000, !reduced && elapsed >= ENTRANCE_END_MS\)/.test(land) && /M\.orbitOffset\(orb, distAt\(orb\.sPitch\)\)/.test(land) && !/pad\.group\.rotation\.y\s*=/.test(land) && !/title\.mesh\.rotation/.test(land));

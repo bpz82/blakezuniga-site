@@ -1,0 +1,136 @@
+ok   file zuniga-philosophy/index.html exists
+ok   file zuniga-philosophy/zp-landing.js exists
+ok   file zuniga-philosophy/zp-landing.css exists
+ok   file zuniga-philosophy/zp-scene.js exists
+ok   file zuniga-philosophy/zp-entrance.js exists
+ok   file zuniga-philosophy/zp-fit.js exists
+ok   file zuniga-philosophy/icon.svg exists
+ok   importmap three version equals index.html — https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js
+ok   t640u MC: the home imports + calls shared/stage.js setupStage (post: true) and zp-scene.js imports + calls the same setupStage (post: false)
+ok   stage ACES tone mapping equals the home's (t640u MC: read from shared/stage.js, the one stage both pages call) — renderer.toneMapping = THREE.ACESFilmicToneMapping
+ok   stage exposure equals the home's (t640u MC: read from shared/stage.js, the one stage both pages call) — 1.08
+ok   stage VSM shadows equals the home's (t640u MC: read from shared/stage.js, the one stage both pages call) — renderer.shadowMap.type = THREE.VSMShadowMap
+ok   stage clear colour equals the home's (t640u MC: read from shared/stage.js, the one stage both pages call) — 0x000000, 1
+ok   stage scene background equals the home's (t640u MC: read from shared/stage.js, the one stage both pages call) — 0x000000
+ok   stage fog equals the home's (t640u MC: read from shared/stage.js, the one stage both pages call) — 0x000000, R * 5.5, R * 13
+ok   stage environmentIntensity equals the home's (t640u MC: read from shared/stage.js, the one stage both pages call) — 1.35
+ok   stage PMREM sigma equals the home's (t640u MC: read from shared/stage.js, the one stage both pages call) — 0.03
+ok   stage floor glow stops equals the home's (t640u MC: read from shared/stage.js, the one stage both pages call) — grad.addColorStop(0.0, 'rgb(70,40,26)'); grad.addColorStop(0
+ok   stage floor falloff stops equals the home's (t640u MC: read from shared/stage.js, the one stage both pages call) — grad.addColorStop(0.0, 'rgb(255,255,255)'); grad.addColorSto
+ok   stage floor material equals the home's (t640u MC: read from shared/stage.js, the one stage both pages call) — new THREE.MeshStandardMaterial({ color: 0x050505, map: fallT
+ok   stage shadow catcher equals the home's (t640u MC: read from shared/stage.js, the one stage both pages call) — new THREE.ShadowMaterial({ color: 0x000000, opacity: 0.5
+ok   stage key light equals the home's (t640u MC: read from shared/stage.js, the one stage both pages call) — spot(0xfff1e0, 4.2, new THREE.Vector3(R * 1.1, R * 2.2, R * 
+ok   HOME_L equals the home L (index.html)
+ok   stage focus radius L * 0.55 (home: radius: L * 0.55)
+ok   t619u MC: pad title words 'ZUNIGA' + 'PHILOSOPHY' (PAD_TITLE in zp-fit.js) printed by drawPadTitle onto the paper texture
+ok   t619u MC: no separate 3D title anywhere (no TextGeometry / FontLoader / buildTitle / typeface json fetch)
+ok   no other font files in zuniga-philosophy/ (woff2 stays shared in ../assets/fonts)
+ok   title size L * 0.16 like the home (the pad unit)
+ok   zp-landing.css: Zuniga Mission only on title selectors + the .zp-apply pill — .zp-copy-title | .zp-apply | .zp-title-main | .zp-title-sub
+ok   @font-face points at ../assets/fonts/ZunigaMission-Regular-v3.woff2
+ok   body text is system-ui
+ok   no Zuniga Mission in page HTML / JS styles
+ok   zp-entrance.js imports in Node (pure)
+ok   zp-entrance.js has no three / DOM imports
+ok   t619u MC: no separate title in the entrance state (title printed on the pad)
+ok   t619u MC: pad starts right away (opacity > 0 within 20 ms, PAD_START_MS 0) — pad 2 ms
+ok   at done the pad reaches opacity 1 / scale 1 / y 0
+ok   not done before the end
+ok   opacity monotone non-decreasing (no flicker)
+ok   rise monotone (y from below to 0)
+ok   opacity is eased (ease-out, not linear) — 0.370
+ok   pop starts near 0.85 scale — 0.850
+ok   gentle overshoot (1 < max scale <= 1.05) — 1.0150
+ok   pad pop ~0.9 s (t619u MC: was the title pop length)
+ok   reduced motion: final pose by <= 200 ms
+ok   reduced motion: no overshoot, no scale, no rise
+ok   reduced motion: no idle float
+ok   idle float starts from the landed pose and stays tiny (|y| <= 1 normalized)
+ok   padSpec: canary yellow paper — #f7e36b
+ok   padSpec: >= 12 pale blue ruled lines that fit on the page — 30 lines
+ok   padSpec: red double vertical margin on the left
+ok   padSpec: dark maroon/brown binding with height
+ok   padSpec: real thickness (stacked pages)
+ok   3D pad drawn from padSpec on a CanvasTexture
+ok   <title>Zuniga Philosophy</title>
+ok   meta robots noindex (preview)
+ok   no Home link / pill (pass 2: nothing from the home page but the background)
+ok   #zp-copy exists with data-copy-slot + aria-label
+ok   no hidden-text CSS / attributes in the page
+ok   fallback built only on failure (showFallback on catch)
+ok   zp-landing.js has no static three import (failure isolation)
+ok   home index.html does not link the ZP page (preview tile only)
+ok   widget-ids ACTIVE has 'zuniga-philosophy' (not retired)
+ok   widgets.js lists Zuniga Philosophy with href 'zuniga-philosophy/'
+ok   icon.svg: 48x48 legal pad (yellow, maroon binding, blue lines, red margin)
+ok   harness href validators present
+ok   validHref accepts zuniga-philosophy/ and https
+ok   validHref rejects '../x', '//evil.com', 'javascript:alert(1)', 'http://x' (+ /abs, ?, #, data:, >200)
+ok   https is never a same-tab page link
+ok   same-origin tile renders as <a> without target=_blank
+ok   https tile keeps target=_blank rel=noopener
+ok   snapshot marks same-origin hrefs sameTab; tap uses location.assign for them (no window.open)
+ok   Collaborative Projects still an https new-tab tile
+ok   no chrome.css / amp-chrome.css or other home stylesheet
+ok   no imports / src / href of home modules (harness, widgets, widget-ids, chrome, title, layout/, photo-tv/, apps/)
+ok   t619u MC: JS imports only zp-*.js + three (no addons)
+ok   no post-processing (EffectComposer / passes / FXAA / RoundedBox addons)
+ok   zuniga-philosophy/*.js+*.css+*.html+*.json total < 56 KB — 52156 B over 9 files
+ok   t619u MC: no preload of the unused title typeface json
+ok   preload the woff2 (as=font type=font/woff2 crossorigin)
+ok   t619u MC: modulepreload three (importmap URL) + zp-scene / zp-entrance / zp-fit, no addon preloads — https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js zp-scene.js zp-entrance.js zp-fit.js zp-font.js ./zp-orbit.js
+ok   importmap precedes every modulepreload
+ok   t619u MC: title font loaded in parallel with the module import (document.fonts.load at module start, before start3D runs)
+ok   pixel ratio capped at 2 desktop / 1.5 phone
+ok   phone pad texture 1024 px wide (1536 desktop) (t640u MC: from notebook.skin.js via canvasSize(NOTEBOOK_SKIN, 'paper', mobile))
+ok   renderer draws directly with MSAA (antialias: true), black clear kept
+ok   soft shadows kept (VSM, key castShadow, shadow radius / blurSamples)
+ok   vignette + film grain as one CSS overlay on #zp-hero (radial gradient + inline SVG noise, no extra request)
+ok   grain animation off under prefers-reduced-motion
+ok   performance.mark('zp-scene-ready') + data-zp-ready=1 right after the first frame renders
+ok   performance.mark('zp-entrance-done') + data-zp-done=1 when the entrance finishes
+ok   t640u MC: #zp-copy has exactly 5 elements (heading + 4 lines) and nothing else — elements=5 leftover=""
+ok   t582u: title is exactly "Most Songwriters Are Avid Readers." in an h2.zp-copy-title (the title class, Zuniga Mission) — "Most Songwriters Are Avid Readers."
+ok   t582u: line 1 is exactly "Gain access to Blake’s personal book notes." in its own p.zp-copy-line, in order — "Gain access to Blake’s personal book notes."
+ok   t582u: line 2 is exactly "2521 highlights from almost 40 books." in its own p.zp-copy-line, in order — "2521 highlights from almost 40 books."
+ok   t582u: line 3 is exactly "Philosophy, biographies, and autobiographies of the musicians and philosophers who inspire Blake’s music." in its own p.zp-copy-line, in order — "Philosophy, biographies, and autobiographies of the musicians and philosophers who inspire Blake’s music."
+ok   t582u: line 4 is exactly "The source material." in its own p.zp-copy-line, in order — "The source material."
+ok   t582u: #zp-copy aria-label is not the old placeholder
+ok   t640u MC: visible page text is only the no-JS ZUNIGA PHILOSOPHY pad + the heading + the 4 lines + Apply for Access — "ZUNIGA PHILOSOPHY Most Songwriters Are Avid Readers. Gain access to Blake’s personal book notes. 2521 highlights from almost 40 books. Philosophy, biographies, and autobiographies of the musicians and philosophers who inspire Blake’s music. The source material. Apply for Access"
+ok   t582u: body lines font-family is exactly 'Times New Roman', Times, serif — margin: 0 0 var(--zp-line-gap, clamp(3px, 0.8vh, 8px));
+  font-family: 'Times New Roman', Times, serif;
+  font-size: var(--zp-copy-fs, clamp(15px, min(2.35vh, 5vw), 21px));
+  line-height: var(--zp-line-lh, 1.28);
+ok   t619u MC: body size = var(--zp-copy-fs) with a clamp(>= 15 px .. <= 22 px) default — font-size: var(--zp-copy-fs, clamp(15px, min(2.35vh, 5vw), 21px))
+ok   t582u: Zuniga Mission only on the title selector (.zp-copy-title) among copy rules, never on .zp-copy-line
+ok   t582u: no Join / price / payment / plan strings in index.html or zp-landing.css
+ok   no stripe / paypal / checkout / payment-link strings anywhere in zuniga-philosophy/ — the bare word "stripe" is the pad-drawing margin stripe, not payments
+ok   no "David" anywhere in zuniga-philosophy/
+ok   t582u: index.html no longer loads zp-copy.js (no copy script, no copy-options, no fetch in zp-landing.js)
+ok   t582u: the only script tags are the importmap and zp-landing.js — <script type="importmap"> <script type="module" src="zp-landing.js">
+ok   t582u: no hidden text on the copy (no display:none / visibility:hidden / hidden attr on #zp-copy content)
+ok   t582u: static copy has no placeholder text "Copy goes here" or the dashed placeholder border
+ok   zuniga-philosophy/zp-orbit.js imports in Node and exports createOrbit / dragOrbit / stepOrbit / orbitOffset / orbitSettled
+ok   spin constants = the home guitar (0.032 rad/s, 3 s delay, 2 s ease, sens 0.0048 / 0.0026 x 1.2, pitch -1.35..1.45, damp 12), in zp-orbit.js (t640u MC: GUITAR_ORBIT via shared/orbit.js createOrbit; the full ZP-vs-home mirror is t640u-zp-orbit-mirror)
+ok   home index.html imports no ZP / motion module (no motion/orbit.js, no zp-orbit.js, no zuniga-philosophy import); ZP loads its own zp-orbit.js by a caught dynamic import
+ok   zp-entrance.js no longer holds spin / drag maths (SPIN / spinStep / dragYaw / dampK moved to zp-orbit.js)
+ok   no idle spin before 3 s
+ok   eased ramp 3 s -> 5 s (slower than full speed, monotone; step 13: yaw decreasing, frame object) — y4 -0.00608 y5 -0.03216
+ok   full 0.032 rad/s from 5 s on (step 13: -0.032, frame object) — -0.03200
+ok   yaw after 5 s = smoothstep integral (-0.032 * 1 s, step 13 frame object) — -0.03216
+ok   reduced motion: no idle spin ever (spinning: false)
+ok   drag yaw += dx * s * 1.2 (touch 0.0048, mouse 0.0026; step 13 frame object), drag right moves the camera the Decision 10 way (opposite of the camera-frame pin)
+ok   after a drag the clock restarts: no spin for 3 s again
+ok   smoothed angle follows with damp(12): 1 - exp(-12 dt) (step 13: target Y = -1, frame object)
+ok   landing code: drag = M.dragOrbit(orb, dx, dy, ...) (yaw + pitch), pointer capture, no click handler
+ok   landing code: spin starts after the entrance ends and never under reduced motion; the CAMERA orbits (orbitOffset), the pad is never rotated per frame; title untouched
+ok   canvas touch-action: none (css; the page does not scroll, drag orbits)
+ok   t619u MC: no TITLE_SCALE / tsize left (title printed on the pad)
+ok   pad ~65-70% of the old size (PAD_SCALE 0.65-0.70), k = size * 0.27 * PAD_SCALE; pale cream colour unchanged — 0.68
+ok   #zp-hero is not 100vh / 100svh (no empty full-screen floor) — position: relative; flex: 1 1 0; min-height: 0; overflow: hidden; container-type: size; ba
+ok   t619u MC: hero = flex 1 / min-height 0 in the 100svh main column; camera fitted to the hero (fitDistance), no JS hero height
+ok   t577u: hero bottom fades into the page black (24-64 px linear-gradient transparent -> #000 on the pointer-events:none overlay), no seam above #zp-copy — 26 px
+ok   #zp-copy follows the hero directly in the same flow (top margin <= 24 px, not fixed / absolute)
+ok   #zp-copy is the next sibling after #zp-hero in <main>
+PASS t560u-zp-landing
+exit 0 (HEAD c161b08 + checks-only step-13 MC on t560u-zp-landing.mjs)

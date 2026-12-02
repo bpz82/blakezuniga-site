@@ -1,0 +1,54 @@
+# t560u-zp-landing t640u step-13 MC plants (HEAD c161b08, checks-only). Runner: /tmp/t560u-plants/run.mjs (outside the repo, not committed).
+# P1-P6 = in-memory check-text plants (MC'd check source with one old pin restored / one sign unflipped, written to /tmp, run against the worktree).
+# S1-S3 = site plants on a /tmp copy of the tree (worktree site files never written; zp-orbit.js in the copy mutated, then the copy deleted).
+# Note: a first runner pass had S2/S3 "not caught" because the plant's String.replace hit the zp-orbit.js header COMMENT (which also contains
+# "{ ...GUITAR_ORBIT, frame: 'object' }"; the check strips comments) instead of code. Plant setup bug, not a check gap: re-anchored on the
+# `const NOTEBOOK_ORBIT = Object.freeze(...)` code line; both then FAIL as below.
+== fail-before (unedited HEAD c161b08 t560u-zp-landing.mjs on worktree): exit 1, 6 failing rows
+   FAIL spin constants = the home guitar (0.032 rad/s, 3 s delay, 2 s ease, sens 0.0048 / 0.0026 x 1.2, pitch -1.35..1.45, damp 12), in zp-orbit.js (t640u MC: GUITAR_ORBIT via shared/orbit.js createOrbit; the full ZP-vs-home mirror is t640u-zp-orbit-mirror)
+   FAIL eased ramp 3 s -> 5 s (slower than full speed, monotone) — y4 -0.00608 y5 -0.03216
+   FAIL full 0.032 rad/s from 5 s on — -0.03200
+   FAIL yaw after 5 s = smoothstep integral (0.032 * 1 s) — -0.03216
+   FAIL drag yaw -= dx * s * 1.2 (touch 0.0048, mouse 0.0026), drag right turns the camera the guitar's way
+   FAIL smoothed angle follows with damp(12): 1 - exp(-12 dt)
+   FAIL t560u-zp-landing (6)
+== control (MC'd check, worktree c161b08): exit 0 PASS
+plant FAIL as expected: P1 restore the old camera-frame / no-spread pin (sharedOrbit(GUITAR_ORBIT, + no ...GUITAR_ORBIT / frame: object) -> exit 1
+   FAIL spin constants = the home guitar (0.032 rad/s, 3 s delay, 2 s ease, sens 0.0048 / 0.0026 x 1.2, pitch -1.35..1.45, damp 12), in zp-orbit.js (t640u MC: GUITAR_ORBIT via shared/orbit.js createOrbit; the full ZP-vs-home mirror is t640u-zp-orbit-mirror)
+   FAIL t560u-zp-landing (1)
+plant FAIL as expected: P2 unflip eased ramp (y4 > 0, y5 > y4) -> exit 1
+   FAIL eased ramp 3 s -> 5 s (slower than full speed, monotone; step 13: yaw decreasing, frame object) — y4 -0.00608 y5 -0.03216
+   FAIL t560u-zp-landing (1)
+plant FAIL as expected: P3 unflip full rate (+0.032) -> exit 1
+   FAIL full 0.032 rad/s from 5 s on (step 13: -0.032, frame object) — -0.03200
+   FAIL t560u-zp-landing (1)
+plant FAIL as expected: P4 unflip smoothstep integral (+0.032 * 1 s) -> exit 1
+   FAIL yaw after 5 s = smoothstep integral (-0.032 * 1 s, step 13 frame object) — -0.03216
+   FAIL t560u-zp-landing (1)
+plant FAIL as expected: P5 unflip drag (yaw -= dx, drag-left yaw > 0) -> exit 1
+   FAIL drag yaw += dx * s * 1.2 (touch 0.0048, mouse 0.0026; step 13 frame object), drag right moves the camera the Decision 10 way (opposite of the camera-frame pin)
+   FAIL t560u-zp-landing (1)
+plant FAIL as expected: P6 unflip damp target (Y = +1) -> exit 1
+   FAIL smoothed angle follows with damp(12): 1 - exp(-12 dt) (step 13: target Y = -1, frame object)
+   FAIL t560u-zp-landing (1)
+== site control (MC'd check on /tmp copy, zp-orbit.js unchanged): exit 0 PASS
+plant FAIL as expected: S1 zp-orbit.js reverted to the step-12 adapter (45f753c: GUITAR_ORBIT unchanged, camera frame) -> exit 1
+   FAIL spin constants = the home guitar (0.032 rad/s, 3 s delay, 2 s ease, sens 0.0048 / 0.0026 x 1.2, pitch -1.35..1.45, damp 12), in zp-orbit.js (t640u MC: GUITAR_ORBIT via shared/orbit.js createOrbit; the full ZP-vs-home mirror is t640u-zp-orbit-mirror)
+   FAIL eased ramp 3 s -> 5 s (slower than full speed, monotone; step 13: yaw decreasing, frame object) — y4 0.00608 y5 0.03216
+   FAIL full 0.032 rad/s from 5 s on (step 13: -0.032, frame object) — 0.03200
+   FAIL yaw after 5 s = smoothstep integral (-0.032 * 1 s, step 13 frame object) — 0.03216
+   FAIL drag yaw += dx * s * 1.2 (touch 0.0048, mouse 0.0026; step 13 frame object), drag right moves the camera the Decision 10 way (opposite of the camera-frame pin)
+   FAIL smoothed angle follows with damp(12): 1 - exp(-12 dt) (step 13: target Y = -1, frame object)
+   FAIL t560u-zp-landing (6)
+plant FAIL as expected: S2 pitch nulled ({ ...GUITAR_ORBIT, frame: 'object', pitch: null }) -> exit 1
+   FAIL spin constants = the home guitar (0.032 rad/s, 3 s delay, 2 s ease, sens 0.0048 / 0.0026 x 1.2, pitch -1.35..1.45, damp 12), in zp-orbit.js (t640u MC: GUITAR_ORBIT via shared/orbit.js createOrbit; the full ZP-vs-home mirror is t640u-zp-orbit-mirror)
+   FAIL t560u-zp-landing (1)
+plant FAIL as expected: S3 frame camera via spread ({ ...GUITAR_ORBIT, frame: 'camera' }) -> exit 1
+   FAIL spin constants = the home guitar (0.032 rad/s, 3 s delay, 2 s ease, sens 0.0048 / 0.0026 x 1.2, pitch -1.35..1.45, damp 12), in zp-orbit.js (t640u MC: GUITAR_ORBIT via shared/orbit.js createOrbit; the full ZP-vs-home mirror is t640u-zp-orbit-mirror)
+   FAIL eased ramp 3 s -> 5 s (slower than full speed, monotone; step 13: yaw decreasing, frame object) — y4 0.00608 y5 0.03216
+   FAIL full 0.032 rad/s from 5 s on (step 13: -0.032, frame object) — 0.03200
+   FAIL yaw after 5 s = smoothstep integral (-0.032 * 1 s, step 13 frame object) — 0.03216
+   FAIL drag yaw += dx * s * 1.2 (touch 0.0048, mouse 0.0026; step 13 frame object), drag right moves the camera the Decision 10 way (opposite of the camera-frame pin)
+   FAIL smoothed angle follows with damp(12): 1 - exp(-12 dt) (step 13: target Y = -1, frame object)
+   FAIL t560u-zp-landing (6)
+== plants: ALL CAUGHT (control PASS, fail-before FAIL)
