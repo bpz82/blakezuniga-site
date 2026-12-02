@@ -1,0 +1,29 @@
+root /workspace/website/t640u-build
+note shared/assets.js exports loadFont: true, FONT_URL: file:///workspace/website/t640u-build/assets/fonts/ZunigaMission-Regular-v3.woff2
+A iOS lie, face loads in 300 ms: fontOk=true reported=Zuniga Mission realFontAtDraw=true t=302 ms faces=1
+ok   A ensureFont does not throw
+ok   A sign drawn with the real font (a loaded face is in the set when ensureFont returns)
+ok   A never reports the font OK while it is not loaded (old check()/early-return path)
+ok   A waited for the face to load (302 ms >= 280)
+ok   A explicit FontFace uses the same font URL as before (url(file:///workspace/website/t640u-build/assets/fonts/ZunigaMission-Regular-v3.woff2))
+B iOS lie, first load errors, retry loads: fontOk=true reported=Zuniga Mission realFontAtDraw=true t=2604 ms faces=2
+ok   B ensureFont does not throw
+ok   B reported state matches what the sign is drawn with
+ok   B retry brings the real font before the sign is drawn
+C font never loads: fontOk=false reported=fallback realFontAtDraw=false t=2603 ms faces=2
+ok   C ensureFont does not throw
+ok   C reports the fallback (S.neon.font = fallback) when no face loaded
+ok   C gives up in bounded time (2603 ms < 15000)
+D desktop, CSS face loaded: fontOk=true reported=Zuniga Mission realFontAtDraw=true t=0 ms faces=0
+ok   D reports Zuniga Mission and draws with it
+ok   D builds no extra FontFace (no second font request on the happy path)
+ok   D no added wait (0 ms < 50)
+ok   E document.fonts.check() never called (calls: 0)
+ok   F FONT_URL is the one font path (file:///workspace/website/t640u-build/assets/fonts/ZunigaMission-Regular-v3.woff2)
+ok   F FontFace ctor throws, fonts.load throws: resolves null, no throw/reject (null)
+ok   F no FontFace, no fonts: resolves null, no throw/reject (null)
+ok   F no family: resolves null, no throw/reject (null)
+ok   F face.load() resolves but status stays unloaded: resolves null, no throw/reject (null)
+ok   F success returns the loaded face and adds it to fonts
+PASS t640u-font-loaded
+exit 0

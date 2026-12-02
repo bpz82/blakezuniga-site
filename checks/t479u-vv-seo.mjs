@@ -100,6 +100,16 @@
 //   Evidence: checks/logs/t479u-vv-seo-t640u-step8-before.log (old file, step-8 tree: exit 1, 2 failing),
 //             checks/logs/t479u-vv-seo-t640u-step8-after.log (this file: exit 1, 1 failing: index.html identity only),
 //             checks/logs/t479u-t495u-t640u-step8-plants.log (planted edits in a /tmp copy).
+// MEASUREMENT CHANGE (t640u step 9, D1; WEBSITE decides under Blake t667u, Claude review pending). g. tight extension for the new
+//   shared module shared/stage.js (it imports nothing: THREE + postprocessing are handed in as deps; amp-chrome.js stays byte-identical):
+//     - index.html:link:shared/stage.js dropped once, only if index.html holds exactly one
+//       <link rel="modulepreload" href="shared/stage.js"> AND the orbit.js preload exclusion above applied (stage gate);
+//     - under the stage gate, index.html:import:./shared/stage.js at most ONCE (guitar script).
+//   A second stage specifier, any ref shared/stage.js gains, a missing / duplicated stage preload: FAIL.
+//   NOT changed: "index.html identical outside JSON-LD" (still FAILS), every other assertion.
+//   Evidence: checks/logs/t479u-vv-seo-t640u-step9-before.log (old file, step-9 tree: exit 1, 2 failing),
+//             checks/logs/t479u-vv-seo-t640u-step9-after.log (this file: exit 1, 1 failing: index.html identity only),
+//             checks/logs/t479u-t495u-t640u-step9-plants.log (planted edits in a /tmp copy).
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -414,12 +424,22 @@ const T640U_ORBIT_ADD = ['index.html:import:./shared/orbit.js', 'index.html:impo
 const orbitGate = skinGate && html.split(T640U_ORBIT_PRELOAD).length - 1 === 1 && dropOnce(fpA2, orbitRef, true);
 info(`t640u shared/orbit.js modulepreload reference ${orbitGate ? 'found and excluded' : 'NOT excluded (needs exactly one orbit preload tag and the skin preload exclusion)'}`);
 for (const r of T640U_ORBIT_ADD) info(`t640u ${r} ${dropOnce(fpA2, r, orbitGate) ? 'excluded once (orbit preload exclusion applied)' : orbitGate ? 'not present' : 'NOT excluded (orbit preload exclusion did not apply)'}`);
+// t640u step 9 MEASUREMENT CHANGE (D1, WEBSITE under Blake t667u, Claude review pending): the ONE shared/stage.js preload (exactly one
+// tag, and only after the orbit preload exclusion applied), then, only under that stage gate, index.html:import:./shared/stage.js
+// at most ONCE (the guitar script). shared/stage.js imports nothing (THREE + postprocessing come in as deps; any ref it gained would
+// show as added and FAIL). Nothing else is excluded.
+const T640U_STAGE_PRELOAD = '<link rel="modulepreload" href="shared/stage.js">';
+const stageRef = 'index.html:link:shared/stage.js';
+const T640U_STAGE_ADD = ['index.html:import:./shared/stage.js'];
+const stageGate = orbitGate && html.split(T640U_STAGE_PRELOAD).length - 1 === 1 && dropOnce(fpA2, stageRef, true);
+info(`t640u shared/stage.js modulepreload reference ${stageGate ? 'found and excluded' : 'NOT excluded (needs exactly one stage preload tag and the orbit preload exclusion)'}`);
+for (const r of T640U_STAGE_ADD) info(`t640u ${r} ${dropOnce(fpA2, r, stageGate) ? 'excluded once (stage preload exclusion applied)' : stageGate ? 'not present' : 'NOT excluded (stage preload exclusion did not apply)'}`);
 {
   const left = fpB2.slice(), extra = [];
   for (const r of fpA2) { const k = left.indexOf(r); if (k >= 0) left.splice(k, 1); else extra.push(r); }
   info(`first-paint diff vs baseline after exclusions: added ${JSON.stringify(extra)}; removed ${JSON.stringify(left)}`);
 }
-t('g. first-paint request references unchanged (same count, same order; t495u alternate jsonld link, t640u shared/assets.js modulepreload + its 2 import specifiers, t640u shared/device.js modulepreload + its <= 2 index.html import specifiers, t640u step 7 shared/skin.js modulepreload + its 3 specifiers, t640u step 8 shared/orbit.js modulepreload + its 6 listed specifiers, and the t640u photosWidget()/speed-layout removals excluded once each under their gates)', fpA2.length === fpB2.length && fpA2.join('\n') === fpB2.join('\n'));
+t('g. first-paint request references unchanged (same count, same order; t495u alternate jsonld link, t640u shared/assets.js modulepreload + its 2 import specifiers, t640u shared/device.js modulepreload + its <= 2 index.html import specifiers, t640u step 7 shared/skin.js modulepreload + its 3 specifiers, t640u step 8 shared/orbit.js modulepreload + its 6 listed specifiers, t640u step 9 shared/stage.js modulepreload + its 1 index.html specifier, and the t640u photosWidget()/speed-layout removals excluded once each under their gates)', fpA2.length === fpB2.length && fpA2.join('\n') === fpB2.join('\n'));
 t('g. vinyl-vault.js not in the first-paint module set', !fpA.files.includes('apps/vinyl-vault/vinyl-vault.js'));
 
 // ---------- h: robots ----------

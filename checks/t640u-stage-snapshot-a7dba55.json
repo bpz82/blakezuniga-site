@@ -1,0 +1,728 @@
+{
+ "rev": "a7dba55",
+ "capturedFrom": "/workspace/website/module-system-notes/build-t640u/step9-head-a7dba55",
+ "capturedAt": "2026-12-01T23:41:38.962Z",
+ "indexSha256": "ff217ecbfc6f4aecca32f81d1ee94a2b9c21150a656c23fb2502d0eb2b9fa4cc",
+ "pinnedGrainT": 1.25,
+ "cases": {
+  "393": {
+   "byType": {
+    "SpotLight": 9,
+    "DirectionalLight": 3,
+    "HemisphereLight": 1
+   },
+   "lights": [
+    {
+     "type": "SpotLight",
+     "name": "amp7-light-slot",
+     "visible": true,
+     "color": "000000",
+     "intensity": 0,
+     "pos": [
+      0,
+      -500,
+      0
+     ],
+     "distance": 1,
+     "angle": 0.3,
+     "penumbra": 0,
+     "decay": 0,
+     "target": [
+      0,
+      -501,
+      0
+     ],
+     "castShadow": false
+    },
+    {
+     "type": "SpotLight",
+     "name": "amp7-light-slot",
+     "visible": true,
+     "color": "000000",
+     "intensity": 0,
+     "pos": [
+      0,
+      -500,
+      0
+     ],
+     "distance": 1,
+     "angle": 0.3,
+     "penumbra": 0,
+     "decay": 0,
+     "target": [
+      0,
+      -501,
+      0
+     ],
+     "castShadow": false
+    },
+    {
+     "type": "DirectionalLight",
+     "name": "",
+     "visible": true,
+     "color": "ffe3c8",
+     "intensity": 0,
+     "pos": [
+      58.9659,
+      50.6652,
+      13.4651
+     ],
+     "target": [
+      -1.0341,
+      28.6652,
+      -36.5349
+     ],
+     "castShadow": false
+    },
+    {
+     "type": "DirectionalLight",
+     "name": "",
+     "visible": true,
+     "color": "cfdcff",
+     "intensity": 0,
+     "pos": [
+      -61.0341,
+      46.6652,
+      -76.5349
+     ],
+     "target": [
+      -1.0341,
+      28.6652,
+      -36.5349
+     ],
+     "castShadow": false
+    },
+    {
+     "type": "DirectionalLight",
+     "name": "",
+     "visible": true,
+     "color": "ffeedd",
+     "intensity": 0,
+     "pos": [
+      -21.0341,
+      40.6652,
+      33.4651
+     ],
+     "target": [
+      -1.0341,
+      28.6652,
+      -36.5349
+     ],
+     "castShadow": false
+    },
+    {
+     "type": "SpotLight",
+     "name": "",
+     "visible": true,
+     "color": "fff1e0",
+     "intensity": 192608.911,
+     "pos": [
+      70.6868,
+      172.107,
+      48.2261
+     ],
+     "distance": 0,
+     "angle": 0.52,
+     "penumbra": 0.9,
+     "decay": 2,
+     "target": [
+      -10.8142,
+      5.8449,
+      -59.3552
+     ],
+     "castShadow": true,
+     "shadowMap": [
+      1024,
+      1024
+     ],
+     "shadowRadius": 7,
+     "blurSamples": 10,
+     "bias": -0.0004,
+     "normalBias": 0.5,
+     "near": 90.2661822,
+     "far": 318.469094
+    },
+    {
+     "type": "SpotLight",
+     "name": "",
+     "visible": true,
+     "color": "cfe0ff",
+     "intensity": 58036.6794,
+     "pos": [
+      -105.3554,
+      110.1662,
+      -173.4567
+     ],
+     "distance": 0,
+     "angle": 0.55,
+     "penumbra": 0.9,
+     "decay": 2,
+     "target": [
+      -1.0341,
+      28.6652,
+      -36.5349
+     ],
+     "castShadow": false
+    },
+    {
+     "type": "SpotLight",
+     "name": "",
+     "visible": true,
+     "color": "ffd9b0",
+     "intensity": 37509.4774,
+     "pos": [
+      113.0674,
+      93.866,
+      -160.4165
+     ],
+     "distance": 0,
+     "angle": 0.55,
+     "penumbra": 0.9,
+     "decay": 2,
+     "target": [
+      -1.0341,
+      28.6652,
+      -36.5349
+     ],
+     "castShadow": false
+    },
+    {
+     "type": "SpotLight",
+     "name": "",
+     "visible": true,
+     "color": "ffd2a8",
+     "intensity": 5165.14543,
+     "pos": [
+      18.5262,
+      9.1049,
+      41.7061
+     ],
+     "distance": 0,
+     "angle": 0.9,
+     "penumbra": 1,
+     "decay": 2,
+     "target": [
+      -1.0341,
+      28.6652,
+      -36.5349
+     ],
+     "castShadow": false
+    },
+    {
+     "type": "SpotLight",
+     "name": "",
+     "visible": true,
+     "color": "c8d6ff",
+     "intensity": 9964.69209,
+     "pos": [
+      -40.1546,
+      22.1451,
+      -140.8563
+     ],
+     "distance": 0,
+     "angle": 0.9,
+     "penumbra": 1,
+     "decay": 2,
+     "target": [
+      -1.0341,
+      28.6652,
+      -36.5349
+     ],
+     "castShadow": false
+    },
+    {
+     "type": "SpotLight",
+     "name": "",
+     "visible": true,
+     "color": "ffe2c4",
+     "intensity": 0,
+     "pos": [
+      25.0462,
+      -75.6561,
+      -3.9345
+     ],
+     "distance": 0,
+     "angle": 0.75,
+     "penumbra": 1,
+     "decay": 2,
+     "target": [
+      -1.0341,
+      28.6652,
+      -36.5349
+     ],
+     "castShadow": false
+    },
+    {
+     "type": "HemisphereLight",
+     "name": "",
+     "visible": true,
+     "color": "27303f",
+     "intensity": 0.18,
+     "pos": [
+      0,
+      1,
+      0
+     ],
+     "ground": "0a0705",
+     "castShadow": false
+    },
+    {
+     "type": "SpotLight",
+     "name": "",
+     "visible": true,
+     "color": "fff4e8",
+     "intensity": 59388.5446,
+     "pos": [
+      44.6065,
+      126.4664,
+      87.3466
+     ],
+     "distance": 0,
+     "angle": 0.42,
+     "penumbra": 1,
+     "decay": 2,
+     "target": [
+      -1.0341,
+      28.6652,
+      -36.5349
+     ],
+     "castShadow": false
+    }
+   ],
+   "progs": [
+    "OutputShader|de076151aaa09fa4",
+    "unspecified|e59c623122119502",
+    "|04f6aa1768ade7ad",
+    "|0634fb2bf8bfc54e",
+    "|0e730b3f0097ecb1",
+    "|0fae3e2915a75e47",
+    "|1668014a7dfd0861",
+    "|19d4e53afcf31246",
+    "|1f09edc7a19211dd",
+    "|354e092afdbd83cb",
+    "|39037d9e7fc7c47a",
+    "|43bc2a3add00004d",
+    "|45fb5512e408cd8c",
+    "|49ede31e2f874931",
+    "|4af1326efc0bec50",
+    "|5731bf9e1ae23804",
+    "|5fbe921184a8a8d9",
+    "|880860ae5786debe",
+    "|8bec07e78e29f86a",
+    "|99ec596783d92eb3",
+    "|ae7f4b12a782640b",
+    "|bf6ac5eaa3296c0f",
+    "|c12866061c3ea8d0",
+    "|c48d9e2dbbb7e608",
+    "|cc2673dae6c6f698",
+    "|dcd1cfd544068504",
+    "|dee756f7d9b43c42",
+    "|e4c36c93674faf9d",
+    "|e56db2e9278bedd7",
+    "|faaec8fcee295540",
+    "|fba2745ccbe80b05"
+   ],
+   "programsAtReady": 31,
+   "models": {
+    "meshes": 309,
+    "visMeshes": 269,
+    "gMeshes": 301,
+    "topLevel": 32
+   },
+   "memory": {
+    "geometries": 108,
+    "textures": 38
+   },
+   "stageInfo": {
+    "shadowType": 3,
+    "toneMapping": 4,
+    "exposure": 1.08,
+    "envIntensity": 1.35,
+    "fxaa": false,
+    "passes": 4,
+    "uGrain": 0.16,
+    "pr": 1
+   },
+   "shots": {
+    "home": {
+     "size": "393x852",
+     "sha": "a2d68daf6162c5df8dcfc945cc429f7515b0572f690ba6bdfb31a02a39bb26ae",
+     "nonBlack": 313489
+    },
+    "low": {
+     "size": "393x852",
+     "sha": "b40d597070f9e21ceed0fd6bbf61facb54119b7c92322094117d339c92cd3fb4",
+     "nonBlack": 181278
+    }
+   }
+  },
+  "1280": {
+   "byType": {
+    "SpotLight": 9,
+    "PointLight": 1,
+    "DirectionalLight": 3,
+    "HemisphereLight": 1
+   },
+   "lights": [
+    {
+     "type": "SpotLight",
+     "name": "amp7-light-slot",
+     "visible": true,
+     "color": "000000",
+     "intensity": 0,
+     "pos": [
+      0,
+      -500,
+      0
+     ],
+     "distance": 1,
+     "angle": 0.3,
+     "penumbra": 0,
+     "decay": 0,
+     "target": [
+      0,
+      -501,
+      0
+     ],
+     "castShadow": false
+    },
+    {
+     "type": "SpotLight",
+     "name": "amp7-light-slot",
+     "visible": true,
+     "color": "000000",
+     "intensity": 0,
+     "pos": [
+      0,
+      -500,
+      0
+     ],
+     "distance": 1,
+     "angle": 0.3,
+     "penumbra": 0,
+     "decay": 0,
+     "target": [
+      0,
+      -501,
+      0
+     ],
+     "castShadow": false
+    },
+    {
+     "type": "PointLight",
+     "name": "amp7-light-slot",
+     "visible": true,
+     "color": "000000",
+     "intensity": 0,
+     "pos": [
+      0,
+      -500,
+      0
+     ],
+     "distance": 1,
+     "decay": 0,
+     "castShadow": false
+    },
+    {
+     "type": "DirectionalLight",
+     "name": "",
+     "visible": true,
+     "color": "ffe3c8",
+     "intensity": 0,
+     "pos": [
+      58.9659,
+      50.6652,
+      13.4651
+     ],
+     "target": [
+      -1.0341,
+      28.6652,
+      -36.5349
+     ],
+     "castShadow": false
+    },
+    {
+     "type": "DirectionalLight",
+     "name": "",
+     "visible": true,
+     "color": "cfdcff",
+     "intensity": 0,
+     "pos": [
+      -61.0341,
+      46.6652,
+      -76.5349
+     ],
+     "target": [
+      -1.0341,
+      28.6652,
+      -36.5349
+     ],
+     "castShadow": false
+    },
+    {
+     "type": "DirectionalLight",
+     "name": "",
+     "visible": true,
+     "color": "ffeedd",
+     "intensity": 0,
+     "pos": [
+      -21.0341,
+      40.6652,
+      33.4651
+     ],
+     "target": [
+      -1.0341,
+      28.6652,
+      -36.5349
+     ],
+     "castShadow": false
+    },
+    {
+     "type": "SpotLight",
+     "name": "",
+     "visible": true,
+     "color": "fff1e0",
+     "intensity": 192608.911,
+     "pos": [
+      70.6868,
+      172.107,
+      48.2261
+     ],
+     "distance": 0,
+     "angle": 0.52,
+     "penumbra": 0.9,
+     "decay": 2,
+     "target": [
+      -10.8142,
+      5.8449,
+      -59.3552
+     ],
+     "castShadow": true,
+     "shadowMap": [
+      2048,
+      2048
+     ],
+     "shadowRadius": 11,
+     "blurSamples": 16,
+     "bias": -0.0004,
+     "normalBias": 0.32,
+     "near": 90.2661822,
+     "far": 318.469094
+    },
+    {
+     "type": "SpotLight",
+     "name": "",
+     "visible": true,
+     "color": "cfe0ff",
+     "intensity": 58036.6794,
+     "pos": [
+      -105.3554,
+      110.1662,
+      -173.4567
+     ],
+     "distance": 0,
+     "angle": 0.55,
+     "penumbra": 0.9,
+     "decay": 2,
+     "target": [
+      -1.0341,
+      28.6652,
+      -36.5349
+     ],
+     "castShadow": false
+    },
+    {
+     "type": "SpotLight",
+     "name": "",
+     "visible": true,
+     "color": "ffd9b0",
+     "intensity": 37509.4774,
+     "pos": [
+      113.0674,
+      93.866,
+      -160.4165
+     ],
+     "distance": 0,
+     "angle": 0.55,
+     "penumbra": 0.9,
+     "decay": 2,
+     "target": [
+      -1.0341,
+      28.6652,
+      -36.5349
+     ],
+     "castShadow": false
+    },
+    {
+     "type": "SpotLight",
+     "name": "",
+     "visible": true,
+     "color": "ffd2a8",
+     "intensity": 5165.14543,
+     "pos": [
+      18.5262,
+      9.1049,
+      41.7061
+     ],
+     "distance": 0,
+     "angle": 0.9,
+     "penumbra": 1,
+     "decay": 2,
+     "target": [
+      -1.0341,
+      28.6652,
+      -36.5349
+     ],
+     "castShadow": false
+    },
+    {
+     "type": "SpotLight",
+     "name": "",
+     "visible": true,
+     "color": "c8d6ff",
+     "intensity": 9964.69209,
+     "pos": [
+      -40.1546,
+      22.1451,
+      -140.8563
+     ],
+     "distance": 0,
+     "angle": 0.9,
+     "penumbra": 1,
+     "decay": 2,
+     "target": [
+      -1.0341,
+      28.6652,
+      -36.5349
+     ],
+     "castShadow": false
+    },
+    {
+     "type": "SpotLight",
+     "name": "",
+     "visible": true,
+     "color": "ffe2c4",
+     "intensity": 0,
+     "pos": [
+      25.0462,
+      -75.6561,
+      -3.9345
+     ],
+     "distance": 0,
+     "angle": 0.75,
+     "penumbra": 1,
+     "decay": 2,
+     "target": [
+      -1.0341,
+      28.6652,
+      -36.5349
+     ],
+     "castShadow": false
+    },
+    {
+     "type": "HemisphereLight",
+     "name": "",
+     "visible": true,
+     "color": "27303f",
+     "intensity": 0.18,
+     "pos": [
+      0,
+      1,
+      0
+     ],
+     "ground": "0a0705",
+     "castShadow": false
+    },
+    {
+     "type": "SpotLight",
+     "name": "",
+     "visible": true,
+     "color": "fff4e8",
+     "intensity": 59388.5446,
+     "pos": [
+      44.6065,
+      126.4664,
+      87.3466
+     ],
+     "distance": 0,
+     "angle": 0.42,
+     "penumbra": 1,
+     "decay": 2,
+     "target": [
+      -1.0341,
+      28.6652,
+      -36.5349
+     ],
+     "castShadow": false
+    }
+   ],
+   "progs": [
+    "FXAAShader|65919842ba6d7a56",
+    "OutputShader|de076151aaa09fa4",
+    "unspecified|62268236357f1646",
+    "|00c779d917fd61df",
+    "|0634fb2bf8bfc54e",
+    "|0f474c21ccdc66a7",
+    "|0fae3e2915a75e47",
+    "|13498b70644c3a16",
+    "|184111ca411f07da",
+    "|39037d9e7fc7c47a",
+    "|3a8e7bc4f2102fba",
+    "|3eaf7bf44c17a1f7",
+    "|476a649314176284",
+    "|499b0958722e5836",
+    "|49ede31e2f874931",
+    "|551f932e19e1c5a3",
+    "|565d1d228b493eff",
+    "|5731bf9e1ae23804",
+    "|6bde140f46940643",
+    "|6e16ec2518788ca1",
+    "|6fd51fd81357c857",
+    "|9026977b972a87f3",
+    "|925865adcf9edf36",
+    "|92a8e92ec4622c9d",
+    "|9e862503c6490c89",
+    "|c48d9e2dbbb7e608",
+    "|ca8ba6945266022d",
+    "|d52f9e5a04021365",
+    "|d60b6ee98380adf0",
+    "|dcd1cfd544068504",
+    "|e41c3ebd65818b2e",
+    "|faaec8fcee295540"
+   ],
+   "programsAtReady": 32,
+   "models": {
+    "meshes": 309,
+    "visMeshes": 269,
+    "gMeshes": 301,
+    "topLevel": 33
+   },
+   "memory": {
+    "geometries": 108,
+    "textures": 38
+   },
+   "stageInfo": {
+    "shadowType": 3,
+    "toneMapping": 4,
+    "exposure": 1.08,
+    "envIntensity": 1.35,
+    "fxaa": true,
+    "passes": 5,
+    "uGrain": 0.16,
+    "pr": 1
+   },
+   "shots": {
+    "home": {
+     "size": "1280x800",
+     "sha": "23d98fc8ee57630d2c42f102bc2a409317e01c5c8cf698dd0aa20cdb4e6a7008",
+     "nonBlack": 1024000
+    },
+    "low": {
+     "size": "1280x800",
+     "sha": "a86311b7045659cdf22355638fa1e77f9a4989a9fdee7a02d5462d6af48c6ce1",
+     "nonBlack": 620880
+    }
+   }
+  }
+ }
+}

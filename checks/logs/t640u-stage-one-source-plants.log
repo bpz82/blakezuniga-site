@@ -1,0 +1,55 @@
+# 2026-12-01T23:53:21.052Z t640u step 9: t640u-stage-one-source plants (each on its own /tmp copy of the step-9 tree, removed after). Worktree untouched.
+=== P1. light drift: shared/stage.js hemisphere light -> AmbientLight (same colour / intensity) (expect light count + type FAIL)
+  info (B 393) lights {"SpotLight":9,"DirectionalLight":3,"AmbientLight":1} (13); programs 31 (BOOT.programsAtReady 31); models {"meshes":309,"visMeshes":269,"gMeshes":301,"topLevel":32}; memory {"geometries":108,"textures":38}; stage {"shadowType":3,"toneMapping":4,"exposure":1.08,"envIntensity":1.35,"fxaa":false,"passes":4,"uGra
+  info (B 393) shot home 393x852 at pinned grain t=1.25: sha256 ac24c3a49341b7ff, non-black px 313489, px that differ at t=2.5: 143628
+  info (B 393) shot low 393x852 at pinned grain t=1.25: sha256 8a73ca70d95e00cc, non-black px 181278, px that differ at t=2.5: 53470
+  FAIL (B 393) light count + types == a7dba55: {"SpotLight":9,"DirectionalLight":3,"AmbientLight":1} vs {"SpotLight":9,"DirectionalLight":3,"HemisphereLight":1}
+  FAIL (B 393) every light (traversal order, type, colour, intensity, cone, shadow, position, target) == a7dba55 (13 vs 13; 1 differ: #11 {"type":"AmbientLight","name":"","visible":true,"color":"27303f","intensity":0.18,"pos":[0,0,0],"castShadow":false} vs {"type":"HemisphereLight","name":"","visible":true,"color":"27303f","intens
+  FAIL (B 393) renderer.info.programs at boot-ready == a7dba55 (31 vs 31; BOOT.programsAtReady 31 vs 31; 21 new, 21 missing, e.g. new |066871cc87507417, missing |04f6aa1768ade7ad)
+  FAIL (B 393) pixels at pinned grain, pose home: sha256 of the 393x852 RGBA read-back == a7dba55 (pixel diff 0) (ac24c3a49341b7ff vs a2d68daf6162c5df)
+  FAIL (B 393) pixels at pinned grain, pose low: sha256 of the 393x852 RGBA read-back == a7dba55 (pixel diff 0) (8a73ca70d95e00cc vs b40d597070f9e21c)
+  info (B 1280) lights {"SpotLight":9,"PointLight":1,"DirectionalLight":3,"AmbientLight":1} (14); programs 32 (BOOT.programsAtReady 32); models {"meshes":309,"visMeshes":269,"gMeshes":301,"topLevel":33}; memory {"geometries":108,"textures":38}; stage {"shadowType":3,"toneMapping":4,"exposure":1.08,"envIntensity":1.35,"fxaa":true,"
+  info (B 1280) shot home 1280x800 at pinned grain t=1.25: sha256 dadb0e29da3f4bcf, non-black px 1024000, px that differ at t=2.5: 541948
+  info (B 1280) shot low 1280x800 at pinned grain t=1.25: sha256 3072d41c31aba1ea, non-black px 620900, px that differ at t=2.5: 284254
+  FAIL (B 1280) light count + types == a7dba55: {"SpotLight":9,"PointLight":1,"DirectionalLight":3,"AmbientLight":1} vs {"SpotLight":9,"PointLight":1,"DirectionalLight":3,"HemisphereLight":1}
+  FAIL (B 1280) every light (traversal order, type, colour, intensity, cone, shadow, position, target) == a7dba55 (14 vs 14; 1 differ: #12 {"type":"AmbientLight","name":"","visible":true,"color":"27303f","intensity":0.18,"pos":[0,0,0],"castShadow":false} vs {"type":"HemisphereLight","name":"","visible":true,"color":"27303f","inten
+  FAIL (B 1280) renderer.info.programs at boot-ready == a7dba55 (32 vs 32; BOOT.programsAtReady 32 vs 32; 21 new, 21 missing, e.g. new |0414d63fb416de9d, missing |00c779d917fd61df)
+  FAIL (B 1280) pixels at pinned grain, pose home: sha256 of the 1280x800 RGBA read-back == a7dba55 (pixel diff 0) (dadb0e29da3f4bcf vs 23d98fc8ee57630d)
+  FAIL (B 1280) pixels at pinned grain, pose low: sha256 of the 1280x800 RGBA read-back == a7dba55 (pixel diff 0) (3072d41c31aba1ea vs a86311b7045659cd)
+  FAIL t640u-stage-one-source
+  exit 1 (61 s) -> plant caught
+=== P2. programs drift: shared/stage.js shadow map type VSM -> PCFSoft (same lights) (expect programs FAIL)
+  info (B 393) lights {"SpotLight":9,"DirectionalLight":3,"HemisphereLight":1} (13); programs 29 (BOOT.programsAtReady 29); models {"meshes":309,"visMeshes":269,"gMeshes":301,"topLevel":32}; memory {"geometries":107,"textures":37}; stage {"shadowType":2,"toneMapping":4,"exposure":1.08,"envIntensity":1.35,"fxaa":false,"passes":4,"u
+  info (B 393) shot home 393x852 at pinned grain t=1.25: sha256 325008445aa024b6, non-black px 313489, px that differ at t=2.5: 144032
+  info (B 393) shot low 393x852 at pinned grain t=1.25: sha256 78d4115c723c8337, non-black px 181258, px that differ at t=2.5: 53483
+  FAIL (B 393) renderer.info.programs at boot-ready == a7dba55 (29 vs 31; BOOT.programsAtReady 29 vs 31; 28 new, 30 missing, e.g. new unspecified|1fb59b65d58d4b79, missing unspecified|e59c623122119502)
+  FAIL (B 393) pixels at pinned grain, pose home: sha256 of the 393x852 RGBA read-back == a7dba55 (pixel diff 0) (325008445aa024b6 vs a2d68daf6162c5df)
+  FAIL (B 393) pixels at pinned grain, pose low: sha256 of the 393x852 RGBA read-back == a7dba55 (pixel diff 0) (78d4115c723c8337 vs b40d597070f9e21c)
+  info (B 1280) lights {"SpotLight":9,"PointLight":1,"DirectionalLight":3,"HemisphereLight":1} (14); programs 30 (BOOT.programsAtReady 30); models {"meshes":309,"visMeshes":269,"gMeshes":301,"topLevel":33}; memory {"geometries":107,"textures":37}; stage {"shadowType":2,"toneMapping":4,"exposure":1.08,"envIntensity":1.35,"fxaa":tru
+  info (B 1280) shot home 1280x800 at pinned grain t=1.25: sha256 24fb761df499fa4d, non-black px 1024000, px that differ at t=2.5: 542439
+  info (B 1280) shot low 1280x800 at pinned grain t=1.25: sha256 983fe2dca308d006, non-black px 620877, px that differ at t=2.5: 284769
+  FAIL (B 1280) renderer.info.programs at boot-ready == a7dba55 (30 vs 32; BOOT.programsAtReady 30 vs 32; 29 new, 31 missing, e.g. new FXAAShader|7cdcda37c82ca507, missing FXAAShader|65919842ba6d7a56)
+  FAIL (B 1280) pixels at pinned grain, pose home: sha256 of the 1280x800 RGBA read-back == a7dba55 (pixel diff 0) (24fb761df499fa4d vs 23d98fc8ee57630d)
+  FAIL (B 1280) pixels at pinned grain, pose low: sha256 of the 1280x800 RGBA read-back == a7dba55 (pixel diff 0) (983fe2dca308d006 vs a86311b7045659cd)
+  FAIL t640u-stage-one-source
+  exit 1 (58 s) -> plant caught
+=== P3. pixel drift at pinned grain: shared/stage.js uGrain 0.16 -> 0.17 (a uniform: same lights, same programs) (expect pixels FAIL only)
+  info (B 393) lights {"SpotLight":9,"DirectionalLight":3,"HemisphereLight":1} (13); programs 31 (BOOT.programsAtReady 31); models {"meshes":309,"visMeshes":269,"gMeshes":301,"topLevel":32}; memory {"geometries":108,"textures":38}; stage {"shadowType":3,"toneMapping":4,"exposure":1.08,"envIntensity":1.35,"fxaa":false,"passes":4,"u
+  info (B 393) shot home 393x852 at pinned grain t=1.25: sha256 101a1dd787d08117, non-black px 313489, px that differ at t=2.5: 145827
+  info (B 393) shot low 393x852 at pinned grain t=1.25: sha256 7d6327e12db508a2, non-black px 181278, px that differ at t=2.5: 54239
+  FAIL (B 393) pixels at pinned grain, pose home: sha256 of the 393x852 RGBA read-back == a7dba55 (pixel diff 0) (101a1dd787d08117 vs a2d68daf6162c5df)
+  FAIL (B 393) pixels at pinned grain, pose low: sha256 of the 393x852 RGBA read-back == a7dba55 (pixel diff 0) (7d6327e12db508a2 vs b40d597070f9e21c)
+  info (B 1280) lights {"SpotLight":9,"PointLight":1,"DirectionalLight":3,"HemisphereLight":1} (14); programs 32 (BOOT.programsAtReady 32); models {"meshes":309,"visMeshes":269,"gMeshes":301,"topLevel":33}; memory {"geometries":108,"textures":38}; stage {"shadowType":3,"toneMapping":4,"exposure":1.08,"envIntensity":1.35,"fxaa":tru
+  info (B 1280) shot home 1280x800 at pinned grain t=1.25: sha256 54433293772187fa, non-black px 1024000, px that differ at t=2.5: 550163
+  info (B 1280) shot low 1280x800 at pinned grain t=1.25: sha256 bf9729efcd9e5a02, non-black px 620880, px that differ at t=2.5: 288613
+  FAIL (B 1280) pixels at pinned grain, pose home: sha256 of the 1280x800 RGBA read-back == a7dba55 (pixel diff 0) (54433293772187fa vs 23d98fc8ee57630d)
+  FAIL (B 1280) pixels at pinned grain, pose low: sha256 of the 1280x800 RGBA read-back == a7dba55 (pixel diff 0) (bf9729efcd9e5a02 vs a86311b7045659cd)
+  FAIL t640u-stage-one-source
+  exit 1 (58 s) -> plant caught
+=== P4. shared/stage.js missing (expect (A) FAIL and the page never boots)
+  FAIL (A) shared/stage.js exists
+  FAIL (B 393) the guitar reached boot-ready ('zg:bootready' fired; measured inside it)
+  FAIL (B 1280) the guitar reached boot-ready ('zg:bootready' fired; measured inside it)
+  FAIL t640u-stage-one-source
+  exit 1 (236 s) -> plant caught
+# done

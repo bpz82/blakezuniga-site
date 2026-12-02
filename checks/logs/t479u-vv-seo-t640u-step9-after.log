@@ -1,0 +1,82 @@
+ok   records.json has 114 records — 114
+ok   a. vinyl-vault.js exports pure coverAlt(record)
+ok   a. all 114 records get a non-empty alt — 114/114
+ok   b. every alt has artist, album, year and exactly one family (= id % 6) — 114/114
+     family counts [Blake Zuniga, Blake Z Music, Zuniga, Zuniga Music, Blake Zuniga guitar, folk blues] = [19,19,19,19,19,19]
+ok   c. six families equal (max - min <= 1)
+     example 002: Jeff Beck – Wired (1976) vinyl record cover, from Zuniga's vinyl collection
+ok   a. grid img.alt = coverAlt(r)
+ok   a. show() sets popImg.alt = coverAlt(r)
+ok   a. no empty alt assignments left (.alt = '')
+ok   a. no other alt wording left — 2 assignments
+ok   d. sitemap.xml: no bare & (well-formed entities)
+ok   d. sitemap.xml declares the image namespace
+ok   d. homepage <url> present
+ok   d. OG image entry still present
+ok   d. all 114 covers in the image sitemap with loc, title, caption (artist, album, year, family) — 114/114
+ok   d. sitemap image count = 114 covers + OG — 115
+ok   e. apps/vinyl-vault/collection.jsonld exists and parses
+ok   e. collection.jsonld: schema.org Collection #vinyl-vault, creator #blake
+ok   e. 114 MusicAlbum entries with name, byArtist, datePublished, image, isPartOf #vinyl-vault — 114/114
+ok   e. index.html JSON-LD parses
+ok   e. existing graph (WebSite, Person #blake, MusicGroup, ProfilePage) unchanged outside the t495u Person edits
+ok   e. t495u: Person alumniOf = OrganizationRole "former member" around the unchanged baseline band node
+ok   e. t495u: every baseline Person sameAs kept (Curl Tapes about URL in apex slash form)
+ok   e. index.html has one tiny Collection node linked to #blake (no inlined albums) — 208 bytes
+ok   f. harness.css byte-identical to baseline
+ok   f. harness.js byte-identical to baseline
+     widgets.js: baseline minus the exact t640u photosWidget() block
+ok   f. widgets.js byte-identical to baseline (t640u: or exactly baseline minus the deleted photosWidget() block)
+ok   f. chrome.css byte-identical to baseline
+ok   f. chrome.js byte-identical to baseline
+ok   f. amp-chrome.css byte-identical to baseline
+ok   f. amp-chrome.js byte-identical to baseline
+ok   f. amp-transit.css byte-identical to baseline
+ok   f. widget-ids.js byte-identical to baseline
+ok   f. layout-runtime.js byte-identical to baseline
+FAIL f. index.html identical to baseline outside the JSON-LD block (t495u: -.seo-copy CSS line, -.seo-copy div, +alternate link)
+ok   f. vinyl-vault.js identical to baseline except comments, alt assignments and the helper block
+ok   f. helper block is pure (no fetch / import / URL / src / DOM / style)
+ok   f. vinyl-vault.js network primitives unchanged (fetch, import(), new URL, .src, preload, img) — 1,0,5,2,0,2 -> 1,0,5,2,0,2
+ok   f. index.html does not reference collection.jsonld or the build script (except the one t495u alternate link)
+ok   f. widgets.js does not reference collection.jsonld or the build script
+ok   f. harness.js does not reference collection.jsonld or the build script
+ok   f. apps/vinyl-vault/vinyl-vault.js does not reference collection.jsonld or the build script
+ok   f. 404.html does not reference collection.jsonld or the build script
+     index.html raw 342096 -> 308934 (delta -33162 B); gzip-6 106422 -> 98601 (delta -7821 B); gzip-9 106211 -> 98399 (delta -7812 B)
+ok   g. index.html gzip delta < 2048 B
+     records.json 420022 -> 423123 (delta 3101 B)
+ok   g. records 001–113 unchanged vs ba754ae
+ok   g. records.json adds only id 114 after the ba754ae list
+     first-paint URL references: before 61 (22 local modules) -> after 77 (29 local modules)
+     t495u alternate link reference found and excluded
+     t640u shared/assets.js modulepreload reference found and excluded
+     t640u index.html:import:./shared/assets.js not present
+     t640u layout/doc.js:import:../shared/assets.js excluded once (preload exclusion applied)
+     t640u removed widgets.js:dynimport:./photos.js accepted once (widgets.js = baseline minus photosWidget())
+     t640u removed widgets.js:url:photos/photos.json accepted once (widgets.js = baseline minus photosWidget())
+     t640u removed photo-tv/boot.js:dynimport:./speed-layout.js accepted once (boot.js present, no ./speed-layout.js dynamic import)
+     t640u shared/device.js modulepreload reference found and excluded
+     t640u index.html:import:./shared/device.js #1 excluded once (device preload exclusion applied)
+     t640u index.html:import:./shared/device.js #2 excluded once (device preload exclusion applied)
+     t640u shared/skin.js modulepreload reference found and excluded
+     t640u index.html:import:./shared/skin.js excluded once (skin preload exclusion applied)
+     t640u index.html:import:./models/guitar.skin.js excluded once (skin preload exclusion applied)
+     t640u shared/skin.js:import:./assets.js excluded once (skin preload exclusion applied)
+     t640u shared/orbit.js modulepreload reference found and excluded
+     t640u index.html:import:./shared/orbit.js excluded once (orbit preload exclusion applied)
+     t640u index.html:import:./shared/orbit.js excluded once (orbit preload exclusion applied)
+     t640u index.html:import:./shared/math.js excluded once (orbit preload exclusion applied)
+     t640u shared/orbit.js:import:./math.js excluded once (orbit preload exclusion applied)
+     t640u layout/title.js:import:../shared/orbit.js excluded once (orbit preload exclusion applied)
+     t640u layout/camera.js:import:../shared/orbit.js excluded once (orbit preload exclusion applied)
+     t640u shared/stage.js modulepreload reference found and excluded
+     t640u index.html:import:./shared/stage.js excluded once (stage preload exclusion applied)
+     first-paint diff vs baseline after exclusions: added []; removed []
+ok   g. first-paint request references unchanged (same count, same order; t495u alternate jsonld link, t640u shared/assets.js modulepreload + its 2 import specifiers, t640u shared/device.js modulepreload + its <= 2 index.html import specifiers, t640u step 7 shared/skin.js modulepreload + its 3 specifiers, t640u step 8 shared/orbit.js modulepreload + its 6 listed specifiers, t640u step 9 shared/stage.js modulepreload + its 1 index.html specifier, and the t640u photosWidget()/speed-layout removals excluded once each under their gates)
+ok   g. vinyl-vault.js not in the first-paint module set
+ok   h. robots.txt keeps Sitemap: https://blakezuniga.com/sitemap.xml
+ok   i. no Zuniga Philosophy / layout editor / photo manager files
+ok   i. no ?zp=1 / ?edit=1 hook in index.html
+FAIL t479u-vv-seo (1 failing)
+exit 1

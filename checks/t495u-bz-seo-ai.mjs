@@ -66,6 +66,14 @@
 //   Evidence: checks/logs/t495u-bz-seo-ai-t640u-step8-before.log (old file, step-8 tree: exit 1, 2 failing),
 //             checks/logs/t495u-bz-seo-ai-t640u-step8-after.log (this file: exit 1, 1 failing: index.html identity only),
 //             checks/logs/t479u-t495u-t640u-step8-plants.log (planted edits in a /tmp copy).
+// MEASUREMENT CHANGE (t640u step 9, D1; WEBSITE decides under Blake t667u, Claude review pending). D. script/link tags: the list
+//   may ALSO equal the step-8 orbit list with exactly one <link rel="modulepreload" href="shared/stage.js"> inserted immediately
+//   after the t640u shared/orbit.js modulepreload (baseline's last modulepreload, then assets, device, skin, orbit, stage). The
+//   previous expected lists still pass. Stage tag moved, duplicated, before orbit, without orbit, or any other change FAILS.
+//   NOT changed: "index.html identical outside JSON-LD" (still FAILS), amp-chrome.js byte-identity, every other assertion.
+//   Evidence: checks/logs/t495u-bz-seo-ai-t640u-step9-before.log (old file, step-9 tree: exit 1, 2 failing),
+//             checks/logs/t495u-bz-seo-ai-t640u-step9-after.log (this file: exit 1, 1 failing: index.html identity only),
+//             checks/logs/t479u-t495u-t640u-step9-plants.log (planted edits in a /tmp copy).
 import { fileURLToPath } from 'node:url';
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -258,8 +266,13 @@ info(`t640u skin modulepreload: allowed only at tag index ${lastPre + 3} (right 
 const T640U_ORBIT_PRELOAD = '<link rel="modulepreload" href="shared/orbit.js">';
 const tagsExpOrbit = tagsExpSkin ? [...tagsExpSkin.slice(0, lastPre + 4), T640U_ORBIT_PRELOAD, ...tagsExpSkin.slice(lastPre + 4)] : null;
 info(`t640u orbit modulepreload: allowed only at tag index ${lastPre + 4} (right after the skin modulepreload); found at ${tagsA2.indexOf(T640U_ORBIT_PRELOAD)} (count ${tagsA2.filter((x) => x === T640U_ORBIT_PRELOAD).length})`);
-t('D. first-paint script/link tags = baseline + the one alternate jsonld link + the one t640u shared/assets.js modulepreload right after the last baseline modulepreload (+ optionally the one t640u shared/device.js modulepreload right after it, + optionally then the one t640u shared/skin.js modulepreload right after that, + optionally then the one t640u shared/orbit.js modulepreload right after that) (same order)',
-  altN === 1 && !!tagsExp && (JSON.stringify(tagsA2) === JSON.stringify(tagsExp) || JSON.stringify(tagsA2) === JSON.stringify(tagsExpDev) || JSON.stringify(tagsA2) === JSON.stringify(tagsExpSkin) || JSON.stringify(tagsA2) === JSON.stringify(tagsExpOrbit)));
+// t640u step 9 (D1, WEBSITE under Blake t667u, Claude review pending): OR the orbit list with the one shared/stage.js modulepreload
+// immediately after the orbit.js modulepreload. Nothing else is accepted.
+const T640U_STAGE_PRELOAD = '<link rel="modulepreload" href="shared/stage.js">';
+const tagsExpStage = tagsExpOrbit ? [...tagsExpOrbit.slice(0, lastPre + 5), T640U_STAGE_PRELOAD, ...tagsExpOrbit.slice(lastPre + 5)] : null;
+info(`t640u stage modulepreload: allowed only at tag index ${lastPre + 5} (right after the orbit modulepreload); found at ${tagsA2.indexOf(T640U_STAGE_PRELOAD)} (count ${tagsA2.filter((x) => x === T640U_STAGE_PRELOAD).length})`);
+t('D. first-paint script/link tags = baseline + the one alternate jsonld link + the one t640u shared/assets.js modulepreload right after the last baseline modulepreload (+ optionally the one t640u shared/device.js modulepreload right after it, + optionally then the one t640u shared/skin.js modulepreload right after that, + optionally then the one t640u shared/orbit.js modulepreload right after that, + optionally then the one t640u shared/stage.js modulepreload right after that) (same order)',
+  altN === 1 && !!tagsExp && (JSON.stringify(tagsA2) === JSON.stringify(tagsExp) || JSON.stringify(tagsA2) === JSON.stringify(tagsExpDev) || JSON.stringify(tagsA2) === JSON.stringify(tagsExpSkin) || JSON.stringify(tagsA2) === JSON.stringify(tagsExpOrbit) || JSON.stringify(tagsA2) === JSON.stringify(tagsExpStage)));
 t('D. inline <script> / <style> block counts unchanged', count(html, /<script\b/) === count(baseHtml, /<script\b/) && count(html, /<style\b/) === count(baseHtml, /<style\b/));
 // undo the approved t495u edits, drop JSON-LD, and the page must be the baseline byte for byte
 const SEO_CSS = '  .seo-copy{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);clip-path:inset(50%);white-space:nowrap;border:0}\n';

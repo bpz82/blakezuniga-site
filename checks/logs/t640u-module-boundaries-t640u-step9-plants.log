@@ -1,0 +1,22 @@
+# t640u step 9: module-boundaries model-scan exclusion probe 2026-12-01T22:57:11.042Z (copy /tmp/t640u-s9-bnd, removed after)
+shared/stage.js lines matching MODEL_RE (would be model-scan hits without the by-name exclusion): 6
+--- P0 control: the step-9 tree as is (expect exit 0; shared/stage.js not scanned as models) exit 0
+  PASS setup-stage: 0 violation(s), 0 allowlisted
+  PASS model-scan: 0 violation(s), 2 allowlisted
+  PASS t640u-module-boundaries
+--- P1 the same file under another shared/ name shared/stage-copy.js (expect setup-stage FAIL + model-scan FAIL: only shared/stage.js is excluded/owner) exit 1
+  FAIL setup-stage: 1 violation(s), 0 allowlisted
+  FAIL model-scan: 6 violation(s), 2 allowlisted
+    [VIOLATION] setup-stage: shared/stage-copy.js:16  export function setupStage(renderer, scene, camera, focus, { mobile: mobileOpt, shadowSize: shadowOpt, post, deps } = {}) {
+    [VIOLATION] model-scan: shared/stage-copy.js:37  const panelGeo = new THREE.PlaneGeometry(1, 1);
+    [VIOLATION] model-scan: shared/stage-copy.js:43  const p = new THREE.Mesh(panelGeo, m);
+    [VIOLATION] model-scan: shared/stage-copy.js:65  const dome = new THREE.SphereGeometry(30, 32, 16);
+    [VIOLATION] model-scan: shared/stage-copy.js:74  envScene.add(new THREE.Mesh(dome, new THREE.MeshBasicMaterial({
+    [VIOLATION] model-scan: shared/stage-copy.js:168  const floor = new THREE.Mesh(new THREE.CircleGeometry(FR, 72), floorMat);
+    [VIOLATION] model-scan: shared/stage-copy.js:173  const catcher = new THREE.Mesh(new THREE.PlaneGeometry(R * 6, R * 6),
+  FAIL t640u-module-boundaries
+--- P2 a setupStage declaration back in index.html (expect setup-stage FAIL, no allowlist row) exit 1
+  FAIL setup-stage: 1 violation(s), 0 allowlisted
+  PASS model-scan: 0 violation(s), 2 allowlisted
+    [VIOLATION] setup-stage: index.html:129  function setupStage(a) { return a; }
+  FAIL t640u-module-boundaries

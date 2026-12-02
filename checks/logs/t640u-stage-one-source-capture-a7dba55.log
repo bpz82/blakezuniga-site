@@ -1,0 +1,29 @@
+root: /workspace/website/module-system-notes/build-t640u/step9-head-a7dba55  (CAPTURE -> checks/t640u-stage-snapshot-a7dba55.json)
+PASS (B 393) the guitar reached boot-ready ('zg:bootready' fired; measured inside it)
+PASS (B 393) probe ran without error
+info (B 393) amp shown at boot-ready: false (expected false)
+info (B 393) lights {"SpotLight":9,"DirectionalLight":3,"HemisphereLight":1} (13); programs 31 (BOOT.programsAtReady 31); models {"meshes":309,"visMeshes":269,"gMeshes":301,"topLevel":32}; memory {"geometries":108,"textures":38}; stage {"shadowType":3,"toneMapping":4,"exposure":1.08,"envIntensity":1.35,"fxaa":false,"passes":4,"uGrain":0.16,"pr":1}; hidden for the shot 3
+info (B 393) shot home 393x852 at pinned grain t=1.25: sha256 a2d68daf6162c5df, non-black px 313489, px that differ at t=2.5: 143623
+info (B 393) shot low 393x852 at pinned grain t=1.25: sha256 b40d597070f9e21c, non-black px 181278, px that differ at t=2.5: 53497
+PASS (B 393) shot home: the same pinned render twice is identical (repeatable)
+PASS (B 393) shot home: the grain pin is live (t=2.5 differs in 143623 px) and the stage is drawn (313489 non-black px)
+PASS (B 393) shot low: the same pinned render twice is identical (repeatable)
+PASS (B 393) shot low: the grain pin is live (t=2.5 differs in 53497 px) and the stage is drawn (181278 non-black px)
+PASS (B 393) no recompile: the pinned renders added 0 / removed 0 programs; 0 of 62 boot-ready materials switched program
+PASS (B 393) no uncaught page errors (0)
+PASS (B 1280) the guitar reached boot-ready ('zg:bootready' fired; measured inside it)
+PASS (B 1280) probe ran without error
+info (B 1280) amp shown at boot-ready: false (expected false)
+info (B 1280) lights {"SpotLight":9,"PointLight":1,"DirectionalLight":3,"HemisphereLight":1} (14); programs 32 (BOOT.programsAtReady 32); models {"meshes":309,"visMeshes":269,"gMeshes":301,"topLevel":33}; memory {"geometries":108,"textures":38}; stage {"shadowType":3,"toneMapping":4,"exposure":1.08,"envIntensity":1.35,"fxaa":true,"passes":5,"uGrain":0.16,"pr":1}; hidden for the shot 3
+info (B 1280) shot home 1280x800 at pinned grain t=1.25: sha256 23d98fc8ee57630d, non-black px 1024000, px that differ at t=2.5: 541946
+info (B 1280) shot low 1280x800 at pinned grain t=1.25: sha256 a86311b7045659cd, non-black px 620880, px that differ at t=2.5: 284278
+PASS (B 1280) shot home: the same pinned render twice is identical (repeatable)
+PASS (B 1280) shot home: the grain pin is live (t=2.5 differs in 541946 px) and the stage is drawn (1024000 non-black px)
+PASS (B 1280) shot low: the same pinned render twice is identical (repeatable)
+PASS (B 1280) shot low: the grain pin is live (t=2.5 differs in 284278 px) and the stage is drawn (620880 non-black px)
+PASS (B 1280) no recompile: the pinned renders added 0 / removed 0 programs; 0 of 62 boot-ready materials switched program
+PASS (B 1280) no uncaught page errors (0)
+PASS (capture) every case measured
+info snapshot written: /workspace/website/t640u-build/checks/t640u-stage-snapshot-a7dba55.json
+PASS t640u-stage-one-source
+exit 0
