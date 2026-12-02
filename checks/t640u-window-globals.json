@@ -1,7 +1,7 @@
 {
-  "note": "t640u step 3: factual snapshot of every window double-underscore global name (window + '.__' + name) in the JS of HEAD 3e2927e (comments stripped; .js/.mjs/.cjs + HTML <script>; excluding checks/, amp10/, retired/). NOT an allowlist of exceptions; needs no Decision 6. t640u-module-boundaries fails only on a name not in this list. A step that retires a global may remove its name; adding a name needs Blake OK. After step 2, __speedLayout and __photosOrder dropped (files that wrote them were deleted; tightening so they cannot return unnoticed).",
-  "head": "3e2927e",
-  "count": 39,
+  "note": "t640u step 3: factual snapshot of every window double-underscore global name (window + '.__' + name) in the JS of HEAD 3e2927e (comments stripped; .js/.mjs/.cjs + HTML <script>; excluding checks/, amp10/, retired/). NOT an allowlist of exceptions; needs no Decision 6. t640u-module-boundaries fails only on a name not in this list. A step that retires a global may remove its name; adding a name needs Blake OK. After step 2, __speedLayout and __photosOrder dropped (files that wrote them were deleted; tightening so they cannot return unnoticed). Preview-layout-editor-t640u port (Blake t684u, 4:40 AM ET Dec 2, editor real quick; preview branch only, never main): restored the three pre-existing editor hooks from preview-layout-editor 58fa965 onto 95814c0 \u2014 __editorChrome (editor/ui.js), __layoutEditor (editor/scene.js), and __photoManager (layout/photo-manager.js:235, status hook, unchanged from 58fa965). __photoManager was added by the same snapshot rule as the other two (not an allowlist entry; no assignment was deleted).",
+  "head": "95814c0",
+  "count": 42,
   "names": [
     "__amp",
     "__amp7FloorBase",
@@ -24,6 +24,7 @@
     "__ampPlaceApply",
     "__ampTick",
     "__dbg",
+    "__editorChrome",
     "__homeLayout",
     "__homeLayoutDoc",
     "__homeLayoutFileOk",
@@ -31,7 +32,9 @@
     "__homeLayoutVer",
     "__homeLayoutViewport",
     "__homeWalkHold",
+    "__layoutEditor",
     "__layoutRuntime",
+    "__photoManager",
     "__photoTV",
     "__zgBoot",
     "__zgIntroPath",

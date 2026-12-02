@@ -3234,6 +3234,7 @@ if (document.body.classList.contains('zg-reveal-done')) whGo(); whMode();
 <script type="module" src="amp-chrome.js"></script>
 <script type="module" src="photo-tv/boot.js"></script>
 <script type="module" src="layout/index.js"></script>
+<script type="module">if (new URLSearchParams(location.search).get('edit') === '1') import('./layout-editor-inner.js');</script>
 <script type="module">
 import { coarseNow, reducedMotion } from './shared/device.js';   // t640u step 6: the device rules (F4), same module as the guitar script
 import { HOME_CAMERA, orbitPosition } from './shared/orbit.js';   // t640u step 8 (H5): amp9 place / amp9Poses pose the same home camera
