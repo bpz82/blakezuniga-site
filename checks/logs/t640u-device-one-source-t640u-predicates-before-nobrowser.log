@@ -1,0 +1,53 @@
+root: /tmp/t640p/headroot-yGt4RQ
+PASS (0) all 17 old formulas found verbatim in ec73022 (each exactly as often as expected)
+PASS (A) shared/device.js exists under the root (../../../tmp/t640p/headroot-yGt4RQ/shared/device.js)
+info (A) E1 coarse=0 touch=0 small=0 reduced=0: PHONE_TIER false (old MOBILE false), TOUCH_INPUT false (old TOUCH false), coarseNow false (old walk-help false), reducedMotion false, LIGHT_SLOT_COARSE false (old AMP7 slots 3, old pilot pointLight true), anisoFor(16) 8
+info (A) E2 coarse=0 touch=0 small=1 reduced=1: PHONE_TIER true (old MOBILE true), TOUCH_INPUT false (old TOUCH false), coarseNow false (old walk-help false), reducedMotion true, LIGHT_SLOT_COARSE false (old AMP7 slots 3, old pilot pointLight true), anisoFor(16) 4
+info (A) E3 coarse=0 touch=1 small=0 reduced=1: PHONE_TIER true (old MOBILE true), TOUCH_INPUT true (old TOUCH true), coarseNow false (old walk-help false), reducedMotion true, LIGHT_SLOT_COARSE false (old AMP7 slots 3, old pilot pointLight true), anisoFor(16) 4
+info (A) E4 coarse=0 touch=1 small=1 reduced=0: PHONE_TIER true (old MOBILE true), TOUCH_INPUT true (old TOUCH true), coarseNow false (old walk-help false), reducedMotion false, LIGHT_SLOT_COARSE false (old AMP7 slots 3, old pilot pointLight true), anisoFor(16) 4
+info (A) E5 coarse=1 touch=0 small=0 reduced=1: PHONE_TIER true (old MOBILE true), TOUCH_INPUT true (old TOUCH true), coarseNow true (old walk-help true), reducedMotion true, LIGHT_SLOT_COARSE true (old AMP7 slots 2, old pilot pointLight false), anisoFor(16) 4
+info (A) E6 coarse=1 touch=0 small=1 reduced=0: PHONE_TIER true (old MOBILE true), TOUCH_INPUT true (old TOUCH true), coarseNow true (old walk-help true), reducedMotion false, LIGHT_SLOT_COARSE true (old AMP7 slots 2, old pilot pointLight false), anisoFor(16) 4
+info (A) E7 coarse=1 touch=1 small=0 reduced=0: PHONE_TIER true (old MOBILE true), TOUCH_INPUT true (old TOUCH true), coarseNow true (old walk-help true), reducedMotion false, LIGHT_SLOT_COARSE true (old AMP7 slots 2, old pilot pointLight false), anisoFor(16) 4
+info (A) E8 coarse=1 touch=1 small=1 reduced=1: PHONE_TIER true (old MOBILE true), TOUCH_INPUT true (old TOUCH true), coarseNow true (old walk-help true), reducedMotion true, LIGHT_SLOT_COARSE true (old AMP7 slots 2, old pilot pointLight false), anisoFor(16) 4
+PASS (A) 16 envs (the 8-row table + reduced-motion flipped): every export equals every old site formula, live reads stay live, boot constants stay put (0 mismatches)
+PASS (A) layout/doc.js exports viewportOf
+PASS (A) H9: viewportOf(w, h) === 'phone' equals photo-tv.js:622's old predicate on a 343 x 219 grid + 8 edge sizes (0 differ)
+PASS (B) F1 no matchMedia, touch handler, large screen: shared/device.js imports without throwing
+PASS (B) F1 no matchMedia, touch handler, large screen: no export throws, all booleans: PHONE_TIER true, TOUCH_INPUT true, coarseNow true, reducedMotion false, LIGHT_SLOT_COARSE false
+info (B) F1 no matchMedia, touch handler, large screen: old sites: TOUCH true, MOBILE true, AMP10_PHONE false, amp-walk isTouch true, walk-help isTouch true, index live touch false, AMP7 slots 3, amp pilot pointLight true, reduced :3002 false
+PASS (B) F1 no matchMedia, touch handler, large screen: TOUCH_INPUT equals the page's old TOUCH (true)
+PASS (B) F1 no matchMedia, touch handler, large screen: PHONE_TIER equals the page's old MOBILE (true)
+PASS (B) F1 no matchMedia, touch handler, large screen: LIGHT_SLOT_COARSE keeps the page's old AMP7 slot count (3)
+PASS (B) F1 no matchMedia, touch handler, large screen: coarseNow() equals walk-help's old isTouch() (true)
+PASS (B) F2 no matchMedia, no touch, small screen: shared/device.js imports without throwing
+PASS (B) F2 no matchMedia, no touch, small screen: no export throws, all booleans: PHONE_TIER true, TOUCH_INPUT false, coarseNow false, reducedMotion false, LIGHT_SLOT_COARSE false
+info (B) F2 no matchMedia, no touch, small screen: old sites: TOUCH false, MOBILE true, AMP10_PHONE false, amp-walk isTouch false, walk-help isTouch false, index live touch false, AMP7 slots 3, amp pilot pointLight true, reduced :3002 false
+PASS (B) F2 no matchMedia, no touch, small screen: TOUCH_INPUT equals the page's old TOUCH (false)
+PASS (B) F2 no matchMedia, no touch, small screen: PHONE_TIER equals the page's old MOBILE (true)
+PASS (B) F2 no matchMedia, no touch, small screen: LIGHT_SLOT_COARSE keeps the page's old AMP7 slot count (3)
+PASS (B) F2 no matchMedia, no touch, small screen: coarseNow() equals walk-help's old isTouch() (false)
+PASS (B) F3 matchMedia throws, touch handler: shared/device.js imports without throwing
+PASS (B) F3 matchMedia throws, touch handler: no export throws, all booleans: PHONE_TIER false, TOUCH_INPUT false, coarseNow true, reducedMotion false, LIGHT_SLOT_COARSE true
+info (B) F3 matchMedia throws, touch handler: old sites: TOUCH throws, MOBILE throws, AMP10_PHONE false, amp-walk isTouch false, walk-help isTouch throws, index live touch false, AMP7 slots 2, amp pilot pointLight throws, reduced :3002 false
+PASS (B) F3 matchMedia throws, touch handler: LIGHT_SLOT_COARSE keeps the page's old AMP7 slot count (2)
+PASS (B) F4 matchMedia throws, no touch, no screen: shared/device.js imports without throwing
+PASS (B) F4 matchMedia throws, no touch, no screen: no export throws, all booleans: PHONE_TIER false, TOUCH_INPUT false, coarseNow false, reducedMotion false, LIGHT_SLOT_COARSE true
+info (B) F4 matchMedia throws, no touch, no screen: old sites: TOUCH throws, MOBILE throws, AMP10_PHONE false, amp-walk isTouch false, walk-help isTouch throws, index live touch false, AMP7 slots 2, amp pilot pointLight throws, reduced :3002 false
+PASS (B) F4 matchMedia throws, no touch, no screen: LIGHT_SLOT_COARSE keeps the page's old AMP7 slot count (2)
+PASS (B) F5 no window, no screen (bare Node): shared/device.js imports without throwing
+PASS (B) F5 no window, no screen (bare Node): no export throws, all booleans: PHONE_TIER false, TOUCH_INPUT false, coarseNow false, reducedMotion false, LIGHT_SLOT_COARSE false
+info (B) F5 no window, no screen (bare Node): old sites: TOUCH throws, MOBILE throws, AMP10_PHONE false, amp-walk isTouch false, walk-help isTouch throws, index live touch false, AMP7 slots 2, amp pilot pointLight true, reduced :3002 false
+PASS (B) F5 no window, no screen (bare Node): LIGHT_SLOT_COARSE falls back to desktop (false), like amp.js's typeof matchMedia guard
+PASS (C) drift "TOUCH_INPUT merged with coarseNow (no touch handler)" is caught by (A): 24 mismatch(es), e.g. E3: PHONE_TIER = false but old MOBILE = true
+PASS (C) drift "PHONE_TIER without the screen test" is caught by (A): 8 mismatch(es), e.g. E2: PHONE_TIER = false but old MOBILE = true
+PASS (C) drift "LIGHT_SLOT_COARSE = TOUCH_INPUT" is caught by (A): 8 mismatch(es), e.g. E3: AMP7 slots (2 + !LIGHT_SLOT_COARSE) = 2 but old index AMP7_SLOTS = 3
+PASS (C) drift "coarseNow = TOUCH_INPUT (touch laptop gets the phone card)" is caught by (A): 32 mismatch(es), e.g. E1 live: coarseNow() false vs walk-help isTouch() true after the pointer flips
+PASS (C) drift "anisoFor 8 / 4 swapped" is caught by (A): 32 mismatch(es), e.g. E1: anisoFor(max 8) = 4 but old Q.aniso = 8
+PASS (E) the 4 old inline predicate sites found verbatim (once each) in 1f8338b (ok)
+FAIL (E) hasTouchPoints() equals zp-landing's old `(navigator.maxTouchPoints || 0) > 0` (value AND throw, 20 navigators incl. none / throwing getter; read live) and widthOnlyPhone(vw) equals the old `vw < 600` on 5225 widths (2 mismatch(es): hasTouchPoints missing | widthOnlyPhone missing)
+FAIL (E) drift "hasTouchPoints wrapped in try/catch (throw behaviour changed)": the plant did not apply (stale self-test)
+FAIL (E) drift "hasTouchPoints = TOUCH_INPUT (merged with Q2)": the plant did not apply (stale self-test)
+FAIL (E) drift "widthOnlyPhone <= 600": the plant did not apply (stale self-test)
+FAIL (E) drift "widthOnlyPhone = PHONE_TIER (merged with Q1)": the plant did not apply (stale self-test)
+info (D) browser skipped (--no-browser)
+FAIL t640u-device-one-source

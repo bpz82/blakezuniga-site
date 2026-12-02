@@ -254,6 +254,73 @@ if (devSrc != null) {
     const bad = await compareAll(d);
     report(bad.length > 0, `(C) drift "${name}" is caught by (A): ${bad.length} mismatch(es)${bad.length ? ', e.g. ' + bad[0] : ''}`);
   }
+
+  // (E) t640u predicates step (Blake via the parent, 2:05 AM ET Dec 2): the two exports moved here are pinned to their OWN old inline
+  // sites (verbatim at OLD2_REV), separately from (A): they are NOT compared with, or merged into, PHONE_TIER / TOUCH_INPUT /
+  // LIGHT_SLOT_COARSE. Node only (no browser needed: both are pure reads).
+  const OLD2_REV = '1f8338b';
+  const OLD2 = {
+    ZP_touch: { file: 'zuniga-philosophy/zp-landing.js', src: '  const touch = (navigator.maxTouchPoints || 0) > 0;\n' },
+    ROW_phone: { file: 'apps-row.js', src: '  if (phone === undefined) phone = vw < 600;\n' },
+    H_ph: { file: 'harness.js', src: '  const ph = vw < 600;\n' },
+    H_margin_phone: { file: 'harness.js', src: '  const margin = vw < 600 ? 16 : 24;\n  const phone = vw < 600;\n' },
+  };
+  {
+    const missing = [];
+    for (const [k, o] of Object.entries(OLD2)) {
+      let txt = null;
+      try { txt = execFileSync('git', ['-C', path.join(HERE, '..'), 'show', `${OLD2_REV}:${o.file}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 << 20 }); } catch (_) { }
+      const n = txt == null ? -1 : txt.split(o.src).length - 1;
+      if (n !== 1) missing.push(`${k} (${o.file}: ${n < 0 ? 'git show failed' : n + 'x'})`);
+    }
+    report(missing.length === 0, `(E) the ${Object.keys(OLD2).length} old inline predicate sites found verbatim (once each) in ${OLD2_REV} (${missing.length ? 'MISSING: ' + missing.join(', ') : 'ok'})`);
+  }
+  const oldTouch = new Function('return (navigator.maxTouchPoints || 0) > 0;');   // zp-landing.js:222 @ 1f8338b, same global scope
+  const oldWidth = new Function('vw', 'return vw < 600;');                         // apps-row.js:23 / harness.js:610,787,788 @ 1f8338b
+  const navSaved = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  const setNav = (v) => { delete globalThis.navigator; if (v !== '__none__') Object.defineProperty(globalThis, 'navigator', { value: v, configurable: true, writable: true }); };
+  const restoreNav = () => { delete globalThis.navigator; if (navSaved) Object.defineProperty(globalThis, 'navigator', navSaved); };
+  const outcome = (f) => { try { return 'v:' + JSON.stringify(f()); } catch (e) { return 'throws ' + (e && e.constructor && e.constructor.name); } };
+  const NAVS = ['__none__', undefined, null, {}, ...[0, 1, 5, 10, -1, 0.5, NaN, null, undefined, '2', '0', '', true, false, Infinity].map((m) => ({ maxTouchPoints: m })),
+    { get maxTouchPoints() { throw new Error('getter throws'); } }];
+  const WIDTHS = [NaN, -Infinity, Infinity, -1, 0, 320, 390, 393, 599, 599.5, 599.999, 600, 600.001, 600.5, 601, 768, 1024, 1280, 1920, 2560, '599', '600', null, undefined];
+  for (let v = 0; v <= 2600; v += 0.5) WIDTHS.push(v);
+  const checkPred = async (src) => {
+    const bad = [];
+    let D;
+    try { D = await freshImport(src); } catch (e) { return [`import threw ${e.message}`]; }
+    if (typeof D.hasTouchPoints !== 'function') bad.push('hasTouchPoints missing');
+    if (typeof D.widthOnlyPhone !== 'function') bad.push('widthOnlyPhone missing');
+    if (bad.length) return bad;
+    for (const nv of NAVS) {
+      setNav(nv);
+      const o = outcome(oldTouch), n = outcome(() => D.hasTouchPoints());
+      const label = nv === '__none__' ? '(none)' : nv && Object.getOwnPropertyDescriptor(nv, 'maxTouchPoints')?.get ? '{ throwing getter }' : outcome(() => nv);
+      if (o !== n) bad.push(`navigator ${label}: hasTouchPoints ${n} but old ${o}`);
+    }
+    // live: read at call time, not cached at import
+    setNav({ maxTouchPoints: 0 }); const a = D.hasTouchPoints(); setNav({ maxTouchPoints: 5 }); const b = D.hasTouchPoints();
+    if (!(a === false && b === true)) bad.push(`hasTouchPoints is not read live (0 -> ${a}, 5 -> ${b})`);
+    restoreNav();
+    for (const w of WIDTHS) { const o = outcome(() => oldWidth(w)), n = outcome(() => D.widthOnlyPhone(w)); if (o !== n) bad.push(`widthOnlyPhone(${JSON.stringify(w)}) ${n} but old ${o}`); }
+    return bad;
+  };
+  {
+    const bad = await checkPred(null);
+    report(bad.length === 0, `(E) hasTouchPoints() equals zp-landing's old \`(navigator.maxTouchPoints || 0) > 0\` (value AND throw, ${NAVS.length} navigators incl. none / throwing getter; read live) and widthOnlyPhone(vw) equals the old \`vw < 600\` on ${WIDTHS.length} widths (${bad.length ? bad.length + ' mismatch(es): ' + bad.slice(0, 4).join(' | ') : '0 mismatches'})`);
+  }
+  const DRIFT2 = [
+    ['hasTouchPoints wrapped in try/catch (throw behaviour changed)', (s) => s.replace('  return (navigator.maxTouchPoints || 0) > 0;\n', '  try { return (navigator.maxTouchPoints || 0) > 0; } catch (_) { return false; }\n')],
+    ['hasTouchPoints = TOUCH_INPUT (merged with Q2)', (s) => s.replace('  return (navigator.maxTouchPoints || 0) > 0;\n', '  return TOUCH_INPUT;\n')],
+    ['widthOnlyPhone <= 600', (s) => s.replace('  return vw < 600;\n', '  return vw <= 600;\n')],
+    ['widthOnlyPhone = PHONE_TIER (merged with Q1)', (s) => s.replace('  return vw < 600;\n', '  return PHONE_TIER;\n')],
+  ];
+  for (const [name, edit] of DRIFT2) {
+    const d = edit(devSrc);
+    if (d === devSrc) { report(false, `(E) drift "${name}": the plant did not apply (stale self-test)`); continue; }
+    const bad = await checkPred(d);
+    report(bad.length > 0, `(E) drift "${name}" is caught: ${bad.length} mismatch(es)${bad.length ? ', e.g. ' + bad[0] : ''}`);
+  }
 }
 
 // ---------- (D) browser ----------

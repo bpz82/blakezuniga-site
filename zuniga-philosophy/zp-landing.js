@@ -11,6 +11,7 @@ import { ENTRANCE_END_MS, entranceState, floatOffset, padSpec, PAD_SCALE } from 
 import { fitLayout, layoutVars, padFitPoints, fitDistance, pitchFit, resizePlan, PAD_TITLE, FOV, ELEV } from './zp-fit.js';
 import { loadPadFont, printPadTitle } from './zp-font.js';
 import { canvasSize } from '../shared/skin.js';
+import { hasTouchPoints } from '../shared/device.js';
 import NOTEBOOK_SKIN from './notebook.skin.js';
 
 const LOAD_TIMEOUT_MS = 12000;
@@ -219,7 +220,7 @@ async function start3D(reduced) {
   const THREE = S.THREE;
   const M = await motionP;
 
-  const touch = (navigator.maxTouchPoints || 0) > 0;
+  const touch = hasTouchPoints();
   const mobile = touch || Math.min(screen.width, screen.height) < 600;
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', stencil: false });
   const canvas = renderer.domElement;

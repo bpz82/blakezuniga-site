@@ -262,7 +262,9 @@ t('no imports / src / href of home modules (harness, widgets, widget-ids, chrome
 // import whitelist: the page's own zp-*.js and three (t619u MC: TextGeometry + FontLoader dropped with the 3D title, now forbidden)
 // t640u step 12 MC: + the shared modules ZP adopts (stage, skin, orbit, assets) and the notebook skin manifest; zp-orbit.js +
 // notebook.skin.js are now scanned too. No addon / postprocessing / home-module path is allowed.
-const ALLOWED = new Set(['./zp-entrance.js', './zp-scene.js', './zp-fit.js', './zp-font.js', './zp-orbit.js', 'three', './notebook.skin.js', '../shared/stage.js', '../shared/skin.js', '../shared/orbit.js', '../shared/assets.js']); // t640u MC: + the ZP orbit module (dynamic import)
+// t640u predicates MC (tight): + exactly '../shared/device.js' (zp-landing.js imports hasTouchPoints, the verbatim owner copy of its
+// old inline `(navigator.maxTouchPoints || 0) > 0`; device.js imports nothing). No other specifier added; every other row unchanged.
+const ALLOWED = new Set(['./zp-entrance.js', './zp-scene.js', './zp-fit.js', './zp-font.js', './zp-orbit.js', 'three', './notebook.skin.js', '../shared/stage.js', '../shared/skin.js', '../shared/orbit.js', '../shared/assets.js', '../shared/device.js']); // t640u MC: + the ZP orbit module (dynamic import)
 const jsSpecs = [land, sceneJs, rd(ZP + '/zp-entrance.js'), fitSrc, fontJs, rd(ZP + '/zp-orbit.js'), rd(ZP + '/notebook.skin.js')].map(strip).flatMap((s) => [...s.matchAll(/(?:\bimport\s*\(\s*|\bfrom\s+|^\s*import\s+)['"]([^'"]+)['"]/gm)].map((m) => m[1]));
 const badSpecs = jsSpecs.filter((s) => !ALLOWED.has(s));
 t('t619u MC: JS imports only zp-*.js + three (no addons)', jsSpecs.includes('three') && jsSpecs.includes('./zp-fit.js') && badSpecs.length === 0, badSpecs.join(' '));

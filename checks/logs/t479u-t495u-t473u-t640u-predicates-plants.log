@@ -1,0 +1,311 @@
+# 2026-12-02T07:13:44.197Z t640u predicates tight D1 plants. Copy: /tmp/t640u-plants-predicates-k7UgKX (edited files restored per plant). Worktree untouched.
+=== Q0. control: copy unmodified (expect only the two index.html identity FAILs; breakpoint ok)
+--- t479u-vv-seo exit 1
+       harness.js: 5689f16 + exactly the t640u step-10 signals hunks + the t640u predicates widthOnlyPhone import + 3 call hunks
+  ok   f. harness.js byte-identical to the t564u baseline (t677u SF-7: or exactly 5689f16 + the shared/signals.js import + the one fallback hunk; t640u predicates: + optionally exactly the widthOnlyPhone import + 3 call hunks)
+  FAIL f. index.html identical to baseline outside the JSON-LD block (t495u: -.seo-copy CSS line, -.seo-copy div, +alternate link)
+  ok   f. harness.js does not reference collection.jsonld or the build script
+       first-paint URL references: before 61 (22 local modules) -> after 86 (31 local modules)
+       t564u apps-row.js import reference found and excluded
+       t640u shared/device.js modulepreload reference found and excluded
+       t640u index.html:import:./shared/device.js #1 excluded once (device preload exclusion applied)
+       t640u index.html:import:./shared/device.js #2 excluded once (device preload exclusion applied)
+       t640u harness.js:import:./shared/signals.js excluded once (signals preload exclusion applied)
+       t640u index.html:import:./apps-row.js excluded once (signals gate + harness.js apps-row.js import; step 14 rowLayout import)
+       t640u harness.js:import:./shared/device.js excluded once (signals gate + harness.js = 5689f16 + signals + predicates hunks)
+       t640u apps-row.js:import:./shared/device.js excluded once (signals gate + harness.js = 5689f16 + signals + predicates hunks)
+       first-paint diff vs baseline after exclusions: added []; removed []
+  ok   g. first-paint request references unchanged (same count, same order; t495u alternate jsonld link, t640u shared/assets.js modulepreload + its 2 import specifiers, t640u shared/device.js modulepreload + its <= 2 index.html import specifiers, t640u step 7 sh
+  ok   g. vinyl-vault.js not in the first-paint module set
+  FAIL t479u-vv-seo (1 failing)
+--- t495u-bz-seo-ai exit 1
+       script-src + link tags: before 19 -> after 26; added ["<link rel=\"alternate\" type=\"application/ld+json\" href=\"apps/vinyl-vault/collection.jsonld\">","<link rel=\"modulepreload\" href=\"shared/assets.js\">","<link rel=\"modulepreload\" href=\"shared/d
+  ok   D. first-paint script/link tags = baseline + the one alternate jsonld link + the one t640u shared/assets.js modulepreload right after the last baseline modulepreload (+ optionally the one t640u shared/device.js modulepreload right after it, + optionally t
+  FAIL D. index.html identical to baseline outside JSON-LD except: -.seo-copy CSS line, -.seo-copy div, +alternate link
+       harness.js: 5689f16 + exactly the t640u step-10 signals hunks + the t640u predicates widthOnlyPhone import + 3 call hunks
+  ok   D. harness.js byte-identical to the t564u baseline (t677u SF-7: or exactly 5689f16 + the shared/signals.js import + the one fallback hunk; t640u predicates: + optionally exactly the widthOnlyPhone import + 3 call hunks)
+  FAIL t495u-bz-seo-ai (1 failing)
+--- t473u-app-button-font exit 0
+  ok   phone breakpoint still vw < 600 (t640u predicates: or widthOnlyPhone(vw) from shared/device.js, evaluated equal to vw < 600)
+  ok   harness.js has no shrink-to-fit (no `size > fit`)
+  PASS
+  expectation met (idx479=FAIL, idx495=FAIL, g=ok, fH=ok, D=ok, DH=ok, bp=ok)
+=== Q1. harness.js: one extra comment line besides the hunks (expect harness identity FAIL x2; first-paint gate off -> g FAIL)
+--- t479u-vv-seo exit 1
+       harness.js: differs from 5689f16 beyond the t640u step-10 + predicates hunks
+  FAIL f. harness.js byte-identical to the t564u baseline (t677u SF-7: or exactly 5689f16 + the shared/signals.js import + the one fallback hunk; t640u predicates: + optionally exactly the widthOnlyPhone import + 3 call hunks)
+  FAIL f. index.html identical to baseline outside the JSON-LD block (t495u: -.seo-copy CSS line, -.seo-copy div, +alternate link)
+  ok   f. harness.js does not reference collection.jsonld or the build script
+       first-paint URL references: before 61 (22 local modules) -> after 86 (31 local modules)
+       t564u apps-row.js import reference found and excluded
+       t640u shared/device.js modulepreload reference found and excluded
+       t640u index.html:import:./shared/device.js #1 excluded once (device preload exclusion applied)
+       t640u index.html:import:./shared/device.js #2 excluded once (device preload exclusion applied)
+       t640u harness.js:import:./shared/signals.js excluded once (signals preload exclusion applied)
+       t640u index.html:import:./apps-row.js excluded once (signals gate + harness.js apps-row.js import; step 14 rowLayout import)
+       t640u harness.js:import:./shared/device.js NOT excluded (signals gate or the harness.js predicates identity gate does not hold)
+       t640u apps-row.js:import:./shared/device.js NOT excluded (signals gate or the harness.js predicates identity gate does not hold)
+       first-paint diff vs baseline after exclusions: added ["harness.js:import:./shared/device.js","apps-row.js:import:./shared/device.js"]; removed []
+  FAIL g. first-paint request references unchanged (same count, same order; t495u alternate jsonld link, t640u shared/assets.js modulepreload + its 2 import specifiers, t640u shared/device.js modulepreload + its <= 2 index.html import specifiers, t640u step 7 sh
+  ok   g. vinyl-vault.js not in the first-paint module set
+  FAIL t479u-vv-seo (3 failing)
+--- t495u-bz-seo-ai exit 1
+       script-src + link tags: before 19 -> after 26; added ["<link rel=\"alternate\" type=\"application/ld+json\" href=\"apps/vinyl-vault/collection.jsonld\">","<link rel=\"modulepreload\" href=\"shared/assets.js\">","<link rel=\"modulepreload\" href=\"shared/d
+  ok   D. first-paint script/link tags = baseline + the one alternate jsonld link + the one t640u shared/assets.js modulepreload right after the last baseline modulepreload (+ optionally the one t640u shared/device.js modulepreload right after it, + optionally t
+  FAIL D. index.html identical to baseline outside JSON-LD except: -.seo-copy CSS line, -.seo-copy div, +alternate link
+       harness.js: differs from 5689f16 beyond the t640u step-10 + predicates hunks
+  FAIL D. harness.js byte-identical to the t564u baseline (t677u SF-7: or exactly 5689f16 + the shared/signals.js import + the one fallback hunk; t640u predicates: + optionally exactly the widthOnlyPhone import + 3 call hunks)
+  FAIL t495u-bz-seo-ai (2 failing)
+--- t473u-app-button-font exit 0
+  ok   phone breakpoint still vw < 600 (t640u predicates: or widthOnlyPhone(vw) from shared/device.js, evaluated equal to vw < 600)
+  ok   harness.js has no shrink-to-fit (no `size > fit`)
+  PASS
+  expectation met (fH=FAIL, DH=FAIL, g=FAIL)
+=== Q2. harness.js: partial hunk (import kept, `const ph` back to vw < 600) (expect harness identity FAIL x2, g FAIL)
+--- t479u-vv-seo exit 1
+       harness.js: differs from 5689f16 beyond the t640u step-10 + predicates hunks
+  FAIL f. harness.js byte-identical to the t564u baseline (t677u SF-7: or exactly 5689f16 + the shared/signals.js import + the one fallback hunk; t640u predicates: + optionally exactly the widthOnlyPhone import + 3 call hunks)
+  FAIL f. index.html identical to baseline outside the JSON-LD block (t495u: -.seo-copy CSS line, -.seo-copy div, +alternate link)
+  ok   f. harness.js does not reference collection.jsonld or the build script
+       first-paint URL references: before 61 (22 local modules) -> after 86 (31 local modules)
+       t564u apps-row.js import reference found and excluded
+       t640u shared/device.js modulepreload reference found and excluded
+       t640u index.html:import:./shared/device.js #1 excluded once (device preload exclusion applied)
+       t640u index.html:import:./shared/device.js #2 excluded once (device preload exclusion applied)
+       t640u harness.js:import:./shared/signals.js excluded once (signals preload exclusion applied)
+       t640u index.html:import:./apps-row.js excluded once (signals gate + harness.js apps-row.js import; step 14 rowLayout import)
+       t640u harness.js:import:./shared/device.js NOT excluded (signals gate or the harness.js predicates identity gate does not hold)
+       t640u apps-row.js:import:./shared/device.js NOT excluded (signals gate or the harness.js predicates identity gate does not hold)
+       first-paint diff vs baseline after exclusions: added ["harness.js:import:./shared/device.js","apps-row.js:import:./shared/device.js"]; removed []
+  FAIL g. first-paint request references unchanged (same count, same order; t495u alternate jsonld link, t640u shared/assets.js modulepreload + its 2 import specifiers, t640u shared/device.js modulepreload + its <= 2 index.html import specifiers, t640u step 7 sh
+  ok   g. vinyl-vault.js not in the first-paint module set
+  FAIL t479u-vv-seo (3 failing)
+--- t495u-bz-seo-ai exit 1
+       script-src + link tags: before 19 -> after 26; added ["<link rel=\"alternate\" type=\"application/ld+json\" href=\"apps/vinyl-vault/collection.jsonld\">","<link rel=\"modulepreload\" href=\"shared/assets.js\">","<link rel=\"modulepreload\" href=\"shared/d
+  ok   D. first-paint script/link tags = baseline + the one alternate jsonld link + the one t640u shared/assets.js modulepreload right after the last baseline modulepreload (+ optionally the one t640u shared/device.js modulepreload right after it, + optionally t
+  FAIL D. index.html identical to baseline outside JSON-LD except: -.seo-copy CSS line, -.seo-copy div, +alternate link
+       harness.js: differs from 5689f16 beyond the t640u step-10 + predicates hunks
+  FAIL D. harness.js byte-identical to the t564u baseline (t677u SF-7: or exactly 5689f16 + the shared/signals.js import + the one fallback hunk; t640u predicates: + optionally exactly the widthOnlyPhone import + 3 call hunks)
+  FAIL t495u-bz-seo-ai (2 failing)
+--- t473u-app-button-font exit 0
+  ok   phone breakpoint still vw < 600 (t640u predicates: or widthOnlyPhone(vw) from shared/device.js, evaluated equal to vw < 600)
+  ok   harness.js has no shrink-to-fit (no `size > fit`)
+  PASS
+  expectation met (fH=FAIL, DH=FAIL, g=FAIL)
+=== Q3. harness.js: a second import of ./shared/device.js (expect harness identity FAIL x2 and t479u g FAIL)
+--- t479u-vv-seo exit 1
+       harness.js: differs from 5689f16 beyond the t640u step-10 + predicates hunks
+  FAIL f. harness.js byte-identical to the t564u baseline (t677u SF-7: or exactly 5689f16 + the shared/signals.js import + the one fallback hunk; t640u predicates: + optionally exactly the widthOnlyPhone import + 3 call hunks)
+  FAIL f. index.html identical to baseline outside the JSON-LD block (t495u: -.seo-copy CSS line, -.seo-copy div, +alternate link)
+  ok   f. harness.js does not reference collection.jsonld or the build script
+       first-paint URL references: before 61 (22 local modules) -> after 87 (31 local modules)
+       t564u apps-row.js import reference found and excluded
+       t640u shared/device.js modulepreload reference found and excluded
+       t640u index.html:import:./shared/device.js #1 excluded once (device preload exclusion applied)
+       t640u index.html:import:./shared/device.js #2 excluded once (device preload exclusion applied)
+       t640u harness.js:import:./shared/signals.js excluded once (signals preload exclusion applied)
+       t640u index.html:import:./apps-row.js excluded once (signals gate + harness.js apps-row.js import; step 14 rowLayout import)
+       t640u harness.js:import:./shared/device.js NOT excluded (signals gate or the harness.js predicates identity gate does not hold)
+       t640u apps-row.js:import:./shared/device.js NOT excluded (signals gate or the harness.js predicates identity gate does not hold)
+       first-paint diff vs baseline after exclusions: added ["harness.js:import:./shared/device.js","harness.js:import:./shared/device.js","apps-row.js:import:./shared/device.js"]; removed []
+  FAIL g. first-paint request references unchanged (same count, same order; t495u alternate jsonld link, t640u shared/assets.js modulepreload + its 2 import specifiers, t640u shared/device.js modulepreload + its <= 2 index.html import specifiers, t640u step 7 sh
+  ok   g. vinyl-vault.js not in the first-paint module set
+  FAIL t479u-vv-seo (3 failing)
+--- t495u-bz-seo-ai exit 1
+       script-src + link tags: before 19 -> after 26; added ["<link rel=\"alternate\" type=\"application/ld+json\" href=\"apps/vinyl-vault/collection.jsonld\">","<link rel=\"modulepreload\" href=\"shared/assets.js\">","<link rel=\"modulepreload\" href=\"shared/d
+  ok   D. first-paint script/link tags = baseline + the one alternate jsonld link + the one t640u shared/assets.js modulepreload right after the last baseline modulepreload (+ optionally the one t640u shared/device.js modulepreload right after it, + optionally t
+  FAIL D. index.html identical to baseline outside JSON-LD except: -.seo-copy CSS line, -.seo-copy div, +alternate link
+       harness.js: differs from 5689f16 beyond the t640u step-10 + predicates hunks
+  FAIL D. harness.js byte-identical to the t564u baseline (t677u SF-7: or exactly 5689f16 + the shared/signals.js import + the one fallback hunk; t640u predicates: + optionally exactly the widthOnlyPhone import + 3 call hunks)
+  FAIL t495u-bz-seo-ai (2 failing)
+--- t473u-app-button-font exit 0
+  ok   phone breakpoint still vw < 600 (t640u predicates: or widthOnlyPhone(vw) from shared/device.js, evaluated equal to vw < 600)
+  ok   harness.js has no shrink-to-fit (no `size > fit`)
+  PASS
+  expectation met (fH=FAIL, DH=FAIL, g=FAIL)
+=== Q4. apps-row.js: a second ./shared/device.js specifier (expect t479u g FAIL only; harness identity ok)
+--- t479u-vv-seo exit 1
+       harness.js: 5689f16 + exactly the t640u step-10 signals hunks + the t640u predicates widthOnlyPhone import + 3 call hunks
+  ok   f. harness.js byte-identical to the t564u baseline (t677u SF-7: or exactly 5689f16 + the shared/signals.js import + the one fallback hunk; t640u predicates: + optionally exactly the widthOnlyPhone import + 3 call hunks)
+  FAIL f. index.html identical to baseline outside the JSON-LD block (t495u: -.seo-copy CSS line, -.seo-copy div, +alternate link)
+  ok   f. harness.js does not reference collection.jsonld or the build script
+       first-paint URL references: before 61 (22 local modules) -> after 87 (31 local modules)
+       t564u apps-row.js import reference found and excluded
+       t640u shared/device.js modulepreload reference found and excluded
+       t640u index.html:import:./shared/device.js #1 excluded once (device preload exclusion applied)
+       t640u index.html:import:./shared/device.js #2 excluded once (device preload exclusion applied)
+       t640u harness.js:import:./shared/signals.js excluded once (signals preload exclusion applied)
+       t640u index.html:import:./apps-row.js excluded once (signals gate + harness.js apps-row.js import; step 14 rowLayout import)
+       t640u harness.js:import:./shared/device.js excluded once (signals gate + harness.js = 5689f16 + signals + predicates hunks)
+       t640u apps-row.js:import:./shared/device.js excluded once (signals gate + harness.js = 5689f16 + signals + predicates hunks)
+       first-paint diff vs baseline after exclusions: added ["apps-row.js:import:./shared/device.js"]; removed []
+  FAIL g. first-paint request references unchanged (same count, same order; t495u alternate jsonld link, t640u shared/assets.js modulepreload + its 2 import specifiers, t640u shared/device.js modulepreload + its <= 2 index.html import specifiers, t640u step 7 sh
+  ok   g. vinyl-vault.js not in the first-paint module set
+  FAIL t479u-vv-seo (2 failing)
+--- t495u-bz-seo-ai exit 1
+       script-src + link tags: before 19 -> after 26; added ["<link rel=\"alternate\" type=\"application/ld+json\" href=\"apps/vinyl-vault/collection.jsonld\">","<link rel=\"modulepreload\" href=\"shared/assets.js\">","<link rel=\"modulepreload\" href=\"shared/d
+  ok   D. first-paint script/link tags = baseline + the one alternate jsonld link + the one t640u shared/assets.js modulepreload right after the last baseline modulepreload (+ optionally the one t640u shared/device.js modulepreload right after it, + optionally t
+  FAIL D. index.html identical to baseline outside JSON-LD except: -.seo-copy CSS line, -.seo-copy div, +alternate link
+       harness.js: 5689f16 + exactly the t640u step-10 signals hunks + the t640u predicates widthOnlyPhone import + 3 call hunks
+  ok   D. harness.js byte-identical to the t564u baseline (t677u SF-7: or exactly 5689f16 + the shared/signals.js import + the one fallback hunk; t640u predicates: + optionally exactly the widthOnlyPhone import + 3 call hunks)
+  FAIL t495u-bz-seo-ai (1 failing)
+--- t473u-app-button-font exit 0
+  ok   phone breakpoint still vw < 600 (t640u predicates: or widthOnlyPhone(vw) from shared/device.js, evaluated equal to vw < 600)
+  ok   harness.js has no shrink-to-fit (no `size > fit`)
+  PASS
+  expectation met (g=FAIL, fH=ok, DH=ok)
+=== Q5. shared/device.js imports a module (./math.js) (expect t479u g FAIL: device.js gained a ref)
+--- t479u-vv-seo exit 1
+       harness.js: 5689f16 + exactly the t640u step-10 signals hunks + the t640u predicates widthOnlyPhone import + 3 call hunks
+  ok   f. harness.js byte-identical to the t564u baseline (t677u SF-7: or exactly 5689f16 + the shared/signals.js import + the one fallback hunk; t640u predicates: + optionally exactly the widthOnlyPhone import + 3 call hunks)
+  FAIL f. index.html identical to baseline outside the JSON-LD block (t495u: -.seo-copy CSS line, -.seo-copy div, +alternate link)
+  ok   f. harness.js does not reference collection.jsonld or the build script
+       first-paint URL references: before 61 (22 local modules) -> after 87 (31 local modules)
+       t564u apps-row.js import reference found and excluded
+       t640u shared/device.js modulepreload reference found and excluded
+       t640u index.html:import:./shared/device.js #1 excluded once (device preload exclusion applied)
+       t640u index.html:import:./shared/device.js #2 excluded once (device preload exclusion applied)
+       t640u harness.js:import:./shared/signals.js excluded once (signals preload exclusion applied)
+       t640u index.html:import:./apps-row.js excluded once (signals gate + harness.js apps-row.js import; step 14 rowLayout import)
+       t640u harness.js:import:./shared/device.js excluded once (signals gate + harness.js = 5689f16 + signals + predicates hunks)
+       t640u apps-row.js:import:./shared/device.js excluded once (signals gate + harness.js = 5689f16 + signals + predicates hunks)
+       first-paint diff vs baseline after exclusions: added ["shared/device.js:import:./math.js"]; removed []
+  FAIL g. first-paint request references unchanged (same count, same order; t495u alternate jsonld link, t640u shared/assets.js modulepreload + its 2 import specifiers, t640u shared/device.js modulepreload + its <= 2 index.html import specifiers, t640u step 7 sh
+  ok   g. vinyl-vault.js not in the first-paint module set
+  FAIL t479u-vv-seo (2 failing)
+--- t495u-bz-seo-ai exit 1
+       script-src + link tags: before 19 -> after 26; added ["<link rel=\"alternate\" type=\"application/ld+json\" href=\"apps/vinyl-vault/collection.jsonld\">","<link rel=\"modulepreload\" href=\"shared/assets.js\">","<link rel=\"modulepreload\" href=\"shared/d
+  ok   D. first-paint script/link tags = baseline + the one alternate jsonld link + the one t640u shared/assets.js modulepreload right after the last baseline modulepreload (+ optionally the one t640u shared/device.js modulepreload right after it, + optionally t
+  FAIL D. index.html identical to baseline outside JSON-LD except: -.seo-copy CSS line, -.seo-copy div, +alternate link
+       harness.js: 5689f16 + exactly the t640u step-10 signals hunks + the t640u predicates widthOnlyPhone import + 3 call hunks
+  ok   D. harness.js byte-identical to the t564u baseline (t677u SF-7: or exactly 5689f16 + the shared/signals.js import + the one fallback hunk; t640u predicates: + optionally exactly the widthOnlyPhone import + 3 call hunks)
+  FAIL t495u-bz-seo-ai (1 failing)
+--- t473u-app-button-font exit 0
+  ok   phone breakpoint still vw < 600 (t640u predicates: or widthOnlyPhone(vw) from shared/device.js, evaluated equal to vw < 600)
+  ok   harness.js has no shrink-to-fit (no `size > fit`)
+  PASS
+  expectation met (g=FAIL)
+=== Q6. index.html: shared/device.js modulepreload removed (devGate off -> both new refs not excluded; expect g FAIL)
+--- t479u-vv-seo exit 1
+       harness.js: 5689f16 + exactly the t640u step-10 signals hunks + the t640u predicates widthOnlyPhone import + 3 call hunks
+  ok   f. harness.js byte-identical to the t564u baseline (t677u SF-7: or exactly 5689f16 + the shared/signals.js import + the one fallback hunk; t640u predicates: + optionally exactly the widthOnlyPhone import + 3 call hunks)
+  FAIL f. index.html identical to baseline outside the JSON-LD block (t495u: -.seo-copy CSS line, -.seo-copy div, +alternate link)
+  ok   f. harness.js does not reference collection.jsonld or the build script
+       first-paint URL references: before 61 (22 local modules) -> after 85 (31 local modules)
+       t564u apps-row.js import reference found and excluded
+       t640u shared/device.js modulepreload reference NOT excluded (needs exactly one device preload tag and the assets preload exclusion)
+       t640u index.html:import:./shared/device.js #1 NOT excluded (device preload exclusion did not apply)
+       t640u index.html:import:./shared/device.js #2 NOT excluded (device preload exclusion did not apply)
+       t640u harness.js:import:./shared/signals.js NOT excluded (signals preload exclusion did not apply)
+       t640u index.html:import:./apps-row.js NOT excluded (signals gate or harness.js apps-row.js import missing)
+       t640u harness.js:import:./shared/device.js NOT excluded (signals gate or the harness.js predicates identity gate does not hold)
+       t640u apps-row.js:import:./shared/device.js NOT excluded (signals gate or the harness.js predicates identity gate does not hold)
+       first-paint diff vs baseline after exclusions: added ["index.html:link:shared/skin.js","index.html:link:shared/orbit.js","index.html:link:shared/stage.js","index.html:link:shared/signals.js","index.html:import:./shared/skin.js","index.html:import:./models
+  FAIL g. first-paint request references unchanged (same count, same order; t495u alternate jsonld link, t640u shared/assets.js modulepreload + its 2 import specifiers, t640u shared/device.js modulepreload + its <= 2 index.html import specifiers, t640u step 7 sh
+  ok   g. vinyl-vault.js not in the first-paint module set
+  FAIL t479u-vv-seo (2 failing)
+--- t495u-bz-seo-ai exit 1
+  FAIL D. first-paint script/link tags = baseline + the one alternate jsonld link + the one t640u shared/assets.js modulepreload right after the last baseline modulepreload (+ optionally the one t640u shared/device.js modulepreload right after it, + optionally t
+  FAIL D. index.html identical to baseline outside JSON-LD except: -.seo-copy CSS line, -.seo-copy div, +alternate link
+       harness.js: 5689f16 + exactly the t640u step-10 signals hunks + the t640u predicates widthOnlyPhone import + 3 call hunks
+  ok   D. harness.js byte-identical to the t564u baseline (t677u SF-7: or exactly 5689f16 + the shared/signals.js import + the one fallback hunk; t640u predicates: + optionally exactly the widthOnlyPhone import + 3 call hunks)
+  FAIL t495u-bz-seo-ai (2 failing)
+--- t473u-app-button-font exit 0
+  ok   phone breakpoint still vw < 600 (t640u predicates: or widthOnlyPhone(vw) from shared/device.js, evaluated equal to vw < 600)
+  ok   harness.js has no shrink-to-fit (no `size > fit`)
+  PASS
+  expectation met (g=FAIL)
+=== Q7. shared/device.js widthOnlyPhone drifted to <= 600 (expect t473u breakpoint FAIL)
+--- t479u-vv-seo exit 1
+       harness.js: 5689f16 + exactly the t640u step-10 signals hunks + the t640u predicates widthOnlyPhone import + 3 call hunks
+  ok   f. harness.js byte-identical to the t564u baseline (t677u SF-7: or exactly 5689f16 + the shared/signals.js import + the one fallback hunk; t640u predicates: + optionally exactly the widthOnlyPhone import + 3 call hunks)
+  FAIL f. index.html identical to baseline outside the JSON-LD block (t495u: -.seo-copy CSS line, -.seo-copy div, +alternate link)
+  ok   f. harness.js does not reference collection.jsonld or the build script
+       first-paint URL references: before 61 (22 local modules) -> after 86 (31 local modules)
+       t564u apps-row.js import reference found and excluded
+       t640u shared/device.js modulepreload reference found and excluded
+       t640u index.html:import:./shared/device.js #1 excluded once (device preload exclusion applied)
+       t640u index.html:import:./shared/device.js #2 excluded once (device preload exclusion applied)
+       t640u harness.js:import:./shared/signals.js excluded once (signals preload exclusion applied)
+       t640u index.html:import:./apps-row.js excluded once (signals gate + harness.js apps-row.js import; step 14 rowLayout import)
+       t640u harness.js:import:./shared/device.js excluded once (signals gate + harness.js = 5689f16 + signals + predicates hunks)
+       t640u apps-row.js:import:./shared/device.js excluded once (signals gate + harness.js = 5689f16 + signals + predicates hunks)
+       first-paint diff vs baseline after exclusions: added []; removed []
+  ok   g. first-paint request references unchanged (same count, same order; t495u alternate jsonld link, t640u shared/assets.js modulepreload + its 2 import specifiers, t640u shared/device.js modulepreload + its <= 2 index.html import specifiers, t640u step 7 sh
+  ok   g. vinyl-vault.js not in the first-paint module set
+  FAIL t479u-vv-seo (1 failing)
+--- t495u-bz-seo-ai exit 1
+       script-src + link tags: before 19 -> after 26; added ["<link rel=\"alternate\" type=\"application/ld+json\" href=\"apps/vinyl-vault/collection.jsonld\">","<link rel=\"modulepreload\" href=\"shared/assets.js\">","<link rel=\"modulepreload\" href=\"shared/d
+  ok   D. first-paint script/link tags = baseline + the one alternate jsonld link + the one t640u shared/assets.js modulepreload right after the last baseline modulepreload (+ optionally the one t640u shared/device.js modulepreload right after it, + optionally t
+  FAIL D. index.html identical to baseline outside JSON-LD except: -.seo-copy CSS line, -.seo-copy div, +alternate link
+       harness.js: 5689f16 + exactly the t640u step-10 signals hunks + the t640u predicates widthOnlyPhone import + 3 call hunks
+  ok   D. harness.js byte-identical to the t564u baseline (t677u SF-7: or exactly 5689f16 + the shared/signals.js import + the one fallback hunk; t640u predicates: + optionally exactly the widthOnlyPhone import + 3 call hunks)
+  FAIL t495u-bz-seo-ai (1 failing)
+--- t473u-app-button-font exit 1
+  FAIL phone breakpoint still vw < 600 (t640u predicates: or widthOnlyPhone(vw) from shared/device.js, evaluated equal to vw < 600)
+  ok   harness.js has no shrink-to-fit (no `size > fit`)
+  FAIL (1)
+  expectation met (bp=FAIL)
+=== Q8. harness.js defines its own widthOnlyPhone next to the import (expect breakpoint FAIL, identity FAIL x2)
+--- t479u-vv-seo exit 1
+       harness.js: differs from 5689f16 beyond the t640u step-10 + predicates hunks
+  FAIL f. harness.js byte-identical to the t564u baseline (t677u SF-7: or exactly 5689f16 + the shared/signals.js import + the one fallback hunk; t640u predicates: + optionally exactly the widthOnlyPhone import + 3 call hunks)
+  FAIL f. index.html identical to baseline outside the JSON-LD block (t495u: -.seo-copy CSS line, -.seo-copy div, +alternate link)
+  ok   f. harness.js does not reference collection.jsonld or the build script
+       first-paint URL references: before 61 (22 local modules) -> after 86 (31 local modules)
+       t564u apps-row.js import reference found and excluded
+       t640u shared/device.js modulepreload reference found and excluded
+       t640u index.html:import:./shared/device.js #1 excluded once (device preload exclusion applied)
+       t640u index.html:import:./shared/device.js #2 excluded once (device preload exclusion applied)
+       t640u harness.js:import:./shared/signals.js excluded once (signals preload exclusion applied)
+       t640u index.html:import:./apps-row.js excluded once (signals gate + harness.js apps-row.js import; step 14 rowLayout import)
+       t640u harness.js:import:./shared/device.js NOT excluded (signals gate or the harness.js predicates identity gate does not hold)
+       t640u apps-row.js:import:./shared/device.js NOT excluded (signals gate or the harness.js predicates identity gate does not hold)
+       first-paint diff vs baseline after exclusions: added ["harness.js:import:./shared/device.js","apps-row.js:import:./shared/device.js"]; removed []
+  FAIL g. first-paint request references unchanged (same count, same order; t495u alternate jsonld link, t640u shared/assets.js modulepreload + its 2 import specifiers, t640u shared/device.js modulepreload + its <= 2 index.html import specifiers, t640u step 7 sh
+  ok   g. vinyl-vault.js not in the first-paint module set
+  FAIL t479u-vv-seo (3 failing)
+--- t495u-bz-seo-ai exit 1
+       script-src + link tags: before 19 -> after 26; added ["<link rel=\"alternate\" type=\"application/ld+json\" href=\"apps/vinyl-vault/collection.jsonld\">","<link rel=\"modulepreload\" href=\"shared/assets.js\">","<link rel=\"modulepreload\" href=\"shared/d
+  ok   D. first-paint script/link tags = baseline + the one alternate jsonld link + the one t640u shared/assets.js modulepreload right after the last baseline modulepreload (+ optionally the one t640u shared/device.js modulepreload right after it, + optionally t
+  FAIL D. index.html identical to baseline outside JSON-LD except: -.seo-copy CSS line, -.seo-copy div, +alternate link
+       harness.js: differs from 5689f16 beyond the t640u step-10 + predicates hunks
+  FAIL D. harness.js byte-identical to the t564u baseline (t677u SF-7: or exactly 5689f16 + the shared/signals.js import + the one fallback hunk; t640u predicates: + optionally exactly the widthOnlyPhone import + 3 call hunks)
+  FAIL t495u-bz-seo-ai (2 failing)
+--- t473u-app-button-font exit 1
+  FAIL phone breakpoint still vw < 600 (t640u predicates: or widthOnlyPhone(vw) from shared/device.js, evaluated equal to vw < 600)
+  ok   harness.js has no shrink-to-fit (no `size > fit`)
+  FAIL (1)
+  expectation met (bp=FAIL, fH=FAIL, DH=FAIL)
+=== Q9. harness.js: the 5689f16 vw < 600 text with the signals hunks only (expect identity ok x2, g FAIL: apps-row ref not excluded w/o the harness gate)
+--- t479u-vv-seo exit 1
+       harness.js: 5689f16 + exactly the t640u step-10 signals.js import + fallback hunk
+  ok   f. harness.js byte-identical to the t564u baseline (t677u SF-7: or exactly 5689f16 + the shared/signals.js import + the one fallback hunk; t640u predicates: + optionally exactly the widthOnlyPhone import + 3 call hunks)
+  FAIL f. index.html identical to baseline outside the JSON-LD block (t495u: -.seo-copy CSS line, -.seo-copy div, +alternate link)
+  ok   f. harness.js does not reference collection.jsonld or the build script
+       first-paint URL references: before 61 (22 local modules) -> after 85 (31 local modules)
+       t564u apps-row.js import reference found and excluded
+       t640u shared/device.js modulepreload reference found and excluded
+       t640u index.html:import:./shared/device.js #1 excluded once (device preload exclusion applied)
+       t640u index.html:import:./shared/device.js #2 excluded once (device preload exclusion applied)
+       t640u harness.js:import:./shared/signals.js excluded once (signals preload exclusion applied)
+       t640u index.html:import:./apps-row.js excluded once (signals gate + harness.js apps-row.js import; step 14 rowLayout import)
+       t640u harness.js:import:./shared/device.js NOT excluded (signals gate or the harness.js predicates identity gate does not hold)
+       t640u apps-row.js:import:./shared/device.js NOT excluded (signals gate or the harness.js predicates identity gate does not hold)
+       first-paint diff vs baseline after exclusions: added ["apps-row.js:import:./shared/device.js"]; removed []
+  FAIL g. first-paint request references unchanged (same count, same order; t495u alternate jsonld link, t640u shared/assets.js modulepreload + its 2 import specifiers, t640u shared/device.js modulepreload + its <= 2 index.html import specifiers, t640u step 7 sh
+  ok   g. vinyl-vault.js not in the first-paint module set
+  FAIL t479u-vv-seo (2 failing)
+--- t495u-bz-seo-ai exit 1
+       script-src + link tags: before 19 -> after 26; added ["<link rel=\"alternate\" type=\"application/ld+json\" href=\"apps/vinyl-vault/collection.jsonld\">","<link rel=\"modulepreload\" href=\"shared/assets.js\">","<link rel=\"modulepreload\" href=\"shared/d
+  ok   D. first-paint script/link tags = baseline + the one alternate jsonld link + the one t640u shared/assets.js modulepreload right after the last baseline modulepreload (+ optionally the one t640u shared/device.js modulepreload right after it, + optionally t
+  FAIL D. index.html identical to baseline outside JSON-LD except: -.seo-copy CSS line, -.seo-copy div, +alternate link
+       harness.js: 5689f16 + exactly the t640u step-10 signals.js import + fallback hunk
+  ok   D. harness.js byte-identical to the t564u baseline (t677u SF-7: or exactly 5689f16 + the shared/signals.js import + the one fallback hunk; t640u predicates: + optionally exactly the widthOnlyPhone import + 3 call hunks)
+  FAIL t495u-bz-seo-ai (1 failing)
+--- t473u-app-button-font exit 0
+  ok   phone breakpoint still vw < 600 (t640u predicates: or widthOnlyPhone(vw) from shared/device.js, evaluated equal to vw < 600)
+  ok   harness.js has no shrink-to-fit (no `size > fit`)
+  PASS
+  expectation met (fH=ok, DH=ok, g=FAIL, bp=ok)
+RESULT all plant expectations met

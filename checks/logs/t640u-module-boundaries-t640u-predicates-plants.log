@@ -1,0 +1,49 @@
+--- controls (must PASS)
+OK   C0 no plant (working tree): expect PASS, got PASS
+OK   C1 a comment mentioning vw < 600 and navigator.maxTouchPoints in a third file (comments are stripped): expect PASS, got PASS
+OK   C2 a third file IMPORTS and calls widthOnlyPhone / hasTouchPoints (the sanctioned way): expect PASS, got PASS
+OK   C3 shared/device.js gains a second width-only line (owner of the width-only pattern): expect PASS, got PASS
+OK   C4 layout/doc.js unchanged viewportOf (owner of the or-portrait pattern): expect PASS, got PASS
+--- plants (must FAIL)
+OK   P1 zp-landing.js: inline maxTouchPoints restored: expect FAIL, got FAIL (rule touch-detect: 1 violation(s))
+       [touch-detect] zuniga-philosophy/zp-landing.js:223 const touch = (navigator.maxTouchPoints || 0) > 0;
+OK   P2 apps-row.js: inline vw < 600 restored: expect FAIL, got FAIL (rule viewport-retype: 1 violation(s))
+       [viewport-retype] apps-row.js:24 if (phone === undefined) phone = vw < 600;
+OK   P3 third site file with vw < 600 (photo-tv/planted-width.js): expect FAIL, got FAIL (rule viewport-retype: 1 violation(s))
+       [viewport-retype] photo-tv/planted-width.js:1 export const phone = (vw) => vw < 600;
+OK   P3b harness.js: inline vw < 600 restored (its allowlist row is gone): expect FAIL, got FAIL (rule viewport-retype: 1 violation(s))
+       [viewport-retype] harness.js:789 const phone = vw < 600;
+OK   P4 shared/device.js gains a viewportOf-style copy x < 600 || x < y: expect FAIL, got FAIL (rule viewport-retype: 1 violation(s))
+       [viewport-retype] shared/device.js:64 export const viewportCopy = (x, y) => (x < 600 || x < y) ? 'phone' : 'desktop';
+OK   P4b shared/device.js gains viewportOf's exact text (w < 600 || w < h): expect FAIL, got FAIL (rule viewport-retype: 1 violation(s))
+       [viewport-retype] shared/device.js:64 export const viewportOf = (w, h) => (w < 600 || w < h) ? 'phone' : 'desktop';
+OK   P5 layout/doc.js gains a width-only copy (doc.js no longer owns the width-only pattern): expect FAIL, got FAIL (rule viewport-retype: 1 violation(s))
+       [viewport-retype] layout/doc.js:124 export const narrow = (w) => w < 600;
+OK   P6 third file with the or-portrait form (innerWidth < 600 || innerWidth < innerHeight): expect FAIL, got FAIL (rule viewport-retype: 1 violation(s))
+       [viewport-retype] photo-tv/planted-vp.js:1 export const p = () => innerWidth < 600 || innerWidth < innerHeight;
+OK   P7 third file vw < 600 || vw < 5 (numeric Y: not the or-portrait form, width-only still catches it): expect FAIL, got FAIL (rule viewport-retype: 1 violation(s))
+       [viewport-retype] photo-tv/planted-num.js:1 export const p = (vw) => vw < 600 || vw < 5;
+OK   P8 third file with maxTouchPoints: expect FAIL, got FAIL (rule touch-detect: 1 violation(s))
+       [touch-detect] photo-tv/planted-touch.js:1 export const t = () => (navigator.maxTouchPoints || 0) > 0;
+--- rule split: old pair vs new pair on non-owner files
+OK   14429 lines (14403 non-owner tree lines + 26 corpus lines): old pair and new pair agree on 14429, differ on 0
+OK   viewportOf line: or-portrait part matches (owner doc.js only), width-only part does not
+ALL PLANTS FAIL, ALL CONTROLS PASS, SPLIT EQUIVALENT OFF-OWNER
+t640u-module-boundaries  root=/workspace/website/preview-zp-landing-t640u  allowlist checks/t640u-allowlist.json  today=2026-12-02
+baseline (no plant) with this allowlist: PASS
+OK   fixture (a) TextureLoader outside shared/: check FAILED; rule texture-loader FAIL
+       photo-tv/planted-loader.js:2 export const t = new THREE.TextureLoader().load('x.jpg');
+OK   fixture (b) unlisted file builds a Mesh: check FAILED; rule model-scan FAIL
+       models/planted-lamp.js:2 export const lamp = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1));
+OK   fixture (c) allowlist entry with deleteBy in the past: check FAILED; rule allowlist FAIL
+       entry #4 (index.html /planted/): EXPIRED, deleteBy 2025-01-01 < today 2026-12-02
+OK   fixture (d) new window global name: check FAILED; rule window-globals FAIL
+       layout/planted-global.js:1 new name window.__plantedNewGlobal: window.__plantedNewGlobal = 1;
+OK   fixture (e) extra copy of an allowlisted rule in index.html (count cap): check FAILED; rule touch-detect FAIL
+       index.html:4337 <script>const PLANTED_TOUCH = (window.matchMedia && matchMedia('(pointer: coarse)').matches) || 'ontouchstart' in window;</script>
+OK   fixture (f) retired name called again (comment mention alone passes): check FAILED; rule retired-names FAIL
+       layout/planted-retired.js:2 export const p = amp6PlaceV1(box);
+OK   fixture (g) retired path back (photos/photos.json, not a scanned type): check FAILED; rule retired-names FAIL
+       photos/photos.json:0 retired path photos/photos.json is back
+ALL FIXTURES CAUGHT
+(917 ms)

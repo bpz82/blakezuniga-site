@@ -18,8 +18,9 @@
 //     setup-stage      a stage setup function declaration outside shared/stage.js
 //     orbit-drag       `-=`/`+=` dx times a sensitivity, or `+=`/`-=` a function of dx (not Math.*), outside shared/orbit.js
 //     window-globals   a window double-underscore name not in checks/t640u-window-globals.json (the HEAD snapshot, not an allowlist)
-//     viewport-retype  a re-typed viewportOf rule (`X < 600 || X < Y`, or the width-only `innerWidth|vw|w|width < 600`)
-//                      outside layout/doc.js (the owner, layout/doc.js:7)
+//     viewport-retype  a re-typed viewportOf rule `X < 600 || X < Y` outside layout/doc.js (its only owner, layout/doc.js:7), or
+//                      the H9 width-only rule `innerWidth|vw|w|width < 600` outside shared/device.js (its only owner,
+//                      widthOnlyPhone; t640u predicates MC split the one-owner rule into one owner per pattern)
 //     font-check       `fonts.check(` (a font check() used as a success test; H1)
 //     retired-names    names deleted in step 2 (RETIRED below), matched on comment-stripped code in every scanned file;
 //                      plus retired PATHS that must not exist under the root (fs check, so amp10/ and .json files count too)
@@ -71,9 +72,18 @@ const RULES = [
   { id: 'touch-detect', owner: (f) => f === 'shared/device.js', res: [/pointer\s*:\s*coarse/, /on[t]ouchstart/, /max[T]ouchPoints/] },
   { id: 'setup-stage', owner: (f) => f === 'shared/stage.js', res: [/function\s+setup[S]tage\b/] },
   { id: 'orbit-drag', owner: (f) => f === 'shared/orbit.js', res: [/[-+]=\s*-?\s*dx\s*\*/, /[-+]=\s*(?!Math\.)[A-Za-z_$][\w$.]*\s*\(\s*-?\s*dx\b/] },
-  { id: 'viewport-retype', owner: (f) => f === 'layout/doc.js', res: [/([A-Za-z_$][\w$.]*)\s*<\s*600\s*\|\|\s*\1\s*<\s*[A-Za-z_$][\w$.]*/, /(?<![\w$.])(?:window\.)?(?:innerWidth|vw|w|width)\s*<\s*600\b/] },
+  // t640u predicates MC (tight rule split): one owner PER pattern. The or-portrait viewportOf form `X < 600 || X < Y` is owned ONLY by
+  // layout/doc.js (a copy in shared/device.js FAILS); the H9 width-only form `(innerWidth|vw|w|width) < 600` is owned ONLY by
+  // shared/device.js widthOnlyPhone (a copy anywhere else, layout/doc.js included, FAILS). The width-only regex skips exactly the
+  // or-portrait form (same X, then `|| X < <identifier>`), which the first regex catches instead, so on every file other than the two
+  // owners the pair matches the same lines as the old single-owner pair (no loosening).
+  { id: 'viewport-retype', parts: [
+    { owner: (f) => f === 'layout/doc.js', re: /([A-Za-z_$][\w$.]*)\s*<\s*600\s*\|\|\s*\1\s*<\s*[A-Za-z_$][\w$.]*/ },
+    { owner: (f) => f === 'shared/device.js', re: /(?<![\w$.])((?:window\.)?(?:innerWidth|vw|w|width))\s*<\s*600\b(?!\s*\|\|\s*\1\s*<\s*[A-Za-z_$])/ }] },
   { id: 'font-check', owner: () => false, res: [/\bfonts\s*\.\s*check\s*\(/] },
 ];
+// a rule hits a line when a regex matches outside its owner (per-part owners for split rules)
+const ruleHit = (r, f, ln) => (r.parts ? r.parts.some((p) => !p.owner(f) && p.re.test(ln)) : !r.owner(f) && r.res.some((re) => re.test(ln)));
 const MODEL_RE = /new\s+THREE\.(?:Mesh|[A-Za-z]*Geometry)\s*\(/;
 const GLOBAL_RE = /\bwindow\s*\.\s*(__[A-Za-z0-9_$]+)/g;
 
@@ -198,7 +208,7 @@ export async function runCheck({ root, allowlist = [], globalsList = null, plant
     lines.forEach((ln, k) => {
       if (!ln.trim()) return;
       const text = (raw[k] || '').trim();   // full line: allowlist patterns match it; the report truncates for display
-      for (const r of RULES) if (!r.owner(f) && r.res.some((re) => re.test(ln))) hits.push({ rule: r.id, file: f, line: k + 1, text });
+      for (const r of RULES) if (ruleHit(r, f, ln)) hits.push({ rule: r.id, file: f, line: k + 1, text });
       for (const rt of RETIRED) if (rt.re && rt.re.test(ln)) hits.push({ rule: 'retired-names', file: f, line: k + 1, text });
       if (globalsList) for (const m of ln.matchAll(GLOBAL_RE)) if (!globalsList.has(m[1])) hits.push({ rule: 'window-globals', file: f, line: k + 1, text: `new name window.${m[1]}: ${text}` });
     });

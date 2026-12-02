@@ -1,0 +1,19 @@
+     served root /workspace/website/preview-zp-landing-t640u
+ok   S. index.html imports rowLayout from './apps-row.js' exactly once, no other apps-row.js specifier — imports 1, specifiers 1
+ok   S. amp11WidgetRow calls rowLayout(
+ok   S. no row maths of its own in index.html
+ok   S. rowLayout defined only in apps-row.js (no second copy) — apps-row.js
+ok   Playwright available; served apps-row.js exports rowLayout
+ok   D. 393x852 placement read-out and real row measured — 30 s
+     393x852 amp7 place v4; real row: n 4, applied scale 1.1600, safe-left 0, intro rise 14.00, rest bottom 757.98, first tile left 8.09, layout.json tiles {"x":0,"y":42,"s":1.16}
+     393x852 rowLayout(): size 88, vwid 102.08, pitch 118.08, leftPad 8.14, overflow true
+     393x852 amp avoided  x 8.14..393.00  y 655.90..757.98  tile 102.08  (circles 6)
+     393x852 expected     x 8.14..393.00  y 655.90..757.98  tile 102.08
+ok   D. 393x852 amp avoided area = rowLayout() across + the real row's rest bottom (<= 0.5 px) — x0 +0.00, x1 +0.00, y0 +0.00, y1 +0.00, tile +0.00
+ok   D. 1280x800 placement read-out and real row measured — 47 s
+     1280x800 amp7 place v4; real row: n 4, applied scale 0.9600, safe-left 0, intro rise 0.00, rest bottom 712.19, first tile left 357.80, layout.json tiles {"x":-0.1641845703125,"y":0.1641845703125,"s":0.96}
+     1280x800 rowLayout(): size 129, vwid 129.00, pitch 145.00, leftPad 358.00, overflow false
+     1280x800 amp avoided  x 358.00..922.00  y 583.19..712.19  tile 129.00  (circles 7)
+     1280x800 expected     x 358.00..922.00  y 583.19..712.19  tile 129.00
+ok   D. 1280x800 amp avoided area = rowLayout() across + the real row's rest bottom (<= 0.5 px) — x0 +0.00, x1 +0.00, y0 +0.00, y1 +0.00, tile +0.00
+PASS t640u-tile-row-one-source

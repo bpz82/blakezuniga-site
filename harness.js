@@ -45,6 +45,7 @@ import { ACTIVE, RETIRED } from './widget-ids.js';
 import { widgets, brokenWidget } from './widgets.js';
 import { setReveal } from './shared/signals.js';
 import { GAP, rowLayout, activeDot, pagePositions, dotsPlacement } from './apps-row.js';   // t560u pass 3: pure row maths (no shrink, peek, dots)
+import { widthOnlyPhone } from './shared/device.js';   // t640u predicates step: the H9 width-only phone rule (vw < 600), one owner
 
 const ID_RE = /^[a-z][a-z0-9-]{1,31}$/;
 const MAX_TITLE = 32;
@@ -607,7 +608,7 @@ function render() {
   // phone (vw < 600): the gap is measured AFTER the scale (visual pitch = size * s + GAP) so the tiles never touch.
   // t560u pass 3: tiles are real layout children of the native scroll track (left / top, scaled about their left-bottom corner,
   // so the layout box = the visual box and scroll-snap lines up); scrolling is the browser's, not a JS offset.
-  const ph = vw < 600;
+  const ph = widthOnlyPhone(vw);
   if (ph && sc !== lastSc) { lastSc = sc; layout(); return; }   // tiles.s arrived/changed after layout(): re-centre + re-fit once
   const vwid = ph ? size * sc : size;
   const x0 = lay ? lay.leftPad : rowX;
@@ -784,8 +785,8 @@ function layout() {
   } catch (_) {
     /* no insets */
   }
-  const margin = vw < 600 ? 16 : 24;
-  const phone = vw < 600;
+  const margin = widthOnlyPhone(vw) ? 16 : 24;
+  const phone = widthOnlyPhone(vw);
   const sc = tileScale();
   // phone (Blake t405u "more square again"): square tiles, 22.5% of vw (88 px at 390), so after tiles.s (1.16 on Blake's phone
   // layout) they are ~102 x 102 px (the old clunky ones were 123 x 123). Lighter chrome stays (harness.css). Never below 56 px,

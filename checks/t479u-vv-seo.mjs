@@ -361,6 +361,22 @@ function t640uOnlySignalsHunks(p, b, c) {
   for (const [from, to] of T640U_SIG_REPIN[p]) { const k = s.indexOf(from); if (k < 0 || s.indexOf(from, k + 1) >= 0) return false; s = s.slice(0, k) + to + s.slice(k + from.length); }
   return Buffer.compare(Buffer.from(s), c) === 0;
 }
+// t640u predicates step MEASUREMENT CHANGE (D1 tight extension, Blake via the parent 2:05 AM ET Dec 2; WEBSITE, Claude review pending):
+// harness.js may ALSO be exactly 5689f16 + the two step-10 signals hunks + EXACTLY these three hunks (each anchor found exactly once
+// after the signals hunks): one `import { widthOnlyPhone } from './shared/device.js';` line right after the apps-row.js import, and
+// the three width-only `vw < 600` uses replaced by `widthOnlyPhone(vw)` (same predicate, one owner: shared/device.js). Any other byte
+// (a partial hunk, the predicates hunks without the signals hunks, an extra comment) still FAILS.
+const T640U_PRED_REPIN = [
+  ["import { GAP, rowLayout, activeDot, pagePositions, dotsPlacement } from './apps-row.js';   // t560u pass 3: pure row maths (no shrink, peek, dots)\n",
+    "import { GAP, rowLayout, activeDot, pagePositions, dotsPlacement } from './apps-row.js';   // t560u pass 3: pure row maths (no shrink, peek, dots)\nimport { widthOnlyPhone } from './shared/device.js';   // t640u predicates step: the H9 width-only phone rule (vw < 600), one owner\n"],
+  ['  const ph = vw < 600;\n', '  const ph = widthOnlyPhone(vw);\n'],
+  ['  const margin = vw < 600 ? 16 : 24;\n  const phone = vw < 600;\n', '  const margin = widthOnlyPhone(vw) ? 16 : 24;\n  const phone = widthOnlyPhone(vw);\n']];
+function t640uSignalsPlusPredHunks(b, c) {
+  let s = b.toString('utf8');
+  for (const [from, to] of [...T640U_SIG_REPIN['harness.js'], ...T640U_PRED_REPIN]) { const k = s.indexOf(from); if (k < 0 || s.indexOf(from, k + 1) >= 0) return false; s = s.slice(0, k) + to + s.slice(k + from.length); }
+  return Buffer.compare(Buffer.from(s), c) === 0;
+}
+let harnessPredGate = false;   // set below: harness.js is exactly 5689f16 + signals hunks + the predicates hunks
 // t677u SF-7 re-pin (Blake t677u 7:57 PM ET Dec 1 2026): after preview-zp-landing (4de7c3a) was rebased onto t640u-build (dc27357)
 // as new branch preview-zp-landing-t640u. Official preview-zp-landing left at 4de7c3a. The four t564u files use 5689f16 as their
 // ZP baseline (sha256 pinned; 5689f16 remains reachable in this repo via preview-zp-landing, it is not an ancestor of this branch):
@@ -391,8 +407,10 @@ for (const p of ['harness.css', 'harness.js', 'widgets.js', 'chrome.css', 'chrom
   }
   if (p === 'harness.js') {
     const b = baseZp(p), same = !!b && !!c && Buffer.compare(b, c) === 0, hk = !same && !!b && !!c && t640uOnlySignalsHunks(p, b, c);
-    info(`${p}: ${same ? 'byte-identical to 5689f16' : hk ? '5689f16 + exactly the t640u step-10 signals.js import + fallback hunk' : 'differs from 5689f16 beyond the t640u step-10 hunks'}`);
-    t(`f. ${p} byte-identical to the t564u baseline (t677u SF-7: or exactly 5689f16 + the shared/signals.js import + the one fallback hunk)`, same || hk);
+    const hp = !same && !hk && !!b && !!c && t640uSignalsPlusPredHunks(b, c);
+    harnessPredGate = hp;
+    info(`${p}: ${same ? 'byte-identical to 5689f16' : hk ? '5689f16 + exactly the t640u step-10 signals.js import + fallback hunk' : hp ? '5689f16 + exactly the t640u step-10 signals hunks + the t640u predicates widthOnlyPhone import + 3 call hunks' : 'differs from 5689f16 beyond the t640u step-10 + predicates hunks'}`);
+    t(`f. ${p} byte-identical to the t564u baseline (t677u SF-7: or exactly 5689f16 + the shared/signals.js import + the one fallback hunk; t640u predicates: + optionally exactly the widthOnlyPhone import + 3 call hunks)`, same || hk || hp);
     continue;
   }
   if (p === 'widgets.js') {
@@ -574,12 +592,20 @@ for (const r of T640U_INTRO_ADD) info(`t640u ${r} ${dropOnce(fpA2, r, sigGate) ?
 const T640U_ROW_ADD = 'index.html:import:./apps-row.js';
 const rowGate = sigGate && fpA.refs.includes(appsRowRef);
 info(`t640u ${T640U_ROW_ADD} ${dropOnce(fpA2, T640U_ROW_ADD, rowGate) ? 'excluded once (signals gate + harness.js apps-row.js import; step 14 rowLayout import)' : rowGate ? 'not present' : 'NOT excluded (signals gate or harness.js apps-row.js import missing)'}`);
+// t640u predicates step MEASUREMENT CHANGE (D1 tight extension, Blake via the parent 2:05 AM ET Dec 2; WEBSITE, Claude review pending):
+// shared/device.js is already first-paint (the device modulepreload + the index.html guitar-script import, devGate). Only under the
+// signals gate (which implies devGate) AND only while harness.js is exactly 5689f16 + signals hunks + the predicates hunks (f above),
+// each at most ONCE: harness.js:import:./shared/device.js and (only while harness.js still imports ./apps-row.js)
+// apps-row.js:import:./shared/device.js (widthOnlyPhone; same module instance, no new request, no new preload). A second specifier,
+// any ref device.js gains, harness.js differing from that exact hunk set: shows as added, FAIL.
+const T640U_PRED_ADD = [['harness.js:import:./shared/device.js', sigGate && harnessPredGate], ['apps-row.js:import:./shared/device.js', rowGate && harnessPredGate]];
+for (const [r, ok] of T640U_PRED_ADD) info(`t640u ${r} ${dropOnce(fpA2, r, ok) ? 'excluded once (signals gate + harness.js = 5689f16 + signals + predicates hunks)' : ok ? 'not present' : 'NOT excluded (signals gate or the harness.js predicates identity gate does not hold)'}`);
 {
   const left = fpB2.slice(), extra = [];
   for (const r of fpA2) { const k = left.indexOf(r); if (k >= 0) left.splice(k, 1); else extra.push(r); }
   info(`first-paint diff vs baseline after exclusions: added ${JSON.stringify(extra)}; removed ${JSON.stringify(left)}`);
 }
-t('g. first-paint request references unchanged (same count, same order; t495u alternate jsonld link, t640u shared/assets.js modulepreload + its 2 import specifiers, t640u shared/device.js modulepreload + its <= 2 index.html import specifiers, t640u step 7 shared/skin.js modulepreload + its 3 specifiers, t640u step 8 shared/orbit.js modulepreload + its 6 listed specifiers, t640u step 9 shared/stage.js modulepreload + its 1 index.html specifier, t640u step 10 shared/signals.js modulepreload + its 3 listed specifiers (index.html, harness.js, amp-chrome.js; each once), t640u step 11 index.html import of ./layout/title.js (INTRO; once, under the signals gate), t640u step 14 index.html import of ./apps-row.js (rowLayout; once, under the signals gate while harness.js imports it), and the t640u photosWidget()/speed-layout removals excluded once each under their gates)', fpA2.length === fpB2.length && fpA2.join('\n') === fpB2.join('\n'));
+t('g. first-paint request references unchanged (same count, same order; t495u alternate jsonld link, t640u shared/assets.js modulepreload + its 2 import specifiers, t640u shared/device.js modulepreload + its <= 2 index.html import specifiers, t640u step 7 shared/skin.js modulepreload + its 3 specifiers, t640u step 8 shared/orbit.js modulepreload + its 6 listed specifiers, t640u step 9 shared/stage.js modulepreload + its 1 index.html specifier, t640u step 10 shared/signals.js modulepreload + its 3 listed specifiers (index.html, harness.js, amp-chrome.js; each once), t640u step 11 index.html import of ./layout/title.js (INTRO; once, under the signals gate), t640u step 14 index.html import of ./apps-row.js (rowLayout; once, under the signals gate while harness.js imports it), the t640u predicates harness.js + apps-row.js imports of ./shared/device.js (once each, under the signals gate and the harness.js predicates identity gate), and the t640u photosWidget()/speed-layout removals excluded once each under their gates)', fpA2.length === fpB2.length && fpA2.join('\n') === fpB2.join('\n'));
 t('g. vinyl-vault.js not in the first-paint module set', !fpA.files.includes('apps/vinyl-vault/vinyl-vault.js'));
 
 // ---------- h: robots ----------

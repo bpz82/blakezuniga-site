@@ -4,6 +4,7 @@
 // When the row is wider than the viewport it scrolls (native overflow-x + scroll-snap, see harness.css .zg-track) and the next
 // tile peeks past the right edge at rest (30-45% visible) so the customer can see there is more. When it fits, the row is centred
 // as before, with no peek, no fades and no dots.
+import { widthOnlyPhone } from './shared/device.js';   // t640u predicates step: the H9 width-only phone rule (vw < 600), one owner
 export const GAP = 16;          // px between tiles
 export const PEEK_MIN = 0.25;
 export const PEEK_MAX = 0.6;
@@ -20,7 +21,7 @@ export function tileSize(vw, phone) {
 //   peekFraction, dots, fade, rowMin, phone }
 //   sc = tiles.s phone scale (default 1), sl = left safe-area inset.
 export function rowLayout({ vw, count, sc = 1, sl = 0, phone }) {
-  if (phone === undefined) phone = vw < 600;
+  if (phone === undefined) phone = widthOnlyPhone(vw);
   const n = Math.max(1, count | 0);
   const margin = phone ? 16 : 24;
   const rowMin = Math.max(margin, sl + margin);

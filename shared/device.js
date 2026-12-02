@@ -47,3 +47,16 @@ export const LIGHT_SLOT_COARSE = (() => {
 export function anisoFor(renderer) {
   return Math.min(renderer.capabilities.getMaxAnisotropy(), PHONE_TIER ? 4 : 8);
 }
+
+// t640u predicates step (Blake via the parent, 2:05 AM ET Dec 2): two more rules moved here VERBATIM. Each is its OWN rule, not an
+// alias of TOUCH_INPUT / PHONE_TIER / coarseNow, and not layout/doc.js viewportOf (merging any of them changes behaviour).
+// Q4 touch points: was zuniga-philosophy/zp-landing.js start3D() `(navigator.maxTouchPoints || 0) > 0`. Read live at call time, NO
+// try/catch (as the inline expression: no navigator throws exactly as before). zp-landing calls it at the same spot.
+export function hasTouchPoints() {
+  return (navigator.maxTouchPoints || 0) > 0;
+}
+// H9 width-only phone: was apps-row.js rowLayout `phone = vw < 600` and harness.js `vw < 600` (tile scale, row margin, phone flag).
+// Width only, portrait ignored: DISTINCT from viewportOf (`w < 600 || w < h`), which stays in layout/doc.js.
+export function widthOnlyPhone(vw) {
+  return vw < 600;
+}

@@ -30,7 +30,7 @@ import path from 'node:path';
 import http from 'node:http';
 import { spawnSync, execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const argv = process.argv.slice(2);
@@ -139,7 +139,15 @@ const chromePath = () => {
 };
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
   '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.glb': 'model/gltf-binary', '.ktx2': 'image/ktx2', '.wasm': 'application/wasm' };
-const M = await import('data:text/javascript;base64,' + Buffer.from(appsRow).toString('base64'));
+// t640u predicates MEASUREMENT CHANGE (tight; Blake via the parent 2:05 AM ET Dec 2; WEBSITE, Claude review pending): apps-row.js now
+// imports { widthOnlyPhone } from './shared/device.js'. A data: URL cannot resolve a relative specifier, so EXACTLY that one specifier
+// (at most once) is pointed at the served root's shared/device.js file URL (the same bytes the server sends; device.js is never
+// overlaid). Every other byte of the served apps-row.js is imported as before; any other relative import still throws here.
+const DEV_SPEC = "from './shared/device.js'";
+const devN = appsRow.split(DEV_SPEC).length - 1;
+if (devN > 1) { ok(false, `served apps-row.js has ${devN} './shared/device.js' specifiers (expected at most 1)`); process.exit(1); }
+const appsRowNode = appsRow.replace(DEV_SPEC, `from '${pathToFileURL(path.join(root, 'shared/device.js')).href}'`);
+const M = await import('data:text/javascript;base64,' + Buffer.from(appsRowNode).toString('base64'));
 const PW = loadPlaywright();
 if (ok(!!PW && typeof M.rowLayout === 'function', 'Playwright available; served apps-row.js exports rowLayout')) {
   const server = http.createServer((req, res) => {

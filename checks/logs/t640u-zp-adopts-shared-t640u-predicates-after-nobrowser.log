@@ -1,0 +1,15 @@
+ok   (A) zuniga-philosophy/notebook.skin.js default-exports the notebook manifest (paper canvas 1536 desktop / 1024 phone)
+ok   (A) shared/models.js MODELS has the notebook row (owner zp-landing.js, skin notebook.skin.js, motion GUITAR_ORBIT)
+ok   (A) zp-scene.js calls shared/stage.js setupStage with post: false and deps { THREE }
+ok   (A) zp-scene.js keeps the caller shape: THREE re-export, HOME_L, pixelRatioFor, setupStage(renderer, scene, camera, focus, mobile)
+ok   (A) zp-scene.js is a thin wrapper (builds nothing: no new THREE.*, lights, PMREM, renderer settings or render call of its own)
+ok   (A) zp-orbit.js = shared/orbit.js createOrbit(NOTEBOOK_ORBIT = { ...GUITAR_ORBIT, frame: 'object' }) (step 13 MC: config only, pitch kept), no maths of its own
+ok   (A) zp-landing.js reads the paper size via canvasSize(NOTEBOOK_SKIN, 'paper', mobile); ZP's own touch-OR-small mobile rule unchanged (Decision 9 not applied)
+ok   (B) snapshot checks/t640u-zp-snapshot-af8164b.json present, captured on af8164b
+ok   (B phone) page boots in the harness
+ok   (B phone) 532 fixed-dt frames (entrance, touch drag right+down, mouse drag left, idle spin, resize): camera pos (x mirrored about the look target, step 13 MC) / look / aspect and setSize/render order equal af8164b — worst |diff| 0
+ok   (B phone) boot setSize / setPixelRatio / render sequence and pixel ratio equal af8164b — setPixelRatio,setSize 393x452,setSize 393x452,render,render pr 1.5 vs setPixelRatio,setSize 393x452,setSize 393x452,render,render pr 1.5
+ok   (B desktop) page boots in the harness
+ok   (B desktop) 532 fixed-dt frames (entrance, touch drag right+down, mouse drag left, idle spin, resize): camera pos (x mirrored about the look target, step 13 MC) / look / aspect and setSize/render order equal af8164b — worst |diff| 0
+ok   (B desktop) boot setSize / setPixelRatio / render sequence and pixel ratio equal af8164b — setPixelRatio,setSize 1280x520,setSize 1280x520,render,render pr 2 vs setPixelRatio,setSize 1280x520,setSize 1280x520,render,render pr 2
+PASS t640u-zp-adopts-shared

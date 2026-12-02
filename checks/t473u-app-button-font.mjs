@@ -13,7 +13,7 @@
 // Minimums (declared / computed from --zg-size, before any fitTileLabels shrink):
 //   phone 393 px: >= 14 px (was ~9.24 px at 0.105 * 88)
 //   desktop widths (size 106..129): >= 16 px (was ~11.66..14.19 px at 0.11 * size)
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
@@ -128,7 +128,22 @@ t('phone tile size formula still vw * 0.225, clamp 56..100',
   /size\s*=\s*phone\s*\?\s*Math\.max\(\s*56\s*,\s*Math\.min\(\s*100\s*,\s*Math\.round\(\s*vw\s*\*\s*0\.225\s*\)\s*\)\s*\)/.test(js));
 t('desktop tile size formula still vw * 0.168, clamp 106..129',
   /Math\.min\(\s*129\s*,\s*Math\.max\(\s*106\s*,\s*vw\s*\*\s*0\.168\s*\)\s*\)/.test(js));
-t('phone breakpoint still vw < 600', /const phone = vw < 600/.test(js) && /const margin = vw < 600 \? 16 : 24/.test(js));
+// t640u predicates step MEASUREMENT CHANGE (tight; Blake via the parent 2:05 AM ET Dec 2; WEBSITE, Claude review pending): the
+// breakpoint text may ALSO be `widthOnlyPhone(vw)`, but only when harness.js imports exactly `{ widthOnlyPhone }` from
+// './shared/device.js', defines no widthOnlyPhone of its own, and that export (evaluated, not parsed) equals `v < 600` on a grid
+// incl. 599 / 599.5 / 600 / 600.5 / NaN / +-Infinity. Same 600 px breakpoint, width only.
+const bpOld = /const phone = vw < 600/.test(js) && /const margin = vw < 600 \? 16 : 24/.test(js);
+const bpNew = await (async () => {
+  if (!(/const phone = widthOnlyPhone\(vw\);/.test(js) && /const margin = widthOnlyPhone\(vw\) \? 16 : 24;/.test(js))) return false;
+  if ((js.match(/import \{ widthOnlyPhone \} from '\.\/shared\/device\.js';/g) || []).length !== 1 || /function\s+widthOnlyPhone|widthOnlyPhone\s*=/.test(js)) return false;
+  let D;
+  try { D = await import(pathToFileURL(path.join(root, 'shared/device.js')).href); } catch (_) { return false; }
+  if (typeof D.widthOnlyPhone !== 'function') return false;
+  const grid = [NaN, -Infinity, Infinity, 0, 1, 320, 390, 393, 599, 599.5, 599.999, 600, 600.001, 600.5, 601, 768, 1024, 1280, 1920, 2560];
+  for (let v = 0; v <= 2600; v += 0.5) grid.push(v);
+  return grid.every((v) => D.widthOnlyPhone(v) === (v < 600));
+})();
+t('phone breakpoint still vw < 600 (t640u predicates: or widthOnlyPhone(vw) from shared/device.js, evaluated equal to vw < 600)', bpOld || bpNew);
 
 function tileSize(vw) {
   // t560u pass 3: no shrink-to-fit any more (the row scrolls instead): exactly the harness.js formula for any tile count

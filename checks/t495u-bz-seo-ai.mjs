@@ -337,6 +337,20 @@ function t640uOnlySignalsHunks(p, b, c) {
   for (const [from, to] of T640U_SIG_REPIN[p]) { const k = s.indexOf(from); if (k < 0 || s.indexOf(from, k + 1) >= 0) return false; s = s.slice(0, k) + to + s.slice(k + from.length); }
   return Buffer.compare(Buffer.from(s), c) === 0;
 }
+// t640u predicates step MEASUREMENT CHANGE (D1 tight extension, same pins as checks/t479u-vv-seo.mjs; Blake via the parent 2:05 AM ET
+// Dec 2; WEBSITE, Claude review pending): harness.js may ALSO be exactly 5689f16 + the two step-10 signals hunks + EXACTLY the
+// widthOnlyPhone import line (right after the apps-row.js import) + the three `vw < 600` -> `widthOnlyPhone(vw)` hunks (each anchor
+// found exactly once). Any other byte still FAILS. t495u's first-paint row is the index.html tag list, which this step does not touch.
+const T640U_PRED_REPIN = [
+  ["import { GAP, rowLayout, activeDot, pagePositions, dotsPlacement } from './apps-row.js';   // t560u pass 3: pure row maths (no shrink, peek, dots)\n",
+    "import { GAP, rowLayout, activeDot, pagePositions, dotsPlacement } from './apps-row.js';   // t560u pass 3: pure row maths (no shrink, peek, dots)\nimport { widthOnlyPhone } from './shared/device.js';   // t640u predicates step: the H9 width-only phone rule (vw < 600), one owner\n"],
+  ['  const ph = vw < 600;\n', '  const ph = widthOnlyPhone(vw);\n'],
+  ['  const margin = vw < 600 ? 16 : 24;\n  const phone = vw < 600;\n', '  const margin = widthOnlyPhone(vw) ? 16 : 24;\n  const phone = widthOnlyPhone(vw);\n']];
+function t640uSignalsPlusPredHunks(b, c) {
+  let s = b.toString('utf8');
+  for (const [from, to] of [...T640U_SIG_REPIN['harness.js'], ...T640U_PRED_REPIN]) { const k = s.indexOf(from); if (k < 0 || s.indexOf(from, k + 1) >= 0) return false; s = s.slice(0, k) + to + s.slice(k + from.length); }
+  return Buffer.compare(Buffer.from(s), c) === 0;
+}
 // t677u SF-7 re-pin (Blake t677u 7:57 PM ET Dec 1 2026): 5689f16 is the ZP baseline for harness.css / harness.js / widgets.js
 // (sha256 pinned; official preview-zp-landing left at 4de7c3a). harness.css is unchanged vs 5689f16; harness.js is 5689f16 plus
 // the two t640u step-10 signals hunks; widgets.js is 5689f16 minus the pinned photosWidget() block. amp-chrome.js stays on the
@@ -364,8 +378,9 @@ for (const p of ['apps/vinyl-vault/vinyl-vault.js', 'robots.txt',
   }
   if (p === 'harness.js') {
     const b = baseZp(p), same = !!b && !!c && Buffer.compare(b, c) === 0, hk = !same && !!b && !!c && t640uOnlySignalsHunks(p, b, c);
-    info(`${p}: ${same ? 'byte-identical to 5689f16' : hk ? '5689f16 + exactly the t640u step-10 signals.js import + fallback hunk' : 'differs from 5689f16 beyond the t640u step-10 hunks'}`);
-    t(`D. ${p} byte-identical to the t564u baseline (t677u SF-7: or exactly 5689f16 + the shared/signals.js import + the one fallback hunk)`, same || hk);
+    const hp = !same && !hk && !!b && !!c && t640uSignalsPlusPredHunks(b, c);
+    info(`${p}: ${same ? 'byte-identical to 5689f16' : hk ? '5689f16 + exactly the t640u step-10 signals.js import + fallback hunk' : hp ? '5689f16 + exactly the t640u step-10 signals hunks + the t640u predicates widthOnlyPhone import + 3 call hunks' : 'differs from 5689f16 beyond the t640u step-10 + predicates hunks'}`);
+    t(`D. ${p} byte-identical to the t564u baseline (t677u SF-7: or exactly 5689f16 + the shared/signals.js import + the one fallback hunk; t640u predicates: + optionally exactly the widthOnlyPhone import + 3 call hunks)`, same || hk || hp);
     continue;
   }
   if (p === 'widgets.js') {

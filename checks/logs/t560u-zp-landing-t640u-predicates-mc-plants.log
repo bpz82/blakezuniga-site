@@ -1,0 +1,5 @@
+OK   control: working tree copy, unplanted: import row expect ok, got: ok   t619u MC: JS imports only zp-*.js + three (no addons)
+OK   plant S1: a second shared specifier '../shared/signals.js' in zp-landing.js: import row expect FAIL, got: FAIL t619u MC: JS imports only zp-*.js + three (no addons) — ../shared/signals.js
+OK   plant S2: device.js reached by a different specifier './../shared/device.js': import row expect FAIL, got: FAIL t619u MC: JS imports only zp-*.js + three (no addons) — ./../shared/device.js
+OK   plant S3: a home module '../harness.js' in zp-landing.js: import row expect FAIL, got: FAIL t619u MC: JS imports only zp-*.js + three (no addons) — ../harness.js
+ALL t560u IMPORT-ROW PLANTS FAIL, CONTROL ok
