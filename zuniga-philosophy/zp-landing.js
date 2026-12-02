@@ -10,6 +10,8 @@
 import { ENTRANCE_END_MS, entranceState, floatOffset, padSpec, PAD_SCALE } from './zp-entrance.js';
 import { fitLayout, layoutVars, padFitPoints, fitDistance, pitchFit, resizePlan, PAD_TITLE, FOV, ELEV } from './zp-fit.js';
 import { loadPadFont, printPadTitle } from './zp-font.js';
+import { canvasSize } from '../shared/skin.js';
+import NOTEBOOK_SKIN from './notebook.skin.js';
 
 const LOAD_TIMEOUT_MS = 12000;
 const FONT_WAIT_MS = 2500; // first frame waits this long for the title font
@@ -181,6 +183,32 @@ function buildPad(THREE, k, maxAniso, texW) {
   return { group, mats, W, H, T, spec, g, cv, pxIn, paperTex };
 }
 
+/* Soft blob shadow plane under the notebook (index.html ~1889-1925): dark core inside a faint warm pool. t640u step 12: moved here
+   from zp-scene.js unchanged (zp-scene.js is now a thin wrapper over shared/stage.js; this file owns the notebook in shared/models.js). */
+function buildBlob(THREE) {
+  const cv = document.createElement('canvas');
+  cv.width = 256; cv.height = 64;
+  const cx = cv.getContext('2d');
+  cx.translate(128, 32);
+  cx.scale(1, 0.25);
+  const grd = cx.createRadialGradient(0, 0, 0, 0, 0, 128);
+  grd.addColorStop(0, 'rgba(0,0,0,0.92)');
+  grd.addColorStop(0.42, 'rgba(0,0,0,0.7)');
+  grd.addColorStop(0.62, 'rgba(70,40,30,0.28)');
+  grd.addColorStop(0.8, 'rgba(120,70,50,0.12)');
+  grd.addColorStop(1, 'rgba(120,70,50,0)');
+  cx.fillStyle = grd;
+  cx.fillRect(-128, -128, 256, 256);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false, opacity: 0 });
+  const blob = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat);
+  blob.rotation.x = -Math.PI / 2;
+  blob.position.y = 0.05;
+  blob.renderOrder = 1;
+  return blob;
+}
+
 /* ---------------- 3D hero ---------------- */
 async function start3D(reduced) {
   if (!hero) throw new Error('#zp-hero missing');
@@ -210,14 +238,14 @@ async function start3D(reduced) {
     const size = L * 0.16;
     const k = size * 0.27 * PAD_SCALE; // world units per pad inch
     const maxAniso = Math.min(renderer.capabilities.getMaxAnisotropy(), mobile ? 4 : 8);
-    const pad = buildPad(THREE, k, maxAniso, mobile ? 1024 : 1536);
+    const pad = buildPad(THREE, k, maxAniso, canvasSize(NOTEBOOK_SKIN, 'paper', mobile)); // t640u step 12: 1536 desktop / 1024 phone from notebook.skin.js (tier = this page's `mobile`, Decision 9 not applied)
     const padBottom = 14;
     const padY = padBottom + pad.H / 2;
     pad.group.position.set(0, padY, 0);
     pad.group.rotation.set(pad.spec.pose.tiltX, pad.spec.pose.tiltY, pad.spec.pose.tiltZ);
     scene.add(pad.group);
 
-    const padBlob = S.buildBlob();
+    const padBlob = buildBlob(THREE);
     padBlob.scale.set(pad.W * 1.3, pad.W * 0.42, 1);
     padBlob.position.set(0, 0.06, 2);
     scene.add(padBlob);

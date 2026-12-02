@@ -4,16 +4,17 @@
 // What it used to close over is now passed in: Q.mobile / Q.shadowSize -> { mobile, shadowSize }; THREE and the postprocessing
 // constructors -> deps = { THREE, EffectComposer, RenderPass, UnrealBloomPass, ShaderPass, OutputPass, FXAAShader }. It imports
 // nothing. It still reads the DOM (canvas textures, ?glow=, devicePixelRatio). No window globals.
-// setupStage(renderer, scene, camera, focus, { mobile, shadowSize, post, deps })
+// setupStage(renderer, scene, camera, focus, { mobile, shadowSize, post, deps, pixelRatio })
 //   -> { render, resize, env, key, floor, catcher, under, underI, ...(post ? { composer, bloom, finalPass, fxaa, setTime } : {}) }
-// Home always passes post: true. setTime(t) pins the film-grain clock (tests).
+// Home always passes post: true. setTime(t) pins the film-grain clock (tests). ZP (zuniga-philosophy/zp-scene.js, t640u step 12)
+// passes post: false, deps { THREE } and pixelRatio() (post: false only).
 /* stage5 (Grok Nov 14 9:46, Blake 'this is messy'): floor falls off to black (radial albedo falloff, matte, walk fill lights excluded),
    soft natural floor shadow (VSM blur), FXAA after tone mapping for thin chrome edges. stage4 kept. */
 /* stage4 (Grok Nov 13 9:28): organic film grain (slow cross-faded, multiplicative, black stays black). stage3 kept. */
 // ───────────────────────── STAGE v3 (under-fill for 360 orbit) / v2 (Grok, Nov 13 7:10 fixes: glare, steady black, full shadow) ─────────────────────────
 // Dramatic black studio void: baked softbox env (reflections), low-key key/rim
 // spots with soft shadows, glossy black floor + warm floor glow, bloom/vignette/grain.
-export function setupStage(renderer, scene, camera, focus, { mobile: mobileOpt, shadowSize: shadowOpt, post, deps } = {}) {
+export function setupStage(renderer, scene, camera, focus, { mobile: mobileOpt, shadowSize: shadowOpt, post, deps, pixelRatio: pixelRatioOpt } = {}) {
   const { THREE, EffectComposer, RenderPass, UnrealBloomPass, ShaderPass, OutputPass, FXAAShader } = deps;   // t640u step 9: handed in by the caller (no hidden imports)
   const C = (focus && focus.center ? focus.center : new THREE.Vector3(0, 27, 0)).clone();
   const R = (focus && focus.radius) || 70;
@@ -179,13 +180,18 @@ export function setupStage(renderer, scene, camera, focus, { mobile: mobileOpt, 
   const size = renderer.getSize(new THREE.Vector2());
   const pr0 = renderer.getPixelRatio();
   if (!post) {   // t640u step 9 (PLAN F6): post: false = the same stage drawn straight to the canvas (no composer, bloom, FXAA or grain)
+    // t640u step 12: the one post: false user is ZP (zuniga-philosophy/zp-scene.js; grain is CSS there). Its resize rule moved here
+    // as it was: the canvas is sized by CSS (setSize(w, h, false): no inline style), setPixelRatio only when the ratio changed (it
+    // is a second setSize, t640u-zp-no-blink), the ratio from the caller's pixelRatio() (ZP: 2 desktop / 1.5 phone). The caller
+    // sizes the renderer before setupStage and resizes + renders in one frame, so there is no setup-time resize here.
+    const prFor = typeof pixelRatioOpt === 'function' ? pixelRatioOpt : () => Math.min(window.devicePixelRatio || 1, mobile ? 2 : 2.5);
     const render = () => renderer.render(scene, camera);
-    const resize = (w, h, pixelRatio) => {
-      renderer.setPixelRatio(Math.min(pixelRatio || window.devicePixelRatio || 1, mobile ? 2 : 2.5));
-      renderer.setSize(w, h);
+    const resize = (w, h) => {
+      // setSize clears the buffer: the caller renders right after (t640u). setPixelRatio is a 2nd setSize, so only when it changed
+      if (renderer.getPixelRatio() !== prFor()) renderer.setPixelRatio(prFor());
+      renderer.setSize(w, h, false);
       if (camera.isPerspectiveCamera) { camera.aspect = w / h; camera.updateProjectionMatrix(); }
     };
-    resize(size.x, size.y, pr0);
     return { render, resize, env, key, floor, catcher, under, underI };
   }
   const rt = new THREE.WebGLRenderTarget(Math.max(1, size.x * pr0 | 0), Math.max(1, size.y * pr0 | 0), {

@@ -41,12 +41,22 @@ t('zp-landing.js resolves the shared woff2 with new URL(\'../assets/fonts/' + WO
   /new URL\(\s*'\.\.\/assets\/fonts\/ZunigaMission-Regular-v3\.woff2'\s*,\s*import\.meta\.url\s*\)/.test(land));
 t('zp-landing.js starts loadPadFont({ FontFace, fonts: document.fonts, url }) at module start (before start3D)',
   /loadPadFont\(\s*\{[^}]*FontFace[^}]*document\.fonts[^}]*url:/.test(land) && land.indexOf('loadPadFont(') > 0 && land.indexOf('loadPadFont(') < land.indexOf('async function start3D'));
-t('zp-font.js builds new FontFace(<family>, \'url(...) format("woff2")\', { weight: \'400\', style: \'normal\' })',
-  /new FontFace\(\s*PAD_TITLE\.familyName\s*,\s*'url\('\s*\+\s*url\s*\+\s*'\) format\("woff2"\)'\s*,\s*\{\s*weight:\s*'400',\s*style:\s*'normal'\s*\}\s*\)/.test(fontJs));
-t('zp-font.js awaits face.load() (raced with the 8 s timeout), checks face.status === \'loaded\', then fonts.add(face)',
-  /await Promise\.race\(\[\s*face\.load\(\)\s*,\s*timeout\s*\]\)/.test(fontJs) && /FONT_LOAD_TIMEOUT_MS\s*=\s*8000/.test(fontJs)
-  && /face\.status !== 'loaded'\) throw/.test(fontJs) && fontJs.indexOf("face.status !== 'loaded') throw") < fontJs.indexOf('fonts.add(face)'));
-t('one retry: on \'loadingdone\' or after FONT_RETRY_MS (2 s), then null', /addEventListener\('loadingdone'/.test(fontJs) && /FONT_RETRY_MS\s*=\s*2000/.test(fontJs) && /resolve\(null\)/.test(fontJs));
+// t640u step 12 MEASUREMENT CHANGE (tight): zp-font.js loadPadFont is now a thin caller of shared/assets.js loadFont (the same
+// attempt / retry, generalized from it), so the three text pins below read the SAME facts from the two files: zp-font.js must pass
+// exactly family PAD_TITLE.familyName, css: false, format 'woff2', descriptors { weight '400', style 'normal' }, timeoutMs { face:
+// FONT_LOAD_TIMEOUT_MS = 8000 }, retryMs FONT_RETRY_MS = 2000, and shared/assets.js must build the face from them, cap face.load(),
+// require status 'loaded' before fonts.add, and retry once on 'loadingdone' / retryMs then null. The behaviour rows (section 2) unchanged.
+const assetsJs = stripJs(rd('shared/assets.js'));
+const lf = (() => { const a = assetsJs.indexOf('export function loadFont('); return a < 0 ? '' : assetsJs.slice(a); })();
+const padCall = /export function loadPadFont\(\{ FontFace, fonts, url, timeoutMs = FONT_LOAD_TIMEOUT_MS, retryMs = FONT_RETRY_MS \}\) \{\s*return loadFont\(\{ family: PAD_TITLE\.familyName, url, FontFace, fonts, css: false, format: 'woff2', descriptors: \{ weight: '400', style: 'normal' \}, timeoutMs: \{ face: timeoutMs \}, retryMs \}\);\s*\}/.test(fontJs)
+  && /import \{ loadFont \} from '\.\.\/shared\/assets\.js'/.test(fontJs);
+t('zp-font.js builds new FontFace(<family>, \'url(...) format("woff2")\', { weight: \'400\', style: \'normal\' }) (t640u MC: via shared/assets.js loadFont format + descriptors)',
+  padCall && /const src = 'url\(' \+ url \+ '\)' \+ \(o\.format \? ' format\("' \+ o\.format \+ '"\)' : ''\);/.test(lf) && /const face = o\.descriptors \? new FF\(family, src, o\.descriptors\) : new FF\(family, src\);/.test(lf));
+t('zp-font.js awaits face.load() (raced with the 8 s timeout), checks face.status === \'loaded\', then fonts.add(face) (t640u MC: loadFont viaFace, faceMs = timeoutMs.face)',
+  padCall && /FONT_LOAD_TIMEOUT_MS\s*=\s*8000/.test(fontJs) && /faceMs = tm\.face != null \? tm\.face : 4000/.test(lf) && /await lim\(face\.load\(\), faceMs\);/.test(lf)
+  && /if \(!isLoaded\(face\)\) return null;/.test(lf) && lf.indexOf('if (!isLoaded(face)) return null;') < lf.indexOf('fonts.add(face)') && lf.indexOf('await lim(face.load(), faceMs);') < lf.indexOf('if (!isLoaded(face)) return null;')
+  && /return \(o\.css === false \? null : await viaCss\(\)\) \|\| \(await viaFace\(\)\) \|\| \(await retry\(\)\);/.test(lf));
+t('one retry: on \'loadingdone\' or after FONT_RETRY_MS (2 s), then null (t640u MC: loadFont retry)', padCall && /FONT_RETRY_MS\s*=\s*2000/.test(fontJs) && /addEventListener\('loadingdone', go\)/.test(lf) && /t = setTimeout\(go, retryMs\)/.test(lf) && /viaFace\(\)\.then\(resolve, \(\) => resolve\(null\)\)/.test(lf));
 const dpt = (() => { const a = fontJs.indexOf('function drawPadTitle('); if (a < 0) return ''; let i = fontJs.indexOf('{', a), d = 0; for (; i < fontJs.length; i++) { if (fontJs[i] === '{') d++; else if (fontJs[i] === '}' && --d === 0) break; } return fontJs.slice(a, i + 1); })();
 t('drawPadTitle returns false unless face.status === \'loaded\' (before any fillText)', /if \(!face \|\| face\.status !== 'loaded'\) return false/.test(dpt) && dpt.indexOf("face.status !== 'loaded'") < dpt.indexOf('fillText'));
 t('drawPadTitle is NOT gated on document.fonts.check (nowhere in the page JS)', dpt.length > 0 && !/fonts\.check\(/.test(allJs) && !/document\.fonts\.load\(/.test(allJs));

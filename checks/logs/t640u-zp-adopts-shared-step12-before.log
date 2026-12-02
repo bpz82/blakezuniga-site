@@ -1,0 +1,29 @@
+FAIL (A) zuniga-philosophy/notebook.skin.js default-exports the notebook manifest (paper canvas 1536 desktop / 1024 phone) — Cannot find module '/workspace/website/module-system-notes/build-t640u/step12-head-af8164b/zuniga-philosophy/notebook.skin.js' imported from /workspace/website/preview-zp-landing-t640u/checks/t640u-zp-adopts-shared.mjs
+FAIL (A) shared/models.js MODELS has the notebook row (owner zp-landing.js, skin notebook.skin.js, motion GUITAR_ORBIT)
+FAIL (A) zp-scene.js calls shared/stage.js setupStage with post: false and deps { THREE }
+FAIL (A) zp-scene.js keeps the caller shape: THREE re-export, HOME_L, pixelRatioFor, setupStage(renderer, scene, camera, focus, mobile)
+FAIL (A) zp-scene.js is a thin wrapper (builds nothing: no new THREE.*, lights, PMREM, renderer settings or render call of its own)
+FAIL (A) zp-orbit.js = shared/orbit.js createOrbit(GUITAR_ORBIT) unchanged (camera frame), no maths of its own
+FAIL (A) zp-landing.js reads the paper size via canvasSize(NOTEBOOK_SKIN, 'paper', mobile); ZP's own touch-OR-small mobile rule unchanged (Decision 9 not applied)
+ok   (B) snapshot ../../../preview-zp-landing-t640u/checks/t640u-zp-snapshot-af8164b.json present, captured on af8164b
+ok   (B phone) page boots in the harness
+ok   (B phone) 532 fixed-dt frames (entrance, touch drag right+down, mouse drag left, idle spin, resize): camera pos / look / aspect and setSize/render order equal af8164b — worst |diff| 0
+ok   (B phone) boot setSize / setPixelRatio / render sequence and pixel ratio equal af8164b — setPixelRatio,setSize 393x452,setSize 393x452,render,render pr 1.5 vs setPixelRatio,setSize 393x452,setSize 393x452,render,render pr 1.5
+ok   (B desktop) page boots in the harness
+ok   (B desktop) 532 fixed-dt frames (entrance, touch drag right+down, mouse drag left, idle spin, resize): camera pos / look / aspect and setSize/render order equal af8164b — worst |diff| 0
+ok   (B desktop) boot setSize / setPixelRatio / render sequence and pixel ratio equal af8164b — setPixelRatio,setSize 1280x520,setSize 1280x520,render,render pr 2 vs setPixelRatio,setSize 1280x520,setSize 1280x520,render,render pr 2
+ok   (C) Playwright available
+     (C 393) {"size":[589,835],"sha":"f116df203a3bd7e0f16f26a03b0c14d2178dc3ee63cfa762cee8d98cf7df8d4e","yellow":4298,"red":297,"dragSign":1,"spinSign":1,"margins":[-0.04752,-0.03128,-0.02938],"errs":[]}
+ok   (C 393) /zuniga-philosophy/ renders the notebook (WebGL canvas read back)
+ok   (C 393) WebGL canvas pixels at t = 2 s: sha256 equal to af8164b (pixel diff 0) — f116df203a3bd7e0 [589,835] vs f116df203a3bd7e0 [589,835]
+ok   (C 393) real-page screen-shift sign after a rightward drag equals af8164b (no flip in step 12) — 1 vs 1
+ok   (C 393) real-page screen-shift sign of the idle spin equals af8164b (no flip in step 12) — 1 vs 1
+ok   (C 393) no page errors
+     (C 1280) {"size":[1280,534],"sha":"b6070acf241bce1956bca5d87025a9055af400e0555a431ffc89f73baa08595a","yellow":1645,"red":115,"dragSign":1,"spinSign":1,"margins":[-0.00899,0.00974,0.01022],"errs":[]}
+ok   (C 1280) /zuniga-philosophy/ renders the notebook (WebGL canvas read back)
+ok   (C 1280) WebGL canvas pixels at t = 2 s: sha256 equal to af8164b (pixel diff 0) — b6070acf241bce19 [1280,534] vs b6070acf241bce19 [1280,534]
+ok   (C 1280) real-page screen-shift sign after a rightward drag equals af8164b (no flip in step 12) — 1 vs 1
+ok   (C 1280) real-page screen-shift sign of the idle spin equals af8164b (no flip in step 12) — 1 vs 1
+ok   (C 1280) no page errors
+FAIL t640u-zp-adopts-shared (7 failing)
+exit 1

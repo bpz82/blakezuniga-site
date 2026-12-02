@@ -78,7 +78,18 @@ const importmap = (h) => { const m = /<script type="importmap">([\s\S]*?)<\/scri
 const imH = importmap(home), imP = importmap(page);
 t('importmap three version equals index.html', !!imH && !!imP && imH.three === imP.three && imH['three/addons/'] === imP['three/addons/'] && /three@0\.170\.0/.test(imP.three || ''),
   imP ? imP.three : 'no importmap');
-const homeStage = (() => { const a = home.indexOf('function setupStage('); return a < 0 ? '' : home.slice(a, home.indexOf('\n}\n', a)); })();
+// t640u step 12 MEASUREMENT CHANGE: the home stage left index.html in t640u step 9 (shared/stage.js setupStage, home post: true) and
+// ZP's zp-scene.js now wraps the SAME function (post: false). "ZP stage values equal the home's" is measured as: (a) the home
+// index.html imports setupStage from ./shared/stage.js and calls it; (b) zp-scene.js imports it from ../shared/stage.js and calls it;
+// (c) every value below is read from shared/stage.js setupStage (the one source both pages run) and must equal the literal the
+// home / ZP had at af8164b (STAGE_AT, exact, whitespace-insensitive). The old index.html-vs-zp-scene.js mirror regex is dropped.
+const stageJs = rd('shared/stage.js');
+const homeStage = (() => { const a = stageJs.indexOf('export function setupStage('); return a < 0 ? '' : stageJs.slice(a); })();
+const sceneStrip = sceneJs.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+t('t640u MC: the home imports + calls shared/stage.js setupStage (post: true) and zp-scene.js imports + calls the same setupStage (post: false)',
+  /import \{ setupStage \} from '\.\/shared\/stage\.js'/.test(home) && /setupStage\(renderer, scene, camera,[^;]*post: true/.test(home)
+  && /import \{ setupStage as (\w+) \} from '\.\.\/shared\/stage\.js'/.test(sceneStrip) && /sharedStage\(renderer, scene, camera, focus, \{[^}]*post: false/.test(sceneStrip) && !/function setupStage\(/.test(sceneStrip));
+const STAGE_AT = { exposure: '1.08', 'clear colour': '0x000000,1', 'scene background': '0x000000', fog: '0x000000,R*5.5,R*13', environmentIntensity: '1.35', 'PMREM sigma': '0.03' }; // af8164b literals (zp-scene.js + index.html had the same)
 const VALUES = [
   ['ACES tone mapping', /renderer\.toneMapping\s*=\s*THREE\.ACESFilmicToneMapping/],
   ['exposure', /renderer\.toneMappingExposure\s*=\s*([\d.]+)/],
@@ -95,8 +106,8 @@ const VALUES = [
   ['key light', /spot\(0xfff1e0, 4\.2, new THREE\.Vector3\(R \* 1\.1, R \* 2\.2, R \* 1\.3\)/],
 ];
 for (const [name, re] of VALUES) {
-  const a = re.exec(homeStage), b = re.exec(sceneJs);
-  t(`stage ${name} equals the home's`, !!a && !!b && (a[1] === undefined || a[1].replace(/\s/g, '') === b[1].replace(/\s/g, '')), b ? (b[1] || b[0]).slice(0, 60) : 'missing');
+  const a = re.exec(homeStage);
+  t(`stage ${name} equals the home's (t640u MC: read from shared/stage.js, the one stage both pages call)`, !!a && (a[1] === undefined || a[1].replace(/\s/g, '') === STAGE_AT[name]), a ? (a[1] || a[0]).slice(0, 60) : 'missing');
 }
 const homeL = /\bL = ([\d.]+);/.exec(home), zpL = /HOME_L = ([\d.]+);/.exec(sceneJs);
 t('HOME_L equals the home L (index.html)', !!homeL && !!zpL && +homeL[1] === +zpL[1]);
@@ -249,8 +260,10 @@ const HOME_MODS = /harness\.js|widgets\.js|widget-ids\.js|chrome\.js|title\.js|l
 const homeHits = zpSrc.map(strip).flatMap((s) => [...s.matchAll(/(?:import\s*\(\s*|from\s+|src=|href=)['"]([^'"]+)['"]/g)].map((m) => m[1])).filter((u) => HOME_MODS.test(u));
 t('no imports / src / href of home modules (harness, widgets, widget-ids, chrome, title, layout/, photo-tv/, apps/)', zpSrc.length > 0 && homeHits.length === 0 && !HOME_MODS.test(strip(allSrc)), homeHits.join(' '));
 // import whitelist: the page's own zp-*.js and three (t619u MC: TextGeometry + FontLoader dropped with the 3D title, now forbidden)
-const ALLOWED = new Set(['./zp-entrance.js', './zp-scene.js', './zp-fit.js', './zp-font.js', './zp-orbit.js', 'three']); // t640u MC: + the ZP orbit module (dynamic import)
-const jsSpecs = [land, sceneJs, rd(ZP + '/zp-entrance.js'), fitSrc, fontJs].map(strip).flatMap((s) => [...s.matchAll(/(?:\bimport\s*\(\s*|\bfrom\s+|^\s*import\s+)['"]([^'"]+)['"]/gm)].map((m) => m[1]));
+// t640u step 12 MC: + the shared modules ZP adopts (stage, skin, orbit, assets) and the notebook skin manifest; zp-orbit.js +
+// notebook.skin.js are now scanned too. No addon / postprocessing / home-module path is allowed.
+const ALLOWED = new Set(['./zp-entrance.js', './zp-scene.js', './zp-fit.js', './zp-font.js', './zp-orbit.js', 'three', './notebook.skin.js', '../shared/stage.js', '../shared/skin.js', '../shared/orbit.js', '../shared/assets.js']); // t640u MC: + the ZP orbit module (dynamic import)
+const jsSpecs = [land, sceneJs, rd(ZP + '/zp-entrance.js'), fitSrc, fontJs, rd(ZP + '/zp-orbit.js'), rd(ZP + '/notebook.skin.js')].map(strip).flatMap((s) => [...s.matchAll(/(?:\bimport\s*\(\s*|\bfrom\s+|^\s*import\s+)['"]([^'"]+)['"]/gm)].map((m) => m[1]));
 const badSpecs = jsSpecs.filter((s) => !ALLOWED.has(s));
 t('t619u MC: JS imports only zp-*.js + three (no addons)', jsSpecs.includes('three') && jsSpecs.includes('./zp-fit.js') && badSpecs.length === 0, badSpecs.join(' '));
 t('no post-processing (EffectComposer / passes / FXAA / RoundedBox addons)', !/postprocessing\/|EffectComposer|UnrealBloom|ShaderPass|OutputPass|FXAAShader|RoundedBoxGeometry|RoomEnvironment\.js/.test(strip(allSrc)));
@@ -270,9 +283,16 @@ t('t619u MC: modulepreload three (importmap URL) + zp-scene / zp-entrance / zp-f
 t('importmap precedes every modulepreload', page.indexOf('type="importmap"') >= 0 && mp.length > 0 && page.indexOf('type="importmap"') < page.indexOf('rel="modulepreload"'));
 t('t619u MC: title font loaded in parallel with the module import (document.fonts.load at module start, before start3D runs)', /const padFont = /.test(land) && land.indexOf('loadPadFont(') > 0 && land.indexOf('loadPadFont(') < land.indexOf('async function start3D') /* t621u MEASUREMENT CHANGE: explicit FontFace, see t621u-pad-title-font */ && /import\('\.\/zp-scene\.js'\)/.test(land));
 t('pixel ratio capped at 2 desktop / 1.5 phone', /Math\.min\(window\.devicePixelRatio \|\| 1, mobile \? 1\.5 : 2\)/.test(sceneJs) && !/setPixelRatio\((?!S\.pixelRatioFor|pixelRatioFor)/.test(land + sceneJs));
-t('phone pad texture 1024 px wide (1536 desktop)', /buildPad\(THREE, k, maxAniso, mobile \? 1024 : 1536\)/.test(land));
-t('renderer draws directly with MSAA (antialias: true), black clear kept', /antialias: true/.test(land) && /renderer\.render\(scene, camera\)/.test(sceneJs) && /setClearColor\(0x000000, 1\)/.test(sceneJs));
-t('soft shadows kept (VSM, key castShadow, shadow radius / blurSamples)', /key\.castShadow = true/.test(sceneJs) && /key\.shadow\.radius = /.test(sceneJs) && /key\.shadow\.blurSamples = /.test(sceneJs));
+// t640u step 12 MC: the 1024 / 1536 numbers live in the notebook manifest (notebook.skin.js canvas.paper), read by zp-landing.js via
+// shared/skin.js canvasSize with ZP's `mobile` flag as the tier; the resolved widths are evaluated, not only parsed.
+const NB = await imp(ZP + '/notebook.skin.js'), SK = await imp('shared/skin.js');
+t('phone pad texture 1024 px wide (1536 desktop) (t640u MC: from notebook.skin.js via canvasSize(NOTEBOOK_SKIN, \'paper\', mobile))',
+  /buildPad\(THREE, k, maxAniso, canvasSize\(NOTEBOOK_SKIN, 'paper', mobile\)\)/.test(land) && /import NOTEBOOK_SKIN from '\.\/notebook\.skin\.js'/.test(land)
+  && !NB.__err && !SK.__err && SK.canvasSize(NB.default, 'paper', true) === 1024 && SK.canvasSize(NB.default, 'paper', false) === 1536);
+// t640u step 12 MC: the direct render / clear colour / shadow settings are read from shared/stage.js (zp-scene.js wraps it, post: false)
+const stagePostFalse = (() => { const a = stageJs.indexOf('if (!post) {'); return a < 0 ? '' : stageJs.slice(a, stageJs.indexOf('\n  }\n', a)).replace(/\/\/.*$/gm, ''); })();
+t('renderer draws directly with MSAA (antialias: true), black clear kept', /antialias: true/.test(land) && /renderer\.render\(scene, camera\)/.test(stagePostFalse) && !/composer/.test(stagePostFalse) && /setClearColor\(0x000000, 1\)/.test(homeStage));
+t('soft shadows kept (VSM, key castShadow, shadow radius / blurSamples)', /key\.castShadow = true/.test(homeStage) && /key\.shadow\.radius = /.test(homeStage) && /key\.shadow\.blurSamples = /.test(homeStage));
 const cssNoC = css.replace(/\/\*[\s\S]*?\*\//g, '');
 t('vignette + film grain as one CSS overlay on #zp-hero (radial gradient + inline SVG noise, no extra request)',
   /#zp-hero::before\s*\{[^}]*radial-gradient\(/.test(cssNoC) && /#zp-hero::after\s*\{[^}]*url\("data:image\/svg\+xml,[^"]*feTurbulence/.test(cssNoC) && /pointer-events:\s*none/.test(cssNoC));
@@ -323,9 +343,12 @@ t('t582u: static copy has no placeholder text "Copy goes here" or the dashed pla
 const O = await imp(ZP + '/zp-orbit.js');
 const orbSrc = strip(rd(ZP + '/zp-orbit.js'));
 t('zuniga-philosophy/zp-orbit.js imports in Node and exports createOrbit / dragOrbit / stepOrbit / orbitOffset / orbitSettled', !O.__err && ['createOrbit', 'dragOrbit', 'stepOrbit', 'orbitOffset', 'orbitSettled'].every((n) => typeof O[n] === 'function'), O.__err ? String(O.__err.message || O.__err) : '');
-t('spin constants = the home guitar (0.032 rad/s, 3 s delay, 2 s ease, sens 0.0048 / 0.0026 x 1.2, pitch -1.35..1.45, damp 12), in zp-orbit.js (parsed from its source; the full ZP-vs-home mirror is t640u-zp-orbit-mirror)',
-  !O.__err && /HOME_RAD_PER_SEC = 0\.032/.test(orbSrc) && /EASE_S = 2/.test(orbSrc) && /DELAY_S = 3/.test(orbSrc) && /SENS_TOUCH = \.0048, SENS_MOUSE = \.0026/.test(orbSrc)
-  && /o\.yaw -= dx \* s \* 1\.2/.test(orbSrc) && /damp\(12, dt\)/.test(orbSrc) && O.PITCH_MIN === -1.35 && O.PITCH_MAX === 1.45);
+// t640u step 12 MC: zp-orbit.js is an adapter over shared/orbit.js createOrbit(GUITAR_ORBIT): the constants are read from GUITAR_ORBIT
+// (the one source) and zp-orbit.js must hand exactly GUITAR_ORBIT (camera frame) to it; same numbers as before, the behaviour rows below unchanged
+const GO = await imp('shared/orbit.js'), G = GO.GUITAR_ORBIT;
+t('spin constants = the home guitar (0.032 rad/s, 3 s delay, 2 s ease, sens 0.0048 / 0.0026 x 1.2, pitch -1.35..1.45, damp 12), in zp-orbit.js (t640u MC: GUITAR_ORBIT via shared/orbit.js createOrbit; the full ZP-vs-home mirror is t640u-zp-orbit-mirror)',
+  !O.__err && !GO.__err && !!G && G.radPerSec === 0.032 && G.easeS === 2 && G.delayS === 3 && G.sensTouch === 0.0048 && G.sensMouse === 0.0026 && G.dragK === 1.2 && G.damp === 12 && G.frame === 'camera'
+  && /from '\.\.\/shared\/orbit\.js'/.test(orbSrc) && /sharedOrbit\(GUITAR_ORBIT,/.test(orbSrc) && !/frame:\s*'object'|\.\.\.GUITAR_ORBIT/.test(orbSrc) && O.PITCH_MIN === -1.35 && O.PITCH_MAX === 1.45);
 // t640u MEASUREMENT CHANGE (round e): the home is UNCHANGED this round (the shared orbit module is WB-42), so the round c/d assertions that
 // required the home to load motion/orbit.js are REMOVED and replaced by: the home imports NO ZP / motion file, and ZP uses zuniga-philosophy/zp-orbit.js
 t('home index.html imports no ZP / motion module (no motion/orbit.js, no zp-orbit.js, no zuniga-philosophy import); ZP loads its own zp-orbit.js by a caught dynamic import',
@@ -344,8 +367,10 @@ if (!O.__err) {
   t('drag yaw -= dx * s * 1.2 (touch 0.0048, mouse 0.0026), drag right turns the camera the guitar\'s way', Math.abs(d.yaw + 100 * 0.0048 * 1.2) < 1e-12 && Math.abs(dm.yaw + 100 * 0.0026 * 1.2) < 1e-12 && (() => { const l = O.createOrbit(); O.dragOrbit(l, -50, 0, true); return l.yaw > 0; })());
   const st = run(8); O.stepOrbit(st, 0.01, true); const was = st.t; O.dragOrbit(st, 0, 0, true);
   t('after a drag the clock restarts: no spin for 3 s again', st.t === 0 && run(2.9).yaw === 0 && was > 3);
-  const dd = O.createOrbit({ yaw: 1, pitch: 0 }); dd.sYaw = 0; O.stepOrbit(dd, 0.016, false);
-  t('smoothed angle follows with damp(12): 1 - exp(-12 dt)', Math.abs(dd.sYaw - (1 - Math.exp(-12 * 0.016))) < 1e-12);
+  // t640u step 12 MC: the shared orbit state is read-only (getters), so "target 1, smoothed 0" is set up by a drag from rest instead of
+  // writing dd.sYaw: yaw target Y = -dx * 0.0048 * 1.2, sYaw 0; one paused step must give sYaw = Y * (1 - exp(-12 dt)) (same formula)
+  const dd = O.createOrbit({ yaw: 0, pitch: 0 }); O.dragOrbit(dd, -1 / (0.0048 * 1.2), 0, true); const Y = dd.yaw; O.stepOrbit(dd, 0.016, false);
+  t('smoothed angle follows with damp(12): 1 - exp(-12 dt)', Math.abs(Y - 1) < 1e-12 && Math.abs(dd.sYaw - Y * (1 - Math.exp(-12 * 0.016))) < 1e-12);
 }
 t('landing code: drag = M.dragOrbit(orb, dx, dy, ...) (yaw + pitch), pointer capture, no click handler', /M\.dragOrbit\(orb, dx, dy, e\.pointerType !== 'mouse'\)/.test(land) && /setPointerCapture/.test(land) && !/addEventListener\('click'/.test(land));
 t('landing code: spin starts after the entrance ends and never under reduced motion; the CAMERA orbits (orbitOffset), the pad is never rotated per frame; title untouched', /M\.stepOrbit\(orb, dt \/ 1000, !reduced && elapsed >= ENTRANCE_END_MS\)/.test(land) && /M\.orbitOffset\(orb, distAt\(orb\.sPitch\)\)/.test(land) && !/pad\.group\.rotation\.y\s*=/.test(land) && !/title\.mesh\.rotation/.test(land));

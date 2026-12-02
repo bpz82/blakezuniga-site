@@ -66,8 +66,9 @@ const SNAP = {
   panelCanvas: { file: 'photo-tv/photo-tv.js', text: 'const NEON_CW = 1024, NEON_CH = 192, SIGN_TEXT_W = 800;' },
   panelFit: { file: 'photo-tv/photo-tv.js', text: "    let px = 120; g.font = px + 'px ' + family;\n    const tw = g.measureText(NEON_TEXT).width || 1; px = Math.min(104, Math.floor(px * SIGN_TEXT_W / tw));" },
 };
-const BUDGET_PINS = { guitar: { phoneTotalBytes: null, phoneTexMB: 40 }, amp: { phoneTotalBytes: 400000, phoneTexMB: 16 }, 'photo-panel': { phoneTotalBytes: 0, phoneTexMB: null } };
-const BASES = { guitar: 'assets/', amp: 'amp13/assets/', 'photo-panel': 'photo-tv/' };
+const BUDGET_PINS = { guitar: { phoneTotalBytes: null, phoneTexMB: 40 }, amp: { phoneTotalBytes: 400000, phoneTexMB: 16 }, 'photo-panel': { phoneTotalBytes: 0, phoneTexMB: null },
+  notebook: { phoneTotalBytes: 0, phoneTexMB: 8 } };   // t640u step 12 MEASUREMENT CHANGE: + the ZP notebook (no image files; pinned to its manifest)
+const BASES = { guitar: 'assets/', amp: 'amp13/assets/', 'photo-panel': 'photo-tv/', notebook: '' };   // t640u step 12 MC: + notebook (code-drawn: no base)
 
 const objOf = (text) => text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1);
 function snapshotTables() {
@@ -108,7 +109,7 @@ export async function runCheck(root, log = console.log) {
   ok(!!K && fns.every((f) => typeof K[f] === 'function'), `(0) shared/skin.js exports ${fns.join(', ')}`);
   let MODELS = null;
   try { MODELS = (await imp('shared/models.js')).MODELS; } catch (e) { log('     shared/models.js: ' + e.message); }
-  ok(Array.isArray(MODELS) && MODELS.length === 3, '(0) shared/models.js MODELS has the 3 models');
+  ok(Array.isArray(MODELS) && MODELS.length === 4, '(0) shared/models.js MODELS has the 4 models (t640u step 12 MEASUREMENT CHANGE: 3 -> 4, + the ZP notebook)');
   const M = {};
   for (const m of MODELS || []) {
     let man = null;
@@ -118,7 +119,8 @@ export async function runCheck(root, log = console.log) {
     if (shape) M[m.id] = { file: m.skin, man };
   }
   for (const [id, b] of Object.entries(BASES)) if (M[id]) ok(M[id].man.base === b, `(0) ${M[id].file} base is '${b}' (got '${M[id].man.base}')`);
-  if (!K || !fns.every((f) => typeof K[f] === 'function') || Object.keys(M).length !== 3) { log(`FAILED (${fails})`); return fails; }
+  if (!K || !fns.every((f) => typeof K[f] === 'function') || Object.keys(M).length !== 4) {   // t640u step 12 MC: 3 -> 4
+  log(`FAILED (${fails})`); return fails; }
 
   // (1b) resolved per tier == snapshot
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -243,7 +245,7 @@ function fakeWebp(w, h, bytes) {   // VP8X header with the given size, zero-padd
   return b;
 }
 async function plants(root) {
-  const TEXT = ['index.html', 'shared', 'models', 'amp13/amp.js', 'amp13/amp.skin.js', 'photo-tv/photo-tv.js', 'photo-tv/panel.skin.js'];
+  const TEXT = ['index.html', 'shared', 'models', 'amp13/amp.js', 'amp13/amp.skin.js', 'photo-tv/photo-tv.js', 'photo-tv/panel.skin.js', 'zuniga-philosophy/notebook.skin.js'];   // t640u step 12 MC: + the notebook manifest (MODELS row 4)
   const LINKDIRS = ['assets', 'amp13/assets'];
   const mk = () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 't640u-skin-plant-'));

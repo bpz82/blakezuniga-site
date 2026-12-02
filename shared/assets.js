@@ -62,6 +62,10 @@ export const FONT_URL = new URL(FONT_REL, import.meta.url).href;
 //     @font-face face) is returned at once, so the desktop happy path is today's request with no extra fetch or wait.
 //  2. else an explicit new FontFace(family, url(url)): face.load() capped at timeoutMs.face, status must be 'loaded', then fonts.add.
 //  3. if step 2 fails: one more try of step 2 after `loadingdone` or retryMs (ZP spirit). Then null.
+// Optional (t640u step 12, for ZP zp-font.js loadPadFont; defaults = the behaviour above, so photo-tv.js is unchanged):
+//   css: false  skip step 1 (ZP's pad family has no CSS @font-face: it always uses the explicit face)
+//   format      appended to the face src as ' format("<format>")' (ZP: 'woff2')
+//   descriptors third FontFace argument (ZP: { weight: '400', style: 'normal' })
 export function loadFont(opts) {
   const o = opts || {}, family = o.family, url = o.url || FONT_URL, text = o.text;
   const g = typeof globalThis !== 'undefined' ? globalThis : {};
@@ -70,6 +74,7 @@ export function loadFont(opts) {
   if (!fonts) { try { fonts = g.document && g.document.fonts; } catch (_) { fonts = null; } }
   const tm = o.timeoutMs || {}, cssMs = tm.css != null ? tm.css : 3000, faceMs = tm.face != null ? tm.face : 4000;
   const retryMs = o.retryMs != null ? o.retryMs : 2000;
+  const src = 'url(' + url + ')' + (o.format ? ' format("' + o.format + '")' : '');   // t640u step 12: optional format
   const isLoaded = (f) => { try { return !!f && f.status === 'loaded'; } catch (_) { return false; } };
   const lim = (p, ms) => { let t = 0; return Promise.race([Promise.resolve(p), new Promise((r) => { t = setTimeout(r, ms); })]).finally(() => clearTimeout(t)); };
   const viaCss = async () => {
@@ -83,7 +88,7 @@ export function loadFont(opts) {
   const viaFace = async () => {
     if (typeof FF !== 'function') return null;
     try {
-      const face = new FF(family, 'url(' + url + ')');
+      const face = o.descriptors ? new FF(family, src, o.descriptors) : new FF(family, src);   // t640u step 12: optional descriptors
       await lim(face.load(), faceMs);
       if (!isLoaded(face)) return null;
       if (fonts && typeof fonts.add === 'function') fonts.add(face);
@@ -103,7 +108,7 @@ export function loadFont(opts) {
   return (async () => {
     try {
       if (!family) return null;
-      return (await viaCss()) || (await viaFace()) || (await retry());
+      return (o.css === false ? null : await viaCss()) || (await viaFace()) || (await retry());   // t640u step 12: css: false skips step 1
     } catch (_) { return null; }
   })();
 }

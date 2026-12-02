@@ -1,0 +1,21 @@
+t640u-skin-manifests  root=/workspace/website/module-system-notes/build-t640u/step12-head-af8164b
+PASS (1) snapshot guitarFiles is verbatim in git show fc2ce32:index.html
+PASS (1) snapshot guitarFallback is verbatim in git show fc2ce32:index.html
+PASS (1) snapshot guitarTexSet is verbatim in git show fc2ce32:index.html
+PASS (1) snapshot guitarLoad is verbatim in git show fc2ce32:index.html
+PASS (1) snapshot ampSpecs is verbatim in git show fc2ce32:amp13/amp.js
+PASS (1) snapshot ampStyle is verbatim in git show fc2ce32:amp13/amp.js
+PASS (1) snapshot ampUrl is verbatim in git show fc2ce32:amp13/amp.js
+PASS (1) snapshot panelCanvas is verbatim in git show fc2ce32:photo-tv/photo-tv.js
+PASS (1) snapshot panelFit is verbatim in git show fc2ce32:photo-tv/photo-tv.js
+PASS (0) shared/skin.js exports resolveSkin, loadSkin, makeCanvasTexture, canvasSize, fitText
+FAIL (0) shared/models.js MODELS has the 4 models (t640u step 12 MEASUREMENT CHANGE: 3 -> 4, + the ZP notebook)
+PASS (0) models/guitar.skin.js exists and default-exports { id: 'guitar', base, textures, canvas, budget }
+PASS (0) amp13/amp.skin.js exists and default-exports { id: 'amp', base, textures, canvas, budget }
+PASS (0) photo-tv/panel.skin.js exists and default-exports { id: 'photo-panel', base, textures, canvas, budget }
+PASS (0) models/guitar.skin.js base is 'assets/' (got 'assets/')
+PASS (0) amp13/amp.skin.js base is 'amp13/assets/' (got 'amp13/assets/')
+PASS (0) photo-tv/panel.skin.js base is 'photo-tv/' (got 'photo-tv/')
+FAILED (1)
+FAIL t640u-skin-manifests
+exit 1

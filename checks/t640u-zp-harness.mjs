@@ -45,6 +45,7 @@ export async function bootPage(root, { reduced = false, touch = true, hero = { w
     constructor() { this.domElement = makeCanvas(); this.capabilities = { getMaxAnisotropy: () => 8 }; this.shadowMap = {}; this._pr = 1; log.renderer = this; }
     setPixelRatio(v) { this._pr = v; log.calls.push('setPixelRatio'); }
     getPixelRatio() { return this._pr; }
+    getSize(v) { return v; }   // t640u step 12: shared/stage.js reads it (not recorded: no buffer effect)
     setSize(w, h) { log.calls.push(`setSize ${w}x${h}`); }
     render() { log.calls.push('render'); }
     compile() {}
@@ -60,7 +61,9 @@ export async function bootPage(root, { reduced = false, touch = true, hero = { w
     updateMatrixWorld() {}
   }
   const names = new Set();
-  for (const f of fs.readdirSync(ZP).filter((f) => /\.js$/.test(f))) for (const m of fs.readFileSync(path.join(ZP, f), 'utf8').matchAll(/THREE\.(\w+)/g)) names.add(m[1]);
+  // t640u step 12: + shared/stage.js (zp-scene.js wraps it and hands it THREE), when present
+  const srcs = fs.readdirSync(ZP).filter((f) => /\.js$/.test(f)).map((f) => path.join(ZP, f)).concat([path.join(root, 'shared', 'stage.js')].filter((p) => fs.existsSync(p)));
+  for (const f of srcs) for (const m of fs.readFileSync(f, 'utf8').matchAll(/THREE\.(\w+)/g)) names.add(m[1]);
   const custom = { WebGLRenderer, CanvasTexture, PerspectiveCamera };
   globalThis.__t640u3 = (n) => custom[n] || ghost();
   const body = [...names].map((n) => `export const ${n} = globalThis.__t640u3(${JSON.stringify(n)});`).join('\n');
@@ -85,7 +88,8 @@ export async function bootPage(root, { reduced = false, touch = true, hero = { w
     matchMedia: () => ({ matches: reduced }), ResizeObserver, IntersectionObserver };
   const doc = { hidden: false, documentElement: root$, fonts: { add() {}, addEventListener() {} }, addEventListener() {}, createElement: () => makeCanvas(),
     getElementById: (id) => (id === 'zp-hero' ? heroEl : null), querySelector: (s) => (s === 'main' ? mainEl : null) };
-  Object.assign(globalThis, { window: win, document: doc, FontFace, ResizeObserver, IntersectionObserver, requestAnimationFrame: (cb) => { raf.q.push({ id: ++raf.id, cb }); return raf.id; },
+  // t640u step 12: shared/stage.js reads location.search (?glow= test hook) now that zp-scene.js wraps it: an empty query, like the real page
+  Object.assign(globalThis, { location: { search: '', href: 'http://localhost/zuniga-philosophy/' }, window: win, document: doc, FontFace, ResizeObserver, IntersectionObserver, requestAnimationFrame: (cb) => { raf.q.push({ id: ++raf.id, cb }); return raf.id; },
     cancelAnimationFrame: (id) => { raf.q = raf.q.filter((r) => r.id !== id); } });
   Object.defineProperty(globalThis, 'navigator', { value: { maxTouchPoints: touch ? 5 : 0 }, configurable: true });
   globalThis.screen = { width: main.w, height: main.h };

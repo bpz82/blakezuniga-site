@@ -1,3 +1,10 @@
+// t640u step 12 MEASUREMENT CHANGE (WEBSITE t640u PLAN step 12, Claude review pending): the home show-orbit left index.html's inline
+// code in step 8 (shared/orbit.js), so the OLD file's inline parse already FAILED on af8164b (7 fails, measured on the clean af8164b copy).
+// New file on that af8164b copy: 3 fails, all ZP-side (zp-orbit.js not yet an adapter): checks/logs/t640u-zp-orbit-mirror-t640u-step12-before.log.
+// The home numbers are now read from GUITAR_ORBIT, the home signs from shared/orbit.js's source + index.html's ORB wiring; zp-orbit.js
+// may import ../shared/orbit.js (its only import) and must hand GUITAR_ORBIT unchanged (frame camera). Every sign pin and the independent
+// numeric re-implementation of the home formula are unchanged; orbitOffset is fed a plain { sYaw, sPitch } (the shared state is read-only).
+// After: -t640u-step12-after.log (PASS).
 // t640u-zp-orbit-mirror (Blake pt640u Dec 1 2026: "The notebook doesn't move like the guitar and it has inverted rotation dynamics.")
 // Protects: the ZP page's orbit (zuniga-philosophy/zp-orbit.js) is a MIRROR of the home guitar's INLINE show-orbit in index.html
 // (lookBy: showYaw / showPitch; render loop: showT delay + AMP9_SPIN ease, damp(12), camera.position = centre + (sin yaw cos pitch,
@@ -25,43 +32,49 @@ const rd = (p) => { try { return fs.readFileSync(path.join(root, p), 'utf8'); } 
 const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/.*$/gm, '$1');
 const num = (m, i = 1) => (m ? parseFloat(m[i]) : NaN);
 
-// ---------- the home's inline numbers (index.html, unmodified) ----------
+// ---------- the home's numbers (t640u step 12 MEASUREMENT CHANGE) ----------
+// The home show-orbit left index.html's inline code in t640u step 8 (shared/orbit.js: GUITAR_ORBIT + createOrbit + orbitPosition;
+// index.html: ORB = createOrbit({ ...GUITAR_ORBIT, radPerSec / easeS getters on AMP9_SPIN }, HOME_CAMERA), ORB.drag / ORB.step,
+// camera = orbitPosition(centre, ORB.sYaw, ORB.sPitch, R)), so this check failed on af8164b already (inline parse = null). The home
+// numbers are now read from GUITAR_ORBIT and the home SIGNS from shared/orbit.js's source (the camera frame: sign +1); index.html must
+// wire the guitar orbit through them. Every sign pin and the independent numeric re-implementation below are unchanged.
 const home = rd('index.html');
+const sharedSrc = rd('shared/orbit.js'), sharedCode = strip(sharedSrc);
+let SO = null;
+try { SO = await import(pathToFileURL(path.join(root, 'shared/orbit.js')).href); } catch (e) { SO = { __err: String(e) }; }
+const G = (!SO.__err && SO.GUITAR_ORBIT) || {};
 const H = {
-  sensT: num(/const SENS_TOUCH = ([\d.]+), SENS_MOUSE = [\d.]+/.exec(home)), sensM: num(/const SENS_TOUCH = [\d.]+, SENS_MOUSE = ([\d.]+)/.exec(home)),
-  gainYaw: num(/showYaw -= dx \* s \* ([\d.]+)/.exec(home)), gainPitch: num(/showPitch \+ dy \* s \* ([\d.]+)/.exec(home)),
-  pMin: num(/showPitch = Math\.max\((-[\d.]+), Math\.min\(([\d.]+), showPitch \+/.exec(home)), pMax: num(/showPitch = Math\.max\((-[\d.]+), Math\.min\(([\d.]+), showPitch \+/.exec(home), 2),
-  rad: num(/AMP9_SPIN = window\.__amp9Spin = \{ homeRadPerSec: ([\d.]+),/.exec(home)), ease: num(/AMP9_SPIN = window\.__amp9Spin = \{[^}]*easeS: ([\d.]+)/.exec(home)),
-  delay: num(/showT > ([\d.]+)\) \{ const u = Math\.min\(1, \(showT - ([\d.]+)\) \/ AMP9_SPIN\.easeS\)/.exec(home)),
-  delay2: num(/showT > ([\d.]+)\) \{ const u = Math\.min\(1, \(showT - ([\d.]+)\) \/ AMP9_SPIN\.easeS\)/.exec(home), 2),
-  dampYaw: num(/sYaw \+= \(showYaw - sYaw\) \* damp\((\d+), dt\)/.exec(home)), dampPitch: num(/sPitch \+= \(showPitch - sPitch\) \* damp\((\d+), dt\)/.exec(home)),
-  pos: /camera\.position\.set\(cx \+ Math\.sin\(sYaw\) \* Math\.cos\(sPitch\) \* R, bc\.y \+ Math\.sin\(sPitch\) \* R, cz \+ Math\.cos\(sYaw\) \* Math\.cos\(sPitch\) \* R\)/.test(home),
-  spinSign: /showYaw \+= dt \* AMP9_SPIN\.homeRadPerSec \* u \* u \* \(3 - 2 \* u\)/.test(home), dragSign: /showYaw -= dx \* s \* 1\.2; showPitch = Math\.max\(-1\.35, Math\.min\(1\.45, showPitch \+ dy \* s \* 1\.2\)\); showT = 0;/.test(home),
+  sensT: G.sensTouch, sensM: G.sensMouse, gainYaw: G.dragK, gainPitch: G.dragK, pMin: G.pitch && G.pitch.min, pMax: G.pitch && G.pitch.max,
+  rad: G.radPerSec, ease: G.easeS, delay: G.delayS, delay2: G.delayS, dampYaw: G.damp, dampPitch: G.damp, frame: G.frame,
+  pos: /x: c\.x \+ Math\.sin\(yaw\) \* Math\.cos\(pitch\) \* R, y: c\.y \+ Math\.sin\(pitch\) \* R, z: c\.z \+ Math\.cos\(yaw\) \* Math\.cos\(pitch\) \* R/.test(sharedCode)
+    && /const op = orbitPosition\(\{ x: cx, y: bc\.y, z: cz \}, ORB\.sYaw, ORB\.sPitch, R\); camera\.position\.set\(op\.x, op\.y, op\.z\);/.test(home),
+  spinSign: /yaw \+= sign\(\) \* dt \* cfg\.radPerSec \* u \* u \* \(3 - 2 \* u\)/.test(sharedCode) && /if \(t > cfg\.delayS\) \{ const u = Math\.min\(1, \(t - cfg\.delayS\) \/ cfg\.easeS\)/.test(sharedCode),
+  dragSign: /yaw -= sign\(\) \* dx \* s \* cfg\.dragK;/.test(sharedCode) && /pitch = Math\.max\(cfg\.pitch\.min, Math\.min\(cfg\.pitch\.max, pitch \+ dy \* s \* cfg\.dragK\)\)/.test(sharedCode) && /t = 0;/.test(sharedCode)
+    && /const sign = \(\) => \(cfg\.frame === 'object' \? -1 : 1\);/.test(sharedCode),
+  wired: /import \{[^}]*\bGUITAR_ORBIT\b[^}]*\bcreateOrbit\b[^}]*\} from '\.\/shared\/orbit\.js'/.test(home) && /const ORB = createOrbit\(\{ \.\.\.GUITAR_ORBIT, get radPerSec\(\) \{ return AMP9_SPIN\.homeRadPerSec; \}, get easeS\(\) \{ return AMP9_SPIN\.easeS; \} \}, HOME_CAMERA\);/.test(home)
+    && /AMP9_SPIN = window\.__amp9Spin = \{ homeRadPerSec: GUITAR_ORBIT\.radPerSec, amp8RadPerSec: [\d.]+, easeS: GUITAR_ORBIT\.easeS \}/.test(home)
+    && /ORB\.drag\(dx, dy, touch \? 'touch' : 'mouse'\)/.test(home) && /ORB\.step\(dt, /.test(home),
 };
-t('index.html inline show-orbit parses (SENS .0048 / .0026, gain 1.2, pitch -1.35..1.45, spin 0.032 ease 2, delay 3, damp 12, camera.position pattern)',
+t('t640u MC: the home guitar orbit = shared/orbit.js GUITAR_ORBIT (SENS .0048 / .0026, gain 1.2, pitch -1.35..1.45, spin 0.032 ease 2, delay 3, damp 12, frame camera) wired in index.html (ORB = createOrbit(GUITAR_ORBIT...), ORB.drag / ORB.step, camera = orbitPosition(ORB.sYaw, ORB.sPitch))',
   H.sensT === 0.0048 && H.sensM === 0.0026 && H.gainYaw === 1.2 && H.gainPitch === 1.2 && H.pMin === -1.35 && H.pMax === 1.45 && H.rad === 0.032 && H.ease === 2 && H.delay === 3 && H.delay2 === 3
-  && H.dampYaw === 12 && H.dampPitch === 12 && H.pos && H.spinSign && H.dragSign, JSON.stringify(H));
+  && H.dampYaw === 12 && H.dampPitch === 12 && H.frame === 'camera' && H.pos && H.spinSign && H.dragSign && H.wired, JSON.stringify(H));
 
-// ---------- the ZP mirror ----------
+// ---------- the ZP orbit (t640u step 12 MC: an adapter over shared/orbit.js createOrbit(GUITAR_ORBIT), no maths of its own) ----------
 const orbSrc = rd('zuniga-philosophy/zp-orbit.js'), orbCode = strip(orbSrc);
-t('zuniga-philosophy/zp-orbit.js exists, has the mirror header, and is pure (no import, THREE, document, window)',
-  orbSrc.length > 0 && /Mirror of the home guitar's inline show-orbit/.test(orbSrc) && !/\bimport\b|THREE|\bdocument\b|\bwindow\b|globalThis|requestAnimationFrame/.test(orbCode));
+const orbImports = [...orbCode.matchAll(/\bimport\b[^;]*?from\s*'([^']+)'|\bimport\s*\(\s*'([^']+)'/g)].map((m) => m[1] || m[2]);
+t('zuniga-philosophy/zp-orbit.js exists and is pure (its ONLY import is ../shared/orbit.js; no THREE, document, window)',
+  orbSrc.length > 0 && orbImports.length === 1 && orbImports[0] === '../shared/orbit.js' && !/THREE|\bdocument\b|\bwindow\b|globalThis|requestAnimationFrame/.test(orbCode), orbImports.join(' '));
 const Z = {
-  sensT: num(/SENS_TOUCH = ([\d.]+), SENS_MOUSE = [\d.]+/.exec(orbCode)), sensM: num(/SENS_TOUCH = [\d.]+, SENS_MOUSE = ([\d.]+)/.exec(orbCode)),
-  gainYaw: num(/o\.yaw -= dx \* s \* ([\d.]+)/.exec(orbCode)), gainPitch: num(/o\.pitch \+ dy \* s \* ([\d.]+)/.exec(orbCode)),
-  pMin: num(/PITCH_MIN = (-[\d.]+), PITCH_MAX = ([\d.]+)/.exec(orbCode)), pMax: num(/PITCH_MIN = (-[\d.]+), PITCH_MAX = ([\d.]+)/.exec(orbCode), 2),
-  clampSign: /o\.pitch = Math\.max\(PITCH_MIN, Math\.min\(PITCH_MAX, o\.pitch \+ dy \* s/.test(orbCode),
-  rad: num(/HOME_RAD_PER_SEC = ([\d.]+)/.exec(orbCode)), ease: num(/EASE_S = ([\d.]+)/.exec(orbCode)), delay: num(/DELAY_S = ([\d.]+)/.exec(orbCode)),
-  spinSign: /o\.yaw \+= dt \* HOME_RAD_PER_SEC \* u \* u \* \(3 - 2 \* u\)/.test(orbCode) && /o\.t > DELAY_S/.test(orbCode) && /\(o\.t - DELAY_S\) \/ EASE_S/.test(orbCode),
-  dampYaw: num(/o\.sYaw \+= \(o\.yaw - o\.sYaw\) \* damp\((\d+), dt\)/.exec(orbCode)), dampPitch: num(/o\.sPitch \+= \(o\.pitch - o\.sPitch\) \* damp\((\d+), dt\)/.exec(orbCode)),
-  pos: /x: Math\.sin\(o\.sYaw\) \* Math\.cos\(o\.sPitch\) \* R, y: Math\.sin\(o\.sPitch\) \* R, z: Math\.cos\(o\.sYaw\) \* Math\.cos\(o\.sPitch\) \* R/.test(orbCode),
-  dragSign: /o\.yaw -= dx \* s \* 1\.2;/.test(orbCode) && /o\.t = 0/.test(orbCode),
+  cfg: /=> sharedOrbit\(GUITAR_ORBIT, \{ yaw, pitch \}\)/.test(orbCode) && !/frame:|\.\.\.GUITAR_ORBIT|GUITAR_ORBIT\.\w+\s*=/.test(orbCode),
+  pitch: /PITCH_MIN = GUITAR_ORBIT\.pitch\.min, PITCH_MAX = GUITAR_ORBIT\.pitch\.max/.test(orbCode),
+  drag: /o\.drag\(dx, dy, touch \? 'touch' : 'mouse'\)/.test(orbCode), step: /o\.step\(dt, \{ paused: !spinning \}\)/.test(orbCode),
+  pos: /orbitPosition\(ORIGIN, o\.sYaw, o\.sPitch, R\)/.test(orbCode) && /ORIGIN = Object\.freeze\(\{ x: 0, y: 0, z: 0 \}\)/.test(orbCode),
+  ownMaths: /[-+]=\s*-?\s*dx|Math\.(exp|sin|cos)|u \* u \* \(3 - 2 \* u\)|0\.0048|0\.0026|0\.032|\b1\.2\b/.test(orbCode),
 };
-t('zp-orbit.js uses exactly the home values (touch / mouse sens, 1.2 gain on yaw AND pitch, -1.35..1.45 clamp, 0.032 rad/s, 2 s ease, 3 s delay, damp 12)',
-  Z.sensT === H.sensT && Z.sensM === H.sensM && Z.gainYaw === H.gainYaw && Z.gainPitch === H.gainPitch && Z.pMin === H.pMin && Z.pMax === H.pMax && Z.clampSign
-  && Z.rad === H.rad && Z.ease === H.ease && Z.delay === H.delay && Z.dampYaw === H.dampYaw && Z.dampPitch === H.dampPitch, JSON.stringify(Z));
-t('zp-orbit.js uses the home SIGNS: yaw -= dx (rightward drag), pitch += dy, spin yaw += (smoothstep), camera = centre + (sin yaw cos pitch, sin pitch, cos yaw cos pitch) * R',
-  Z.dragSign && Z.spinSign && Z.pos && H.dragSign && H.spinSign && H.pos);
+t('zp-orbit.js uses exactly the home values: createOrbit(GUITAR_ORBIT) unchanged (no frame / spread / override), PITCH_MIN / MAX from GUITAR_ORBIT, no numbers or maths of its own',
+  Z.cfg && Z.pitch && !Z.ownMaths, JSON.stringify(Z));
+t('zp-orbit.js uses the home SIGNS: drag -> ORB-style drag(dx, dy, touch|mouse) (yaw -= dx, pitch += dy), step paused only when not spinning (spin yaw +=), offset = orbitPosition (sin yaw cos pitch, sin pitch, cos yaw cos pitch) * R; GUITAR_ORBIT frame camera',
+  Z.drag && Z.step && Z.pos && H.dragSign && H.spinSign && H.pos && H.frame === 'camera');
 
 // ---------- wiring in the ZP page ----------
 const land = strip(rd('zuniga-philosophy/zp-landing.js'));
@@ -73,7 +86,7 @@ t('the CAMERA orbits: camera.position = pad centre + orbitOffset, then lookAt th
 t('the ZP pad is never rotated by drag or spin (no rotation.y / .z / quaternion / yaw writes in zp-*.js; the only rotation writes are the fixed tilt pose set once and the tiny float tilt rotation.x)',
   !/\.rotation\.[yz]\s*[-+*]?=[^=]|\.quaternion\.(set|copy|setFromEuler)|rotateY\(|\.yaw\s*[-+]?=[^=]|\bshown\b/.test(zpAll) && (zpAll.match(/\.rotation\.set\(/g) || []).length === 1 && /pad\.group\.rotation\.set\(pad\.spec\.pose\.tiltX, pad\.spec\.pose\.tiltY, pad\.spec\.pose\.tiltZ\)/.test(land) && /pad\.group\.rotation\.x = pad\.spec\.pose\.tiltX \+ f\.rx \* FLOAT_RX/.test(land));
 t('zp-*.js keep no spin / drag maths of their own (no 0.032, no sensitivities, no smoothstep, no damp)', !/0\.032|0\.0048|0\.0026|u \* u \* \(3 - 2 \* u\)|Math\.exp\(-/.test(strip(['zp-landing.js', 'zp-entrance.js', 'zp-fit.js', 'zp-scene.js', 'zp-font.js'].map((f) => rd('zuniga-philosophy/' + f)).join('\n'))));
-t('no motion/ folder and no ../motion import anywhere in the ZP page (the shared module is WB-42)', !fs.existsSync(path.join(root, 'motion')) && !/motion\/orbit/.test(zpAll));
+t('no motion/ folder and no ../motion import anywhere in the ZP page (the shared module is shared/orbit.js, t640u step 8/12)', !fs.existsSync(path.join(root, 'motion')) && !/motion\/orbit/.test(zpAll));
 
 // ---------- the home is untouched and imports nothing ZP / motion ----------
 let head = null;
@@ -107,7 +120,8 @@ if (!O.__err && typeof O.dragOrbit === 'function' && typeof O.stepOrbit === 'fun
   const d2 = O.createOrbit({ yaw: 0, pitch: 0 }); for (let i = 0; i < 300; i++) O.stepOrbit(d2, 1 / 60, true); const y0 = d2.yaw; O.dragOrbit(d2, 10, 0, false);
   t('a drag restarts the 3 s spin clock', y0 > 0 && d2.t === 0);
   // camera position = centre + (sin yaw cos pitch, sin pitch, cos yaw cos pitch) * R, the home's camera.position.set pattern
-  const o = O.createOrbit({ yaw: 0, pitch: 0 }); o.sYaw = 0.7; o.sPitch = 0.3; const R = 50, off = O.orbitOffset(o, R);
+  // t640u step 12 MC: the shared orbit state is read-only (getters); orbitOffset reads only o.sYaw / o.sPitch, so a plain view-angle object is passed
+  const o = { sYaw: 0.7, sPitch: 0.3 }; const R = 50, off = O.orbitOffset(o, R);
   t('orbitOffset = the home camera.position formula', Math.abs(off.x - Math.sin(0.7) * Math.cos(0.3) * R) < 1e-12 && Math.abs(off.y - Math.sin(0.3) * R) < 1e-12 && Math.abs(off.z - Math.cos(0.7) * Math.cos(0.3) * R) < 1e-12);
   const rr = O.createOrbit({ yaw: 0, pitch: 0 }); O.dragOrbit(rr, 100, 0, true); for (let i = 0; i < 120; i++) O.stepOrbit(rr, 1 / 60, false);
   t('rightward drag moves the camera LEFT around the pad (camera x offset < 0), so the pad appears to turn right with the finger, like the guitar', O.orbitOffset(rr, 50).x < 0);

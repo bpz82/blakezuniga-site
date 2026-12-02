@@ -5,4 +5,5 @@ export const MODELS = Object.freeze([
   Object.freeze({ id: 'guitar', page: '/', owner: 'index.html', skin: 'models/guitar.skin.js', motion: 'GUITAR_ORBIT', layoutKey: 'guitar' }),        // skin: step 7 (loadSkin)
   Object.freeze({ id: 'amp', page: '/', owner: 'amp13/amp.js', skin: 'amp13/amp.skin.js', motion: 'amp-driver', layoutKey: 'amp' }),                  // skin: step 7 (loadSkin)
   Object.freeze({ id: 'photo-panel', page: '/', owner: 'photo-tv/photo-tv.js', skin: 'photo-tv/panel.skin.js', motion: 'none', layoutKey: 'panel' }), // skin: step 7, photo-tv.js reads it via canvasSize
+  Object.freeze({ id: 'notebook', page: '/zuniga-philosophy/', owner: 'zuniga-philosophy/zp-landing.js', skin: 'zuniga-philosophy/notebook.skin.js', motion: 'GUITAR_ORBIT', layoutKey: 'notebook' }), // step 12: ZP; zp-landing.js reads the paper size via canvasSize; zp-orbit.js = createOrbit(GUITAR_ORBIT)
 ]);

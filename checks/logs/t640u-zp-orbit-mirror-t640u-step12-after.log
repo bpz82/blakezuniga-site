@@ -1,0 +1,23 @@
+ok   t640u MC: the home guitar orbit = shared/orbit.js GUITAR_ORBIT (SENS .0048 / .0026, gain 1.2, pitch -1.35..1.45, spin 0.032 ease 2, delay 3, damp 12, frame camera) wired in index.html (ORB = createOrbit(GUITAR_ORBIT...), ORB.drag / ORB.step, camera = orbitPosition(ORB.sYaw, ORB.sPitch)) — {"sensT":0.0048,"sensM":0.0026,"gainYaw":1.2,"gainPitch":1.2,"pMin":-1.35,"pMax":1.45,"rad":0.032,"ease":2,"delay":3,"delay2":3,"dampYaw":12,"dampPitch":12,"frame":"camera","pos":true,"spinSign":true,"dragSign":true,"wired":true}
+ok   zuniga-philosophy/zp-orbit.js exists and is pure (its ONLY import is ../shared/orbit.js; no THREE, document, window) — ../shared/orbit.js
+ok   zp-orbit.js uses exactly the home values: createOrbit(GUITAR_ORBIT) unchanged (no frame / spread / override), PITCH_MIN / MAX from GUITAR_ORBIT, no numbers or maths of its own — {"cfg":true,"pitch":true,"drag":true,"step":true,"pos":true,"ownMaths":false}
+ok   zp-orbit.js uses the home SIGNS: drag -> ORB-style drag(dx, dy, touch|mouse) (yaw -= dx, pitch += dy), step paused only when not spinning (spin yaw +=), offset = orbitPosition (sin yaw cos pitch, sin pitch, cos yaw cos pitch) * R; GUITAR_ORBIT frame camera
+ok   zp-landing.js imports ./zp-orbit.js by a caught dynamic import (own failure domain) and drives it with dragOrbit / stepOrbit / orbitOffset
+ok   failure isolation: drag / step / offset are in try/catch with a static-pose fallback
+ok   the CAMERA orbits: camera.position = pad centre + orbitOffset, then lookAt the pad centre
+ok   the ZP pad is never rotated by drag or spin (no rotation.y / .z / quaternion / yaw writes in zp-*.js; the only rotation writes are the fixed tilt pose set once and the tiny float tilt rotation.x)
+ok   zp-*.js keep no spin / drag maths of their own (no 0.032, no sensitivities, no smoothstep, no damp)
+ok   no motion/ folder and no ../motion import anywhere in the ZP page (the shared module is shared/orbit.js, t640u step 8/12)
+ok   index.html is byte-identical to HEAD (the home is untouched this round)
+ok   index.html imports no ZP / motion file (no zuniga-philosophy/, zp-orbit, motion/orbit)
+ok   zp-orbit.js imports in Node and exports createOrbit / dragOrbit / stepOrbit / orbitOffset / orbitSettled / PITCH_MIN / PITCH_MAX
+ok   rightward drag (touch): ZP yaw / pitch move exactly as the home (yaw -= dx*.0048*1.2, pitch += dy*.0048*1.2) — -0.576000 / -0.576000
+ok   leftward / upward drag (mouse): same as the home
+ok   pitch clamps at 1.45 and -1.35 like the home
+ok   10 s of spin steps = the home inline formula exactly (nothing until 3 s, eased 2 s, then 0.032 rad/s; spin turns yaw UP) — worst diff 0, yaw +0.1923
+ok   spinning false (reduced motion / entrance): no idle spin
+ok   a drag restarts the 3 s spin clock
+ok   orbitOffset = the home camera.position formula
+ok   rightward drag moves the camera LEFT around the pad (camera x offset < 0), so the pad appears to turn right with the finger, like the guitar
+PASS t640u-zp-orbit-mirror
+exit 0

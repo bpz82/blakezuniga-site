@@ -1,0 +1,161 @@
+t640u-skin-manifests  root=/workspace/website/preview-zp-landing-t640u
+PASS (1) snapshot guitarFiles is verbatim in git show fc2ce32:index.html
+PASS (1) snapshot guitarFallback is verbatim in git show fc2ce32:index.html
+PASS (1) snapshot guitarTexSet is verbatim in git show fc2ce32:index.html
+PASS (1) snapshot guitarLoad is verbatim in git show fc2ce32:index.html
+PASS (1) snapshot ampSpecs is verbatim in git show fc2ce32:amp13/amp.js
+PASS (1) snapshot ampStyle is verbatim in git show fc2ce32:amp13/amp.js
+PASS (1) snapshot ampUrl is verbatim in git show fc2ce32:amp13/amp.js
+PASS (1) snapshot panelCanvas is verbatim in git show fc2ce32:photo-tv/photo-tv.js
+PASS (1) snapshot panelFit is verbatim in git show fc2ce32:photo-tv/photo-tv.js
+PASS (0) shared/skin.js exports resolveSkin, loadSkin, makeCanvasTexture, canvasSize, fitText
+PASS (0) shared/models.js MODELS has the 4 models (t640u step 12 MEASUREMENT CHANGE: 3 -> 4, + the ZP notebook)
+PASS (0) models/guitar.skin.js exists and default-exports { id: 'guitar', base, textures, canvas, budget }
+PASS (0) amp13/amp.skin.js exists and default-exports { id: 'amp', base, textures, canvas, budget }
+PASS (0) photo-tv/panel.skin.js exists and default-exports { id: 'photo-panel', base, textures, canvas, budget }
+PASS (0) zuniga-philosophy/notebook.skin.js exists and default-exports { id: 'notebook', base, textures, canvas, budget }
+PASS (0) models/guitar.skin.js base is 'assets/' (got 'assets/')
+PASS (0) amp13/amp.skin.js base is 'amp13/assets/' (got 'amp13/assets/')
+PASS (0) photo-tv/panel.skin.js base is 'photo-tv/' (got 'photo-tv/')
+PASS (0) zuniga-philosophy/notebook.skin.js base is '' (got '')
+PASS (1) guitar phone: same keys in the same order as fc2ce32 (top,wood,maple,headFace,knobVol,knobTone,knobSkirt,label1225,labelBPZ)
+PASS (1) guitar phone top: {"url":"assets/phone/top-1536-q90.webp","srgb":true,"repeat":true,"fallback":2819594} = fc2ce32 {"url":"assets/phone/top-1536-q90.webp","srgb":true,"repeat":true,"fallback":2819594}
+PASS (1) guitar phone wood: {"url":"assets/phone/wood-768.webp","srgb":true,"repeat":true,"fallback":2884617} = fc2ce32 {"url":"assets/phone/wood-768.webp","srgb":true,"repeat":true,"fallback":2884617}
+PASS (1) guitar phone maple: {"url":"assets/maple.jpg","srgb":true,"repeat":true,"fallback":11828053} = fc2ce32 {"url":"assets/maple.jpg","srgb":true,"repeat":true,"fallback":11828053}
+PASS (1) guitar phone headFace: {"url":"assets/phone/headstock-face-sym.webp","srgb":true,"repeat":true,"fallback":4009508} = fc2ce32 {"url":"assets/phone/headstock-face-sym.webp","srgb":true,"repeat":true,"fallback":4009508}
+PASS (1) guitar phone knobVol: {"url":"assets/knob-volume.jpg","srgb":true,"repeat":true,"fallback":14537659} = fc2ce32 {"url":"assets/knob-volume.jpg","srgb":true,"repeat":true,"fallback":14537659}
+PASS (1) guitar phone knobTone: {"url":"assets/knob-tone.jpg","srgb":true,"repeat":true,"fallback":14800573} = fc2ce32 {"url":"assets/knob-tone.jpg","srgb":true,"repeat":true,"fallback":14800573}
+PASS (1) guitar phone knobSkirt: {"url":"assets/knob-skirt.jpg","srgb":true,"repeat":true,"fallback":14931897} = fc2ce32 {"url":"assets/knob-skirt.jpg","srgb":true,"repeat":true,"fallback":14931897}
+PASS (1) guitar phone label1225: {"url":"assets/label-1225.jpg","srgb":true,"repeat":true,"fallback":15416906} = fc2ce32 {"url":"assets/label-1225.jpg","srgb":true,"repeat":true,"fallback":15416906}
+PASS (1) guitar phone labelBPZ: {"url":"assets/label-bpz.jpg","srgb":true,"repeat":true,"fallback":15614285} = fc2ce32 {"url":"assets/label-bpz.jpg","srgb":true,"repeat":true,"fallback":15614285}
+PASS (1) amp phone: same keys in the same order as fc2ce32 (tolex,normal,grille,leather,panel,rearStrip,rear,speaker,chromeRough,badge,zingaro,knobCap,leg,handle5)
+PASS (1) amp phone tolex: {"url":"amp13/assets/tolex.jpg","srgb":true,"repeat":true,"fallback":null} = fc2ce32 {"url":"amp13/assets/tolex.jpg","srgb":true,"repeat":true,"fallback":null}
+PASS (1) amp phone normal: {"url":"amp13/assets/tolex-normal.jpg","srgb":false,"repeat":true,"fallback":null} = fc2ce32 {"url":"amp13/assets/tolex-normal.jpg","srgb":false,"repeat":true,"fallback":null}
+PASS (1) amp phone grille: {"url":"amp13/assets/phone/grille-512.webp","srgb":true,"repeat":true,"fallback":null} = fc2ce32 {"url":"amp13/assets/phone/grille-512.webp","srgb":true,"repeat":true,"fallback":null}
+PASS (1) amp phone leather: {"url":"amp13/assets/leather.jpg","srgb":true,"repeat":true,"fallback":null} = fc2ce32 {"url":"amp13/assets/leather.jpg","srgb":true,"repeat":true,"fallback":null}
+PASS (1) amp phone panel: {"url":"amp13/assets/phone/panel-1536.webp","srgb":true,"repeat":false,"fallback":null} = fc2ce32 {"url":"amp13/assets/phone/panel-1536.webp","srgb":true,"repeat":false,"fallback":null}
+PASS (1) amp phone rearStrip: {"url":"amp13/assets/phone/rear-strip-1024.webp","srgb":true,"repeat":false,"fallback":null} = fc2ce32 {"url":"amp13/assets/phone/rear-strip-1024.webp","srgb":true,"repeat":false,"fallback":null}
+PASS (1) amp phone rear: {"url":"amp13/assets/phone/rear-768.webp","srgb":true,"repeat":false,"fallback":null} = fc2ce32 {"url":"amp13/assets/phone/rear-768.webp","srgb":true,"repeat":false,"fallback":null}
+PASS (1) amp phone speaker: {"url":"amp13/assets/phone/speaker-512.webp","srgb":true,"repeat":false,"fallback":null} = fc2ce32 {"url":"amp13/assets/phone/speaker-512.webp","srgb":true,"repeat":false,"fallback":null}
+PASS (1) amp phone chromeRough: {"url":"amp13/assets/chrome-rough.jpg","srgb":false,"repeat":true,"fallback":null} = fc2ce32 {"url":"amp13/assets/chrome-rough.jpg","srgb":false,"repeat":true,"fallback":null}
+PASS (1) amp phone badge: {"url":"amp13/assets/phone/badge-768.webp","srgb":true,"repeat":false,"fallback":null} = fc2ce32 {"url":"amp13/assets/phone/badge-768.webp","srgb":true,"repeat":false,"fallback":null}
+PASS (1) amp phone zingaro: {"url":"amp13/assets/phone/zingaro-768.webp","srgb":true,"repeat":false,"fallback":null} = fc2ce32 {"url":"amp13/assets/phone/zingaro-768.webp","srgb":true,"repeat":false,"fallback":null}
+PASS (1) amp phone knobCap: {"url":"amp13/assets/knob-1-inlay-extended-amp7.webp","srgb":true,"repeat":false,"fallback":null} = fc2ce32 {"url":"amp13/assets/knob-1-inlay-extended-amp7.webp","srgb":true,"repeat":false,"fallback":null}
+PASS (1) amp phone leg: {"url":"amp13/assets/leg-amp8.webp","srgb":true,"repeat":false,"fallback":null} = fc2ce32 {"url":"amp13/assets/leg-amp8.webp","srgb":true,"repeat":false,"fallback":null}
+PASS (1) amp phone handle5: {"url":"amp13/assets/phone/handle-768.webp","srgb":true,"repeat":false,"fallback":null} = fc2ce32 {"url":"amp13/assets/phone/handle-768.webp","srgb":true,"repeat":false,"fallback":null}
+PASS (1) photo-panel phone canvasSize signW = 1024 (fc2ce32 1024)
+PASS (1) photo-panel phone canvasSize signH = 192 (fc2ce32 192)
+PASS (1) guitar desktop: same keys in the same order as fc2ce32 (top,wood,maple,headFace,knobVol,knobTone,knobSkirt,label1225,labelBPZ)
+PASS (1) guitar desktop top: {"url":"assets/top-2048-v2.jpg","srgb":true,"repeat":true,"fallback":2819594} = fc2ce32 {"url":"assets/top-2048-v2.jpg","srgb":true,"repeat":true,"fallback":2819594}
+PASS (1) guitar desktop wood: {"url":"assets/wood-1024.jpg","srgb":true,"repeat":true,"fallback":2884617} = fc2ce32 {"url":"assets/wood-1024.jpg","srgb":true,"repeat":true,"fallback":2884617}
+PASS (1) guitar desktop maple: {"url":"assets/maple.jpg","srgb":true,"repeat":true,"fallback":11828053} = fc2ce32 {"url":"assets/maple.jpg","srgb":true,"repeat":true,"fallback":11828053}
+PASS (1) guitar desktop headFace: {"url":"assets/headstock-face-sym.jpg","srgb":true,"repeat":true,"fallback":4009508} = fc2ce32 {"url":"assets/headstock-face-sym.jpg","srgb":true,"repeat":true,"fallback":4009508}
+PASS (1) guitar desktop knobVol: {"url":"assets/knob-volume.jpg","srgb":true,"repeat":true,"fallback":14537659} = fc2ce32 {"url":"assets/knob-volume.jpg","srgb":true,"repeat":true,"fallback":14537659}
+PASS (1) guitar desktop knobTone: {"url":"assets/knob-tone.jpg","srgb":true,"repeat":true,"fallback":14800573} = fc2ce32 {"url":"assets/knob-tone.jpg","srgb":true,"repeat":true,"fallback":14800573}
+PASS (1) guitar desktop knobSkirt: {"url":"assets/knob-skirt.jpg","srgb":true,"repeat":true,"fallback":14931897} = fc2ce32 {"url":"assets/knob-skirt.jpg","srgb":true,"repeat":true,"fallback":14931897}
+PASS (1) guitar desktop label1225: {"url":"assets/label-1225.jpg","srgb":true,"repeat":true,"fallback":15416906} = fc2ce32 {"url":"assets/label-1225.jpg","srgb":true,"repeat":true,"fallback":15416906}
+PASS (1) guitar desktop labelBPZ: {"url":"assets/label-bpz.jpg","srgb":true,"repeat":true,"fallback":15614285} = fc2ce32 {"url":"assets/label-bpz.jpg","srgb":true,"repeat":true,"fallback":15614285}
+PASS (1) amp desktop: same keys in the same order as fc2ce32 (tolex,normal,grille,leather,panel,rearStrip,rear,speaker,chromeRough,badge,zingaro,knobCap,leg,handle5)
+PASS (1) amp desktop tolex: {"url":"amp13/assets/tolex.jpg","srgb":true,"repeat":true,"fallback":null} = fc2ce32 {"url":"amp13/assets/tolex.jpg","srgb":true,"repeat":true,"fallback":null}
+PASS (1) amp desktop normal: {"url":"amp13/assets/tolex-normal.jpg","srgb":false,"repeat":true,"fallback":null} = fc2ce32 {"url":"amp13/assets/tolex-normal.jpg","srgb":false,"repeat":true,"fallback":null}
+PASS (1) amp desktop grille: {"url":"amp13/assets/grille.jpg","srgb":true,"repeat":true,"fallback":null} = fc2ce32 {"url":"amp13/assets/grille.jpg","srgb":true,"repeat":true,"fallback":null}
+PASS (1) amp desktop leather: {"url":"amp13/assets/leather.jpg","srgb":true,"repeat":true,"fallback":null} = fc2ce32 {"url":"amp13/assets/leather.jpg","srgb":true,"repeat":true,"fallback":null}
+PASS (1) amp desktop panel: {"url":"amp13/assets/panel.jpg","srgb":true,"repeat":false,"fallback":null} = fc2ce32 {"url":"amp13/assets/panel.jpg","srgb":true,"repeat":false,"fallback":null}
+PASS (1) amp desktop rearStrip: {"url":"amp13/assets/rear-strip.jpg","srgb":true,"repeat":false,"fallback":null} = fc2ce32 {"url":"amp13/assets/rear-strip.jpg","srgb":true,"repeat":false,"fallback":null}
+PASS (1) amp desktop rear: {"url":"amp13/assets/rear.jpg","srgb":true,"repeat":false,"fallback":null} = fc2ce32 {"url":"amp13/assets/rear.jpg","srgb":true,"repeat":false,"fallback":null}
+PASS (1) amp desktop speaker: {"url":"amp13/assets/speaker.jpg","srgb":true,"repeat":false,"fallback":null} = fc2ce32 {"url":"amp13/assets/speaker.jpg","srgb":true,"repeat":false,"fallback":null}
+PASS (1) amp desktop chromeRough: {"url":"amp13/assets/chrome-rough.jpg","srgb":false,"repeat":true,"fallback":null} = fc2ce32 {"url":"amp13/assets/chrome-rough.jpg","srgb":false,"repeat":true,"fallback":null}
+PASS (1) amp desktop badge: {"url":"amp13/assets/badge-amp7.webp","srgb":true,"repeat":false,"fallback":null} = fc2ce32 {"url":"amp13/assets/badge-amp7.webp","srgb":true,"repeat":false,"fallback":null}
+PASS (1) amp desktop zingaro: {"url":"amp13/assets/zingaro-logo4-cutout-amp7.webp","srgb":true,"repeat":false,"fallback":null} = fc2ce32 {"url":"amp13/assets/zingaro-logo4-cutout-amp7.webp","srgb":true,"repeat":false,"fallback":null}
+PASS (1) amp desktop knobCap: {"url":"amp13/assets/knob-1-inlay-extended-amp7.webp","srgb":true,"repeat":false,"fallback":null} = fc2ce32 {"url":"amp13/assets/knob-1-inlay-extended-amp7.webp","srgb":true,"repeat":false,"fallback":null}
+PASS (1) amp desktop leg: {"url":"amp13/assets/leg-amp8.webp","srgb":true,"repeat":false,"fallback":null} = fc2ce32 {"url":"amp13/assets/leg-amp8.webp","srgb":true,"repeat":false,"fallback":null}
+PASS (1) amp desktop handle5: {"url":"amp13/assets/handle-red5-amp9.webp","srgb":true,"repeat":false,"fallback":null} = fc2ce32 {"url":"amp13/assets/handle-red5-amp9.webp","srgb":true,"repeat":false,"fallback":null}
+PASS (1) photo-panel desktop canvasSize signW = 1024 (fc2ce32 1024)
+PASS (1) photo-panel desktop canvasSize signH = 192 (fc2ce32 192)
+PASS (1) photo-panel has no image-file textures (all code-drawn)
+PASS (2) guitar top desktop assets/top-2048-v2.jpg exists (2048x2537, 550555 B)
+PASS (2) guitar top phone assets/phone/top-1536-q90.webp exists (1535x1902, 166740 B)
+PASS (2) guitar top phone aspect 0.8070 within 1% of desktop 0.8073
+PASS (2) guitar top phone bytes 166740 <= desktop 550555
+PASS (2) guitar wood desktop assets/wood-1024.jpg exists (1024x1268, 86394 B)
+PASS (2) guitar wood phone assets/phone/wood-768.webp exists (768x951, 11608 B)
+PASS (2) guitar wood phone aspect 0.8076 within 1% of desktop 0.8076
+PASS (2) guitar wood phone bytes 11608 <= desktop 86394
+PASS (2) guitar maple desktop assets/maple.jpg exists (256x1024, 35610 B)
+PASS (2) guitar headFace desktop assets/headstock-face-sym.jpg exists (820x2000, 212993 B)
+PASS (2) guitar headFace phone assets/phone/headstock-face-sym.webp exists (512x1250, 51114 B)
+PASS (2) guitar headFace phone aspect 0.4096 within 1% of desktop 0.4100
+PASS (2) guitar headFace phone bytes 51114 <= desktop 212993
+PASS (2) guitar knobVol desktop assets/knob-volume.jpg exists (512x512, 25682 B)
+PASS (2) guitar knobTone desktop assets/knob-tone.jpg exists (512x512, 23138 B)
+PASS (2) guitar knobSkirt desktop assets/knob-skirt.jpg exists (1024x64, 9576 B)
+PASS (2) guitar label1225 desktop assets/label-1225.jpg exists (163x512, 16411 B)
+PASS (2) guitar labelBPZ desktop assets/label-bpz.jpg exists (256x512, 21439 B)
+PASS (3) models/guitar.skin.js budget {"phoneTotalBytes":null,"phoneTexMB":40} = the pinned caps {"phoneTotalBytes":null,"phoneTexMB":40} (t633u / t636u)
+PASS (3) guitar phone texture memory est. 27.2 MB <= budget.phoneTexMB 40
+PASS (2) amp tolex desktop amp13/assets/tolex.jpg exists (512x512, 36154 B)
+PASS (2) amp normal desktop amp13/assets/tolex-normal.jpg exists (512x512, 53937 B)
+PASS (2) amp grille desktop amp13/assets/grille.jpg exists (512x512, 137481 B)
+PASS (2) amp grille phone amp13/assets/phone/grille-512.webp exists (512x512, 84766 B)
+PASS (2) amp grille phone aspect 1.0000 within 1% of desktop 1.0000
+PASS (2) amp grille phone bytes 84766 <= desktop 137481
+PASS (2) amp leather desktop amp13/assets/leather.jpg exists (512x128, 16109 B)
+PASS (2) amp panel desktop amp13/assets/panel.jpg exists (2048x256, 87062 B)
+PASS (2) amp panel phone amp13/assets/phone/panel-1536.webp exists (1536x192, 19560 B)
+PASS (2) amp panel phone aspect 8.0000 within 1% of desktop 8.0000
+PASS (2) amp panel phone bytes 19560 <= desktop 87062
+PASS (2) amp rearStrip desktop amp13/assets/rear-strip.jpg exists (2048x230, 29654 B)
+PASS (2) amp rearStrip phone amp13/assets/phone/rear-strip-1024.webp exists (1024x115, 6050 B)
+PASS (2) amp rearStrip phone aspect 8.9043 within 1% of desktop 8.9043
+PASS (2) amp rearStrip phone bytes 6050 <= desktop 29654
+PASS (2) amp rear desktop amp13/assets/rear.jpg exists (1024x1024, 135478 B)
+PASS (2) amp rear phone amp13/assets/phone/rear-768.webp exists (768x768, 67206 B)
+PASS (2) amp rear phone aspect 1.0000 within 1% of desktop 1.0000
+PASS (2) amp rear phone bytes 67206 <= desktop 135478
+PASS (2) amp speaker desktop amp13/assets/speaker.jpg exists (512x512, 36420 B)
+PASS (2) amp speaker phone amp13/assets/phone/speaker-512.webp exists (512x512, 23032 B)
+PASS (2) amp speaker phone aspect 1.0000 within 1% of desktop 1.0000
+PASS (2) amp speaker phone bytes 23032 <= desktop 36420
+PASS (2) amp chromeRough desktop amp13/assets/chrome-rough.jpg exists (128x128, 763 B)
+PASS (2) amp badge desktop amp13/assets/badge-amp7.webp exists (1024x283, 145180 B)
+PASS (2) amp badge phone amp13/assets/phone/badge-768.webp exists (768x212, 94752 B)
+PASS (2) amp badge phone aspect 3.6226 within 1% of desktop 3.6184
+PASS (2) amp badge phone bytes 94752 <= desktop 145180
+PASS (2) amp zingaro desktop amp13/assets/zingaro-logo4-cutout-amp7.webp exists (1024x477, 93498 B)
+PASS (2) amp zingaro phone amp13/assets/phone/zingaro-768.webp exists (768x358, 71808 B)
+PASS (2) amp zingaro phone aspect 2.1453 within 1% of desktop 2.1468
+PASS (2) amp zingaro phone bytes 71808 <= desktop 93498
+PASS (2) amp knobCap desktop amp13/assets/knob-1-inlay-extended-amp7.webp exists (512x512, 28160 B)
+PASS (2) amp leg desktop amp13/assets/leg-amp8.webp exists (124x1024, 25570 B)
+PASS (2) amp handle5 desktop amp13/assets/handle-red5-amp9.webp exists (1024x256, 19084 B)
+PASS (2) amp handle5 phone amp13/assets/phone/handle-768.webp exists (768x192, 18478 B)
+PASS (2) amp handle5 phone aspect 4.0000 within 1% of desktop 4.0000
+PASS (2) amp handle5 phone bytes 18478 <= desktop 19084
+PASS (3) amp13/amp.skin.js budget {"phoneTotalBytes":400000,"phoneTexMB":16} = the pinned caps {"phoneTotalBytes":400000,"phoneTexMB":16} (t633u / t636u)
+PASS (3) amp phone-variant bytes 385652 <= budget.phoneTotalBytes 400000
+PASS (3) amp phone texture memory est. 15.8 MB <= budget.phoneTexMB 16
+PASS (3) photo-tv/panel.skin.js budget {"phoneTotalBytes":0,"phoneTexMB":null} = the pinned caps {"phoneTotalBytes":0,"phoneTexMB":null} (t633u / t636u)
+PASS (3) photo-panel phone-variant bytes 0 <= budget.phoneTotalBytes 0
+PASS (3) zuniga-philosophy/notebook.skin.js budget {"phoneTotalBytes":0,"phoneTexMB":8} = the pinned caps {"phoneTotalBytes":0,"phoneTexMB":8} (t633u / t636u)
+PASS (3) notebook phone-variant bytes 0 <= budget.phoneTotalBytes 0
+PASS (3) notebook phone texture memory est. 0.0 MB <= budget.phoneTexMB 8
+PASS (4) index.html imports loadSkin and models/guitar.skin.js
+PASS (4) index.html TXP = loadSkin(THREE, GUITAR_SKIN, { tier: MOBILE, aniso: Q.aniso, onEach })
+PASS (4) index.html: fallback colour from the manifest entry; no FALLBACK / files table / direct loadTexture left
+PASS (4) amp.js imports loadSkin and ./amp.skin.js
+PASS (4) amp.js loadTextures = loadSkin(THREE, { ...AMP_SKIN, base }, { tier: AMP10_PHONE, aniso, own })
+PASS (4) amp.js: prefetchAmpTextures and mountAmp both go through loadTextures (one path); no specs table / direct loader.load left
+PASS (4) photo-tv.js imports makeCanvasTexture, canvasSize, fitText and ./panel.skin.js
+PASS (4) photo-tv.js NEON_CW / NEON_CH = canvasSize(PANEL_SKIN, signW / signH, PHONE_TIER)
+PASS (4) photo-tv.js: both lettering canvases fit with fitText (SIGN_MAX_PX 104); no inline measure / fit copy left
+PASS (4) photo-tv.js canvasTex is a thin caller of makeCanvasTexture (aniso 2, same defaults)
+PASS (5) resolveSkin: pure (input unchanged, same output twice), phone file on phone tier, desktop otherwise, srgb / repeat / fallback carried
+PASS (5) canvasSize reads the tier value
+PASS (5) loadSkin resolves (never rejects): failed key null, loaded key styled from the manifest ({"a":null,"n":{"url":"b/n.jpg","colorSpace":"none","wrapT":"rep","wrapS":"rep","anisotropy":3}})
+PASS (5) loadSkin onEach: once per key when settled, again with late: true when the retry lands (own() called for both): [["a",null,false,"b/p/a.webp"],["n","b/n.jpg",false,"b/n.jpg"],["a","b/p/a.webp",true,"b/p/a.webp"]]
+PASS (5) loadSkin never rejects: null manifest -> {}, a throwing onEach is contained and logged (2 warnings)
+PASS (5) makeCanvasTexture: draws on a w x h canvas; defaults sRGB + repeat (canvasTex), opt-outs honoured, anisotropy only when given
+PASS (5) fitText = the old inline fit (120 px measure, floor, cap; zero width measures as 1) on 24 widths (0 differ)
+ALL PASS
+PASS t640u-skin-manifests
+exit 0

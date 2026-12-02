@@ -1,28 +1,20 @@
-/* Mirror of the home guitar's inline show-orbit (index.html lookBy ~2891-2896 and the show branch of the render loop ~3210-3214).
-   Same numbers, same direction: the CAMERA orbits the object. WB-42 will replace this with one shared module used by both pages.
+/* ZP notebook orbit (t640u step 12): an ADAPTER over shared/orbit.js, the guitar's home orbit. The CAMERA orbits the notebook with
+   createOrbit(GUITAR_ORBIT) (frame 'camera', pitch -1.35..1.45: the numbers, signs and direction ZP had at af8164b, bit for bit) and
+   orbitPosition for the camera offset. Step 12 does NOT flip any screen-shift sign (that is step 13). zp-landing.js keeps its call
+   shape (createOrbit / dragOrbit / stepOrbit / orbitOffset / orbitSettled / PITCH_MIN / PITCH_MAX) and its caught dynamic import.
    Pure (no three, no DOM). o.yaw/pitch = targets, o.sYaw/sPitch = smoothed, o.t = s since the last drag. */
-const SENS_TOUCH = .0048, SENS_MOUSE = .0026;
-export const PITCH_MIN = -1.35, PITCH_MAX = 1.45;
-const HOME_RAD_PER_SEC = 0.032, EASE_S = 2, DELAY_S = 3;
-const damp = (k, dt) => 1 - Math.exp(-k * dt);
+import { GUITAR_ORBIT, createOrbit as sharedOrbit, orbitPosition } from '../shared/orbit.js';
 
-export const createOrbit = ({ yaw = 0, pitch = 0 } = {}) => ({ yaw, pitch, sYaw: yaw, sPitch: pitch, t: 0 });
+export const PITCH_MIN = GUITAR_ORBIT.pitch.min, PITCH_MAX = GUITAR_ORBIT.pitch.max;
+const ORIGIN = Object.freeze({ x: 0, y: 0, z: 0 });
 
-export function dragOrbit(o, dx, dy, touch) {
-  const s = touch ? SENS_TOUCH : SENS_MOUSE;
-  o.yaw -= dx * s * 1.2;
-  o.pitch = Math.max(PITCH_MIN, Math.min(PITCH_MAX, o.pitch + dy * s * 1.2));
-  o.t = 0;
-}
+export const createOrbit = ({ yaw = 0, pitch = 0 } = {}) => sharedOrbit(GUITAR_ORBIT, { yaw, pitch });
 
-export function stepOrbit(o, dt, spinning) {
-  if (spinning) {
-    o.t += dt;
-    if (o.t > DELAY_S) { const u = Math.min(1, (o.t - DELAY_S) / EASE_S); o.yaw += dt * HOME_RAD_PER_SEC * u * u * (3 - 2 * u); }
-  }
-  o.sYaw += (o.yaw - o.sYaw) * damp(12, dt);
-  o.sPitch += (o.pitch - o.sPitch) * damp(12, dt);
-}
+// touch: anything but a mouse uses the touch sensitivity (zp-landing.js passes pointerType !== 'mouse')
+export function dragOrbit(o, dx, dy, touch) { o.drag(dx, dy, touch ? 'touch' : 'mouse'); }
 
-export const orbitOffset = (o, R) => ({ x: Math.sin(o.sYaw) * Math.cos(o.sPitch) * R, y: Math.sin(o.sPitch) * R, z: Math.cos(o.sYaw) * Math.cos(o.sPitch) * R });
+// spinning false = the idle clock and spin hold (entrance / reduced motion); damping always runs
+export function stepOrbit(o, dt, spinning) { o.step(dt, { paused: !spinning }); }
+
+export const orbitOffset = (o, R) => orbitPosition(ORIGIN, o.sYaw, o.sPitch, R);
 export const orbitSettled = (o) => Math.abs(o.yaw - o.sYaw) < 1e-4 && Math.abs(o.pitch - o.sPitch) < 1e-4;

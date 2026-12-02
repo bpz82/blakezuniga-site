@@ -1,0 +1,27 @@
+ok   zp-fit.js exports resizePlan(prev, next) and SIZE_EPS_PX
+ok   resizePlan: first measurement (prev null) = layout + refit + size + render
+ok   resizePlan: identical box and sub-threshold jitter (<= SIZE_EPS_PX) -> nothing to do
+ok   resizePlan: a real height or width change -> layout + refit + size + render (setSize always paired with a render)
+ok   resizePlan: unmeasurable boxes (0 / NaN / null) are ignored
+     model: main height = small viewport (svh): the toolbar does not move main or the hero
+ok   the real zp-landing.js loads and renders its first frame under the harness
+ok   iOS toolbar jitter 844 -> 770 -> 844 -> 790 -> 770 -> 844: no layout-var rewrite (0 writes)
+ok   iOS toolbar jitter: no setSize (0) and no pixel-ratio change (0): the drawing buffer is never cleared
+ok   iOS toolbar jitter: no frame has a setSize without a render after it
+ok   real size change (5 notifications in one frame): exactly ONE setSize — setSize 390x472,render
+ok   real size change: a render is issued AFTER the setSize in the same frame (the cleared buffer is redrawn before it is shown) — setSize 390x472,render
+ok   real size change: the camera aspect was refit to the new hero size in that frame — 0.826271186440678
+ok   the next frame has no second setSize (coalesced)
+ok   1 px hero jitter: no setSize
+ok   pad title texture never redrawn by a resize (fillText draws 2 = 2, texture updates 1 = 1)
+ok   html, body: overscroll-behavior: none
+ok   no overflow:hidden / clip on html or body (content must really fit)
+ok   canvas touch-action: none (the page does not scroll; drag orbits)
+ok   main touch-action allows no vertical pan (pinch-zoom only)
+ok   main height = 100svh (100vh fallback first), no dvh
+ok   zp-landing.js never keys layout off window.innerHeight / innerWidth
+ok   zp-landing.js: resize is applied in frame() only (needSize flag), no requestAnimationFrame inside a resize callback
+ok   one-screen content fits: fitLayout totalH <= h at 390x844, 375x667, 1440x900, 1280x800
+ok   reduced motion: loop idle, then a resize still does setSize + render in the same frame — reduced motion (loop idle before: true): a resize still does setSize and then render in the same frame — setSize 390x478,render
+PASS t640u-zp-no-blink
+exit 0

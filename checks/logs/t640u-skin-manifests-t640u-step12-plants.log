@@ -1,0 +1,93 @@
+t640u-skin-manifests  root=/workspace/website/preview-zp-landing-t640u  (planted drifts)
+OK   control: unmutated temp copy PASS (0 failing)
+OK   plant "wrong phone file (guitar top -> the wood WebP)": 1 failing
+       FAIL (1) guitar phone top: {"url":"assets/phone/wood-768.webp","srgb":true,"repeat":true,"fallback":2819594} = fc2ce32 {"url":"assets/phone/top-1536-q90.webp","srgb":true,"repeat":true,"fallback":2819
+       FAILED (1)
+OK   plant "worse aspect (amp grille phone file 512x400, same name)": 1 failing
+       FAIL (2) amp grille phone aspect 1.2800 within 1% of desktop 1.0000
+       FAILED (1)
+OK   plant "bigger than desktop (amp speaker phone file 40000 B > 36420 B, same name and size)": 2 failing
+       FAIL (2) amp speaker phone bytes 40000 <= desktop 36420
+       FAIL (3) amp phone-variant bytes 402620 <= budget.phoneTotalBytes 400000
+       FAILED (2)
+OK   plant "phone variant missing (guitar wood phone file deleted)": 1 failing
+       FAIL (2) guitar wood phone assets/phone/wood-768.webp exists
+       FAILED (1)
+OK   plant "srgb drift (amp normal map color: true)": 2 failing
+       FAIL (1) amp phone normal: {"url":"amp13/assets/tolex-normal.jpg","srgb":true,"repeat":true,"fallback":null} = fc2ce32 {"url":"amp13/assets/tolex-normal.jpg","srgb":false,"repeat":true,"fallback":null
+       FAIL (1) amp desktop normal: {"url":"amp13/assets/tolex-normal.jpg","srgb":true,"repeat":true,"fallback":null} = fc2ce32 {"url":"amp13/assets/tolex-normal.jpg","srgb":false,"repeat":true,"fallback":nu
+       FAILED (2)
+OK   plant "repeat drift (amp panel repeat: true)": 2 failing
+       FAIL (1) amp phone panel: {"url":"amp13/assets/phone/panel-1536.webp","srgb":true,"repeat":true,"fallback":null} = fc2ce32 {"url":"amp13/assets/phone/panel-1536.webp","srgb":true,"repeat":false,"fallb
+       FAIL (1) amp desktop panel: {"url":"amp13/assets/panel.jpg","srgb":true,"repeat":true,"fallback":null} = fc2ce32 {"url":"amp13/assets/panel.jpg","srgb":true,"repeat":false,"fallback":null}
+       FAILED (2)
+OK   plant "fallback colour drift (guitar top 0x2b060b)": 2 failing
+       FAIL (1) guitar phone top: {"url":"assets/phone/top-1536-q90.webp","srgb":true,"repeat":true,"fallback":2819595} = fc2ce32 {"url":"assets/phone/top-1536-q90.webp","srgb":true,"repeat":true,"fallback":
+       FAIL (1) guitar desktop top: {"url":"assets/top-2048-v2.jpg","srgb":true,"repeat":true,"fallback":2819595} = fc2ce32 {"url":"assets/top-2048-v2.jpg","srgb":true,"repeat":true,"fallback":2819594}
+       FAILED (2)
+OK   plant "key dropped (guitar labelBPZ removed)": 4 failing
+       FAIL (1) guitar phone: same keys in the same order as fc2ce32 (top,wood,maple,headFace,knobVol,knobTone,knobSkirt,label1225)
+       FAIL (1) guitar phone labelBPZ: undefined = fc2ce32 {"url":"assets/label-bpz.jpg","srgb":true,"repeat":true,"fallback":15614285}
+       FAIL (1) guitar desktop: same keys in the same order as fc2ce32 (top,wood,maple,headFace,knobVol,knobTone,knobSkirt,label1225)
+       FAIL (1) guitar desktop labelBPZ: undefined = fc2ce32 {"url":"assets/label-bpz.jpg","srgb":true,"repeat":true,"fallback":15614285}
+OK   plant "smaller phone sign canvas (panel signW phone 512)": 1 failing
+       FAIL (1) photo-panel phone canvasSize signW = 512 (fc2ce32 1024)
+       FAILED (1)
+OK   plant "loosened budget (amp phoneTexMB 32)": 1 failing
+       FAIL (3) amp13/amp.skin.js budget {"phoneTotalBytes":400000,"phoneTexMB":32} = the pinned caps {"phoneTotalBytes":400000,"phoneTexMB":16} (t633u / t636u)
+       FAILED (1)
+OK   plant "over budget (amp phoneTotalBytes cap 300000: the 385652 B of phone variants exceed it; the pin also catches the edit)": 2 failing
+       FAIL (3) amp13/amp.skin.js budget {"phoneTotalBytes":300000,"phoneTexMB":16} = the pinned caps {"phoneTotalBytes":400000,"phoneTexMB":16} (t633u / t636u)
+       FAIL (3) amp phone-variant bytes 385652 <= budget.phoneTotalBytes 300000
+       FAILED (2)
+OK   plant "manifest missing (models/guitar.skin.js deleted)": 1 failing
+       FAIL (0) models/guitar.skin.js exists and default-exports { id: 'guitar', base, textures, canvas, budget }
+       FAILED (1)
+OK   plant "owner bypass (index.html loads with tier true)": 1 failing
+       FAIL (4) index.html TXP = loadSkin(THREE, GUITAR_SKIN, { tier: MOBILE, aniso: Q.aniso, onEach })
+       FAILED (1)
+OK   plant "prefetch bypass (prefetchAmpTextures with its own loader)": 1 failing
+       FAIL (4) amp.js: prefetchAmpTextures and mountAmp both go through loadTextures (one path); no specs table / direct loader.load left
+       FAILED (1)
+OK   plant "fit copy back (photo-tv glow inline fit)": 1 failing
+       FAIL (4) photo-tv.js: both lettering canvases fit with fitText (SIGN_MAX_PX 104); no inline measure / fit copy left
+       FAILED (1)
+OK   plant "fitText maths drift (cap 105)": 1 failing
+       FAIL (5) fitText = the old inline fit (120 px measure, floor, cap; zero width measures as 1) on 24 widths (12 differ)
+       FAILED (1)
+OK   plant "loadSkin styling drift (no anisotropy)": 1 failing
+       FAIL (5) loadSkin resolves (never rejects): failed key null, loaded key styled from the manifest ({"a":null,"n":{"url":"b/n.jpg","colorSpace":"none","wrapT":"rep","wrapS":"rep"}})
+       FAILED (1)
+OK   plant "loadSkin late path dropped (no onLate)": 1 failing
+       FAIL (5) loadSkin onEach: once per key when settled, again with late: true when the retry lands (own() called for both): [["a",null,false,"b/p/a.webp"],["n","b/n.jpg",false,"b/n.jpg"]]
+       FAILED (1)
+OK   t633u-phone-top-texture  "control (unmutated)": exit 0
+OK   t633u-phone-top-texture plant "phone top -> the wood WebP (softer)": exit 1
+       FAIL (b) top long edge 951 >= 1500 (not softer than 1536-class)
+       FAIL (d) MOBILE top photo pixels 730368 >= MOBILE strip threshold 2500000 (must still use the strip uploader)
+       FAILED (2)
+OK   t633u-phone-top-texture plant "desktop top drift": exit 1
+       FAIL (c) desktop top is still top-2048-v2.jpg (got top-2048.jpg)
+       FAILED (1)
+OK   t633u-phone-top-texture plant "index.html loads with tier true": exit 1
+       FAIL (a) index.html loads the guitar textures through loadSkin(THREE, GUITAR_SKIN, { tier: MOBILE, ... })
+       FAILED (1)
+OK   t633u-phone-top-texture plant "manifest missing": exit 1
+       FAIL (a) models/guitar.skin.js (base assets/) + shared/skin.js resolveSkin load
+       FAILED (1)
+OK   t636u-phone-amp-textures  "control (unmutated)": exit 0
+OK   t636u-phone-amp-textures plant "phone speaker bigger than desktop": exit 1
+       FAIL (b) speaker bytes 40000 <= desktop speaker.jpg 36420
+       FAILED (1)
+OK   t636u-phone-amp-textures plant "desktop handle5 drift": exit 1
+       FAIL (b) handle5 aspect 4.0000 within 1% of desktop 0.1211
+       FAIL (c) desktop handle5 is still handle-red5-amp9.webp (got leg-amp8.webp)
+       FAILED (2)
+OK   t636u-phone-amp-textures plant "amp.js loads with tier true": exit 1
+       FAIL (a) amp.js loadTextures loads through loadSkin(THREE, { ...AMP_SKIN, base }, { tier: AMP10_PHONE, ... })
+       FAILED (1)
+OK   t636u-phone-amp-textures plant "manifest missing": exit 1
+       FAIL (a) amp13/amp.skin.js (base amp13/assets/) + shared/skin.js resolveSkin load
+       FAILED (1)
+ALL PLANTS CAUGHT
+PASS t640u-skin-manifests
