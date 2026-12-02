@@ -35,6 +35,7 @@ function normalize(d) {
 export function setDoc(next, persist) {
   doc = normalize(next);
   doc.version = 1;
+  ver++;   // t686u: a working-doc mutation is a new layout version, so photo-tv steadyPanel re-bakes the panel once (reference camera)
   publish();
   changed();
   if (persist) saveLocal();
@@ -45,6 +46,7 @@ export function setItem(id, props, persist) {
   if (!doc[v]) doc[v] = {};
   const cur = doc[v][id] && typeof doc[v][id] === 'object' ? doc[v][id] : {};
   doc[v][id] = Object.assign({}, cur, props);
+  ver++;   // t686u: editor drag / slider -> new version -> panel re-bake (was: same ver, old pose re-applied, panel never moved)
   publish();
   changed();
   if (persist !== false) saveLocal();
@@ -52,6 +54,7 @@ export function setItem(id, props, persist) {
 
 export function resetViewport(v) {
   doc[v || activeViewport()] = {};
+  ver++;   // t686u: see setItem
   publish();
   changed();
   saveLocal();
