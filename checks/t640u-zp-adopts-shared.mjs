@@ -1,3 +1,9 @@
+// t689u MEASUREMENT CHANGE (Blake t689u, 12:31 PM ET Dec 2 2026: "turn down the sensitivity 2 or 3 notches" -- the look-around, not the
+// app row): GUITAR_ORBIT sensTouch / sensMouse 0.0048 / 0.0026 -> 0.00288 / 0.00156 (0.6x). The af8164b snapshot was taken at the old
+// sensitivities, so (B)'s unchanged 1e-12 frame gate now runs on a temp copy of zuniga-philosophy/ + shared/ with ONLY those two literals
+// put back (exact single replace, else FAIL); new (B) rows: the real tree equals that copy exactly up to the first drag, and the first
+// drag moves the camera the same way but less. (A) also forbids the new literals 0.00288 / 0.00156 in zp-orbit.js (tightened). Signs,
+// dragK, spin, damp, pitch limits, the snapshot file and (C) are unchanged. Earlier history kept below.
 // t640u step 13 MEASUREMENT CHANGE (Decision 10, Blake 7:58 PM ET Dec 1 2026: the notebook's drag and idle spin shift the screen the
 // same way as the guitar's; zp-orbit.js now hands { ...GUITAR_ORBIT, frame: 'object' }, CONFIG ONLY). Tight, nothing loosened:
 //   (A) the orbit row now expects exactly NOTEBOOK_ORBIT = Object.freeze({ ...GUITAR_ORBIT, frame: 'object' }) passed to createOrbit, no
@@ -108,7 +114,7 @@ if (!capture) {
   const orb = strip(rd('zuniga-philosophy/zp-orbit.js'));
   ok(/from '\.\.\/shared\/orbit\.js'/.test(orb) && /const NOTEBOOK_ORBIT = Object\.freeze\(\{ \.\.\.GUITAR_ORBIT, frame: 'object' \}\);/.test(orb) && /sharedOrbit\(NOTEBOOK_ORBIT, \{ yaw, pitch \}\)/.test(orb)
     && (orb.match(/\.\.\./g) || []).length === 1 && (orb.match(/frame:/g) || []).length === 1 && !/sharedOrbit\(GUITAR_ORBIT|pitch:\s*null/.test(orb)
-    && !/[-+]=\s*-?\s*dx|Math\.exp|u \* u \* \(3 - 2 \* u\)|0\.0048|0\.0026|0\.032/.test(orb),
+    && !/[-+]=\s*-?\s*dx|Math\.exp|u \* u \* \(3 - 2 \* u\)|0\.0048|0\.0026|0\.00288|0\.00156|0\.032/.test(orb),
   "(A) zp-orbit.js = shared/orbit.js createOrbit(NOTEBOOK_ORBIT = { ...GUITAR_ORBIT, frame: 'object' }) (step 13 MC: config only, pitch kept), no maths of its own");
   const land = strip(rd('zuniga-philosophy/zp-landing.js'));
   ok(/import NOTEBOOK_SKIN from '\.\/notebook\.skin\.js'/.test(land) && /import \{ canvasSize \} from '\.\.\/shared\/skin\.js'/.test(land) && /buildPad\(THREE, k, maxAniso, canvasSize\(NOTEBOOK_SKIN, 'paper', mobile\)\)/.test(land)
@@ -123,9 +129,36 @@ for (const k of Object.keys(CASES)) measured.node[k] = series(root, k);
 const snap = capture ? null : (() => { try { return JSON.parse(fs.readFileSync(SNAP_PATH, 'utf8')); } catch (_) { return null; } })();
 if (!capture) ok(!!snap && snap.rev === SNAP_REV, `(B) snapshot ${path.relative(root, SNAP_PATH)} present, captured on ${SNAP_REV}`);
 const close = (a, b) => (a === b) || (typeof a === 'number' && typeof b === 'number' && Math.abs(a - b) <= 1e-12);
+// t689u MC: the af8164b snapshot was taken at the old sensitivities. The full 1e-12 gate below now runs on a temp copy of this root's
+// zuniga-philosophy/ + shared/ whose shared/orbit.js has ONLY the two t689u literals put back (sensTouch .00288 -> .0048, sensMouse .00156
+// -> .0026; exactly one occurrence, else FAIL). The real tree must then equal that copy exactly up to the first drag (boot + 70 frames),
+// and every drag frame must move LESS than the copy (the lower sensitivity reached the page). Nothing else is relaxed.
+const T689U_NEW = 'sensTouch: .00288, sensMouse: .00156', T689U_OLD = 'sensTouch: .0048, sensMouse: .0026';
+const restored = {};
+if (!capture && snap) {
+  const orbSrc = rd('shared/orbit.js'), hits = orbSrc.split(T689U_NEW).length - 1;
+  if (ok(hits === 1, `(B) t689u: shared/orbit.js holds the t689u sensitivities exactly once ("${T689U_NEW}"; found ${hits})`)) {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 't689u-zp-restored-'));
+    for (const d of ['zuniga-philosophy', 'shared']) fs.cpSync(path.join(root, d), path.join(tmp, d), { recursive: true });
+    fs.writeFileSync(path.join(tmp, 'shared/orbit.js'), orbSrc.replace(T689U_NEW, T689U_OLD));
+    for (const k of Object.keys(CASES)) restored[k] = series(tmp, k);
+    fs.rmSync(tmp, { recursive: true, force: true });
+    const DRAG0 = 70;   // frames 0..69: entrance + float; frame 70 is the first pointermove
+    const off = (f) => (f && f.cam ? Math.hypot(f.cam[0] - f.cam[3], f.cam[2] - f.cam[5]) : NaN);
+    for (const k of Object.keys(CASES)) {
+      const m = measured.node[k], r = restored[k];
+      if (!ok(!m.err && !r.err && m.ready && r.ready, `(B ${k}) t689u: real tree and sensitivity-restored copy both boot`, m.err || r.err || '')) continue;
+      let pre = JSON.stringify(m.boot) === JSON.stringify(r.boot) && m.frames.length === r.frames.length;
+      for (let i = 0; i < DRAG0 && pre; i++) pre = m.frames[i].calls === r.frames[i].calls && m.frames[i].cam.every((v, j) => close(v, r.frames[i].cam[j]));
+      ok(pre, `(B ${k}) t689u: before the first drag (boot + ${DRAG0} frames) the real tree equals the restored copy exactly`);
+      const fx = (f) => f.cam[0] - f.cam[3], first = DRAG0 + 5, d1 = fx(m.frames[first]) - fx(m.frames[DRAG0 - 1]), d0 = fx(r.frames[first]) - fx(r.frames[DRAG0 - 1]);
+      ok(Math.sign(d1) === Math.sign(d0) && d0 !== 0 && Math.abs(d1) < Math.abs(d0), `(B ${k}) t689u: the first drag moves the camera the same way but less than at the old sensitivity (x shift ${d1.toFixed(6)} vs ${d0.toFixed(6)}; off ${off(m.frames[first]).toFixed(4)})`);
+    }
+  }
+}
 if (!capture && snap) {
   for (const k of Object.keys(CASES)) {
-    const m = measured.node[k], s = snap.node[k];
+    const m = restored[k] || { err: '(t689u) no sensitivity-restored series' }, s = snap.node[k];
     if (!ok(!m.err && m.ready && !m.loadErr, `(B ${k}) page boots in the harness`, m.err || m.loadErr || '')) continue;
     let bad = -1, worst = 0;
     const n = Math.max(m.frames.length, s.frames.length);

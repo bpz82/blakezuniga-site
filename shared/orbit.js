@@ -5,7 +5,9 @@
 // here with the same operations in the same order, so the camera is bit-for-bit where it was (checks/t640u-orbit-shared.mjs).
 import { damp } from './math.js';
 
-export const GUITAR_ORBIT = Object.freeze({ radPerSec: .032, delayS: 3, easeS: 2, sensTouch: .0048, sensMouse: .0026,
+// sensTouch / sensMouse: Blake t689u (12:31 PM ET Dec 2) "turn down the sensitivity 2 or 3 notches ... the actual look around":
+// 0.6x the old .0048 / .0026. The home orbit drag, the walker look (index.html SENS_TOUCH / SENS_MOUSE) and ZP read these.
+export const GUITAR_ORBIT = Object.freeze({ radPerSec: .032, delayS: 3, easeS: 2, sensTouch: .00288, sensMouse: .00156,
   dragK: 1.2, damp: 12, pitch: Object.freeze({ min: -1.35, max: 1.45 }), frame: 'camera' });
 export const HOME_CAMERA = Object.freeze({ fov: 38, near: 2, far: 2000, yaw: 0.6, pitch: 0.55 });
 

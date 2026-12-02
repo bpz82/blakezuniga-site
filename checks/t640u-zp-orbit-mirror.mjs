@@ -1,3 +1,7 @@
+// t689u MEASUREMENT CHANGE (Blake t689u, 12:31 PM ET Dec 2 2026: "turn down the sensitivity 2 or 3 notches" -- the look-around, not the app row):
+// GUITAR_ORBIT sensTouch / sensMouse 0.0048 / 0.0026 -> 0.00288 / 0.00156 (0.6x). Only the sensitivity number pins (and their products) move;
+// every sign, dragK 1.2, 0.032 rad/s, delay 3, ease 2, damp 12, pitch -1.35..1.45 and every tolerance are unchanged. Tightened (not loosened): the no-own-maths rows also forbid the new
+// literals 0.00288 / 0.00156 in zp-orbit.js / zp-*.js (old literals still forbidden). Earlier history kept below.
 // t640u step 13 MEASUREMENT CHANGE (Decision 10, Blake 7:58 PM ET Dec 1 2026; screen-space). The old last row said a rightward drag
 // moving the camera LEFT made the pad "turn like the guitar": that was about the code formula (same yaw sign as the guitar), not the
 // screen. On screen the guitar sits 6 units BEHIND the home pivot and the notebook sits ON its pivot, so the same camera yaw moved them
@@ -65,8 +69,8 @@ const H = {
     && /AMP9_SPIN = window\.__amp9Spin = \{ homeRadPerSec: GUITAR_ORBIT\.radPerSec, amp8RadPerSec: [\d.]+, easeS: GUITAR_ORBIT\.easeS \}/.test(home)
     && /ORB\.drag\(dx, dy, touch \? 'touch' : 'mouse'\)/.test(home) && /ORB\.step\(dt, /.test(home),
 };
-t('t640u MC: the home guitar orbit = shared/orbit.js GUITAR_ORBIT (SENS .0048 / .0026, gain 1.2, pitch -1.35..1.45, spin 0.032 ease 2, delay 3, damp 12, frame camera) wired in index.html (ORB = createOrbit(GUITAR_ORBIT...), ORB.drag / ORB.step, camera = orbitPosition(ORB.sYaw, ORB.sPitch))',
-  H.sensT === 0.0048 && H.sensM === 0.0026 && H.gainYaw === 1.2 && H.gainPitch === 1.2 && H.pMin === -1.35 && H.pMax === 1.45 && H.rad === 0.032 && H.ease === 2 && H.delay === 3 && H.delay2 === 3
+t('t640u MC: the home guitar orbit = shared/orbit.js GUITAR_ORBIT (SENS .00288 / .00156 since t689u, gain 1.2, pitch -1.35..1.45, spin 0.032 ease 2, delay 3, damp 12, frame camera) wired in index.html (ORB = createOrbit(GUITAR_ORBIT...), ORB.drag / ORB.step, camera = orbitPosition(ORB.sYaw, ORB.sPitch))',
+  H.sensT === 0.00288 && H.sensM === 0.00156 && H.gainYaw === 1.2 && H.gainPitch === 1.2 && H.pMin === -1.35 && H.pMax === 1.45 && H.rad === 0.032 && H.ease === 2 && H.delay === 3 && H.delay2 === 3
   && H.dampYaw === 12 && H.dampPitch === 12 && H.frame === 'camera' && H.pos && H.spinSign && H.dragSign && H.wired, JSON.stringify(H));
 
 // ---------- the ZP orbit (t640u step 12 MC: an adapter over shared/orbit.js createOrbit(GUITAR_ORBIT), no maths of its own) ----------
@@ -81,7 +85,7 @@ const Z = {
   pitch: /PITCH_MIN = GUITAR_ORBIT\.pitch\.min, PITCH_MAX = GUITAR_ORBIT\.pitch\.max/.test(orbCode),
   drag: /o\.drag\(dx, dy, touch \? 'touch' : 'mouse'\)/.test(orbCode), step: /o\.step\(dt, \{ paused: !spinning \}\)/.test(orbCode),
   pos: /orbitPosition\(ORIGIN, o\.sYaw, o\.sPitch, R\)/.test(orbCode) && /ORIGIN = Object\.freeze\(\{ x: 0, y: 0, z: 0 \}\)/.test(orbCode),
-  ownMaths: /[-+]=\s*-?\s*dx|Math\.(exp|sin|cos)|u \* u \* \(3 - 2 \* u\)|0\.0048|0\.0026|0\.032|\b1\.2\b/.test(orbCode),
+  ownMaths: /[-+]=\s*-?\s*dx|Math\.(exp|sin|cos)|u \* u \* \(3 - 2 \* u\)|0\.0048|0\.0026|0\.00288|0\.00156|0\.032|\b1\.2\b/.test(orbCode),
 };
 t("zp-orbit.js uses exactly the home values: createOrbit(NOTEBOOK_ORBIT = { ...GUITAR_ORBIT, frame: 'object' }) (step 13 MC: the one override is the frame; pitch kept), PITCH_MIN / MAX from GUITAR_ORBIT, no numbers or maths of its own",
   Z.cfg && Z.pitch && !Z.ownMaths, JSON.stringify(Z));
@@ -97,7 +101,7 @@ t('failure isolation: drag / step / offset are in try/catch with a static-pose f
 t('the CAMERA orbits: camera.position = pad centre + orbitOffset, then lookAt the pad centre', /camera\.position\.set\(t\[0\] \+ off\.x, t\[1\] \+ off\.y, t\[2\] \+ off\.z\)/.test(land) && /camera\.lookAt\(t\[0\], t\[1\], t\[2\]\)/.test(land));
 t('the ZP pad is never rotated by drag or spin (no rotation.y / .z / quaternion / yaw writes in zp-*.js; the only rotation writes are the fixed tilt pose set once and the tiny float tilt rotation.x)',
   !/\.rotation\.[yz]\s*[-+*]?=[^=]|\.quaternion\.(set|copy|setFromEuler)|rotateY\(|\.yaw\s*[-+]?=[^=]|\bshown\b/.test(zpAll) && (zpAll.match(/\.rotation\.set\(/g) || []).length === 1 && /pad\.group\.rotation\.set\(pad\.spec\.pose\.tiltX, pad\.spec\.pose\.tiltY, pad\.spec\.pose\.tiltZ\)/.test(land) && /pad\.group\.rotation\.x = pad\.spec\.pose\.tiltX \+ f\.rx \* FLOAT_RX/.test(land));
-t('zp-*.js keep no spin / drag maths of their own (no 0.032, no sensitivities, no smoothstep, no damp)', !/0\.032|0\.0048|0\.0026|u \* u \* \(3 - 2 \* u\)|Math\.exp\(-/.test(strip(['zp-landing.js', 'zp-entrance.js', 'zp-fit.js', 'zp-scene.js', 'zp-font.js'].map((f) => rd('zuniga-philosophy/' + f)).join('\n'))));
+t('zp-*.js keep no spin / drag maths of their own (no 0.032, no sensitivities, no smoothstep, no damp)', !/0\.032|0\.0048|0\.0026|0\.00288|0\.00156|u \* u \* \(3 - 2 \* u\)|Math\.exp\(-/.test(strip(['zp-landing.js', 'zp-entrance.js', 'zp-fit.js', 'zp-scene.js', 'zp-font.js'].map((f) => rd('zuniga-philosophy/' + f)).join('\n'))));
 t('no motion/ folder and no ../motion import anywhere in the ZP page (the shared module is shared/orbit.js, t640u step 8/12)', !fs.existsSync(path.join(root, 'motion')) && !/motion\/orbit/.test(zpAll));
 
 // ---------- the home is untouched and imports nothing ZP / motion ----------
@@ -120,7 +124,7 @@ if (!O.__err && typeof O.dragOrbit === 'function' && typeof O.stepOrbit === 'fun
   hdrag(100, 40, true); O.dragOrbit(z, 100, 40, true);
   // step 13 MC: the yaw moves the home amount the OTHER way (mirror about the start yaw 0.6); pitch exactly the home
   const mir = (v) => 1.2 - v;
-  t('rightward drag (touch): ZP yaw moves exactly the home amount the other way (yaw += dx*.0048*1.2; home -=), pitch exactly as the home (+= dy*.0048*1.2)', z.yaw > 0.6 && Math.abs(z.yaw - mir(hs.showYaw)) < 1e-12 && Math.abs(z.pitch - hs.showPitch) < 1e-12, (z.yaw - 0.6).toFixed(6) + ' / ' + (hs.showYaw - 0.6).toFixed(6));
+  t('rightward drag (touch): ZP yaw moves exactly the home amount the other way (yaw += dx*.00288*1.2; home -=), pitch exactly as the home (+= dy*.00288*1.2)', z.yaw > 0.6 && Math.abs(z.yaw - mir(hs.showYaw)) < 1e-12 && Math.abs(z.pitch - hs.showPitch) < 1e-12, (z.yaw - 0.6).toFixed(6) + ' / ' + (hs.showYaw - 0.6).toFixed(6));
   hdrag(-70, -25, false); O.dragOrbit(z, -70, -25, false);
   t('leftward / upward drag (mouse): yaw the home amount the other way, pitch the same as the home', Math.abs(z.yaw - mir(hs.showYaw)) < 1e-12 && Math.abs(z.pitch - hs.showPitch) < 1e-12);
   hdrag(0, 1e6, true); O.dragOrbit(z, 0, 1e6, true); const top = [z.pitch, hs.showPitch]; hdrag(0, -1e7, true); O.dragOrbit(z, 0, -1e7, true);
