@@ -16,22 +16,26 @@
  * CHECKS    every address goes through checkEmail (shared/zp-invite-list.js). A typo is rejected WITH a suggestion, never
  *           corrected silently. Duplicates (case-insensitive) are dropped. The list is capped at ZP_INVITE_API.maxEmails.
  *
- * INVITE LINK DESIGN (planned, NOT built; nothing here mints, stores or sends a link):
- *   link    https://<site>/zuniga-philosophy/welcome/?invite=<token>   (inviteLink() in shared/zp-invite-list.js)
- *   token   base64url of 128 random bits, minted by makeInviteToken() once the store exists (it throws until then)
- *   store   the server keeps only a hash of the token, the one address it was made for, and an expiry (D1 or KV, decided later)
- *   expiry  7 days to redeem (ZP_INVITE_CONFIG.redeemDays), single use
- *   redeem  the welcome page sends the token back; a valid redeem starts the 24-hour window (the window starts on redeem, not on send)
- *   shell   the stub uses INVITE_TOKEN_PLACEHOLDER only (shared/zp-invite-list.js)
+ * INVITE LINK (t717u, built): https://<linkOrigin><welcomePath>?t=<token> (tokenLink() in shared/zp-access-token.js).
+ *   token   a signed HMAC-SHA256 token (shared/zp-access-token.js) carrying a hash of the address, the kind and the times.
+ *   expiry  ZP_OFFER.trialHours (24 hours) from signing. STATELESS: the link can be reused until it expires.
+ *   NEXT STEP (needs a store, D1 or KV, not built): single use and redeem, and a redeem window that starts on redeem, not on send.
+ *   shell   dry runs and previews use INVITE_TOKEN_PLACEHOLDER only (shared/zp-invite-list.js), in the same ?t= form.
  *
  * POP OUT / STATE: ZP_INVITE_API.stub = true => 200 { ok:true, mocked:true, dryRun:true, results } and NOTHING ELSE: no fetch(),
  * no token, no email, no store, no log of an address. stub = false => 501 { ok:false, error:'not wired' } (after the gate).
  *
- * NOT BUILT (in this order): the token store and redeem; the Resend send of the invite (same renderer, variant 'invite');
- * the MX lookup before any send (verifyMx is the one stub in functions/api/zp-apply.js, imported here, not copied).
+ * SEND (t717u): only when stub is false AND the body has dryRun: false AND ZP_MAIL.sending is true AND the key and the token secret
+ * are in env (sendReady). Each invitee gets the INVITE variant with a signed 24-hour link (shared/zp-deliver.js deliverInvites).
+ * Any other body (no dryRun, or dryRun true) is a dry run. Results: { email, status:'sent'|'rejected'|'failed', reason?, suggestion? }.
+ *
+ * NOT BUILT (in this order): the token store and redeem (single use); the MX lookup before any send (verifyMx is the one stub in
+ * functions/api/zp-apply.js; import it from there when it is wired, do not copy it).
  */
 import { ZP_INVITE_CONFIG, LIST_COPY, checkInviteList } from '../../shared/zp-invite-list.js';
-import { reply, readCapped, verifyMx, COPY as GATE_COPY } from './zp-apply.js';
+import { ZP_MAIL } from '../../shared/zp-mail.js';
+import { sendReady, loadTemplateFromAssets, deliverInvites } from '../../shared/zp-deliver.js';
+import { reply, readCapped, COPY as GATE_COPY } from './zp-apply.js';
 
 // The stub flag and the admin gate settings. adminTokenEnv is the NAME of the environment variable holding the admin token.
 // Pop out: leave stub true. Enable the real path: stub false (501 until the send is built).
@@ -49,6 +53,7 @@ const COPY = Object.freeze({
   ...LIST_COPY,   // noEmails, tooMany: the ONE list copy in shared/zp-invite-list.js
   notConfigured: 'admin invite not configured',
   unauthorized: 'unauthorized',
+  tooManyToSend: 'too many valid emails for one send, split the list',
   badNote: 'the note must be one short line of text',
 });
 
@@ -103,9 +108,23 @@ async function handlePost(request, env) {
   if (!list.ok && list.tooMany) return reply(422, { ok: false, error: COPY.tooMany, max: ZP_INVITE_API.maxEmails });
   if (!list.ok) return reply(422, { ok: false, error: COPY.noEmails });
 
-  // verifyMx (imported above) is the MX step for the real send; it runs before any invite is sent, never in this dry run.
+  // stub true: the dry run, nothing else (the t716u answer, unchanged).
   if (ZP_INVITE_API.stub) return reply(200, { ok: true, mocked: true, dryRun: true, results: list.results });
-  return reply(501, { ok: false, error: COPY.notWired });
+  // stub false, no explicit send request: not wired (the t716u answer, unchanged). A send needs dryRun to be exactly false.
+  if (body.dryRun !== false) return reply(501, { ok: false, error: COPY.notWired });
+  // stub false AND dryRun false: the real send, only when ZP_MAIL.sending is on and the key and the token secret are present.
+  if (!ZP_MAIL.sending) return reply(501, { ok: false, error: COPY.notWired });
+  if (!sendReady(env)) return reply(503, { ok: false, error: COPY.notConfigured });
+  // Workers Free: 50 subrequests per request. More valid addresses than ZP_MAIL.maxSendsPerCall -> 422, nothing is sent.
+  if (list.results.filter((r) => r.status === 'would-invite').length > ZP_MAIL.maxSendsPerCall) {
+    return reply(422, { ok: false, error: COPY.tooManyToSend, max: ZP_MAIL.maxSendsPerCall });
+  }
+  const template = await loadTemplateFromAssets(env, url.origin);
+  if (!template) return reply(503, { ok: false, error: COPY.tryAgain });
+  // one address at a time (deliverInvites: no parallel burst, a pause between sends, rate limit stops the rest). Results carry
+  // status and reason only: no token, no link, no key.
+  const rows = await deliverInvites({ entries: list.results, note: body.note, env, template });
+  return reply(200, { ok: true, dryRun: false, results: rows });
 }
 
 // POST: the invite list (admin only). Any thrown error answers a generic 500 (no stack, no detail).

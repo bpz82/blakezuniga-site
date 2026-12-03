@@ -13,10 +13,14 @@
  * Fails closed: an unknown token, a missing or empty value, a refused URL, or any '{{' left in the output throws.
  *
  * The offer numbers come ONLY from shared/zp-access-offer.js; the personal wording ONLY from shared/zp-email-personalize.js;
- * the invite link ONLY from shared/zp-invite-list.js. Nothing here re-types them.
+ * the placeholder invite link ONLY from shared/zp-invite-list.js. Nothing here re-types them.
+ *
+ * t717u (sending): a real send passes its own links (opts.accessUrl / opts.inviteUrl / opts.welcomeUrl, built by
+ * shared/zp-access-token.js), the test banner (opts.testBanner: the one copy of its wording is TEST_BANNER below) and the
+ * sender copy from VARIANTS (subject). buildAccessText() is the plain-text alternative built from the SAME values.
  */
 import { ZP_OFFER, pricingLine } from '../shared/zp-access-offer.js';
-import { personalFields, sanitizeNote, PERSONALIZE } from '../shared/zp-email-personalize.js';
+import { personalFields, sanitizeNote, firstName, PERSONALIZE } from '../shared/zp-email-personalize.js';
 import { INVITE_TOKEN_PLACEHOLDER, inviteLink, ZP_INVITE_CONFIG } from '../shared/zp-invite-list.js';
 
 export const TOKEN_TYPES = Object.freeze({
@@ -28,6 +32,7 @@ export const TOKEN_TYPES = Object.freeze({
   subline: 'text',
   intro: 'text',
   invite_note: 'text',
+  test_banner: 'text',
   access_label: 'text',
   footer_reason: 'text',
   trial_hours: 'text',
@@ -49,7 +54,10 @@ export const TOKEN_TYPES = Object.freeze({
 });
 
 // The blocks a template may use. Inner blocks come first (attrib sits inside personal).
-export const BLOCKS = Object.freeze(['attrib', 'personal', 'note']);
+export const BLOCKS = Object.freeze(['attrib', 'personal', 'note', 'testbanner']);
+
+// The test banner's wording: the ONE copy in the repo. Shown only when a send is in test mode (opts.testBanner is the intended address).
+export const TEST_BANNER = 'TEST MODE: would have gone to ';
 
 const T = ZP_OFFER.trialHours;
 
@@ -67,6 +75,7 @@ export const VARIANTS = Object.freeze({
     button: 'access_url',
     personal: true,
     note: false,
+    subject: `Your ${T}-hour access is ready`,   // draft sender copy (the subject line goes to the inbox; Blake to approve)
   }),
   invite: Object.freeze({
     preheader: 'PLACEHOLDER invite preheader: Blake invited you to the notes.',
@@ -79,6 +88,7 @@ export const VARIANTS = Object.freeze({
     button: 'invite_url',
     personal: false,
     note: true,
+    subject: 'Blake invited you to the notes',   // draft sender copy (Blake to approve)
   }),
 });
 
@@ -170,10 +180,12 @@ function applyBlocks(template, keep) {
 
 // renderAccessEmail(template, values, keep) -> the HTML string. Throws (fails closed) on any problem; never returns half an email.
 // keep defaults to every block (the proof and the old preview call it with two arguments).
-export function renderAccessEmail(template, values, keep = BLOCKS) {
+export function renderAccessEmail(template, values, keep) {
   if (typeof template !== 'string') throw new Error('email: template must be a string');
   if (!values || typeof values !== 'object') throw new Error('email: values required');
-  const body = applyBlocks(template, keep);
+  // default: every block, except the test banner, which is kept only when there is a banner text (an empty value would throw)
+  const kept = keep || BLOCKS.filter((b) => b !== 'testbanner' || !!values.test_banner);
+  const body = applyBlocks(template, kept);
   const out = body.replace(TOKEN_RE, (_, name) => {
     if (!Object.prototype.hasOwnProperty.call(TOKEN_TYPES, name)) throw new Error('email: unknown token ' + name);
     const v = values[name];
@@ -189,9 +201,14 @@ export function renderAccessEmail(template, values, keep = BLOCKS) {
 export function variantValues(variantName, applicant, opts = {}) {
   if (!Object.prototype.hasOwnProperty.call(VARIANTS, variantName)) throw new Error('email: unknown variant');
   const v = VARIANTS[variantName];
-  // an invite carries no name and no 'why' (the admin's list is addresses only), so it never greets anyone by a name it guessed or was given
-  const pf = v.personal ? personalFields(applicant) : { first_name: PERSONALIZE.firstNameFallback, full_name: '', personal_line: '' };
-  const inviteUrl = inviteLink(opts.token === undefined ? INVITE_TOKEN_PLACEHOLDER : opts.token, ZP_INVITE_CONFIG.welcomeHref);
+  const a = applicant && typeof applicant === 'object' ? applicant : {};
+  // the access email uses the applicant's form fields (greeting, quote). An invite greets by the first name on the list when there
+  // is one ('Hi Maya,'); with no name it says 'there'. An invite never quotes anyone (no 'why' on the list).
+  const pf = v.personal
+    ? personalFields(applicant)
+    : { first_name: firstName(a.name, ''), full_name: '', personal_line: '' };
+  const inviteUrl = opts.inviteUrl || inviteLink(opts.token === undefined ? INVITE_TOKEN_PLACEHOLDER : opts.token, ZP_INVITE_CONFIG.welcomeHref);
+  const accessUrl = v.button === 'invite_url' ? inviteUrl : (opts.accessUrl || BASE.access_url);
   return {
     ...BASE,
     preheader: v.preheader,
@@ -201,13 +218,21 @@ export function variantValues(variantName, applicant, opts = {}) {
     intro: v.intro,
     access_label: v.access_label,
     footer_reason: v.footer_reason,
-    access_url: v.button === 'invite_url' ? inviteUrl : BASE.access_url,
+    access_url: accessUrl,
     invite_url: inviteUrl,
+    welcome_url: opts.welcomeUrl || BASE.welcome_url,
     first_name: pf.first_name,
     full_name: pf.full_name,
     personal_line: pf.personal_line,
     invite_note: sanitizeNote(opts.note),
+    test_banner: opts.testBanner ? TEST_BANNER + opts.testBanner : '',
   };
+}
+
+// the sender's subject line for a variant (VARIANTS is the only copy)
+export function subjectFor(variantName) {
+  if (!Object.prototype.hasOwnProperty.call(VARIANTS, variantName)) throw new Error('email: unknown variant');
+  return VARIANTS[variantName].subject;
 }
 
 // regionsFor(variantName, values): the blocks this email keeps. Access: the personal quote (and its attribution when the name is
@@ -215,6 +240,7 @@ export function variantValues(variantName, applicant, opts = {}) {
 export function regionsFor(variantName, values) {
   const v = VARIANTS[variantName];
   const keep = [];
+  if (values.test_banner) keep.push('testbanner');
   if (v.personal) { keep.push('personal'); if (values.full_name) keep.push('attrib'); }
   if (v.note && values.invite_note) keep.push('note');
   return keep;
@@ -224,6 +250,24 @@ export function regionsFor(variantName, values) {
 export function buildAccessEmail(template, variantName, applicant, opts = {}) {
   const values = variantValues(variantName, applicant, opts);
   return renderAccessEmail(template, values, regionsFor(variantName, values));
+}
+
+// buildAccessText(variantName, applicant, opts) -> the plain-text alternative of the same email (same VARIANTS copy, same values).
+// No HTML, no escaping (plain text), and no unfilled token may remain.
+export function buildAccessText(variantName, applicant, opts = {}) {
+  const values = variantValues(variantName, applicant, opts);
+  const keep = regionsFor(variantName, values);
+  const lines = [];
+  if (keep.includes('testbanner')) lines.push(values.test_banner, '');
+  lines.push(`Hi ${values.first_name},`, '');
+  if (keep.includes('personal')) lines.push(values.personal_line, '');
+  lines.push(values.window_heading, values.intro, '');
+  if (keep.includes('note')) lines.push(`A note from Blake: ${values.invite_note}`, '');
+  lines.push(`${values.access_label}: ${values.access_url}`, '');
+  lines.push(values.pricing_line, values.footer_reason, '');
+  const text = lines.join('\n');
+  if (/\{\{|\}\}/.test(text)) throw new Error('email: unfilled token left in the text');
+  return text;
 }
 
 // SAMPLE: the flat values the old two-argument call uses (the first sample applicant, access copy, a sample note for the note block).

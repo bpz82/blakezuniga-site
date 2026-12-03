@@ -1,6 +1,8 @@
 #!/usr/bin/env node
-// tools/zp-invite.mjs (t716u, Blake t716u: admin "invite by email", DRY RUN). Node only. No network, no env reads, no secrets.
-// It uses the SAME list rules as the endpoint (shared/zp-invite-list.js) and the SAME renderer (emails/zp-24h-access.render.mjs).
+// tools/zp-invite.mjs (t716u, Blake t716u: admin "invite by email"; t717u: --send runs the SAME send core as the endpoint).
+// It uses the SAME list rules as the endpoint (shared/zp-invite-list.js), the SAME renderer and the SAME send path
+// (shared/zp-deliver.js deliverInvites -> shared/zp-mail.js sendMail). The only env reads are in the --send path (process.env,
+// via sendReady). Dry run is the default.
 //
 // usage:
 //   node tools/zp-invite.mjs --emails "a@x.com,b@y.com"
@@ -8,16 +10,20 @@
 //   cat list.txt | node tools/zp-invite.mjs
 //   options:  --note "one line from Blake"      (sanitised, capped the same way as the endpoint's note)
 //             --out DIR                          (writes DIR/<n>-invite.html for each would-invite address; the link is a placeholder)
-//             --send                             (refuses: nothing is sent by this tool; exit 3)
-// exit: 0 ok | 1 the list is unusable (none, too many, unreadable file) | 2 usage | 3 --send refused
+//             --send                             (sends, only when ZP_MAIL.sending is true AND the provider key and token secret are
+//                                                 in the environment; otherwise exit 3 with one reason line, nothing sent)
+// exit: 0 ok | 1 the list is unusable, or a send failed | 2 usage | 3 --send refused (not wired / sending off / missing key)
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkInviteList, ZP_INVITE_CONFIG, LIST_COPY } from '../shared/zp-invite-list.js';
+import { ZP_MAIL } from '../shared/zp-mail.js';
+import { sendReady, deliverInvites } from '../shared/zp-deliver.js';
 import { buildAccessEmail } from '../emails/zp-24h-access.render.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const USAGE = 'usage: node tools/zp-invite.mjs (--emails "a@x.com,b@y.com" | --file list.txt | < list.txt) [--note "..."] [--out DIR]';
+const TEMPLATE_FILE = path.join(HERE, '..', 'emails', 'zp-24h-access.html');   // the one email layout, read from disk (the CLI has no ASSETS binding)
+const USAGE = 'usage: node tools/zp-invite.mjs (--emails "a@x.com,b@y.com" | --file list.txt | < list.txt) [--note "..."] [--out DIR] [--send]';
 
 function parseArgs(argv) {
   const o = { emails: null, file: null, note: '', out: null, send: false, help: false, bad: null };
@@ -45,11 +51,12 @@ function readList(o) {
 
 function pad(s, n) { s = String(s); return s.length >= n ? s : s + ' '.repeat(n - s.length); }
 
-function main() {
+async function main() {
   const o = parseArgs(process.argv.slice(2));
   if (o.help) { console.log(USAGE); return 0; }
   if (o.bad) { console.error(o.bad); console.error(USAGE); return 2; }
-  if (o.send) { console.error('not wired: Resend sending is not built yet'); return 3; }
+  if (o.send && !ZP_MAIL.sending) { console.error('not wired: sending is off (ZP_MAIL.sending is false in shared/zp-mail.js)'); return 3; }
+  if (o.send && !sendReady(process.env)) { console.error('missing key: the provider key or the token secret is not set in the environment (values are never printed)'); return 3; }
 
   let raw;
   try { raw = readList(o); } catch (e) { console.error('could not read the list: ' + (e && e.code ? e.code : 'read error')); return 1; }
@@ -69,10 +76,22 @@ function main() {
   console.log(pad('#', 4) + pad('status', 14) + pad('email', 36) + 'reason / did you mean');
   for (const r of rows) console.log(pad(r.n, 4) + pad(r.status, 14) + pad(r.email, 36) + r.why);
   const invited = rows.filter((r) => r.status === 'would-invite').length;
-  console.log(`\n${invited} would be invited, ${rows.length - invited} rejected. Dry run: nothing was sent.`);
+  if (!o.send) console.log(`\n${invited} would be invited, ${rows.length - invited} rejected. Dry run: nothing was sent.`);
+
+  if (o.send) {
+    // the SAME send core as the endpoint. Test mode (ZP_MAIL.live false) mails only ZP_MAIL.testRecipients[0].
+    const template = fs.readFileSync(TEMPLATE_FILE, 'utf8');
+    const sent = await deliverInvites({ entries: list.results, note: o.note, env: process.env, template });
+    console.log('');
+    console.log(pad('#', 4) + pad('status', 14) + pad('email', 36) + 'reason');
+    sent.forEach((r, i) => console.log(pad(i + 1, 4) + pad(r.status, 14) + pad(r.email, 36) + (r.reason || '')));
+    const failed = sent.filter((r) => r.status === 'failed').length;
+    console.log(`\n${sent.filter((r) => r.status === 'sent').length} sent, ${failed} failed, ${sent.filter((r) => r.status === 'rejected').length} rejected.`);
+    if (failed) return 1;
+  }
 
   if (o.out !== null) {
-    const template = fs.readFileSync(path.join(HERE, '..', 'emails', 'zp-24h-access.html'), 'utf8');
+    const template = fs.readFileSync(TEMPLATE_FILE, 'utf8');
     fs.mkdirSync(o.out, { recursive: true });
     let n = 0;
     for (const r of list.results) {
@@ -86,4 +105,4 @@ function main() {
   return 0;
 }
 
-process.exitCode = main();
+process.exitCode = await main();

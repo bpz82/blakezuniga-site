@@ -200,7 +200,8 @@ if (!FNM.__err && typeof FNM.onRequestPost === 'function') {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'zp-apply-proof-'));
   fs.mkdirSync(path.join(tmp, 'functions/api'), { recursive: true });
   fs.mkdirSync(path.join(tmp, 'shared'), { recursive: true });
-  for (const f of ['shared/zp-email-check.js', 'shared/zp-apply-validate.js']) fs.copyFileSync(rel(f), path.join(tmp, f));
+  // t717u: the function imports the whole send path (shared/ and emails/), so the temp copy takes both folders.
+  for (const d of ['shared', 'emails']) fs.cpSync(rel(d), path.join(tmp, d), { recursive: true });
   const fnSrc = rd(FN);
   const flipped = fnSrc.replace('export const ZP_APPLY_API = Object.freeze({ stub: true });', 'export const ZP_APPLY_API = Object.freeze({ stub: false });');
   t('stub flag line found exactly once in the function', countOf(fnSrc, 'Object.freeze({ stub: true })') === 1);
@@ -219,7 +220,10 @@ const fnCode = strip(rd(FN));
 const shCode = SHARED_NEW.map((f) => strip(rd(f))).join('\n');
 const SECRET = /\bsk_(?:live|test)_[A-Za-z0-9]|\bre_[A-Za-z0-9]{8,}|\bAKIA[0-9A-Z]{12,}|\bBearer\s+[A-Za-z0-9._-]{8,}|(?:api[_-]?key|secret|token|password)\s*[:=]\s*['"][^'"]{6,}['"]/i;
 for (const f of [FN, ...SHARED_NEW, RENDER, EMAIL, PREVIEW, WELCOME]) t(`no secret-looking string in ${f}`, !SECRET.test(rd(f)));
-t('function: no process.env / env. reads outside comments', !/process\.env|\benv\s*\.|\[\s*['"]env['"]\s*\]|\bcontext\.env\b/.test(fnCode));
+// t717u MOVED this row: the function now hands env to the send path (shared/zp-deliver.js) when sending is on, so it may name env.
+// What stays forbidden: process.env and bracket reads of env. The stub path reads nothing: the 'valid POST makes no fetch() and reads
+// no env' row above (env is a Proxy that throws on any access) proves it at run time.
+t('function: no process.env and no bracket read of env outside comments', !/process\.env|\[\s*['"]env['"]\s*\]/.test(fnCode));
 t('function: no fetch( call outside comments', !/\bfetch\s*\(/.test(fnCode));
 t('function: no console output of the submission', !/console\.(log|info|warn|error|debug)/.test(fnCode));
 t('function: no KV / D1 / R2 / Resend / Twilio call', !/\bDB\b|\bKV\b|\bR2\b|resend|twilio|\.prepare\(|\.bind\(|\.sendEmail\(/i.test(fnCode));
