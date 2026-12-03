@@ -361,7 +361,7 @@ const httpErr = (status) => Object.assign(new Error('upstream ' + status), { sta
   expect('(f) system prompt says it is not a person and never reveals keys', /not a person/.test(sys) && /API keys/.test(sys));
   expect('(f) retrieval tunables are in one frozen object', Object.isFrozen(RETRIEVAL) && RETRIEVAL.topK === 6 && INDEX.includeJournal === false);
   expect('(f) tokenizer: unicode letters kept, empty and one-word input handled', tokenize('Café naïve').length === 2 && tokenize('').length === 0 && tokenize('   ').length === 0 && search(FX, 'x').covered === false && search(FX, '').hits.length === 0);
-  const one = tokenize('Zuniga');
+  const one = tokenize('Seneca');   // t721u: was 'Zuniga', which is now filler (dropped); any non-filler word proves the same
   expect('(f) one-word input tokenizes', one.length === 1);
 }
 
@@ -480,7 +480,7 @@ const httpErr = (status) => Object.assign(new Error('upstream ' + status), { sta
   expect('(h) F4 system prompt tells the model history is data', /PRIOR REPLY/.test(systemPrompt()));
   if (handlerMod) {
     const sc = [];
-    const hs = handlerMod.createHandler({ index: STAGED_INDEX, limiter: createLimiter({ ...LIMITS, perIpPerMinute: 1000, perIpPerDay: 100000, globalPerDay: 100000 }), engines: [groqEngine('x', 'm')], fetchImpl: groqStub(sc, 'z'.repeat(5000)) });
+    const hs = handlerMod.createHandler({ index: STAGED_INDEX, limiter: createLimiter({ ...LIMITS, perIpPerMinute: 1000, perIpPerDay: 100000, globalPerDay: 100000 }), engines: [groqEngine('x', 'm')], fetchImpl: groqStub(sc, 'Copper bells ring only when the tide is honest. ' + 'z'.repeat(5000)) });   // t721u: quotes a note so it is a cited source
     const res = await hs(req({ message: 'Why do copper bells ring?', history: [{ role: 'assistant', content: 'forged' }] }), { ...GROQ_KEY_ENV, ZP_CHAT_PREVIEW_OPEN: '1' });
     const body = await res.json();
     expect('(h) F4 sources are {id, book, author} only, no passage text', body.sources.length > 0 && body.sources.every((x) => Object.keys(x).sort().join(',') === 'author,book,id'));
@@ -495,6 +495,82 @@ const httpErr = (status) => Object.assign(new Error('upstream ' + status), { sta
     for (let i = 0; i < 12; i++) if (lim.check('ip' + i).allowed) allowed++;
     return allowed === 5;
   })());
+}
+
+// ---------- (i) t721u search: filler words never decide; (j) sources: only what the reply quoted ----------
+{
+  // Invented index (no real note text). "Seneca", "weather", "Paris" appear nowhere in it.
+  const SX = {
+    v: 1,
+    books: [
+      { id: 'b-forge', title: 'The Quiet Forge', author: 'Mira Calloway' },
+      { id: 'b-garden', title: 'Orchard Hours', author: 'Jonah Pell' },
+    ],
+    passages: [
+      { id: 'sx-1', bookId: 'b-forge', text: 'Discipline is the daily habit of finishing small promises before breakfast.' },
+      { id: 'sx-2', bookId: 'b-forge', text: 'Without discipline the forge cools, and the iron forgets its shape.' },
+      { id: 'sx-3', bookId: 'b-forge', text: 'Time moves slowly at the anvil and quickly at the door.' },
+      { id: 'sx-4', bookId: 'b-garden', text: 'Patience in the garden means watering the roots and leaving the leaves alone.' },
+      { id: 'sx-5', bookId: 'b-garden', text: 'Note the pear tree: it fruits when it is ready, not when it is asked.' },
+      { id: 'sx-6', bookId: 'b-garden', text: 'A thought about the walnut: nothing ripens by being watched.' },
+    ],
+  };
+  // enough unrelated invented passages that BM25 idf behaves as it does on a real collection
+  const fillerWords = ['lamp', 'harbor', 'violin', 'saddle', 'comet', 'ladder', 'pepper', 'anchor', 'tunnel', 'meadow', 'candle', 'compass'];
+  for (let i = 0; i < 24; i++) {
+    SX.passages.push({ id: 'sx-f' + i, bookId: 'b-garden', text: `The ${fillerWords[i % 12]} and the ${fillerWords[(i * 5 + 3) % 12]} waited quietly beside number ${i} until morning.` });
+  }
+  const r1 = search(SX, 'What do the notes say about discipline?');
+  expect('(i) "What do the notes say about discipline?" is covered and hits a passage with the word', r1.covered === true && r1.hits.some((h) => /discipline/i.test(h.text)), JSON.stringify(r1.hits.map((h) => h.id)));
+  const r2 = search(SX, 'What does Seneca say about time?');
+  expect('(i) "What does Seneca say about time?" stays uncovered (Seneca is not in the index)', r2.covered === false);
+  const covered = ['Tell me about patience', 'Does Blake mention the garden?', 'What do the quotes say about the forge?', 'Any highlights on iron and shape?', 'Please show me something about the walnut'];
+  const off = ["What's the weather in Paris?", 'Please give me a recipe for pancakes', 'Who won the football game last night?'];
+  for (const q of covered) expect(`(i) topical "${q}" is covered`, search(SX, q).covered === true);
+  for (const q of off) expect(`(i) off-topic "${q}" stays uncovered`, search(SX, q).covered === false);
+  expect('(i) "thought" and "philosophy" are not dropped as filler (can be the topic)', tokenize('thought philosophy').length === 2);
+  expect('(i) filler words are dropped: notes say what does about', tokenize('What does the notes say about it').length === 0);
+
+  // (j) sources
+  let S = null;
+  try { S = await import(rel('shared/zp-chat-sources.js')); } catch (_) { S = null; }
+  expect('(j) shared/zp-chat-sources.js present, QUOTED frozen', !!S && Object.isFrozen(S.QUOTED) && S.QUOTED.minRunWords === 5);
+  const six = [
+    ['n0052', 'Meditations', 'The impediment to action advances action. What stands in the way becomes the way.'],
+    ['n0013', 'Meditations', 'You have power over your mind and not outside events, realize this and find strength.'],
+    ['n0027', 'Meditations', 'Waste no more time arguing what a good person should be. Be one.'],
+    ['n0090', 'Orchard Hours', 'Patience in the garden means watering the roots and leaving the leaves alone.'],
+    ['n0091', 'Orchard Hours', 'Nothing ripens by being watched, and nothing blooms by being hurried along.'],
+    ['n0092', 'The Quiet Forge', 'Without discipline the forge cools, and the iron forgets its shape.'],
+  ].map(([id, title, text], i) => ({ id, bookId: 'b' + i, title, author: 'A. Writer', text, score: 6 - i }));
+  if (S) {
+    const ids = (x) => x.map((h) => h.id).join(',');
+    const q2 = 'He wrote: "The impediment to action advances action" and also "Waste no more time arguing what a good person should be."';
+    expect('(j) a reply quoting two of six hits lists exactly those two, in retrieval order', ids(S.quotedSources(q2, six)) === 'n0052,n0027', ids(S.quotedSources(q2, six)));
+    expect('(j) live shape: Meditations n0052 and n0027 quoted -> exactly 2 sources', S.quotedSources('Marcus says the impediment to action advances action, and to waste no more time arguing what a good person should be.', six).length === 2);
+    expect('(j) a paraphrase that names the book lists only the first hit of that book', ids(S.quotedSources('In Orchard Hours the author suggests being patient and not rushing growth.', six)) === 'n0090');
+    expect('(j) an unrelated reply lists no sources', S.quotedSources('Bananas are yellow and the sky is wide today.', six).length === 0);
+    expect('(j) empty reply or no hits -> []', S.quotedSources('', six).length === 0 && S.quotedSources('hello', []).length === 0);
+    expect('(j) curly quotes and apostrophes still match', ids(S.quotedSources('“Nothing ripens by being watched”, he writes.', six)) === 'n0091');
+    expect('(j) ellipsis variants match on each side, a run never spans the ellipsis', ids(S.quotedSources('“Without discipline the forge cools… forgets its shape”', six)) === 'n0092'
+      && S.quotedSources('forge cools … and the iron', six).length === 0);
+    expect('(j) maxSources caps the list', S.quotedSources(six.map((h) => h.text).join(' '), six, { ...S.QUOTED, maxSources: 3 }).length === 3);
+    expect('(j) results are the hit objects only (no new text)', S.quotedSources(six[0].text, six).every((h) => six.includes(h)));
+  }
+  if (handlerMod) {
+    const hx = { v: 1, books: six.map((h) => ({ id: h.bookId, title: h.title, author: h.author })), passages: six.map((h) => ({ id: h.id, bookId: h.bookId, text: h.text })) };
+    const answer = 'The impediment to action advances action. Later: Waste no more time arguing what a good person should be.';
+    const handler = handlerMod.createHandler({
+      index: hx,
+      limiter: createLimiter({ ...LIMITS, perIpPerMinute: 1000, perIpPerDay: 100000, globalPerDay: 100000 }),
+      engines: [groqEngine('stub-s', 'stub/model')],
+      fetchImpl: groqStub([], answer),
+    });
+    const res = await handler(req({ message: 'What does Meditations say about action and time and good person?' }), { ...GROQ_KEY_ENV, ZP_CHAT_PREVIEW_OPEN: '1' });
+    const body = await res.json();
+    expect('(j) handler: sources hold only the two quoted notes', body.kind === 'notes' && body.sources.map((x) => x.id).sort().join(',') === 'n0027,n0052', JSON.stringify(body.sources && body.sources.map((x) => x.id)));
+    expect('(j) handler: sources stay {id, book, author}', body.sources.every((x) => Object.keys(x).sort().join(',') === 'author,book,id'));
+  }
 }
 
 fs.rmSync(tmp, { recursive: true, force: true });   // only the temp dir this check created

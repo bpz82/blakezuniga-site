@@ -16,6 +16,7 @@ import NOTES_INDEX from '../../zp-chat-data/notes-index.json' with { type: 'json
 import { CHAT_API, HTTP_STATUS, shapeResponse } from '../../shared/zp-chat-contract.js';
 import { PERSONA, NOT_IN_NOTES, buildMessages, contactLine } from '../../shared/zp-chat-persona.js';
 import { search } from '../../shared/zp-chat-retrieval.js';
+import { quotedSources } from '../../shared/zp-chat-sources.js';
 import { matchSetAnswer } from '../../shared/zp-chat-setanswers.js';
 import { ENGINES, runChat, forcedEngineIds, engineTrail } from '../../shared/zp-chat-engines.js';
 import { LIMITS, createLimiter, validateInput, contentLengthTooBig } from '../../shared/zp-chat-limits.js';
@@ -137,12 +138,13 @@ export function createHandler({
         }), engineHeader);
       }
 
-      logCounts({ kind: 'notes', engine: out.engine, sources: found.hits.length });
+      const cited = quotedSources(out.text, found.hits);   // only the notes the reply actually quoted
+      logCounts({ kind: 'notes', engine: out.engine, sources: cited.length });
       return respond('notes', shapeResponse({
         ok: true,
         kind: 'notes',
         reply: out.text.slice(0, limits.maxReplyChars),
-        sources: found.hits.map((h) => ({ id: h.id, book: h.title, author: h.author })),
+        sources: cited.map((h) => ({ id: h.id, book: h.title, author: h.author })),
       }), engineHeader);
     } catch (_) {
       // Fail closed: a calm message and the contact. The error object is deliberately not inspected or shown.

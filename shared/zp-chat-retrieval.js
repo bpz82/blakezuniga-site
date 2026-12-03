@@ -31,6 +31,13 @@ const STOP = new Set([
   'they', 'this', 'to', 'was', 'we', 'were', 'what', 'when', 'where', 'which', 'who', 'why', 'will', 'with', 'would',
   'you', 'your', 'about', 'just', 'get', 'got', 'any', 'all', 'some', 'also', 'one', 'out', 'up', 'do', 'am',
   'wrote', 'written', 'write', 'book', 'author', 'say', 'says', 'said', 'tell', 'mean', 'means',
+  // t721u filler / question vocabulary (Blake: "drop filler and question words like notes, say, what, does, about,
+  // so the topic words decide"). Checked on the raw word before stemming, so each inflection is listed. Deliberately
+  // NOT listed: "thought", "philosophy", author and book names; those can be the topic.
+  'note', 'notes', 'quote', 'quotes', 'highlight', 'highlights', 'passage', 'passages', 'collection',
+  'saying', 'talk', 'talks', 'talking', 'mention', 'mentions', 'think', 'thinks',
+  'according', 'regarding', 'concerning', 'view', 'opinion', 'blake', 'zp', 'zuniga',
+  'whom', 'whose', 'should', 'please', 'give', 'show', 'anything', 'something',
 ]);
 
 // Light suffix stripping, applied identically to passages and questions.
