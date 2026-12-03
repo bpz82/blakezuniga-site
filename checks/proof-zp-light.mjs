@@ -23,7 +23,7 @@
 //     @font-face family; every colour is an email-theme colour; page and wrapper light; color-scheme light; the renderer fails closed.
 //  6. Pages + the apply form read the theme: landing html/body + copy + Apply pill use var(--zp-*) of the dark set; the title font only on
 //     title selectors; the welcome page installs the light welcome surface; the apply form scopes the apply vars on its dialog, its title
-//     font only on kicker / title / success heading (kicker carries data-zp-title); every other text Times.
+//     font only on title / success heading (the kicker was removed in t739u); every other text Times.
 //  7. The stage: shared/stage.js and zp-scene.js are back at HEAD (no backdrop option; the home black studio untouched); the gold scene
 //     reads the welcome paper from the theme.
 // Fail-before: the t727u round 1 tree (and the 425fad4 snapshot) -> exit 1 (the dark surfaces / the surface map / the stage rows);
@@ -277,9 +277,10 @@ section('5. landing (dark), apply (dark), welcome (light): each reads its surfac
   t("apply form: scopes the apply (dark) theme on its dialog (themeBlock) and reads ZP_THEME only; no ZP_OFFER colour", /themeBlock\('dialog\.zpa-dialog', 'apply'\)/.test(form) && /import \{ themeBlock \} from '\.\/zp-theme\.js'/.test(form) && !/ZP_OFFER\.(brandGold|cream|dark)/.test(form));
   const cssLines = form.split('\n').filter((l) => /^\.|^dialog/.test(l.trim()));
   const titled = cssLines.filter((l) => /var\(--zp-font-title\)/.test(l)).map((l) => l.trim().split('{')[0]);
-  t('apply form: the title font only on .zpa-kicker, .zpa-title, .zpa-done h3', titled.length === 3 && ['.zpa-kicker', '.zpa-title', '.zpa-done h3'].every((s) => titled.includes(s)), titled.join(' | '));
+  t('apply form: the title font only on .zpa-title, .zpa-done h3', titled.length === 2 && ['.zpa-title', '.zpa-done h3'].every((s) => titled.includes(s)), titled.join(' | '));
   t('apply form: buttons, inputs, labels, chip are the body font (var(--zp-font-body))', ['.zpa-sheet button', '.zpa-input', '.zpa-use', '.zpa-submit'].every((s) => cssLines.some((l) => l.trim().startsWith(s + '{') && /var\(--zp-font-body\)/.test(l))));
-  t('apply form: the kicker carries data-zp-title (the one non-heading title)', /class: 'zpa-kicker', 'data-zp-title': true/.test(form));
+  t('apply form (t739u): no kicker: no .zpa-kicker element / CSS, no COPY.kicker, no data-zp-title left', !/zpa-kicker|COPY\.kicker|kicker:|data-zp-title/.test(form));
+  t('apply form (t739u): .zpa-title is centered with SYMMETRIC horizontal padding (no one-sided padding-right)', /\.zpa-title\{[^}]*text-align:center/.test(form) && /\.zpa-title\{[^}]*padding:0 44px/.test(form) && !/\.zpa-title\{[^}]*padding-right/.test(form));
   t('apply form: the dark sheet is the apply token set (var(--zp-sheet), backdrop var(--zp-backdrop))', /background:var\(--zp-sheet\)/.test(form) && /background:var\(--zp-backdrop\)/.test(form));
   // t729u (round 3): the apply sheet is value-for-value 425fad4 except typography and the missing price line: hairline 1px, chip 15px
   t('apply form: the sheet hairline is 1px (425fad4 :60) and the chip font is 15px (425fad4 :81)', /\.zpa-sheet::before\{[^}]*height:1px;/.test(form) && /\.zpa-use\{[^}]*font:15px\s/.test(form), (/\.zpa-sheet::before\{[^}]*height:(\d+)px/.exec(form) || [])[1] + 'px hairline; ' + ((/\.zpa-use\{[^}]*font:(\d+)px/.exec(form) || [])[1] || '?') + 'px chip');

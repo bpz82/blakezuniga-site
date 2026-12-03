@@ -3,7 +3,7 @@
  * OWNS: the Apply for Access modal (look, fields, copy, typo guard, submit, sending / success / failure states) and its mount.
  * READS (never re-types): every
  * colour + font from the APPLY token set of shared/zp-theme.js (t728u: the dark sheet of the 425fad4 look, scoped on the modal by themeBlock;
- * Zuniga Mission ONLY on the kicker / title / success heading, everything else 'Times New Roman'), the typo + TLD check from
+ * Zuniga Mission ONLY on the title / success heading, everything else 'Times New Roman'), the typo + TLD check from
  * shared/zp-email-check.js, the field rules and limits (name required, paragraph minimum) from shared/zp-apply-validate.js. The modal title is the page's own button
  * text; the gold submit button says COPY.submit (t733u: Submit Application, no longer the cover button's text). t733u: NO offer or price
  * line anywhere in this form (the offer is first shown on the welcome page and in the email, after the email address is given).
@@ -31,7 +31,6 @@ export const ZP_APPLY = Object.freeze({
 
 // Every label and message the modal shows, in one frozen object (the email and the function have their own copy).
 const COPY = Object.freeze({
-  kicker: 'ZUNIGA PHILOSOPHY',
   phoneLabel: 'Phone',
   // t733u (Blake 6:54 AM ET, final wording): covers phone AND email, sits under the gold submit button, small. NOTE: the first text we ever
   // send MUST itself include STOP opt-out wording (e.g. "Reply STOP to opt out"); that belongs to the send path, not to this form.
@@ -65,8 +64,7 @@ dialog.zpa-dialog::backdrop{background:var(--zp-backdrop);-webkit-backdrop-filte
 .zpa-sheet::before{content:"";position:absolute;left:12%;right:12%;top:0;height:1px;background:var(--zp-sheet-glow);}
 .zpa-sheet [hidden]{display:none !important;}
 .zpa-sheet button{font-family:var(--zp-font-body);}
-.zpa-kicker{margin:0 0 6px;font-family:var(--zp-font-title);font-size:13px;letter-spacing:.22em;color:var(--zp-gold-ink);}
-.zpa-title{margin:0 0 18px;padding-right:44px;font-family:var(--zp-font-title);font-weight:400;font-size:30px;line-height:1.1;color:var(--zp-form-ink);outline:none;}
+.zpa-title{margin:0 0 18px;padding:0 44px;text-align:center;font-family:var(--zp-font-title);font-weight:400;font-size:30px;line-height:1.1;color:var(--zp-form-ink);outline:none;}
 .zpa-close{position:absolute;top:6px;right:6px;width:44px;height:44px;margin:0;padding:0;border:0;border-radius:50%;background:transparent;color:var(--zp-form-ink);font-size:28px;line-height:1;cursor:pointer;}
 .zpa-field{margin:0 0 14px;}
 .zpa-field>label{display:block;margin:0 0 6px;font-size:15px;color:var(--zp-gold-ink);}
@@ -287,7 +285,6 @@ function createController(doc, trigger) {
     const titleEl = h(doc, 'h2', { class: 'zpa-title', id: 'zpa-title', tabindex: -1, text: label });
     const sheet = h(doc, 'div', { class: 'zpa-sheet' }, [
       h(doc, 'button', { type: 'button', class: 'zpa-close', 'aria-label': COPY.close, text: '×', onclick: () => close() }),
-      h(doc, 'p', { class: 'zpa-kicker', 'data-zp-title': true, text: COPY.kicker }),   // the brand wordmark: a title (Mission allowed)
       titleEl,
       form, done,
     ]);
