@@ -1,9 +1,11 @@
 /*
  * shared/zp-chat-ui.js (t721u, preview only) — the ZP notes chat PANEL: "Ask the Notes".
- * Owner of: ZP_CHAT_UI (enabled flag, tabs list, every UI copy string, client timeout, retry wait cap, suggested questions),
+ * Owner of: ZP_CHAT_UI (enabled flag, tabs list, every UI copy string, client timeout, retry wait cap, suggestion fetch timeout),
  * the reply -> view-model rule (toViewModel), the client history trim (trimHistory), the request (request) and mount/unmount.
  * READ, never retyped here:
  *   endpoint path + method ............ shared/zp-chat-contract.js CHAT_API
+ *   suggested questions ............... FETCHED from shared/zp-chat-contract.js SUGGEST_API on every mount (t737u, Blake t738u:
+ *                                       generated from the notes, random per visit). None is typed here; on failure/empty: none shown.
  *   response kinds .................... shared/zp-chat-contract.js RESPONSE_KINDS
  *   contact email, greeting, calm lines shared/zp-chat-persona.js PERSONA (contactEmail, copy.greeting/unavailable/rate/denied/...)
  *   max message length, history turns, reply clip ... shared/zp-chat-limits.js LIMITS
@@ -27,7 +29,7 @@
  * ENTRY HOOK (the page is reachable at /zp-chat/ only): to link from the landing, add one anchor in
  * zuniga-philosophy/index.html (owned by the landing job). Nothing is registered in widget-ids.js.
  */
-import { CHAT_API, RESPONSE_KINDS } from './zp-chat-contract.js';
+import { CHAT_API, RESPONSE_KINDS, SUGGEST_API } from './zp-chat-contract.js';
 import { PERSONA } from './zp-chat-persona.js';
 import { LIMITS } from './zp-chat-limits.js';
 import { installTheme } from './zp-theme.js';
@@ -52,12 +54,7 @@ export const ZP_CHAT_UI = Object.freeze({
   sourcesPrefix: 'From: ',
   retryIn: 'You can ask again in {s} seconds.',    // {s} = the Retry-After seconds (when <= maxRetryWaitS)
   retryLater: 'You can ask again in a little while.',
-  // examples only; each is proven answerable (set answer or covered by the notes) in checks/t721u-zp-chat-ui.mjs
-  suggestions: Object.freeze([
-    'How do I build good habits?',
-    'How many books are in the collection?',
-    'How much does access cost?',
-  ]),
+  suggestTimeoutMs: 8000,                          // the suggestions request gives up after this (then no suggestions)
   timeoutMs: 30000,                                // client timeout per question (AbortController)
   maxRetryWaitS: 60,                               // longest the input stays disabled after a 429
 });
@@ -163,6 +160,40 @@ export async function request(message, history, { fetchImpl = globalThis.fetch, 
   }
 }
 
+// The suggested questions for this visit, from the suggest endpoint (contract SUGGEST_API). Never throws.
+// Returns [] on any failure, a non-contract body, or an empty list; otherwise the distinct non-empty questions, in order.
+export async function fetchSuggestions({ fetchImpl = globalThis.fetch, timeoutMs = ZP_CHAT_UI.suggestTimeoutMs, signal } = {}) {
+  if (typeof fetchImpl !== 'function') return [];
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  const onAbort = () => ctrl.abort();
+  if (signal) { if (signal.aborted) ctrl.abort(); else signal.addEventListener('abort', onAbort); }
+  try {
+    const res = await fetchImpl(SUGGEST_API.path, {
+      method: SUGGEST_API.method,
+      headers: { accept: 'application/json' },
+      signal: ctrl.signal,
+      credentials: 'same-origin',
+    });
+    if (!res || res.status !== 200) return [];
+    const body = JSON.parse(await res.text());
+    if (!body || body.ok !== true || !Array.isArray(body.suggestions)) return [];
+    const seen = new Set(), out = [];
+    for (const s of body.suggestions) {
+      const q = s && typeof s.q === 'string' ? s.q.trim() : '';
+      if (!q || q.length > LIMITS.maxMessageChars || seen.has(q)) continue;
+      seen.add(q);
+      out.push(q);
+    }
+    return out;
+  } catch (_) {
+    return [];
+  } finally {
+    clearTimeout(timer);
+    if (signal) signal.removeEventListener('abort', onAbort);
+  }
+}
+
 // ---------------------------------------------------------------- DOM ----------------------------------------------------------
 function make(doc, tag, cls, text) {
   const n = doc.createElement(tag);
@@ -225,20 +256,27 @@ function askPanel(doc, ctx) {
   const user = (text) => add(make(doc, 'div', 'zpc-msg zpc-msg--user', text));
   const status = (text, extra = '') => add(make(doc, 'p', 'zpc-status' + extra, text));
 
-  // opening line + suggestions
+  // opening line; then this visit's suggestions, fetched (never typed). Shown only if they arrive before the first question.
   librarian({ kind: 'set', reply: PERSONA.copy.greeting, sourcesLine: '', contact: null, failed: false });
-  let suggest = make(doc, 'div', 'zpc-suggest');
-  suggest.setAttribute('role', 'group');
-  suggest.setAttribute('aria-label', cfg.suggestLabel);
+  let suggest = null;
   const suggestButtons = [];
-  for (const q of cfg.suggestions) {
-    const b = make(doc, 'button', 'zpc-suggestion', q);
-    b.setAttribute('type', 'button');
-    on(b, 'click', () => ask(q, false));
-    suggest.appendChild(b);
-    suggestButtons.push(b);
-  }
-  add(suggest);
+  const sctrl = new AbortController();
+  state.suggestCtrl = sctrl;
+  ctx.api.suggestionsReady = fetchSuggestions({ fetchImpl: ctx.fetchImpl, timeoutMs: cfg.suggestTimeoutMs, signal: sctrl.signal }).then((qs) => {
+    if (state.gone || state.asked || !qs.length) return;
+    suggest = make(doc, 'div', 'zpc-suggest');
+    suggest.setAttribute('role', 'group');
+    suggest.setAttribute('aria-label', cfg.suggestLabel);
+    for (const q of qs) {
+      const b = make(doc, 'button', 'zpc-suggestion', q);   // textContent only
+      b.setAttribute('type', 'button');
+      b.disabled = state.busy;
+      on(b, 'click', () => ask(q, false));
+      suggest.appendChild(b);
+      suggestButtons.push(b);
+    }
+    add(suggest);
+  });
 
   const setBusy = (busy) => {
     input.disabled = busy;
@@ -251,6 +289,7 @@ function askPanel(doc, ctx) {
     const text = String(raw || '').trim().slice(0, LIMITS.maxMessageChars);
     if (!text || state.busy || state.gone) return;
     state.busy = true;
+    state.asked = true;
     setBusy(true);
     if (suggest) { list.removeChild(suggest); suggest = null; }
     if (fromInput) input.value = '';
@@ -299,7 +338,7 @@ export function mount(el, opts = {}) {
   if (doc && doc.head && typeof doc.getElementById === 'function') installTheme(doc, { surface: 'chat' });   // light tokens, reuses the page's first-paint node
   const listeners = [];
   const on = (t, type, fn) => { t.addEventListener(type, fn); listeners.push([t, type, fn]); };
-  const state = { busy: false, gone: false, history: [], ctrl: null, timers: [] };
+  const state = { busy: false, gone: false, asked: false, history: [], ctrl: null, suggestCtrl: null, timers: [] };
   const api = {};
   const ctx = { cfg, on, state, api, fetchImpl: opts.fetch || globalThis.fetch, uid: ++SEQ };
 
@@ -347,10 +386,12 @@ export function mount(el, opts = {}) {
   return {
     mounted: true,
     ask: (q) => (api.ask ? api.ask(q) : undefined),   // tests / host pages: same path as a tapped suggestion
+    suggestionsReady: api.suggestionsReady || Promise.resolve(),   // settles when this visit's suggestions are drawn (or not)
     unmount() {
       if (state.gone) return false;
       state.gone = true;
       if (state.ctrl) state.ctrl.abort();
+      if (state.suggestCtrl) state.suggestCtrl.abort();
       for (const t of state.timers) clearTimeout(t);
       for (const [t, type, fn] of listeners) t.removeEventListener(type, fn);
       listeners.length = 0;

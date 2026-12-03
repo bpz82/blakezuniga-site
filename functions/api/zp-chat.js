@@ -8,14 +8,25 @@
 //   <out> <books.clean.json>) as <out>/zp-chat-data/notes-index.json, beside <out>/functions and <out>/shared.
 //   It is gitignored in the repo (zp-chat-data/) and must never be placed under the site/ directory.
 //
+// MEANING (t737u): two more private files are imported the same way (static imports of zp-chat-data/, written by the
+//   stage from tools/zp-chat-deploy-data.mjs output; names in shared/zp-chat-retrieval.js DATA_FILES):
+//   notes-vectors.js  a GENERATED module, export default '<base64 of notes-vectors.bin>' ('' = no vectors);
+//   calibration.json  {model, dims, minCosine, ...} ({} = no floor). Either missing/foreign -> BM25 only.
+//   The question is embedded once (shared/zp-chat-embed.js embedQuery, env.AI, at most EMBED.queryTimeoutMs; never for a
+//   set answer or invalid input); any embed failure silently falls back to BM25. The embed call is not an engine and
+//   never counts as an engine failure. Committed test fixtures live in checks/fixtures/ (invented text, fake vectors).
+//
 // Secrets: GROQ_API_KEY is read from env at request time, inside shared/zp-chat-engines.js, only.
 // Env switches (set in the Pages dashboard for a preview only, never in code): ZP_CHAT_PREVIEW_OPEN='1' opens the
 // gate; ZP_CHAT_DEBUG='1' enables the X-ZP-Engine and X-ZP-Engine-Trail headers and the x-zp-force-429 test hook.
 // Logging: counts and ids only. Never the question text, never a key, never a stack trace.
 import NOTES_INDEX from '../../zp-chat-data/notes-index.json' with { type: 'json' };
+import NOTES_VECTORS_B64 from '../../zp-chat-data/notes-vectors.js';
+import CALIBRATION from '../../zp-chat-data/calibration.json' with { type: 'json' };
 import { CHAT_API, HTTP_STATUS, shapeResponse } from '../../shared/zp-chat-contract.js';
 import { PERSONA, NOT_IN_NOTES, buildMessages, contactLine } from '../../shared/zp-chat-persona.js';
-import { search } from '../../shared/zp-chat-retrieval.js';
+import { hybridSearch, semanticFloor, HYBRID } from '../../shared/zp-chat-retrieval.js';
+import { EMBED, embedQuery, unpackVectors, bytesFromBase64 } from '../../shared/zp-chat-embed.js';
 import { quotedSources } from '../../shared/zp-chat-sources.js';
 import { matchSetAnswer } from '../../shared/zp-chat-setanswers.js';
 import { ENGINES, runChat, forcedEngineIds, engineTrail } from '../../shared/zp-chat-engines.js';
@@ -49,7 +60,18 @@ function unavailable(extra) {
   }), extra);
 }
 
-// Factory: the defaults are the real wiring. Tests inject index, limiter, limits, engines, fetchImpl, membership.
+// The packed vectors, decoded once per isolate on first use (null = none: BM25 only).
+let DEFAULT_VECTORS;
+function defaultVectors() {
+  if (DEFAULT_VECTORS === undefined) {
+    const bytes = bytesFromBase64(NOTES_VECTORS_B64);
+    DEFAULT_VECTORS = bytes ? unpackVectors(bytes) : null;
+  }
+  return DEFAULT_VECTORS;
+}
+
+// Factory: the defaults are the real wiring. Tests inject index, limiter, limits, engines, fetchImpl, membership, and
+// (t737u) vectors (unpacked or a function returning them), calibration, embedImpl.
 export function createHandler({
   index = NOTES_INDEX,
   limiter = DEFAULT_LIMITER,
@@ -57,7 +79,11 @@ export function createHandler({
   engines = ENGINES,
   fetchImpl = globalThis.fetch,
   membership = MEMBERSHIP_CHECK,
+  vectors = defaultVectors,
+  calibration = CALIBRATION,
+  embedImpl = null,
 } = {}) {
+  const minCosine = semanticFloor(calibration);
   return async function handle(request, env) {
     try {
       const access = await checkAccess(request, env, membership);
@@ -103,7 +129,14 @@ export function createHandler({
         return respond('set', shapeResponse({ ok: true, kind: 'set', reply: set.reply }));
       }
 
-      const found = search(index, v.message);
+      // Meaning: embed the question only when everything semantic is on and present; any failure -> null -> BM25.
+      let vecs = null;
+      let queryVec = null;
+      if (minCosine !== null && HYBRID.enabled && EMBED.enabled) {
+        try { vecs = typeof vectors === 'function' ? vectors() : vectors; } catch (_) { vecs = null; }
+        if (vecs) queryVec = await embedQuery(env, v.message, { embedImpl });
+      }
+      const found = hybridSearch(index, v.message, { queryVec, vectors: vecs, minCosine });
       if (!found.covered) {
         logCounts({ kind: 'none' });
         return respond('none', shapeResponse({
@@ -139,7 +172,7 @@ export function createHandler({
       }
 
       const cited = quotedSources(out.text, found.hits);   // only the notes the reply actually quoted
-      logCounts({ kind: 'notes', engine: out.engine, sources: cited.length });
+      logCounts({ kind: 'notes', engine: out.engine, sources: cited.length, meaning: queryVec !== null });
       return respond('notes', shapeResponse({
         ok: true,
         kind: 'notes',

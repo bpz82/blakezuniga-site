@@ -87,10 +87,23 @@ const byClass = (root, c) => all(root).filter((n) => n.className.split(/\s+/).in
 const one = (root, c) => byClass(root, c)[0];
 const tick = (ms = 0) => new Promise((r) => setTimeout(r, ms));
 
-// fetch stub: canned Response-like objects; records every call
-function cannedFetch(handler) {
+// t737u: the suggested questions are FETCHED (GET SUGGEST_API.path) on every mount. Invented stub sets (never real notes).
+const SUGGESTED_A = ['What do the notes say about lanterns?', 'What does Ada Fenwick say about rivers?', 'What do the notes say about The Glass River?'];
+const SUGGESTED_B = ['What do the notes say about copper bells?', 'What do the notes say about salt bridges?', 'What does Ada Fenwick say about tides?'];
+const suggestJson = (list) => ({ json: { ok: true, suggestions: list.map((q) => ({ q })) } });
+
+// fetch stub: canned Response-like objects; records every chat call in f.calls and every suggestions GET in f.suggestCalls.
+// suggestHandler (t737u): the canned answer of the suggestions endpoint (default: SUGGESTED_A).
+function cannedFetch(handler, suggestHandler = () => suggestJson(SUGGESTED_A)) {
   const calls = [];
+  const suggestCalls = [];
   const f = async (url, init) => {
+    if (url === C.SUGGEST_API.path) {
+      suggestCalls.push({ url, init });
+      const r = await suggestHandler(suggestCalls.length, init);
+      if (r instanceof Error) throw r;
+      return { status: r.status || 200, headers: { get: () => null }, text: async () => (typeof r.raw === 'string' ? r.raw : JSON.stringify(r.json)) };
+    }
     calls.push({ url, init, body: JSON.parse(init.body) });
     const r = await handler(calls[calls.length - 1], init);
     if (r instanceof Error) throw r;
@@ -98,6 +111,7 @@ function cannedFetch(handler) {
     return { status: r.status || 200, headers: { get: (k) => headers.get(k.toLowerCase()) ?? null }, text: async () => (typeof r.raw === 'string' ? r.raw : JSON.stringify(r.json)) };
   };
   f.calls = calls;
+  f.suggestCalls = suggestCalls;
   return f;
 }
 const resp = (kind, reply, extra = {}) => ({ ok: ['set', 'notes', 'none'].includes(kind), kind, reply, sources: [], contact: null, ...extra });
@@ -157,11 +171,12 @@ const resp = (kind, reply, extra = {}) => ({ ok: ['set', 'notes', 'none'].includ
 }
 
 // ---------------------------------------------------------------- (c) mounted panel ------------------------------------------
-async function mounted(handler, opts = {}) {
+async function mounted(handler, opts = {}, suggestHandler) {
   const doc = makeDoc();
   const el = doc.createElement('main');
-  const f = cannedFetch(handler);
+  const f = cannedFetch(handler, suggestHandler);
   const h = mount(el, { fetch: f, ...opts });
+  if (h && h.suggestionsReady) await h.suggestionsReady;   // t737u: this visit's suggestions are fetched, then drawn
   return { doc, el, f, h, input: one(el, 'zpc-input'), send: one(el, 'zpc-send'), form: one(el, 'zpc-form'), list: one(el, 'zpc-list') };
 }
 const lastLib = (el) => byClass(el, 'zpc-msg--lib').at(-1);
@@ -183,8 +198,10 @@ const lastLib = (el) => byClass(el, 'zpc-msg--lib').at(-1);
     one(el, 'zpc-title')?.textContent === ZP_CHAT_UI.title && one(el, 'zpc-back')?.getAttribute('href') === ZP_CHAT_UI.backHref
     && byClass(el, 'zpc-tab').length === 1 && one(el, 'zpc-tab').textContent === ZP_CHAT_UI.tabs[0].label
     && m.list.getAttribute('aria-live') === 'polite' && all(el).some((n) => n.tagName === 'LABEL' && n.getAttribute('for') === input.getAttribute('id')) && !!m.send);
-  expect('(c) opening librarian line (PERSONA.copy.greeting) + 3 tappable suggestions from ZP_CHAT_UI',
-    lastLib(el)?.textContent === PERSONA.copy.greeting && byClass(el, 'zpc-suggestion').map((b) => b.textContent).join('|') === ZP_CHAT_UI.suggestions.join('|') && ZP_CHAT_UI.suggestions.length === 3);
+  // t737u TIGHT MC (Blake t738u: suggestions generated from the notes, random per visit): the 3 buttons are exactly what the
+  // suggestions endpoint returned for this mount (was: the 3 strings typed in ZP_CHAT_UI.suggestions, now removed).
+  expect('(c) opening librarian line (PERSONA.copy.greeting) + the 3 tappable suggestions the endpoint returned',
+    lastLib(el)?.textContent === PERSONA.copy.greeting && byClass(el, 'zpc-suggestion').map((b) => b.textContent).join('|') === SUGGESTED_A.join('|') && m.f.suggestCalls.length === 1);
   expect('(c) input maxlength is LIMITS.maxMessageChars (read, not typed)', input.getAttribute('maxlength') === String(LIMITS.maxMessageChars));
   // t727u (Blake t727u/t728u): the colours are the light theme's (shared/zp-theme.js, installTheme); the panel root sets no inline colour
   expect('(c) no inline colour on the panel root (t727u: the theme owns the light tokens, not site-gold)', Object.keys(one(el, 'zpc').style.props).length === 0);
@@ -277,20 +294,78 @@ const lastLib = (el) => byClass(el, 'zpc-msg--lib').at(-1);
   m.h.unmount();
 }
 
-// ---------------------------------------------------------------- (f) suggestions are answerable ------------------------------
+// ---------------------------------------------------------------- (f) suggestions are fetched, per visit ----------------------
+// t737u TIGHT MC (Blake t738u: "random and shuffeld generated ones about the actual notes ... why would you ask it about cost").
+// Was: each of the 3 typed ZP_CHAT_UI.suggestions is answerable. The typed list is gone; the pool is generated and verified
+// against the notes at deploy time (checks/t737u-zp-chat-semantic.mjs + t737u-zp-chat-real.mjs prove that). Here: the UI shows
+// EXACTLY what the endpoint returns, a new fetch per mount, nothing on failure, never a typed or cost question.
 {
-  const builder = await import(rel('tools/build-zp-notes-index.mjs'));
-  const { matchSetAnswer } = await import(rel('shared/zp-chat-setanswers.js'));
-  const { search } = await import(rel('shared/zp-chat-retrieval.js'));
-  const fx = builder.buildIndex(JSON.parse(fs.readFileSync(FIXTURE, 'utf8'))).index;
-  let realIdx = null;
-  try { realIdx = builder.buildIndex(JSON.parse(fs.readFileSync(REAL_NOTES, 'utf8'))).index; } catch (_) { realIdx = null; }
-  expect('(f) real notes file readable (read only; only booleans are printed)', !!realIdx, 'set ZP_NOTES_SOURCE');
-  for (const q of ZP_CHAT_UI.suggestions) {
-    const set = matchSetAnswer(q, { index: fx });
-    const covered = !set && realIdx ? search(realIdx, q).covered : false;
-    expect(`(f) suggestion "${q}" is answerable: ${set ? 'set answer ' + set.id : 'covered by the notes=' + covered}`, !!set || covered);
+  const texts = (el) => byClass(el, 'zpc-suggestion').map((b) => b.textContent);
+  const SUGG = await import(rel('shared/zp-chat-suggest.js'));
+  expect('(f) ZP_CHAT_UI has no typed suggestions list', !('suggestions' in ZP_CHAT_UI));
+  const code = fs.readFileSync(path.join(ROOT, 'shared/zp-chat-ui.js'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
+  const qLiterals = [...code.matchAll(/'([^'\n]{8,}\?)'/g)].map((x) => x[1]);
+  expect('(f) no question literal in the panel code (no hand-typed or generic suggestion)', qLiterals.length === 0, qLiterals.join(' | '));
+  expect('(f) the old generic "How much does access cost?" is gone from the panel', !/How much does access cost/i.test(code));
+
+  const a = await mounted(() => ({ json: resp('set', 'ok') }), {}, () => suggestJson(SUGGESTED_A));
+  const b = await mounted(() => ({ json: resp('set', 'ok') }), {}, () => suggestJson(SUGGESTED_B));
+  expect('(f) mount 1 renders exactly the endpoint answer (order kept, textContent)', texts(a.el).join('|') === SUGGESTED_A.join('|'));
+  expect('(f) mount 2 with a different endpoint answer renders a different set', texts(b.el).join('|') === SUGGESTED_B.join('|') && texts(a.el).join('|') !== texts(b.el).join('|'));
+  const sc = a.f.suggestCalls[0];
+  expect('(f) one GET per mount to SUGGEST_API.path (contract), same-origin, no body', a.f.suggestCalls.length === 1 && sc.url === C.SUGGEST_API.path && sc.init.method === C.SUGGEST_API.method && sc.init.method === 'GET' && sc.init.body === undefined && sc.init.credentials === 'same-origin');
+  a.h.unmount(); b.h.unmount();
+
+  for (const [name, sh] of [
+    ['empty list', () => suggestJson([])],
+    ['HTTP 500', () => ({ status: 500, raw: 'Error: boom' })],
+    ['HTTP 403 (gate)', () => ({ status: 403, json: { ok: true, suggestions: [] } })],
+    ['non-JSON body', () => ({ raw: '<html>' })],
+    ['ok:false body', () => ({ json: { ok: false, suggestions: [{ q: 'What is x?' }] } })],
+    ['network error', () => new TypeError('Failed to fetch')],
+  ]) {
+    const m = await mounted(() => ({ json: resp('set', 'ok') }), {}, sh);
+    expect(`(f) ${name} -> no suggestions block at all (no generic fallback), greeting still shown`, !one(m.el, 'zpc-suggest') && byClass(m.el, 'zpc-suggestion').length === 0 && lastLib(m.el)?.textContent === PERSONA.copy.greeting);
+    m.h.unmount();
   }
+
+  const html = await mounted(() => ({ json: resp('set', 'ok') }), {}, () => suggestJson(['<img src=x onerror=alert(1)>', 'What do the notes say about lanterns?']));
+  expect('(f) a markup-looking suggestion is text only (no element made from it)', texts(html.el)[0] === '<img src=x onerror=alert(1)>' && !all(html.el).some((n) => n.tagName === 'IMG'));
+  html.h.unmount();
+
+  // a tapped fetched suggestion is asked as typed
+  const tap = await mounted((c) => ({ json: resp('notes', 'From the notes: ' + c.body.message) }), {}, () => suggestJson(SUGGESTED_B));
+  byClass(tap.el, 'zpc-suggestion')[1].fire('click');
+  await tick(5);
+  expect('(f) tapping a fetched suggestion asks exactly that question, then the block goes away', tap.f.calls.length === 1 && tap.f.calls[0].body.message === SUGGESTED_B[1] && !one(tap.el, 'zpc-suggest'));
+  tap.h.unmount();
+
+  // late answer: suggestions arriving after the first question are never drawn; unmount aborts the suggestions request
+  let release;
+  const gate = new Promise((r) => { release = r; });
+  const doc = makeDoc();
+  const el = doc.createElement('main');
+  const lf = cannedFetch(() => ({ json: resp('set', 'ok') }), async () => { await gate; return suggestJson(SUGGESTED_A); });
+  const late = mount(el, { fetch: lf });
+  await late.ask('first question');
+  release();
+  await late.suggestionsReady;
+  expect('(f) suggestions that arrive after the first question are not drawn', !one(el, 'zpc-suggest'));
+  late.unmount();
+  let aborted = false;
+  const hang = async (url, init) => {
+    if (url === C.SUGGEST_API.path) return new Promise((_, rej) => init.signal.addEventListener('abort', () => { aborted = true; rej(new Error('aborted')); }));
+    return { status: 200, headers: { get: () => null }, text: async () => JSON.stringify(resp('set', 'ok')) };
+  };
+  const el2 = makeDoc().createElement('main');
+  const hm = mount(el2, { fetch: hang });
+  hm.unmount();
+  await hm.suggestionsReady;
+  expect('(f) unmount aborts the suggestions request and draws nothing after', aborted && el2.childNodes.length === 0);
+
+  // the cost/access words never pass the shared pick (the endpoint's rule), even if a pool held them
+  const picked = SUGG.pickSuggestions([{ q: 'How much does access cost?' }, { q: 'What is the monthly price?' }, { q: 'What do the notes say about lanterns?' }], 3, SUGG.seededRng(1));
+  expect('(f) blocklist: cost / access / price questions never come out of pickSuggestions', picked.length === 1 && picked[0] === 'What do the notes say about lanterns?' && !picked.some((q) => SUGG.hasBlockedWord(q)), picked.join(' | '));
 }
 
 // ---------------------------------------------------------------- (g) one value, one file ------------------------------------

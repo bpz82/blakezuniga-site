@@ -21,6 +21,21 @@ export const HTTP_STATUS = Object.freeze({
   unavailable: 503,
 });
 
+// t737u SUGGESTED QUESTIONS (functions/api/zp-chat-suggest.js; read by shared/zp-chat-ui.js).
+// Request:  GET SUGGEST_API.path?n=<count>   (n is clamped by the function to SUGGEST.minN..maxN in shared/zp-chat-suggest.js)
+// Response JSON (always, even on denial / rate / any error): { ok: true, suggestions: [{ q: string }] }
+// An empty list means "show no suggestions". There is NO generic fallback question anywhere.
+export const SUGGEST_API = Object.freeze({ path: '/api/zp-chat-suggest', method: 'GET', countParam: 'n' });
+
+export function shapeSuggestions(list) {
+  const out = [];
+  for (const s of Array.isArray(list) ? list : []) {
+    const q = typeof s === 'string' ? s : s && typeof s.q === 'string' ? s.q : '';
+    if (q.trim()) out.push({ q: q.trim() });
+  }
+  return { ok: true, suggestions: out };
+}
+
 export function shapeResponse({ ok, kind, reply, sources = [], contact = null }) {
   if (!RESPONSE_KINDS.includes(kind)) throw new Error('unknown response kind');
   return {

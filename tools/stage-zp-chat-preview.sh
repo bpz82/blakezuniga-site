@@ -1,11 +1,16 @@
 #!/usr/bin/env bash
-# tools/stage-zp-chat-preview.sh <out-dir> <books.clean.json> (t721u)
+# tools/stage-zp-chat-preview.sh <out-dir> <books.clean.json> [--data <generated-data-dir>] [--with-embed] (t721u; t737u options)
 # Builds a Cloudflare Pages direct-upload layout for the ZP notes chat preview. Deploys NOTHING, no network.
 #   <out>/site/                     this worktree's files (tracked, or untracked and not ignored), WITHOUT
 #                                   .git*, CNAME, checks/, tools/, functions/, zp-chat-data/, node_modules/
 #   <out>/functions/                copied from the worktree (imports ../../shared and ../../zp-chat-data)
 #   <out>/shared/                   copied from the worktree; same relative layout as the worktree
 #   <out>/zp-chat-data/notes-index.json   built from the PRIVATE books file (never under site/)
+#   t737u: <out>/zp-chat-data/ also gets notes-vectors.js + calibration.json + suggestions.json (tools/zp-chat-stage-data.mjs).
+#     --data <dir> (or env ZP_CHAT_DATA_DIR): copy index + vectors + calibration + suggestions from the
+#     tools/zp-chat-deploy-data.mjs output. Without it: index from the books file, NO vectors (BM25 only), EMPTY pool.
+#   --with-embed: ALSO stage functions/api/zp-embed.js (the gated deploy-time embed endpoint). The default (the FINAL
+#     deploy) never ships it; the verify step asserts whichever was asked for.
 #   <out>/wrangler.jsonc            Pages project config with the AI binding (no secrets, no env values)
 # Then runs tools/stage-zp-chat-verify.mjs (layout, esbuild bundle, notes not under site/).
 # <out-dir> must be absent or empty (nothing is deleted).
@@ -13,8 +18,23 @@
 # dashboard-only switches ZP_CHAT_PREVIEW_OPEN / ZP_CHAT_DEBUG / GROQ_API_KEY). Nothing here deploys.
 set -euo pipefail
 
-OUT="${1:?usage: stage-zp-chat-preview.sh <out-dir> <books.clean.json>}"
-BOOKS="${2:?usage: stage-zp-chat-preview.sh <out-dir> <books.clean.json>}"
+USAGE="usage: stage-zp-chat-preview.sh <out-dir> <books.clean.json> [--data <generated-data-dir>] [--with-embed]"
+OUT="${1:?$USAGE}"
+BOOKS="${2:?$USAGE}"
+shift 2
+DATA="${ZP_CHAT_DATA_DIR:-}"
+WITH_EMBED=0
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --data) DATA="${2:?$USAGE}"; shift 2 ;;
+    --with-embed) WITH_EMBED=1; shift ;;
+    *) echo "$USAGE" >&2; exit 2 ;;
+  esac
+done
+if [ -n "$DATA" ] && [ ! -d "$DATA" ]; then
+  echo "FAIL generated data dir not found" >&2
+  exit 2
+fi
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 
 if [ -e "$OUT" ] && [ -n "$(ls -A "$OUT" 2>/dev/null)" ]; then
@@ -40,11 +60,23 @@ while IFS= read -r -d '' f; do
 done < <(cd "$REPO" && git ls-files -z --cached --others --exclude-standard)
 
 # 2. functions and shared, beside site/, so ../../shared and ../../zp-chat-data resolve as in the worktree.
-cp -R "$REPO/functions" "$OUT/functions"
+#    t737u: functions/api/zp-embed.js (the deploy-time embed endpoint) is copied only with --with-embed.
+n_fn=0
+while IFS= read -r -d '' f; do
+  rel="${f#"$REPO"/}"
+  if [ "$rel" = "functions/api/zp-embed.js" ] && [ "$WITH_EMBED" != "1" ]; then continue; fi
+  mkdir -p "$OUT/$(dirname "$rel")"
+  cp "$f" "$OUT/$rel"
+  n_fn=$((n_fn + 1))
+done < <(find "$REPO/functions" -type f -print0)
 cp -R "$REPO/shared" "$OUT/shared"
 
-# 3. notes index from the private books file. Counts only are printed.
-node "$REPO/tools/build-zp-notes-index.mjs" "$BOOKS" "$OUT/zp-chat-data/notes-index.json"
+# 3. private chat data: index, vectors module, calibration, suggestions (t737u). Counts only are printed.
+if [ -n "$DATA" ]; then
+  node "$REPO/tools/zp-chat-stage-data.mjs" "$OUT/zp-chat-data" "$BOOKS" "$DATA"
+else
+  node "$REPO/tools/zp-chat-stage-data.mjs" "$OUT/zp-chat-data" "$BOOKS"
+fi
 
 # 4. Pages project config. No env values, no keys. ZP_CHAT_PREVIEW_OPEN and ZP_CHAT_DEBUG are set in the dashboard only.
 cat > "$OUT/wrangler.jsonc" <<'JSONC'
@@ -56,7 +88,11 @@ cat > "$OUT/wrangler.jsonc" <<'JSONC'
 }
 JSONC
 
-echo "staged site files: $n_site"
+echo "staged site files: $n_site; function files: $n_fn; embed endpoint staged: $WITH_EMBED"
 
-# 5. verify (layout, bundle, notes not under site/)
-node "$REPO/tools/stage-zp-chat-verify.mjs" "$OUT"
+# 5. verify (layout, bundle, notes not under site/, size guard, embed endpoint present only when asked)
+if [ "$WITH_EMBED" = "1" ]; then
+  node "$REPO/tools/stage-zp-chat-verify.mjs" "$OUT" --with-embed
+else
+  node "$REPO/tools/stage-zp-chat-verify.mjs" "$OUT"
+fi

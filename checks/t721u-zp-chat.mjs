@@ -179,25 +179,32 @@ const httpErr = (status) => Object.assign(new Error('upstream ' + status), { sta
   expect('(c) enabled:false is skipped (only the enabled engine is called)', r.ok && r.engine === 'e' && disCalls === 1, JSON.stringify(r.attempts));
 
   // Real ENGINES list through the handler: force-429 only with ZP_CHAT_DEBUG === '1'
+  // t737u TIGHT MC (Blake t737u: the bigger free model first): the order is READ from ENGINES (its one owner), never retyped.
+  // The FIRST enabled engine is forced; it must not be called and the SECOND answers. Calls are counted per engine id.
   if (handlerMod) {
-    let wsCalls = 0;
-    const wsEnv = (debug) => ({ ...GROQ_KEY_ENV, ZP_CHAT_PREVIEW_OPEN: '1', ...(debug ? { ZP_CHAT_DEBUG: debug } : {}), AI: { run: async () => { wsCalls++; return { response: 'from-workers' }; } } });
+    const order = ENGINES.filter((e) => e.enabled);
+    const [first, second] = order;
+    const calls = new Map();
+    const bump = (id) => calls.set(id, (calls.get(id) || 0) + 1);
+    const idOfModel = (kind, model) => (order.find((e) => e.kind === kind && e.model === model) || {}).id;
+    const wsEnv = (debug) => ({ ...GROQ_KEY_ENV, ZP_CHAT_PREVIEW_OPEN: '1', ...(debug ? { ZP_CHAT_DEBUG: debug } : {}), AI: { run: async (model) => { bump(idOfModel('cloudflare', model)); return { response: 'from-workers' }; } } });
+    const countingGroq = async (url, init) => { bump(idOfModel('groq', JSON.parse(init.body).model)); return groqStub([])(url, init); };
     const h = handlerMod.createHandler({
       index: STAGED_INDEX,
       limiter: createLimiter({ ...LIMITS, perIpPerMinute: 1000, perIpPerDay: 100000, globalPerDay: 100000 }),
       engines: ENGINES,
-      fetchImpl: groqStub([]),
+      fetchImpl: countingGroq,
     });
-    const on = await h(req({ message: 'Why do copper bells ring?' }, { 'x-zp-force-429': 'workers-ai' }), wsEnv('1'));
-    expect('(c) force header with ZP_CHAT_DEBUG=1: forced engine not called, next engine answers, X-ZP-Engine set',
-      on.status === 200 && wsCalls === 0 && on.headers.get('x-zp-engine') === 'groq-20b', `calls ${wsCalls} engine ${on.headers.get('x-zp-engine')}`);
-    wsCalls = 0;
-    const off = await h(req({ message: 'Why do copper bells ring?' }, { 'x-zp-force-429': 'workers-ai' }), wsEnv(undefined));
-    expect('(c) force header with ZP_CHAT_DEBUG unset does nothing (workers-ai called, no X-ZP-Engine)',
-      off.status === 200 && wsCalls === 1 && off.headers.get('x-zp-engine') === null, `calls ${wsCalls}`);
-    wsCalls = 0;
-    const zero = await h(req({ message: 'Why do copper bells ring?' }, { 'x-zp-force-429': 'workers-ai' }), wsEnv('0'));
-    expect('(c) force header with ZP_CHAT_DEBUG=0 does nothing', zero.status === 200 && wsCalls === 1);
+    const on = await h(req({ message: 'Why do copper bells ring?' }, { 'x-zp-force-429': first.id }), wsEnv('1'));
+    expect(`(c) force header with ZP_CHAT_DEBUG=1: forced engine (first, ${first.id}) not called, next engine (${second.id}) answers, X-ZP-Engine set`,
+      on.status === 200 && !calls.get(first.id) && on.headers.get('x-zp-engine') === second.id, `calls ${JSON.stringify([...calls])} engine ${on.headers.get('x-zp-engine')}`);
+    calls.clear();
+    const off = await h(req({ message: 'Why do copper bells ring?' }, { 'x-zp-force-429': first.id }), wsEnv(undefined));
+    expect(`(c) force header with ZP_CHAT_DEBUG unset does nothing (first engine ${first.id} called, no X-ZP-Engine)`,
+      off.status === 200 && calls.get(first.id) === 1 && off.headers.get('x-zp-engine') === null, `calls ${JSON.stringify([...calls])}`);
+    calls.clear();
+    const zero = await h(req({ message: 'Why do copper bells ring?' }, { 'x-zp-force-429': first.id }), wsEnv('0'));
+    expect('(c) force header with ZP_CHAT_DEBUG=0 does nothing', zero.status === 200 && calls.get(first.id) === 1);
     expect('(c) forcedEngineIds is empty unless debug is exactly "1"', forcedEngineIds('a,b', { ZP_CHAT_DEBUG: 'true' }).size === 0 && forcedEngineIds('a, b', { ZP_CHAT_DEBUG: '1' }).has('b'));
   }
 
@@ -209,7 +216,10 @@ const httpErr = (status) => Object.assign(new Error('upstream ' + status), { sta
   try { extractText({ output: [{ type: 'reasoning', content: [{ text: 'only-thinking' }] }] }); } catch (_) { malformed = true; }
   expect('(c) reader: reasoning-only output is malformed (moves on), never shown', malformed);
   // Real forced ids through the runner default list
-  expect('(c) runner default list has three enabled engines in order', ENGINES.filter((e) => e.enabled).map((e) => e.id).join(',') === 'workers-ai,groq-20b,groq-120b');
+  // t737u TIGHT MC: the ORDER is owned by ENGINES alone (its first-engine + failover proof is checks/t737u-zp-chat-semantic.mjs);
+  // this row still pins the three engines, all enabled, with distinct ids (was: the old order typed here a second time).
+  const enabledIds = ENGINES.filter((e) => e.enabled).map((e) => e.id);
+  expect('(c) runner default list has exactly the three engines, all enabled, distinct', enabledIds.length === 3 && new Set(enabledIds).size === 3 && [...enabledIds].sort().join(',') === 'groq-120b,groq-20b,workers-ai', enabledIds.join(','));
 }
 
 // ---------- (d) fail closed ----------
@@ -436,12 +446,20 @@ const httpErr = (status) => Object.assign(new Error('upstream ' + status), { sta
     const badAi = { run: async () => ({ weird_key: { secret: 'CONTENT-MUST-NOT-LEAK' }, usage: 1 }) };
     const mk = () => handlerMod.createHandler({ index: STAGED_INDEX, limiter: open(), engines: ENGINES, fetchImpl: groqStub([]) });
     const q = { message: 'Why do copper bells ring?' };
-    const on = await mk()(req(q), { ...GROQ_KEY_ENV, ZP_CHAT_PREVIEW_OPEN: '1', ZP_CHAT_DEBUG: '1', AI: badAi });
+    // t737u TIGHT MC: the engines BEFORE workers-ai in ENGINES (read, not typed) are forced to 429 with the debug hook so
+    // workers-ai is reached; the expected trail is built from the ENGINES order (was the typed 'workers-ai:...,groq-20b:ok').
+    const order = ENGINES.filter((e) => e.enabled).map((e) => e.id);
+    const wsAt = order.indexOf('workers-ai');
+    const before = order.slice(0, wsAt);
+    const forceHdr = before.length ? { 'x-zp-force-429': before.join(',') } : {};
+    const pre = before.map((id) => `${id}:http-429,`).join('');
+    const nextOk = `${order[wsAt + 1]}:ok`;
+    const on = await mk()(req(q, forceHdr), { ...GROQ_KEY_ENV, ZP_CHAT_PREVIEW_OPEN: '1', ZP_CHAT_DEBUG: '1', AI: badAi });
     const trail = on.headers.get('x-zp-engine-trail');
-    expect('(h) F1b debug=1: trail lists engine ids with reason codes and the top-level keys of a malformed output', trail === 'workers-ai:malformed[weird_key|usage],groq-20b:ok', String(trail));
+    expect('(h) F1b debug=1: trail lists engine ids with reason codes and the top-level keys of a malformed output', wsAt >= 0 && wsAt + 1 < order.length && trail === `${pre}workers-ai:malformed[weird_key|usage],${nextOk}`, String(trail));
     expect('(h) F1b trail never carries response content or env values', trail && !/CONTENT-MUST-NOT-LEAK|SENTINEL/.test(trail));
-    const http = await mk()(req(q), { ...GROQ_KEY_ENV, ZP_CHAT_PREVIEW_OPEN: '1', ZP_CHAT_DEBUG: '1', AI: { run: async () => { throw httpErr(400); } } });
-    expect('(h) F1b trail shows http-400 then ok', http.headers.get('x-zp-engine-trail') === 'workers-ai:http-400,groq-20b:ok', String(http.headers.get('x-zp-engine-trail')));
+    const http = await mk()(req(q, forceHdr), { ...GROQ_KEY_ENV, ZP_CHAT_PREVIEW_OPEN: '1', ZP_CHAT_DEBUG: '1', AI: { run: async () => { throw httpErr(400); } } });
+    expect('(h) F1b trail shows http-400 then ok', http.headers.get('x-zp-engine-trail') === `${pre}workers-ai:http-400,${nextOk}`, String(http.headers.get('x-zp-engine-trail')));
     const off = await mk()(req(q), { ...GROQ_KEY_ENV, ZP_CHAT_PREVIEW_OPEN: '1', AI: badAi });
     expect('(h) F1b debug unset: no trail header', off.status === 200 && off.headers.get('x-zp-engine-trail') === null);
     const zero = await mk()(req(q), { ...GROQ_KEY_ENV, ZP_CHAT_PREVIEW_OPEN: '1', ZP_CHAT_DEBUG: '0', AI: badAi });

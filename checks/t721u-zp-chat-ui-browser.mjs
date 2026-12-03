@@ -29,9 +29,9 @@ function expect(id, cond, detail = '') {
 }
 
 // modules first: the canned answers use the real contract + persona values (nothing retyped here)
-let CHAT_API, PERSONA, ZP_CHAT_UI;
+let CHAT_API, SUGGEST_API, PERSONA, ZP_CHAT_UI;
 try {
-  ({ CHAT_API } = await import(pathToFileURL(path.join(root, 'shared/zp-chat-contract.js')).href));
+  ({ CHAT_API, SUGGEST_API } = await import(pathToFileURL(path.join(root, 'shared/zp-chat-contract.js')).href));
   ({ PERSONA } = await import(pathToFileURL(path.join(root, 'shared/zp-chat-persona.js')).href));
   ({ ZP_CHAT_UI } = await import(pathToFileURL(path.join(root, 'shared/zp-chat-ui.js')).href));
   if (!fs.existsSync(path.join(root, 'zp-chat/index.html'))) throw new Error('zp-chat/index.html missing');
@@ -97,6 +97,12 @@ async function route(r) {
   return json(200, resp('notes', NOTES_REPLY, { sources: SOURCES }));
 }
 
+// t737u TIGHT MC: the suggested questions are fetched (GET SUGGEST_API.path) on every visit; the canned answer is invented.
+const CANNED_SUGGESTIONS = ['What do the notes say about lanterns and long rivers?', 'What does Ada Fenwick say about tides?', 'What do the notes say about The Glass River?'];
+const suggestRoute = (r) => (r.request().method() === SUGGEST_API.method
+  ? r.fulfill({ status: 200, contentType: 'application/json', headers: { 'cache-control': 'no-store' }, body: JSON.stringify({ ok: true, suggestions: CANNED_SUGGESTIONS.map((q) => ({ q })) }) })
+  : r.fulfill({ status: 405, body: '' }));
+
 const browser = await pwLib.chromium.launch({ executablePath: exe, headless: true });
 const VIEWS = [
   { name: '390x844', w: 390, h: 844, phone: true, shot: 'zpchat-ui-390.png', contactShot: 'zpchat-ui-contact-390.png' },
@@ -114,14 +120,18 @@ try {
       const u = new URL(r.request().url());
       if (u.origin !== origin) { foreign.push(u.href); return r.abort(); }
       if (u.pathname === CHAT_API.path) return route(r);
+      if (u.pathname === SUGGEST_API.path) return suggestRoute(r);
       return r.continue();
     });
     const errors = [];
     page.on('pageerror', (e) => errors.push(String(e.message)));
     await page.goto(origin + '/zp-chat/', { waitUntil: 'load' });
     await page.waitForSelector('.zpc-input');
+    await page.waitForSelector('.zpc-suggestion', { timeout: 5000 }).catch(() => null);
     await page.evaluate(() => document.fonts.ready);
     const P = `[${v.name}]`;
+    const shownSugg = await page.evaluate(() => [...document.querySelectorAll('.zpc-suggestion')].map((e) => e.textContent));
+    expect(`${P} t737u: the suggestions shown are exactly the ones the suggest endpoint returned`, shownSugg.join('|') === CANNED_SUGGESTIONS.join('|'), shownSugg.join(' | '));
 
     // fonts + sizes before any question
     const m0 = await page.evaluate(() => {

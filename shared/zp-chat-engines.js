@@ -18,7 +18,21 @@ export const ENGINE_MAX_OUTPUT_TOKENS = 600;
 // Workers AI gpt-oss reasoning shares max_tokens with the answer, so it gets a larger budget than Groq's (one tunable).
 export const WORKERS_AI_MAX_OUTPUT_TOKENS = 1200;
 
+// t737u (Blake t737u: "idk if the llm we put in is gonna work"): the bigger free model answers FIRST. Order = failover order;
+// this array is the ONE place the order lives (checks read it). groq-120b (gpt-oss-120b, reasoning low, 600 output tokens:
+// short answers) -> workers-ai (gpt-oss-20b) -> groq-20b.
 export const ENGINES = Object.freeze([
+  Object.freeze({
+    id: 'groq-120b',
+    enabled: true,
+    kind: 'groq',
+    model: 'openai/gpt-oss-120b',
+    url: groqChatUrl,
+    keyName: 'GROQ_API_KEY',
+    timeoutMs: ENGINE_TIMEOUT_MS,
+    maxOutputTokens: ENGINE_MAX_OUTPUT_TOKENS,
+    reasoningEffort: 'low',
+  }),
   Object.freeze({
     id: 'workers-ai',
     enabled: true,
@@ -35,17 +49,6 @@ export const ENGINES = Object.freeze([
     model: 'openai/gpt-oss-20b',
     url: groqChatUrl,
     keyName: 'GROQ_API_KEY',               // env.GROQ_API_KEY, read at call time only
-    timeoutMs: ENGINE_TIMEOUT_MS,
-    maxOutputTokens: ENGINE_MAX_OUTPUT_TOKENS,
-    reasoningEffort: 'low',
-  }),
-  Object.freeze({
-    id: 'groq-120b',
-    enabled: true,
-    kind: 'groq',
-    model: 'openai/gpt-oss-120b',
-    url: groqChatUrl,
-    keyName: 'GROQ_API_KEY',
     timeoutMs: ENGINE_TIMEOUT_MS,
     maxOutputTokens: ENGINE_MAX_OUTPUT_TOKENS,
     reasoningEffort: 'low',

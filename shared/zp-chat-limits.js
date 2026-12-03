@@ -18,6 +18,10 @@ export const LIMITS = Object.freeze({
   perIpPerDay: 60,
   globalPerDay: 1000,          // per isolate, see the note above
   maxKeys: 5000,               // memory bound: most client keys held at once; the oldest are evicted
+  // t737u: the suggested-questions endpoint has its OWN limiter (one GET per page visit; it never spends chat quota)
+  suggestPerIpPerMinute: 20,
+  suggestPerIpPerDay: 400,
+  suggestGlobalPerDay: 20000,  // per isolate, see the note above
   // HOOK (not wired): set to an object with check(key, nowMs) to replace the in-memory limiter with a shared store.
   store: null,
 });
