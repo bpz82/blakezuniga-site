@@ -1,3 +1,10 @@
+// t727u + t728u MEASUREMENT CHANGE (Blake t727u: only titles in the Mission font, the rest Times; t728u: the cover is BLACK again). Every
+// font + colour on the page is a var(--zp-*) from shared/zp-theme.js (zp-landing.js installs the dark landing tokens). Rows that move, each
+// marked "t727u MC" / "t728u MC" (tight, never looser): the import whitelist gains exactly '../shared/zp-theme.js'; the title font
+// (var(--zp-font-title)) only on title selectors, never the .zp-apply pill; the body text is var(--zp-font-body) = 'Times New Roman', Times,
+// serif; the hero fades into var(--zp-paper) (#000 in the dark set); the vignette is the theme token. The stage rows are unchanged
+// (the home black studio; zp-scene.js and shared/stage.js are at HEAD).
+// Fail-before / pass-after logs: .t727u-notes/ (round 2 notes in module-system-notes/build-t640u/).
 // t697u MEASUREMENT CHANGE (Blake t697u/t698u, 5:31 PM ET Dec 2 2026): closing line 'The source material.' -> 'A truly unique data set, and ever growing.' Only that last-line pin moves; heading and the other three lines, fonts, size budget, and every non-copy row unchanged. Fail-before on 2e8ae85: module-system-notes/build-t640u/t560u-zp-copy-mc-before.log; pass-after: t560u-zp-copy-mc-after.log.
 // t689u MEASUREMENT CHANGE (Blake t689u, 12:31 PM ET Dec 2 2026: "turn down the sensitivity 2 or 3 notches" -- the look-around, not the app row):
 // GUITAR_ORBIT sensTouch / sensMouse 0.0048 / 0.0026 -> 0.00288 / 0.00156 (0.6x). Only the sensitivity number pins (and their products) move;
@@ -72,7 +79,9 @@ const imp = async (rel) => { try { return await import(pathToFileURL(path.join(r
 const FILES = ['index.html', 'zp-landing.js', 'zp-landing.css', 'zp-scene.js', 'zp-entrance.js', 'zp-fit.js', 'icon.svg'].map((f) => ZP + '/' + f);
 for (const f of FILES) t(`file ${f} exists`, has(f));
 const home = rd('index.html');
-const page = rd(ZP + '/index.html');
+// t729u: the generated theme token node (tools/zp-theme-css.mjs, = themeCss text) is not page markup: proof-zp-light section 7 asserts it
+// equals the theme's own output. Everything else in the page is judged here, unchanged.
+const page = rd(ZP + '/index.html').replace(/<style id="zp-theme-tokens">[\s\S]*?<\/style>/g, '<style id="zp-theme-tokens"></style>');
 const css = rd(ZP + '/zp-landing.css');
 const land = rd(ZP + '/zp-landing.js');
 const sceneJs = rd(ZP + '/zp-scene.js');
@@ -132,12 +141,15 @@ t('title size L * 0.16 like the home (the pad unit)', /const size = L \* 0\.16;/
 
 // ---------------- 4. fonts: Zuniga Mission only on title selectors ----------------
 const rules = [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ sel: m[1].trim(), body: m[2] }));
-const zmRules = rules.filter((r) => /Zuniga Mission/.test(r.body) && !/^@font-face/.test(r.sel));
-// t619u MC: the Apply pill (.zp-apply) also uses it, like the home's pill buttons (chrome.css #zg-explore / #zg-home)
-const badSel = zmRules.filter((r) => !r.sel.split(',').every((s) => /title/.test(s) || /^\s*\.zp-apply\s*$/.test(s)));
-t('zp-landing.css: Zuniga Mission only on title selectors + the .zp-apply pill',zmRules.length > 0 && badSel.length === 0, badSel.map((r) => r.sel).join(' | ') || zmRules.map((r) => r.sel).join(' | '));
+// t727u MC: the title font is var(--zp-font-title) (shared/zp-theme.js); only title selectors may use it (the .zp-apply pill no longer may:
+// Blake t727u, buttons are Times); the literal 'Zuniga Mission' may only be the @font-face family
+const zmRules = rules.filter((r) => /var\(--zp-font-title\)/.test(r.body) && !/^@font-face/.test(r.sel));
+const badSel = zmRules.filter((r) => !r.sel.split(',').every((s) => /title/.test(s)));
+const zmLiteral = rules.filter((r) => /Zuniga Mission/.test(r.body) && !/^@font-face/.test(r.sel));
+t('t727u MC: zp-landing.css: the title font (var(--zp-font-title)) only on title selectors (not the .zp-apply pill); no Zuniga Mission literal outside @font-face', zmRules.length > 0 && badSel.length === 0 && zmLiteral.length === 0, badSel.map((r) => r.sel).join(' | ') || zmRules.map((r) => r.sel).join(' | '));
 t('@font-face points at ../assets/fonts/ZunigaMission-Regular-v3.woff2', /@font-face\s*\{[^}]*url\('\.\.\/assets\/fonts\/ZunigaMission-Regular-v3\.woff2'\)/.test(css));
-t('body text is system-ui', rules.some((r) => /(^|,)\s*body\b/.test(r.sel) && /font-family:\s*system-ui/.test(r.body)));
+const TH = await imp('shared/zp-theme.js');   // t727u MC
+t("t727u MC: body text is var(--zp-font-body) = exactly 'Times New Roman', Times, serif (ZP_THEME.font.body; was system-ui)", rules.some((r) => /(^|,)\s*body\b/.test(r.sel) && /font-family:\s*var\(--zp-font-body\)/.test(r.body)) && !TH.__err && TH.ZP_THEME.font.body === "'Times New Roman', Times, serif");
 t('no Zuniga Mission in page HTML / JS styles', !/Zuniga Mission/.test(page) && !/Zuniga Mission/.test(land.replace(/^\s*\*.*$/gm, '')));
 
 // ---------------- 5. entrance timing (pure) ----------------
@@ -274,7 +286,9 @@ t('no imports / src / href of home modules (harness, widgets, widget-ids, chrome
 // The addons (FontLoader, TextGeometry) stay in shared/gold-title.js and are NOT allowed in any zuniga-philosophy/ file. No other specifier added.
 // t715u MC (tight): + exactly '../shared/zp-apply-form.js' (zp-landing.js dynamic-imports the apply form and calls mount(document) once).
 // No other specifier added; the form's own imports live in shared/, outside this whitelist's scope.
-const ALLOWED = new Set(['./zp-entrance.js', './zp-scene.js', './zp-fit.js', './zp-font.js', './zp-orbit.js', 'three', './notebook.skin.js', '../shared/stage.js', '../shared/skin.js', '../shared/orbit.js', '../shared/assets.js', '../shared/device.js', '../shared/gold-title.js', '../shared/zp-apply-form.js']); // t640u MC: + the ZP orbit module (dynamic import)
+// t727u MC (tight): + exactly '../shared/zp-theme.js' (zp-landing.js installs the landing theme tokens and reads the blob shadow ramp via
+// themeFor; zp-scene.js has NO theme import: the black landing stage is HEAD). zp-theme.js imports nothing. No other specifier added.
+const ALLOWED = new Set(['../shared/zp-theme.js', './zp-entrance.js', './zp-scene.js', './zp-fit.js', './zp-font.js', './zp-orbit.js', 'three', './notebook.skin.js', '../shared/stage.js', '../shared/skin.js', '../shared/orbit.js', '../shared/assets.js', '../shared/device.js', '../shared/gold-title.js', '../shared/zp-apply-form.js']); // t640u MC: + the ZP orbit module (dynamic import)
 const jsSpecs = [land, sceneJs, rd(ZP + '/zp-entrance.js'), fitSrc, fontJs, rd(ZP + '/zp-orbit.js'), rd(ZP + '/notebook.skin.js')].map(strip).flatMap((s) => [...s.matchAll(/(?:\bimport\s*\(\s*|\bfrom\s+|^\s*import\s+)['"]([^'"]+)['"]/gm)].map((m) => m[1]));
 const badSpecs = jsSpecs.filter((s) => !ALLOWED.has(s));
 t('t619u MC: JS imports only zp-*.js + three (no addons)', jsSpecs.includes('three') && jsSpecs.includes('./zp-fit.js') && badSpecs.length === 0, badSpecs.join(' '));
@@ -306,8 +320,8 @@ const stagePostFalse = (() => { const a = stageJs.indexOf('if (!post) {'); retur
 t('renderer draws directly with MSAA (antialias: true), black clear kept', /antialias: true/.test(land) && /renderer\.render\(scene, camera\)/.test(stagePostFalse) && !/composer/.test(stagePostFalse) && /setClearColor\(0x000000, 1\)/.test(homeStage));
 t('soft shadows kept (VSM, key castShadow, shadow radius / blurSamples)', /key\.castShadow = true/.test(homeStage) && /key\.shadow\.radius = /.test(homeStage) && /key\.shadow\.blurSamples = /.test(homeStage));
 const cssNoC = css.replace(/\/\*[\s\S]*?\*\//g, '');
-t('vignette + film grain as one CSS overlay on #zp-hero (radial gradient + inline SVG noise, no extra request)',
-  /#zp-hero::before\s*\{[^}]*radial-gradient\(/.test(cssNoC) && /#zp-hero::after\s*\{[^}]*url\("data:image\/svg\+xml,[^"]*feTurbulence/.test(cssNoC) && /pointer-events:\s*none/.test(cssNoC));
+t('vignette + film grain as one CSS overlay on #zp-hero (radial gradient + inline SVG noise, no extra request; t728u MC: the gradient is the dark theme token var(--zp-vignette))',
+  /#zp-hero::before\s*\{[^}]*(radial-gradient\(|var\(--zp-vignette\))/.test(cssNoC) && /#zp-hero::after\s*\{[^}]*url\("data:image\/svg\+xml,[^"]*feTurbulence/.test(cssNoC) && /pointer-events:\s*none/.test(cssNoC));
 t('grain animation off under prefers-reduced-motion', /@media \(prefers-reduced-motion: reduce\)\s*\{\s*#zp-hero::after\s*\{\s*animation:\s*none/.test(cssNoC));
 const fr = land.indexOf("mark('zp-scene-ready', 'zpReady')"), fstR = land.lastIndexOf('stage.render();', fr);
 t("performance.mark('zp-scene-ready') + data-zp-ready=1 right after the first frame renders", fr > 0 && fstR > 0 && fr - fstR < 40 && /performance\.mark\(name\)/.test(land) && /document\.documentElement\.dataset\[flag\] = '1'/.test(land));
@@ -332,12 +346,12 @@ t('t582u: #zp-copy aria-label is not the old placeholder', !!copy && /aria-label
 const bodyText = page.replace(/[\s\S]*<body>/, '').replace(/<script[\s\S]*?<\/script>/g, '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
 t('t640u MC: visible page text is only the no-JS ZUNIGA PHILOSOPHY pad + the heading + the 4 lines + Apply for Access', bodyText === 'ZUNIGA PHILOSOPHY ' + EXPECT_TITLE + ' ' + EXPECT_LINES.join(' ') + ' Apply for Access', JSON.stringify(bodyText));
 const lineRule = rules.find((r) => /(^|,)\s*\.zp-copy-line\s*$/.test(r.sel));
-t("t582u: body lines font-family is exactly 'Times New Roman', Times, serif", !!lineRule && /font-family:\s*'Times New Roman', Times, serif\s*;/.test(lineRule.body), lineRule ? lineRule.body.trim() : 'no .zp-copy-line rule');
+t("t727u MC: body lines font-family is var(--zp-font-body), exactly 'Times New Roman', Times, serif (ZP_THEME.font.body)", !!lineRule && /font-family:\s*var\(--zp-font-body\)\s*;/.test(lineRule.body) && !TH.__err && TH.ZP_THEME.font.body === "'Times New Roman', Times, serif", lineRule ? lineRule.body.trim() : 'no .zp-copy-line rule');
 // t619u MC: fixed 18-22 px sizes -> fitLayout var with a clamp() default whose floor is >= 15 px (one screen on 375x667);
 // the per-viewport minima (>= 15 px 375x667, >= 17 px elsewhere) are proven in checks/t619u-zp-one-screen.mjs
 const lsz = /font-size:\s*var\(--zp-copy-fs,\s*clamp\((\d+)px,[^;]*,\s*(\d+)px\)\)/.exec(lineRule ? lineRule.body : '');
 t('t619u MC: body size = var(--zp-copy-fs) with a clamp(>= 15 px .. <= 22 px) default', !!lsz && +lsz[1] >= 15 && +lsz[2] <= 22, lsz ? lsz[0] : 'missing');
-t('t582u: Zuniga Mission only on the title selector (.zp-copy-title) among copy rules, never on .zp-copy-line', zmRules.some((r) => /\.zp-copy-title/.test(r.sel)) && !/Zuniga Mission/.test(lineRule ? lineRule.body : 'Zuniga Mission'));
+t('t727u MC: the title font only on the title selector (.zp-copy-title) among copy rules, never on .zp-copy-line', zmRules.some((r) => /\.zp-copy-title/.test(r.sel)) && !/Zuniga Mission|--zp-font-title/.test(lineRule ? lineRule.body : 'Zuniga Mission'));
 const zpAll = (has(ZP) ? fs.readdirSync(path.join(root, ZP)) : []).filter((f) => /\.(js|css|html|json|svg)$/.test(f)).map((f) => [f, rd(ZP + '/' + f)]);
 t('t582u: no Join / price / payment / plan strings in index.html or zp-landing.css', !/\bJoin\b|\$\s?\d|per week|per month|lifetime|payments? coming|zp-plan|zp-review|zp-fact/i.test(page + css));
 t('no stripe / paypal / checkout / payment-link strings anywhere in zuniga-philosophy/', zpAll.length > 0 && zpAll.every(([, s]) => !/stripe\.com|js\.stripe|buy\.stripe|paypal|checkout|venmo|cash\.app|payment[_ -]?link/i.test(s)), 'the bare word "stripe" is the pad-drawing margin stripe, not payments');
@@ -410,8 +424,8 @@ const heroRule = (/#zp-hero\s*\{([^}]*)\}/.exec(cssNoC) || [])[1] || '';
 t('#zp-hero is not 100vh / 100svh (no empty full-screen floor)', !!heroRule && !/(^|[;\s])height:\s*100(s|d|l)?vh/.test(heroRule) && !/min-height:\s*(100|9\d)(s|d|l)?vh/.test(heroRule), heroRule.replace(/\s+/g, ' ').trim().slice(0, 90));
 // t619u MC: the hero is no longer sized from title + pad: it takes what the one-screen column leaves, the camera fits the pad
 t('t619u MC: hero = flex 1 / min-height 0 in the 100svh main column; camera fitted to the hero (fitDistance), no JS hero height', /flex:\s*1 1 0/.test(heroRule) && /min-height:\s*0/.test(heroRule) && /fitDistance\(fitPts, w \/ h\)/.test(land) && !/hero\.style\.height/.test(land));
-const fadeM = /#zp-hero::before\s*\{[^}]*linear-gradient\(\s*to bottom,\s*transparent\s+calc\(100%\s*-\s*(\d+)px\),\s*#000\s*\)/.exec(cssNoC);
-t('t577u: hero bottom fades into the page black (24-64 px linear-gradient transparent -> #000 on the pointer-events:none overlay), no seam above #zp-copy', !!fadeM && +fadeM[1] >= 24 && +fadeM[1] <= 64 /* t621u MEASUREMENT CHANGE: 48 -> 24 so the pad sits close above the copy */ && /#zp-hero::before,\s*#zp-hero::after\s*\{[^}]*pointer-events:\s*none/.test(cssNoC), fadeM ? fadeM[1] + ' px' : 'missing');
+const fadeM = /#zp-hero::before\s*\{[^}]*linear-gradient\(\s*to bottom,\s*transparent\s+calc\(100%\s*-\s*(\d+)px\),\s*var\(--zp-paper\)\s*\)/.exec(cssNoC);   // t727u MC: #000 -> var(--zp-paper)
+t('t577u: hero bottom fades into the page (t727u MC: the PAPER, var(--zp-paper); 24-64 px linear-gradient on the pointer-events:none overlay), no seam above #zp-copy', !!fadeM && +fadeM[1] >= 24 && +fadeM[1] <= 64 /* t621u MEASUREMENT CHANGE: 48 -> 24 so the pad sits close above the copy */ && /#zp-hero::before,\s*#zp-hero::after\s*\{[^}]*pointer-events:\s*none/.test(cssNoC), fadeM ? fadeM[1] + ' px' : 'missing');
 const copyRule = (/#zp-copy\s*\{([^}]*)\}/.exec(cssNoC) || [])[1] || '';
 const mTop = /margin:\s*(?:var\(--zp-copy-top,\s*)?(\d+)(px)?\)?\s+auto/.exec(copyRule); // t640u MC: parse accepts var(--zp-copy-top, Npx)
 t('#zp-copy follows the hero directly in the same flow (top margin <= 24 px, not fixed / absolute)', !!mTop && +mTop[1] <= 24 && !/position:\s*(fixed|absolute)/.test(copyRule));

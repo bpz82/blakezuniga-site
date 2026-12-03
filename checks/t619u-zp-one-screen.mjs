@@ -22,6 +22,10 @@
 //   BEFORE table; font sizes, button sizes, line heights, gaps are the 74550db values still); (3) main is 100svh (dvh dropped: dvh is what
 //   moved the layout when the iOS toolbar showed / hid; t640u-zp-no-blink.mjs proves the rest). All other assertions unchanged.
 //   Evidence: checks/logs/t619u-zp-one-screen-t640u-before.log (HEAD ebea31b root in a git-show HEAD ebea31b copy (kept outside the repo in zp-landing-notes/scratch-t640u/t640u-before-root)) FAIL / -t640u-after.log PASS.
+// t727u + t728u MEASUREMENT CHANGE (Blake t727u: only titles in the Mission font, the rest Times; t728u: the cover is BLACK again). The
+//   .zp-apply pill is the 425fad4 glass pill in the DARK token set (var(--zp-pill-bg), var(--zp-pill-border), ink-strong text) with the
+//   Times body font (var(--zp-font-body)), not Zuniga Mission. Radius / min-height / visibility pins unchanged. Every other row unchanged.
+//   Fail-before / pass-after logs: .t727u-notes/ (round 2 notes in module-system-notes/build-t640u/).
 // Optional root: argv[2] or $CHECK_ROOT, else the repo root (parent of checks/).
 // Runs: Node (no browser). Runtime < 1 s. Exits nonzero on fail.
 // Evidence t621u: before (HEAD 74550db files in checks/logs/t621u-before-root): checks/logs/t619u-zp-one-screen-t621u-before.log -> FAIL;
@@ -216,10 +220,12 @@ const zpJs = fs.existsSync(path.join(root, ZP)) ? fs.readdirSync(path.join(root,
 t('no JS touches the button (no zp-apply / button query, no onclick, no click handler)', zpJs.length > 0 && !/zp-apply|querySelector(All)?\(\s*['"][^'"]*button|getElementsByTagName\(\s*['"]button|\.onclick|addEventListener\(\s*['"]click/.test(zpJs));
 const rule = (sel) => { const m = new RegExp(`(^|\\})\\s*${sel.replace(/[.#]/g, '\\$&')}\\s*\\{([^}]*)\\}`).exec(css); return m ? m[2] : ''; };
 const ap = rule('.zp-apply');
-t('.zp-apply = the home glass pill (rgba(14,14,18,.58), 1px rgba(255,255,255,.3) border, 999px radius, min-height 44px, Zuniga Mission, white)',
-  /background:\s*rgba\(14,\s*14,\s*18,\s*0?\.58\)/.test(ap) && /border:\s*1px solid rgba\(255,\s*255,\s*255,\s*0?\.3\)/.test(ap) && /border-radius:\s*999px/.test(ap)
-  && /min-height:\s*44px/.test(ap) && /font-family:\s*'Zuniga Mission'/.test(ap) && /color:\s*#fff\b/.test(ap) && !/display:\s*none|visibility:\s*hidden|opacity:\s*0\s*;/.test(ap), ap.replace(/\s+/g, ' ').trim().slice(0, 100));
-const htmlBody = [...css.matchAll(/(?<=^|\})()\s*([^{}]+)\{([^}]*)\}/g)].filter((m) => m[2].split(',').some((s) => /^\s*(html|body)\s*$/.test(s)));
+// t727u MC (Blake t727u: buttons are Times, not the Mission font): the Apply pill is the DARK glass pill from the theme (var(--zp-pill-bg),
+// 1px var(--zp-pill-border), ink-strong text), body font (var(--zp-font-body)); 999px radius, min-height 44px, visible: unchanged.
+t('t728u MC: .zp-apply = the dark glass pill from the theme (var(--zp-pill-bg), 1px var(--zp-pill-border), 999px radius, min-height 44px, var(--zp-font-body) Times, var(--zp-ink-strong) text; no Mission)',
+  /background:\s*var\(--zp-pill-bg\)/.test(ap) && /border:\s*1px solid var\(--zp-pill-border\)/.test(ap) && /border-radius:\s*999px/.test(ap)
+  && /min-height:\s*44px/.test(ap) && /font-family:\s*var\(--zp-font-body\)/.test(ap) && !/Zuniga Mission|--zp-font-title/.test(ap) && /color:\s*var\(--zp-ink-strong\)/.test(ap) && !/display:\s*none|visibility:\s*hidden|opacity:\s*0\s*;/.test(ap), ap.replace(/\s+/g, ' ').trim().slice(0, 100));
+const htmlBody =[...css.matchAll(/(?<=^|\})()\s*([^{}]+)\{([^}]*)\}/g)].filter((m) => m[2].split(',').some((s) => /^\s*(html|body)\s*$/.test(s)));
 t('no overflow:hidden / clip on html or body (content must really fit)', htmlBody.length > 0 && htmlBody.every((m) => !/overflow(-y)?\s*:\s*(hidden|clip)/.test(m[3])));
 const mainR = rule('main');
 t('main = 100svh (100vh fallback first; no dvh: t640u) flex column', /height:\s*100vh/.test(mainR) && /height:\s*100svh/.test(mainR) && !/dvh/.test(mainR) && mainR.indexOf('100vh') < mainR.indexOf('100svh') && /display:\s*flex/.test(mainR) && /flex-direction:\s*column/.test(mainR), mainR.replace(/\s+/g, ' ').trim().slice(0, 120)); // t640u MEASUREMENT CHANGE: dvh removed on purpose (was the t621u tightening); svh is stable while the iOS toolbar moves

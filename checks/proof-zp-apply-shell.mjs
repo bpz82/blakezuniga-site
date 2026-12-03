@@ -3,6 +3,13 @@
 // Node only, no browser, no network, no writes outside the temp dirs it makes. Exit 0 = PASS, 1 = FAIL.
 // Usage: node checks/proof-zp-apply-shell.mjs [root]   (root defaults to the repo this file sits in)
 // Fail-before: run it on `git archive 28f131a` (the modules do not exist there) -> exit 1.
+// t727u MEASUREMENT CHANGE (Blake t727u, Dec 3 2026 3:45 AM ET: "only titles are supposed to be mission font - the rest is times new
+// roman. It's supposed to be light mode"): the ZP colours moved out of shared/zp-access-offer.js into shared/zp-theme.js (ZP_THEME,
+// the one owner of fonts + light colours). Rows that move, each marked "t727u MC": ZP_OFFER keeps only the numbers (and must NOT hold
+// a colour); the gold parity row reads ZP_THEME.color.goldFill; the template is LIGHT (no #0b0b0e / #121217 panels: {{paper}} /
+// {{paper_raised}} tokens, gold from {{brand_gold}}); the cream row becomes "text colour = ZP_THEME.color.ink, no cream anywhere";
+// the pop-out copy also copies shared/zp-theme.js (the form imports it). Every other row unchanged.
+// Fail-before (425fad4 snapshot) / pass-after: .t727u-notes/logs (the lead moves them to module-system-notes/build-t640u/).
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -87,15 +94,18 @@ if (!EC.__err && typeof EC.checkEmail === 'function') {
 // ---------------------------------------------------------------- 2. offer (one value, one file)
 section('2. offer copy and numbers (shared/zp-access-offer.js)');
 const OF = await imp('shared/zp-access-offer.js');
+const PRX = await imp('shared/zp-access-prices.js');   // t728u: the price owner (not the offer module)
 t('zp-access-offer.js imports in Node (pure)', !OF.__err && typeof OF.offerLine === 'function', OF.__err ? String(OF.__err.message) : '');
 if (!OF.__err && typeof OF.offerLine === 'function') {
-  const EXACT = "Test it out for 24 hours, see if it's useful to you. If you like it, lifetime membership is $500, and monthly is $100.";
+  const EXACT = "Test it out for 24 hours, see if it's useful to you."; // t728u MC: the prices left the applicant's sentence (proof-zp-no-price.mjs)
   t('offerLine() equals the exact offer copy', OF.offerLine() === EXACT, OF.offerLine());
-  t('ZP_OFFER frozen with 24 / 500 / 100 / brandGold', Object.isFrozen(OF.ZP_OFFER) && OF.ZP_OFFER.trialHours === 24 && OF.ZP_OFFER.lifetimeUsd === 500 && OF.ZP_OFFER.monthlyUsd === 100 && OF.ZP_OFFER.brandGold === '#ffc04d');
-  t('pricingLine() carries the 500 and 100 from the same values', OF.pricingLine() === 'Lifetime membership $500 · Monthly $100', OF.pricingLine());
+  // t727u MC: brandGold / cream / dark left ZP_OFFER for shared/zp-theme.js; the offer holds only numbers now (no colour may come back)
+  const TH0 = await imp('shared/zp-theme.js');
+  t('t728u MC: ZP_OFFER frozen with trialHours 24 only (no price field, no colour; the prices live in shared/zp-access-prices.js ZP_PRICE)', Object.isFrozen(OF.ZP_OFFER) && OF.ZP_OFFER.trialHours === 24 && !('lifetimeUsd' in OF.ZP_OFFER) && !('monthlyUsd' in OF.ZP_OFFER) && !('brandGold' in OF.ZP_OFFER) && !('cream' in OF.ZP_OFFER) && !('dark' in OF.ZP_OFFER) && !OF.hexToRgba && !TH0.__err && TH0.themeFor('landing').color.goldFill === '#ffc04d');
+  { const PR = await imp('shared/zp-access-prices.js'); t('pricingLine() (zp-access-prices.js, t728u MC) carries the 500 and 100', !PR.__err && PR.pricingLine() === 'Lifetime membership $500 · Monthly $100', PR.__err ? String(PR.__err.message) : PR.pricingLine()); }
   const gt = rd('shared/gold-title.js');
   const gm = /color:\s*0x([0-9a-fA-F]{6})\b/.exec(gt);
-  t('brandGold equals GOLD_TITLE.color in shared/gold-title.js (one gold, parity proof)', !!gm && '#' + gm[1].toLowerCase() === OF.ZP_OFFER.brandGold, gm ? '#' + gm[1] : 'no color');
+  t('t727u MC: the landing (dark) theme goldFill equals GOLD_TITLE.color in shared/gold-title.js (one gold, parity proof)', !!gm && !TH0.__err && '#' + gm[1].toLowerCase() === TH0.themeFor('landing').color.goldFill, gm ? '#' + gm[1] : 'no color');
 }
 {
   const dirs = ['shared', 'functions', 'emails', 'zuniga-philosophy'];
@@ -104,11 +114,11 @@ if (!OF.__err && typeof OF.offerLine === 'function') {
   for (const d of dirs) walkDir(d);
   const hits = [];
   for (const f of files) {
-    if (f === 'shared/zp-access-offer.js') continue;
+    if (f === 'shared/zp-access-offer.js' || f === 'shared/zp-access-prices.js') continue;   // t728u MC: the price numbers live in zp-access-prices.js
     const s = strip(rd(f));
     if (/\$\s*(500|100)\b|\b24 hours\b|Test it out for|see if it's useful|lifetime membership|monthly is/i.test(s)) hits.push(f);
   }
-  t('no offer sentence / offer numbers in any other shared / function / email / ZP file (24 / 500 / 100 live only in shared/zp-access-offer.js)', hits.length === 0, hits.join(', '));
+  t('no offer sentence / offer numbers in any other shared / function / email / ZP file (t728u: the trial hours live in shared/zp-access-offer.js, the prices only in shared/zp-access-prices.js)', hits.length === 0, hits.join(', '));
 }
 
 // ---------------------------------------------------------------- 3. validation (pure)
@@ -266,7 +276,7 @@ if (!SHARED_NEW.every(exists)) {
 } else {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'zp-apply-popout-'));
   fs.mkdirSync(path.join(tmp, 'shared'), { recursive: true });
-  for (const f of SHARED_NEW) fs.copyFileSync(rel(f), path.join(tmp, f));
+  for (const f of [...SHARED_NEW, 'shared/zp-theme.js'].filter(exists)) fs.copyFileSync(rel(f), path.join(tmp, f));   // t727u MC: + the theme the form imports (when present)
   const flipped = formSrc.replace('  enabled: true,', '  enabled: false,');
   t('enabled flag line found exactly once', countOf(formSrc, '  enabled: true,') === 1);
   fs.writeFileSync(path.join(tmp, 'shared/zp-apply-form.js'), flipped);
@@ -312,7 +322,7 @@ t('template: no JavaScript event handler attributes', !/\son[a-z]+\s*=/i.test(TP
   t('template: unsubscribe token present', /href="\{\{unsubscribe_url\}\}"/.test(TPL));
   t('template: no background-image dependence (no background-image in CSS)', !/background-image/i.test(TPL));
   t('template: stacked photo columns are border-box (padding does not overflow a 390px phone)', /\.zp-col\s*\{[^}]*box-sizing:\s*border-box\s*!important/.test(TPL));
-  t('template: dark brand (#0b0b0e panels, #121217 hero, gold from {{brand_gold}})', /#0b0b0e/.test(TPL) && /#121217/.test(TPL) && /\{\{brand_gold\}\}/.test(TPL));
+  t('t727u MC: template: LIGHT brand (no #0b0b0e / #121217 panels; {{paper}} + {{paper_raised}} backgrounds, gold from {{brand_gold}})', !/#0b0b0e|#121217/i.test(TPL) && /background-color: \{\{paper\}\}/.test(TPL) && /background-color: \{\{paper_raised\}\}/.test(TPL) && /\{\{brand_gold\}\}/.test(TPL));
   t('template: the sections exist (hero, headline, access, two+ photo blocks, pricing, footer)', /HERO:/.test(TPL) && /\{\{headline\}\}/.test(TPL) && /\{\{window_heading\}\}/.test(TPL) && !/start now/.test(TPL) && (TPL.match(/PHOTO BLOCK/g) || []).length >= 2 && /\{\{pricing_line\}\}/.test(TPL) && /Unsubscribe/.test(TPL));
 }
 if (!RN.__err && typeof RN.renderAccessEmail === 'function') {
@@ -324,7 +334,7 @@ if (!RN.__err && typeof RN.renderAccessEmail === 'function') {
   t('every token the template uses is in the renderer list (one copy)', used.every((k) => Object.prototype.hasOwnProperty.call(TOKEN_TYPES, k)), used.filter((k) => !TOKEN_TYPES[k]).join(', '));
   const out = renderAccessEmail(TPL, SAMPLE);
   t('SAMPLE render leaves no {{ token', !/\{\{|\}\}/.test(out));
-  t('the sample render carries offer.pricingLine() output', !!OF2 && out.includes(OF2.pricingLine()), OF2 ? OF2.pricingLine() : 'no offer');
+  t('the sample render carries the price line from zp-access-prices.js pricingLine() (prices kept in the email)', out.includes(PRX.pricingLine()), PRX.pricingLine());
   t('the sample render carries the trial hours from the offer (Valid for 24 hours; the heading reads Your 24 hours start now)', !!OF2 && out.includes(`Valid for ${OF2.ZP_OFFER.trialHours} hours`) && out.includes(`Your ${OF2.ZP_OFFER.trialHours} hours start now`));
   // t718u MEASUREMENT CHANGE: the hero is the animated gold GIF (was the hero.png placeholder); the photos are still placeholders
   t('the sample render names the images (hero GIF + 3 photo placeholders)', ['zp-gold-title.gif', 'photo-1.png', 'photo-2.png', 'photo-3.png'].every((n) => out.includes(n)));
@@ -349,11 +359,14 @@ for (const f of PNGS) {
   const want = f.endsWith('hero.png') ? [1200, 676] : [1200, 800];
   t(`placeholder ${path.basename(f)} is a PNG ${want[0]}x${want[1]} and under 60 KB`, isPng && w === want[0] && h === want[1] && b.length < 60 * 1024, `${w}x${h} ${b.length} B`);
 }
-t('the brand gold hex (#ffc04d) is not copied into any new file (only shared/zp-access-offer.js; gold-title.js is the pop-in owner)', ['emails/zp-24h-access.html', 'emails/zp-24h-access.render.mjs', 'emails/zp-24h-access-preview.html', WELCOME, FN, ...SHARED_NEW.filter((f) => !f.endsWith('zp-access-offer.js'))].every((f) => !/ffc04d/i.test(rd(f))));
+// t729u: a page's generated theme token node (tools/zp-theme-css.mjs = themeCss text) is the theme's own output, not a re-typed copy;
+// proof-zp-light section 7 asserts it equals themeCss(). Every other byte of each page is scanned here, unchanged.
+const markupOf = (f) => rd(f).replace(/<style id="zp-theme-tokens">[\s\S]*?<\/style>/g, '<style id="zp-theme-tokens"></style>');
+t('t727u MC: the brand gold hex (#ffc04d) is not copied into any new file (only shared/zp-theme.js; gold-title.js is the pop-in owner)', /const GOLD = '#ffc04d'/.test(rd('shared/zp-theme.js')) && !/ffc04d/i.test(rd('shared/zp-access-offer.js')) && ['emails/zp-24h-access.html', 'emails/zp-24h-access.render.mjs', 'emails/zp-24h-access-preview.html', WELCOME, FN, ...SHARED_NEW.filter((f) => !f.endsWith('zp-access-offer.js'))].every((f) => !/ffc04d/i.test(markupOf(f))));
 const GOLD_RGBA = ['255,192,77', '255, 192, 77'];
 const NEW_FILES = ['emails/zp-24h-access.html', 'emails/zp-24h-access.render.mjs', 'emails/zp-24h-access-preview.html', WELCOME, FN, ...SHARED_NEW.filter((f) => !f.endsWith('zp-access-offer.js'))];
-t('no re-typed gold rgba (255,192,77 / 255, 192, 77) in any new file (translucent gold comes from hexToRgba(brandGold))', NEW_FILES.every((f) => !GOLD_RGBA.some((g) => rd(f).includes(g))) && /hexToRgba\(g, a\)|hexToRgba\(THEME\.gold/.test(rd('shared/zp-apply-form.js')));
-t('the cream text colour (#f4f1ea / #f4f0e6) is typed only in shared/zp-access-offer.js (ZP_OFFER.cream); the form, email, preview and welcome page read it', ['shared/zp-access-offer.js'].every((f) => /cream: '#f4f1ea'/.test(rd(f))) && NEW_FILES.every((f) => !/f4f[01][0-9a-f]{2}/i.test(rd(f))) && /text: ZP_OFFER\.cream/.test(rd('shared/zp-apply-form.js')));
+t('no re-typed gold rgba (255,192,77 / 255, 192, 77) in any new file (translucent gold lives in the theme mix tokens)', NEW_FILES.every((f) => !GOLD_RGBA.some((g) => markupOf(f).includes(g))) && /themeBlock\('dialog\.zpa-dialog', 'apply'\)/.test(rd('shared/zp-apply-form.js')));
+t('t728u MC: the cream form text (#f4f1ea) lives only in the dark token set of shared/zp-theme.js; the form reads var(--zp-form-ink)', [...NEW_FILES, 'shared/zp-access-offer.js'].every((f) => !/f4f[01][0-9a-f]{2}/i.test(rd(f))) && /f4f1ea/i.test(rd('shared/zp-theme.js')) && /var\(--zp-form-ink\)/.test(rd('shared/zp-apply-form.js')));
 t('form: the form-level note is cleared by the one-tap fix and when the email field changes (clearInvalidNote)', /useBtn\.onclick = \(\) => \{[^}]*clearInvalidNote\(\)/.test(rd('shared/zp-apply-form.js')) && /addEventListener\('input', clearInvalidNote\)/.test(rd('shared/zp-apply-form.js')));
 t('preview page is noindex, scoped module, no window globals, no script outside its own module', /noindex/.test(rd(PREVIEW)) && !/window\.__/.test(rd(PREVIEW)) && /type="module"/.test(rd(PREVIEW)));
 

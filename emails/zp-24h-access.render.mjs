@@ -8,18 +8,24 @@
  *   - 'url'    values must be http(s) or relative (javascript:, data:, vbscript:, file: are REFUSED), then attribute-escaped
  *   - 'cssurl' like 'url' but for a url(...) inside <style>: no quotes, no parentheses, no escaping (CSS, not HTML)
  *   - 'color'  a #rrggbb hex only
+ *   - 'font'   a CSS font-family stack (letters, digits, spaces, commas, hyphens, single quotes only; inserted as is: it sits in a
+ *              style attribute or the <style> block, so HTML escaping would break the quotes). t727u.
  * Blocks: a region wrapped in <!--[block:NAME]--> ... <!--[/block:NAME]--> is KEPT (its markers removed) or REMOVED (with its
  * contents), decided by `keep`. Regions in BLOCKS only; unbalanced or unknown markers throw. Values never carry HTML.
  * Fails closed: an unknown token, a missing or empty value, a refused URL, or any '{{' left in the output throws.
  *
  * The offer numbers come ONLY from shared/zp-access-offer.js; the personal wording ONLY from shared/zp-email-personalize.js;
- * the placeholder invite link ONLY from shared/zp-invite-list.js. Nothing here re-types them.
+ * the placeholder invite link ONLY from shared/zp-invite-list.js; every colour and font ONLY from shared/zp-theme.js (t727u light mode:
+ * the template has no colour or font literal, the {{tokens}} below carry ZP_THEME). Nothing here re-types them.
  *
  * t717u (sending): a real send passes its own links (opts.accessUrl / opts.inviteUrl / opts.welcomeUrl, built by
  * shared/zp-access-token.js), the test banner (opts.testBanner: the one copy of its wording is TEST_BANNER below) and the
  * sender copy from VARIANTS (subject). buildAccessText() is the plain-text alternative built from the SAME values.
  */
-import { ZP_OFFER, pricingLine } from '../shared/zp-access-offer.js';
+import { ZP_OFFER } from '../shared/zp-access-offer.js';
+import { pricingLine } from '../shared/zp-access-prices.js';   // t728u: the prices are in the email (after the offer, before any money)
+import { ZP_THEME, themeFor } from '../shared/zp-theme.js';   // the one owner of the email's colours and fonts (the 'email' surface = light)
+const EMAIL = themeFor('email');
 import { personalFields, sanitizeNote, firstName, PERSONALIZE } from '../shared/zp-email-personalize.js';
 import { INVITE_TOKEN_PLACEHOLDER, inviteLink, ZP_INVITE_CONFIG } from '../shared/zp-invite-list.js';
 import { ZP_HERO } from '../shared/zp-hero.js';   // t718u: the hero GIF's path and size (one owner: zp-hero.js)
@@ -40,7 +46,16 @@ export const TOKEN_TYPES = Object.freeze({
   pricing_line: 'text',
   highlights_line: 'text',
   brand_gold: 'color',
-  cream: 'color',
+  gold_ink: 'color',
+  paper: 'color',
+  paper_raised: 'color',
+  ink: 'color',
+  ink_soft: 'color',
+  ink_muted: 'color',
+  rule: 'color',
+  font_title: 'font',
+  font_body: 'font',
+  font_title_family: 'font',
   window_heading: 'text',
   font_url: 'cssurl',
   access_url: 'url',
@@ -100,9 +115,19 @@ const BASE = Object.freeze({
   trial_hours: String(ZP_OFFER.trialHours),
   pricing_line: pricingLine(),
   highlights_line: 'PLACEHOLDER copy: highlights line goes here (not the landing copy).',
-  brand_gold: ZP_OFFER.brandGold,
-  cream: ZP_OFFER.cream,
-  font_url: '../assets/fonts/ZunigaMission-Regular-v3.woff2',
+  // t727u: colours + fonts, every one from ZP_THEME (light paper, dark ink; gold fill for the button + rules, gold ink for gold text)
+  brand_gold: EMAIL.color.goldFill,
+  gold_ink: EMAIL.color.goldInk,
+  paper: EMAIL.color.paper,
+  paper_raised: EMAIL.color.paperRaised,
+  ink: EMAIL.color.ink,
+  ink_soft: EMAIL.color.inkSoft,
+  ink_muted: EMAIL.color.inkMuted,
+  rule: EMAIL.color.rule,
+  font_title: ZP_THEME.font.title,
+  font_body: ZP_THEME.font.body,
+  font_title_family: ZP_THEME.font.titleFamily,
+  font_url: '../' + ZP_THEME.font.titleFile,
   access_url: ZP_INVITE_CONFIG.welcomeHref,
   welcome_url: ZP_INVITE_CONFIG.welcomeHref,
   view_in_browser_url: '#view-in-browser-placeholder',
@@ -158,6 +183,10 @@ function fillOne(name, value) {
   const type = TOKEN_TYPES[name];
   if (type === 'color') {
     if (!/^#[0-9a-fA-F]{6}$/.test(value)) throw new Error('email: ' + name + ' is not a #rrggbb colour');
+    return value;
+  }
+  if (type === 'font') {
+    if (!/^[A-Za-z0-9 ,'-]+$/.test(value)) throw new Error('email: ' + name + ' is not a plain font-family stack');
     return value;
   }
   if (type === 'cssurl') {

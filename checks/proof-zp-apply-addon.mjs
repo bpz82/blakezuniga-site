@@ -3,6 +3,12 @@
 // no network (the CLI child runs with a preload that traps every network call), no writes outside temp dirs. Exit 0 = PASS, 1 = FAIL.
 // Usage: node checks/proof-zp-apply-addon.mjs [root]   (root defaults to the repo this file sits in)
 // Fail-before: run it on a copy of the tree as the t715u builder left it (no personalize module, no invite files) -> exit 1.
+// t727u MEASUREMENT CHANGE (Blake t727u, Dec 3 2026 3:45 AM ET: "only titles are supposed to be mission font - the rest is times new
+// roman. It's supposed to be light mode"): the ZP colours moved out of shared/zp-access-offer.js into shared/zp-theme.js (ZP_THEME,
+// the one owner of fonts + light colours). Rows that move, each marked "t727u MC": the one branding row: both variants
+// are LIGHT (theme paper #f8f5ee + paperRaised #ffffff + brand gold #ffc04d, no #0b0b0e / #121217);
+// Every other row unchanged.
+// Fail-before (425fad4 snapshot) / pass-after: .t727u-notes/logs (the lead moves them to module-system-notes/build-t640u/).
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -140,7 +146,8 @@ if (!PZ.__err && typeof PZ.personalFields === 'function' && !RN.__err && !LS.__e
   // t718u MEASUREMENT CHANGE: the gold-title capture page (emails/gold-title-capture.html, a dev tool page, not an email) is named out
   const emailHtml = fs.readdirSync(rel('emails')).filter((f) => /\.html$/.test(f) && !/preview/.test(f) && f !== 'gold-title-capture.html');
   t('ONE email layout: exactly one emails/*.html template (zp-24h-access.html)', emailHtml.length === 1 && emailHtml[0] === 'zp-24h-access.html', emailHtml.join(', '));
-  t('invite and access both come from that one template (same branding: gold rule and dark panels)', [A, I].every((h) => /#0b0b0e/.test(h) && /#121217/.test(h) && /#ffc04d/i.test(h)));
+  // t727u MC (Blake t727u: light mode): same template, same branding, now LIGHT: the theme paper + paperRaised + the brand gold, no dark panel
+  t('t727u MC: invite and access both come from that one template (same branding: gold rule, LIGHT paper panels, no #0b0b0e / #121217)', [A, I].every((h) => /#f8f5ee/i.test(h) && /#ffffff/i.test(h) && /#ffc04d/i.test(h) && !/#0b0b0e|#121217/i.test(h)));
   t('invite preview works through the renderer with the placeholder token only', I.includes('INVITE-TOKEN-PLACEHOLDER') && !/https?:\/\/[^"]*[?&]t=(?!INVITE-TOKEN-PLACEHOLDER)/.test(I));
 
   // list rules (shared/zp-invite-list.js)
