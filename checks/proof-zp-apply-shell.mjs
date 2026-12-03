@@ -122,6 +122,16 @@ if (!OF.__err && typeof OF.offerLine === 'function') {
   for (const f of files) {
     if (f === 'shared/zp-access-offer.js' || f === 'shared/zp-access-prices.js') continue;   // t728u MC: the price numbers live in zp-access-prices.js
     const s = strip(rd(f));
+    // t774u-2 MEASUREMENT CHANGE (Blake t774u, Email 2; replaces the looser "may contain lifetime membership once"): the FULL old pattern
+    // still runs on emails/zp-approved.html, after removing ONLY Blake's one exact sentence (token form, once). Any extra "lifetime membership",
+    // literal price, "24 hours" or "monthly is" elsewhere in the template, or a reworded sentence, still fails. Every other file is unchanged.
+    if (f === 'emails/zp-approved.html') {
+      const SENT = 'After the {{trial_hours}} hours is up, you can gain full access at {{price_monthly}} a month or {{price_lifetime}} for a lifetime membership.';
+      const rest = s.split(SENT).join('');
+      t('t774u-2: emails/zp-approved.html holds Blake\'s exact sentence exactly once', s.split(SENT).length === 2, String(s.split(SENT).length - 1));
+      if (/\$\s*(500|100)\b|\b24 hours\b|Test it out for|see if it's useful|lifetime membership|monthly is/i.test(rest)) hits.push(f);
+      continue;
+    }
     if (/\$\s*(500|100)\b|\b24 hours\b|Test it out for|see if it's useful|lifetime membership|monthly is/i.test(s)) hits.push(f);
   }
   t('no offer sentence / offer numbers in any other shared / function / email / ZP file (t728u: the trial hours live in shared/zp-access-offer.js, the prices only in shared/zp-access-prices.js)', hits.length === 0, hits.join(', '));

@@ -74,6 +74,12 @@ export const TOKEN_TYPES = Object.freeze({
   img_signature: 'url',
   signature_width: 'text',
   signature_height: 'text',
+  // t774u: EMAIL 2 (the acceptance email, emails/zp-approved.html) uses this same engine. Its price and button-label tokens are
+  // filled from shared/zp-pay-config.js by emails/zp-approved.render.mjs. The 24h template does not use them.
+  price_monthly: 'text',
+  price_lifetime: 'text',
+  join_monthly_label: 'text',
+  join_lifetime_label: 'text',
 });
 
 // The blocks a template may use. Inner blocks come first (attrib sits inside personal).

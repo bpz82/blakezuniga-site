@@ -59,11 +59,13 @@ const needCombined = [
   'functions/api/zp-checkout.js', 'functions/api/zp-webhook.js', 'functions/api/zp-claim.js', 'functions/api/zp-notes.js',
   'functions/api/zp-session.js', 'functions/api/zp-mock-pay.js', 'functions/api/zp-apply.js', 'functions/api/zp-access.js',
   'functions/_lib/zp-pay-wire.js', 'functions/_lib/zp-notes-data.js', 'emails/zp-24h-access.render.mjs', 'emails/zp-application-received.render.mjs',
+  'emails/zp-approved.render.mjs', // t774u: Email 2 (staged beside shared/; its preview and template are under site/emails/ below)
   'shared/zp-pay-config.js', 'shared/zp-pay-provider-mock.js', 'shared/zp-pay-provider-stripe.js', 'shared/zp-membership.js',
   'shared/zp-member-store.js', 'shared/zp-crypto.js', 'shared/zp-join.js', 'shared/zp-access-prices.js', 'shared/zp-theme.js',
   'site/zp-member/zp-member.js', 'site/zp-member/zp-member.css', 'site/zp-member/notes/index.html', 'site/zp-member/success/index.html',
   'site/zp-member/mock-checkout/index.html', 'site/zuniga-philosophy/index.html', 'site/zuniga-philosophy/welcome/index.html',
   'site/zp-chat/index.html', 'site/emails/zp-application-received-preview.html', 'site/emails/zp-24h-access-preview.html',
+  'site/emails/zp-approved-preview.html', 'site/emails/zp-approved.html',   // t774u: Email 2 (the preview fetches the template beside it)
   // Job 4 Step 2: the acceptance gate (the module + the two Pages middleware files; the pages themselves are served only through them)
   'shared/zp-accept-gate.js', 'shared/zp-access-token.js', 'functions/zp-member/_middleware.js', 'functions/zuniga-philosophy/welcome/_middleware.js',
 ];

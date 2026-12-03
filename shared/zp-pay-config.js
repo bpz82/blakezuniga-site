@@ -136,3 +136,8 @@ export function joinLabel(id) {
   const p = planById(id);
   return p ? 'Join ' + p.label + ' - ' + money(p.amountCents) : '';
 }
+// the bare amount ('$100'): the email's sentence reads it here, so there is no second formatter (Blake t774u; additive)
+export function priceAmount(id) {
+  const p = planById(id);
+  return p ? money(p.amountCents) : '';
+}
