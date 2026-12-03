@@ -18,6 +18,7 @@
 import { ZP_OFFER } from './zp-access-offer.js';
 import { ZP_MAIL } from './zp-mail.js';
 import { firstName } from './zp-email-personalize.js';
+import { PAY_LINK_PARAM, PATHS, TTL, planById } from './zp-pay-config.js';   // t775u: the pay token's lifetime, plan table and link path (zp-pay-config imports only zp-mail: no cycle)
 
 export const ZP_TOKEN = Object.freeze({
   version: 1,
@@ -68,6 +69,32 @@ function nameFor(name) {
   return w === 'there' ? '' : w;
 }
 
+// the ONE signer: payload object -> token string (access, invite and pay tokens all use it)
+async function signPayload(payload, secret) {
+  const part = b64urlOf(enc.encode(JSON.stringify(payload)));
+  const sig = new Uint8Array(await crypto.subtle.sign('HMAC', await hmacKey(secret, 'sign'), enc.encode(part)));
+  return part + '.' + b64urlOf(sig);
+}
+
+// the ONE opener: secret, shape, now, signature, JSON -> { ok:true, p } | { ok:false, reason } (the kind-specific checks stay in the verifiers)
+async function openToken(token, secret, now) {
+  const bad = (reason) => ({ ok: false, reason });
+  if (!secretOk(secret)) return bad('secret');
+  if (typeof token !== 'string' || token.length > 2048) return bad('shape');
+  const m = TOKEN_RE.exec(token);
+  if (!m) return bad('shape');
+  if (!Number.isInteger(now)) return bad('now');
+  let sig;
+  try { sig = bytesOf(m[2]); } catch (_) { return bad('shape'); }
+  if (sig.length !== 32) return bad('shape');
+  const sigOk = await crypto.subtle.verify('HMAC', await hmacKey(secret, 'verify'), sig, enc.encode(m[1]));
+  if (!sigOk) return bad('signature');
+  let p;
+  try { p = JSON.parse(dec.decode(bytesOf(m[1]))); } catch (_) { return bad('shape'); }
+  if (!p || typeof p !== 'object') return bad('shape');
+  return { ok: true, p };
+}
+
 // signAccessToken({ email, name?, kind, now }, secret) -> token string. Throws on a bad secret, kind, email or now (fail closed).
 // now: whole seconds since the epoch.
 export async function signAccessToken({ email, name, kind, now } = {}, secret) {
@@ -83,28 +110,16 @@ export async function signAccessToken({ email, name, kind, now } = {}, secret) {
     iat: now,
     exp: now + ZP_TOKEN.ttlSeconds,
   };
-  const part = b64urlOf(enc.encode(JSON.stringify(payload)));
-  const sig = new Uint8Array(await crypto.subtle.sign('HMAC', await hmacKey(secret, 'sign'), enc.encode(part)));
-  return part + '.' + b64urlOf(sig);
+  return signPayload(payload, secret);
 }
 
 // verifyAccessToken(token, secret, now) -> { ok:true, payload } | { ok:false, reason }
 // reason: 'secret' | 'shape' | 'signature' | 'version' | 'kind' | 'not_yet_valid' | 'expired' | 'now'
 export async function verifyAccessToken(token, secret, now) {
   const bad = (reason) => ({ ok: false, reason });
-  if (!secretOk(secret)) return bad('secret');
-  if (typeof token !== 'string' || token.length > 2048) return bad('shape');
-  const m = TOKEN_RE.exec(token);
-  if (!m) return bad('shape');
-  if (!Number.isInteger(now)) return bad('now');
-  let sig;
-  try { sig = bytesOf(m[2]); } catch (_) { return bad('shape'); }
-  if (sig.length !== 32) return bad('shape');
-  const sigOk = await crypto.subtle.verify('HMAC', await hmacKey(secret, 'verify'), sig, enc.encode(m[1]));
-  if (!sigOk) return bad('signature');
-  let p;
-  try { p = JSON.parse(dec.decode(bytesOf(m[1]))); } catch (_) { return bad('shape'); }
-  if (!p || typeof p !== 'object') return bad('shape');
+  const o = await openToken(token, secret, now);
+  if (!o.ok) return o;
+  const p = o.p;
   if (p.v !== ZP_TOKEN.version) return bad('version');
   if (!ZP_TOKEN.kinds.includes(p.k)) return bad('kind');
   if (typeof p.h !== 'string' || !/^[0-9a-f]{16}$/.test(p.h)) return bad('shape');
@@ -113,6 +128,39 @@ export async function verifyAccessToken(token, secret, now) {
   if (p.iat > now + ZP_TOKEN.skewSeconds) return bad('not_yet_valid');
   if (now >= p.exp) return bad('expired');
   return { ok: true, payload: { v: p.v, k: p.k, h: p.h, n: p.n, iat: p.iat, exp: p.exp } };
+}
+
+// ---- t775u: the PAY token (Email 2 buttons). Kind 'pay' is NOT in ZP_TOKEN.kinds: the access gate never accepts it, and verifyPayToken
+// never accepts an access / invite token. It carries the plan INSIDE the signature, lives TTL.payLinkS (30 days, shared/zp-pay-config.js),
+// and unlocks ONLY checkout for that plan (functions/api/zp-pay.js). Stateless like the access token: reusable until it expires.
+export const PAY_KIND = 'pay';
+
+// signPayToken({ email, name?, plan, now }, secret) -> token string. Throws on a bad secret, plan, email or now (fail closed).
+export async function signPayToken({ email, name, plan, now } = {}, secret) {
+  if (!secretOk(secret)) throw new Error('token: secret missing or too short');
+  if (!planById(plan)) throw new Error('token: plan');
+  if (typeof email !== 'string' || !email) throw new Error('token: email');
+  if (!Number.isInteger(now)) throw new Error('token: now must be whole seconds');
+  return signPayload({ v: ZP_TOKEN.version, k: PAY_KIND, h: await emailHash(email), n: nameFor(name), pl: plan, iat: now, exp: now + TTL.payLinkS }, secret);
+}
+
+// verifyPayToken(token, secret, now, expectedPlan?) -> { ok:true, payload } | { ok:false, reason }
+// reason: 'secret' | 'shape' | 'signature' | 'version' | 'kind' | 'plan' | 'not_yet_valid' | 'expired' | 'now'
+export async function verifyPayToken(token, secret, now, expectedPlan) {
+  const bad = (reason) => ({ ok: false, reason });
+  const o = await openToken(token, secret, now);
+  if (!o.ok) return o;
+  const p = o.p;
+  if (p.v !== ZP_TOKEN.version) return bad('version');
+  if (p.k !== PAY_KIND) return bad('kind');
+  if (typeof p.h !== 'string' || !/^[0-9a-f]{16}$/.test(p.h)) return bad('shape');
+  if (typeof p.n !== 'string' || p.n.length > 40) return bad('shape');
+  if (!planById(p.pl)) return bad('plan');
+  if (expectedPlan !== undefined && p.pl !== expectedPlan) return bad('plan');
+  if (!Number.isInteger(p.iat) || !Number.isInteger(p.exp) || p.exp - p.iat !== TTL.payLinkS) return bad('shape');
+  if (p.iat > now + ZP_TOKEN.skewSeconds) return bad('not_yet_valid');
+  if (now >= p.exp) return bad('expired');
+  return { ok: true, payload: { v: p.v, k: p.k, h: p.h, n: p.n, pl: p.pl, iat: p.iat, exp: p.exp } };
 }
 
 // the welcome page address for the emails (one origin, one path; the origin is ZP_MAIL.linkOrigin)
@@ -124,6 +172,16 @@ export function welcomeUrl() {
 export function tokenLink(token) {
   if (typeof token !== 'string' || !TOKEN_RE.test(token)) throw new Error('token: wrong shape');
   return welcomeUrl() + '?' + ZP_MAIL.tokenParam + '=' + token;
+}
+
+// payTokenPath(token) -> PATHS.payLink?p=<token> (same-origin path; the Stripe cancel_url uses it). payTokenLink(token) -> the absolute email link.
+// The token must have the signed shape; anything else throws (fail closed).
+export function payTokenPath(token) {
+  if (typeof token !== 'string' || !TOKEN_RE.test(token)) throw new Error('token: wrong shape');
+  return PATHS.payLink + '?' + PAY_LINK_PARAM + '=' + token;
+}
+export function payTokenLink(token) {
+  return ZP_MAIL.linkOrigin + payTokenPath(token);
 }
 
 // the provider idempotency key for one send: 'zp-<kind>-' + 32 hex of SHA-256(token). The same token always gives the same key.

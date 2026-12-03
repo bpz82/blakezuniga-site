@@ -12,6 +12,9 @@
  *   - A valid acceptance cookie: the static page is served (the token is re-verified on every request; the cookie is just a carrier).
  *   - On /zp-member/success/ and /zp-member/notes/ a valid membership session (shared/zp-membership.js checkAccess) also counts, so a
  *     paying member can come back without the invitation cookie.
+ *   - A payer from a PAY LINK (shared/zp-access-token.js verifyPayToken, functions/api/zp-pay.js) has no cookie: openForPayer lets only the
+ *     success page (with a well-formed session_id), the mock checkout page (with a signed mock session) and two assets through. A pay token
+ *     itself is never accepted here (kind 'pay' is not in ZP_TOKEN.kinds).
  *   - Anything else (no token, bad, forged, expired, wrong kind, secret missing or short): the by-invitation page, status 403,
  *     Cache-Control: no-store, noindex. The token is never echoed.
  *   - /api/zp-checkout asks the same question (acceptanceOf) and answers 403 without a valid acceptance cookie.
@@ -21,12 +24,21 @@
 import { ZP_MAIL } from './zp-mail.js';
 import { ZP_TOKEN, secretOk, verifyAccessToken } from './zp-access-token.js';
 import { checkAccess } from './zp-membership.js';
-import { PATHS } from './zp-pay-config.js';
+import { PATHS, TTL } from './zp-pay-config.js';
+import * as stripeSessions from './zp-pay-provider-stripe.js';
+import * as mockSessions from './zp-pay-provider-mock.js';
 import { ZP_FONT, themeCss } from './zp-theme.js';
 
 export const ACCEPT_GATE = Object.freeze({
   gatedPrefixes: Object.freeze([ZP_MAIL.welcomePath, '/zp-member/']),                   // folders (a trailing slash is added to a bare path)
   memberPaths: Object.freeze(['/zp-member/success/', '/zp-member/notes/']),             // also open to a valid membership session
+  // t775u: a payer who came through a PAY LINK has no acceptance cookie (the link can outlive the 24 h one). Their return pages open WITHOUT it:
+  //   success page     only with a session_id of the shape a provider's isSessionId accepts (the page holds no price; /api/zp-claim verifies the session)
+  //   mock checkout    only with a SIGNED mock session of the last claimWindowS (a mock session exists only after checkout, which needs acceptance or a pay token)
+  //   two assets       the return pages' own css / js, by exact path (a script request cannot carry a session id; neither file holds a price)
+  returnPages: Object.freeze({ success: PATHS.success, mockCheckout: PATHS.mockCheckout }),
+  sessionParams: Object.freeze({ success: 'session_id', mockCheckout: 'session' }),
+  openAssets: Object.freeze(['/zp-member/zp-member.css', '/zp-member/zp-member.js']),
   cookieName: 'zp_accepted',                                                           // NOT zp_access (that one is the membership cookie)
   status: 403,
   copy: Object.freeze({
@@ -127,6 +139,26 @@ function noStore(res) {
   return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
 }
 
+// t775u: do the payer's return pages open without the cookie? GET / HEAD only. Fails closed on anything unexpected.
+async function openForPayer(url, env, now) {
+  const p = normalPath(url.pathname);
+  if (p === null) return false;
+  const R = ACCEPT_GATE.returnPages;
+  if (ACCEPT_GATE.openAssets.includes(p)) return true;
+  const one = (name) => { const all = url.searchParams.getAll(name); return all.length === 1 ? all[0] : ''; };
+  if (withSlash(p) === R.success) {
+    const id = one(ACCEPT_GATE.sessionParams.success);
+    return stripeSessions.isSessionId(id) || mockSessions.isSessionId(id);
+  }
+  if (withSlash(p) === R.mockCheckout) {
+    try {
+      const s = await mockSessions.retrieveSession(env, one(ACCEPT_GATE.sessionParams.mockCheckout), {}, url.hostname);
+      return nowSeconds(now) - s.created <= TTL.claimWindowS;
+    } catch (_) { return false; }
+  }
+  return false;
+}
+
 // ---- the middleware body: gateRequest({ request, env, next }, now?) -> Response ----
 export async function gateRequest(context, now) {
   const { request, env } = context;
@@ -159,5 +191,8 @@ export async function gateRequest(context, now) {
     const m = await checkAccess(request, env, typeof now === 'number' ? now : Date.now());
     if (m.ok) return noStore(await context.next());
   }
+
+  // 4. a payer coming back from checkout (t775u; read-only requests)
+  if (readOnly && (await openForPayer(url, env, now))) return noStore(await context.next());
   return invitationResponse();
 }

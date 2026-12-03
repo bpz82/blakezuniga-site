@@ -29,7 +29,7 @@
  * v1 allowed), |now - t| <= TTL.webhookToleranceS (300 s), constant-time compare, THEN JSON.parse. The secret is the whole
  * whsec_... string as UTF-8 (Stripe's documented key). The mock provider uses THESE functions.
  */
-import { CLIENT_REF_PREFIX, ENV_NAMES, PAY, PATHS, TTL, originAllowed, planById, resolveMode } from './zp-pay-config.js';
+import { CLIENT_REF_PREFIX, ENV_NAMES, PAY, PAY_LINK_PARAM, PATHS, TTL, originAllowed, planById, resolveMode } from './zp-pay-config.js';
 import { concat, hexDecode, hmacSha256, randomHex, timingSafeEqual, utf8, utf8Decode } from './zp-crypto.js';
 
 export const STRIPE_API = 'https://api.stripe.com/v1';
@@ -94,7 +94,7 @@ export async function resolvePrice(key, plan, f) {
 }
 
 // the Checkout Session form (pure). priceId = the verified Stripe Price id (no inline price_data)
-export function checkoutForm(plan, origin, email, ref, priceId) {
+export function checkoutForm(plan, origin, email, ref, priceId, cancelPath) {
   const p = planById(plan);
   if (!p || !priceIdOk(priceId)) throw new PayError(503, 'no verified price', 'price-mismatch');
   const f = new URLSearchParams();
@@ -102,7 +102,7 @@ export function checkoutForm(plan, origin, email, ref, priceId) {
   f.set('line_items[0][price]', priceId);
   f.set('line_items[0][quantity]', '1');
   f.set('success_url', origin + PATHS.success + '?session_id={CHECKOUT_SESSION_ID}');
-  f.set('cancel_url', origin + PATHS.cancel);
+  f.set('cancel_url', origin + (cancelPath === undefined ? PATHS.cancel : cancelPath));
   f.set('client_reference_id', ref);
   f.set('allow_promotion_codes', 'false');
   f.set('metadata[plan]', p.id);
@@ -119,10 +119,14 @@ async function stripeJson(res) {
   return j;
 }
 
-export async function createCheckoutSession(env, { plan, origin, email } = {}, deps = {}) {
+// t775u: cancelPath (optional) returns the payer to their own pay link (retry, not a dead page). Only PATHS.payLink?<param>=<token> is allowed.
+const cancelPathOk = (c) => typeof c === 'string' && c.length <= 2100 && c.startsWith(PATHS.payLink + '?' + PAY_LINK_PARAM + '=') && /^[A-Za-z0-9_\-./?=]+$/.test(c);
+
+export async function createCheckoutSession(env, { plan, origin, email, cancelPath } = {}, deps = {}) {
   assertStripe(env);
   const p = planById(plan);
   if (!p) throw new PayError(400, 'unknown plan');
+  if (cancelPath !== undefined && !cancelPathOk(cancelPath)) throw new PayError(400, 'bad cancel path');
   if (!originAllowed(origin, 'stripe')) throw new PayError(403, 'origin not allowed');
   const key = stripeKey(env);
   const f = deps.fetch || globalThis.fetch;
@@ -130,7 +134,7 @@ export async function createCheckoutSession(env, { plan, origin, email } = {}, d
   const res = await f(STRIPE_API + '/checkout/sessions', {
     method: 'POST',
     headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: checkoutForm(plan, origin, email, CLIENT_REF_PREFIX + randomHex(12), priceId).toString(),
+    body: checkoutForm(plan, origin, email, CLIENT_REF_PREFIX + randomHex(12), priceId, cancelPath).toString(),
   });
   const j = await stripeJson(res);
   if (j.livemode !== false && PAY.allowLive !== true) throw new PayError(403, 'live session refused');

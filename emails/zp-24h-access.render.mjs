@@ -59,6 +59,8 @@ export const TOKEN_TYPES = Object.freeze({
   window_heading: 'text',
   font_url: 'cssurl',
   access_url: 'url',
+  pay_monthly_url: 'url',   // t775u: Email 2's two pay buttons (signed per-plan pay links, functions/api/zp-pay.js); the 24h template does not use them
+  pay_lifetime_url: 'url',
   invite_url: 'url',
   welcome_url: 'url',
   view_in_browser_url: 'url',

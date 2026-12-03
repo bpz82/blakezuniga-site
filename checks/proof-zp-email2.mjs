@@ -37,6 +37,8 @@ const TITLE_STACK = "'Zuniga Mission', 'Times New Roman', Times, serif";
 const BODY_STACK = "'Times New Roman', Times, serif";
 const PAPER = '#f8f5ee', INK = '#1d1a16';
 const ACCESS = 'https://zp.example.test/zuniga-philosophy/welcome/?t=PLACEHOLDER-TOKEN-NOT-VALID';
+const PAY_M = 'https://zp.example.test/api/zp-pay?p=PLACEHOLDER-PAY-MONTHLY-NOT-VALID.' + 'A'.repeat(43);   // t775u: the two pay buttons' own signed per-plan links (placeholders here)
+const PAY_L = 'https://zp.example.test/api/zp-pay?p=PLACEHOLDER-PAY-LIFETIME-NOT-VALID.' + 'B'.repeat(43);
 const MAIL_SHA = 'dfe85b8a3493efc629a18fc4fea3df6a7528d3396226009b32c45fa44d4861b3';   // shared/zp-mail.js, byte-identical (sending stays off, linkOrigin untouched)
 
 let fails = 0, count = 0;
@@ -80,7 +82,7 @@ t('ZP_OFFER.trialHours is 24 (the one owner)', !OFFER.__err && OFFER.ZP_OFFER.tr
 // ---------------------------------------------------------------- 3. the renderer
 section('3. the renderer fills every token and fails closed');
 let html = '';
-const OPTS = { accessUrl: ACCESS };
+const OPTS = { accessUrl: ACCESS, payUrls: { monthly: PAY_M, lifetime: PAY_L } };
 if (RN.__err || !RN.renderApproved) {
   t('emails/zp-approved.render.mjs imports in Node (renderApproved)', false, RN.__err ? String(RN.__err.message) : 'no export');
 } else {
@@ -137,7 +139,12 @@ section('5. the "24 hour link" anchor and the two pay buttons');
   t('exactly three links in the email: the "24 hour link" and the two buttons', anchors.length === 3, String(anchors.length));
   t('the "24 hour link" anchor is inside paragraph 1 and its text is "24 hour link"', anchors[0] && anchors[0].text === LINK_TEXT && blocks[1] && /<a\b/.test(blocks[1].inner));
   t('the "24 hour link" anchor points to the access url', anchors[0] && anchors[0].href === ACCESS, anchors[0] && anchors[0].href);
-  t('both buttons link to the access url (the signed accept-gate link)', anchors.slice(1).every((a) => a.href === ACCESS) && anchors.length === 3);
+  // t775u MEASUREMENT CHANGE (Blake t775u; stricter, old bound: "both buttons link to the access url (the 24 h welcome link)"): each button now has its OWN signed pay link.
+  t('Join Monthly links to pay_monthly_url and Join Lifetime to pay_lifetime_url (not the access url)', anchors.length === 3 && anchors[1].href === PAY_M && anchors[2].href === PAY_L, anchors.slice(1).map((a) => a.href).join(' | '));
+  t('the two buttons differ from each other and from the access url; the access url is used by the "24 hour link" only (once)', anchors.length === 3 && new Set(anchors.map((a) => a.href)).size === 3 && html.split(ACCESS).length === 2 && html.split(PAY_M).length === 2 && html.split(PAY_L).length === 2);
+  t('the pay buttons do not carry the 24 h access token (no ?t= on a button, no welcome path on a button)', anchors.slice(1).every((a) => !/[?&]t=|welcome/.test(a.href) && /\/api\/zp-pay\?p=/.test(a.href)));
+  { const dflt = RN.renderApproved(tpl, { name: 'Alex' }, { accessUrl: ACCESS }); const hs = [...dflt.matchAll(/<a\b[^>]*\bhref="([^"]*)"/g)].map((m) => decode(m[1]));
+    t('with no payUrls the preview defaults are PLACEHOLDER pay links with the real path shape (two different, not the access url, clearly not valid)', hs.length === 3 && hs[1] !== hs[2] && hs.slice(1).every((h) => /\/api\/zp-pay\?p=PLACEHOLDER-PAY-TOKEN-NOT-VALID-[A-Z]+\.[A-Za-z0-9_-]{43}$/.test(h) && h !== ACCESS), hs.slice(1).join(' | ')); }
   if (!PAYC.__err) {
     t('button 1 text equals joinLabel("monthly") ("Join Monthly - $100")', anchors[1] && anchors[1].text === PAYC.joinLabel('monthly'), anchors[1] && anchors[1].text);
     t('button 2 text equals joinLabel("lifetime") ("Join Lifetime - $500")', anchors[2] && anchors[2].text === PAYC.joinLabel('lifetime'), anchors[2] && anchors[2].text);
@@ -155,7 +162,7 @@ section('6. prices and hours: tokens only in the template; the render follows PL
   const code = tpl;   // raw, comments included
   t('the template has no digit-dollar literal ($ followed by a digit) and no price number (100 / 500)', !/\$\s?\d/.test(code) && !/(?<![\d.])(100|500)(?![\d%])/.test(code), (code.match(/\$\s?\d|(?<![\d.])(100|500)(?![\d%])/g) || []).join(','));   // "100%" (a CSS width) is not a price
   t('the template has no 24 literal (the hours come from {{trial_hours}})', !/\b24\b/.test(code));
-  t('the template uses the tokens: price_monthly, price_lifetime, join_monthly_label, join_lifetime_label, trial_hours, access_url', ['price_monthly', 'price_lifetime', 'join_monthly_label', 'join_lifetime_label', 'trial_hours', 'access_url'].every((k) => tpl.includes('{{' + k + '}}')));
+  t('the template uses the tokens: price_monthly, price_lifetime, join_monthly_label, join_lifetime_label, trial_hours, access_url, pay_monthly_url, pay_lifetime_url', ['price_monthly', 'price_lifetime', 'join_monthly_label', 'join_lifetime_label', 'trial_hours', 'access_url', 'pay_monthly_url', 'pay_lifetime_url'].every((k) => tpl.includes('{{' + k + '}}')));
   const rcode = rd(RENDER).replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:\\])\/\/.*$/gm, '$1');
   t('the renderer has no price literal, no 24 literal and no typed button label (all imported from the owners)', !/\$\s?\d|\b(100|500|10000|50000|24)\b/.test(rcode) && !/Join (Monthly|Lifetime)/.test(rcode));
   t('the price tokens come from the pay config helper (priceAmount / joinLabel imports; no second money formatter)', /priceAmount/.test(rcode) && /joinLabel/.test(rcode) && /zp-pay-config\.js/.test(rcode) && !/toFixed|cents\s*\/\s*100|Intl\.NumberFormat/.test(rcode));
@@ -227,7 +234,8 @@ if (RN.buildApprovedText) {
   const text = RN.buildApprovedText(tpl, { name: 'alex' }, OPTS);
   const lines = text.split('\n');
   t('the plain text has the h1 and the four paragraphs, exact, in order', [H1, P1, P2, P3, P4].every((s) => lines.includes(s)) && [H1, P1, P2, P3, P4].map((s) => lines.indexOf(s)).every((v, i, a) => i === 0 || v > a[i - 1]), lines.slice(0, 8).join(' | '));
-  t('the plain text carries the three links (24 hour link, both join buttons) as "label: url"', lines.includes(LINK_TEXT + ': ' + ACCESS) && lines.includes('Join Monthly - $100: ' + ACCESS) && lines.includes('Join Lifetime - $500: ' + ACCESS));
+  // t775u MEASUREMENT CHANGE (stricter; old bound: both Join lines ended with the access url): each Join line ends with its own pay url.
+  t('the plain text carries the three links as "label: url": the 24 hour link -> access url, Join Monthly -> pay_monthly_url, Join Lifetime -> pay_lifetime_url', lines.includes(LINK_TEXT + ': ' + ACCESS) && lines.includes('Join Monthly - $100: ' + PAY_M) && lines.includes('Join Lifetime - $500: ' + PAY_L) && !lines.includes('Join Monthly - $100: ' + ACCESS) && !lines.includes('Join Lifetime - $500: ' + ACCESS));
   t('the plain text has no HTML, no entities and no unfilled token', !/<[a-z/][^>]*>|&#?\w+;|\{\{|\}\}/i.test(text));
   t('the plain-text builder fails closed (a refused url throws)', throws(() => RN.buildApprovedText(tpl, { name: 'Alex' }, { accessUrl: 'javascript:alert(1)' })));
 } else t('buildApprovedText is exported', false);

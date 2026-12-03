@@ -55,6 +55,9 @@ export const TOKEN_SECRET_MIN = 32;
 
 export const COOKIE_NAME = 'zp_access';
 
+// t775u: the query parameter that carries the signed pay token on PATHS.payLink
+export const PAY_LINK_PARAM = 'p';
+
 // every Checkout Session we create carries client_reference_id = CLIENT_REF_PREFIX + random hex; claim and webhook require it
 export const CLIENT_REF_PREFIX = 'zp_';
 
@@ -64,6 +67,7 @@ export const TTL = Object.freeze({
   claimWindowS: 24 * 3600, // a paid Checkout Session can be claimed for this long after it was created
   webhookToleranceS: 300, // Stripe-Signature timestamp tolerance
   clockSkewS: 60, // token iat may be at most this far in the future
+  payLinkS: 30 * 86400, // t775u: the signed PAY token in the Email 2 buttons (one plan, checkout only): 30 days. The ONE place this lifetime is typed
 });
 
 export const LIMITS = Object.freeze({
@@ -85,6 +89,7 @@ export const PATHS = Object.freeze({
   notes: '/zp-member/notes/',
   mockCheckout: '/zp-member/mock-checkout/',
   checkoutApi: '/api/zp-checkout',
+  payLink: '/api/zp-pay', // t775u: GET <this>?<PAY_LINK_PARAM>=<signed pay token> -> 302 to the checkout of the token's plan (functions/api/zp-pay.js)
   stripeCheckoutPrefix: 'https://checkout.stripe.com/', // the only off-site url a checkout may return (hosted Checkout)
 });
 

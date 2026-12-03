@@ -102,8 +102,17 @@ for (const p of PATHS_GATED) {
   const r = await run(mwFor(p), p);
   t(`${p} no token -> 403 by-invitation, next() not called, no price, no Join, no-store, noindex`, loaded && isInvitation(r), `status ${r.status} next ${r.nextCalled} ${r.err || ''}`);
 }
-const rCss = await run(MW_MEMBER, '/zp-member/zp-member.js');
-t('/zp-member/zp-member.js (an asset under the gated folder) no token -> 403 by-invitation too', loaded && isInvitation(rCss), `status ${rCss.status}`);
+// t775u MEASUREMENT CHANGE (Blake t775u; stricter in what it pins, nothing weaker): old bound = '/zp-member/zp-member.js no token -> 403'.
+// That premise changed on purpose: a payer from a pay link has no cookie and the success / mock-checkout pages need exactly their own css + js,
+// so ACCEPT_GATE.openAssets (shared/zp-accept-gate.js) lists those two exact paths. New: (1) every OTHER asset path under the gated folder
+// (other file names, a .map, a nested copy, a case variant, a double slash) still 403s with no token; (2) the open list is EXACTLY those two
+// files, both exist on disk, and neither holds a price or a Join (the premise that makes opening them safe); the open-by-exact-path behaviour
+// itself is proven in proof-zp-paytoken (section g).
+for (const ap of ['/zp-member/other.js', '/zp-member/zp-member.js.map', '/zp-member/zp-member.min.js', '/zp-member/notes/zp-member.js', '/zp-member/zp-member.css/x', '/zp-member/zp-member.jsx', '/zp-member//notes/']) {
+  const rA = await run(MW_MEMBER, ap);
+  t(`${ap} (an asset-like path under the gated folder, not on the open list) no token -> 403 by-invitation`, loaded && isInvitation(rA), `status ${rA.status}`);
+}
+t('the open asset list is exactly zp-member.css + zp-member.js, both on disk, no price literal and no Join in them', loaded && !GATE.__err && GATE.ACCEPT_GATE.openAssets.join() === '/zp-member/zp-member.css,/zp-member/zp-member.js' && GATE.ACCEPT_GATE.openAssets.every((a) => exists(a.slice(1)) && !/\$\s?\d|\b(10000|50000)\b|Join (Monthly|Lifetime)/i.test(rd(a.slice(1)))));
 const rBare = await run(MW_MEMBER, '/zp-member');
 t('/zp-member (no trailing slash) no token -> 403 by-invitation', loaded && isInvitation(rBare), `status ${rBare.status}`);
 const rIdx = await run(MW_WELCOME, '/zuniga-philosophy/welcome/index.html');

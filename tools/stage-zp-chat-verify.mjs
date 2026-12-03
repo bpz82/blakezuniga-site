@@ -68,6 +68,7 @@ const needCombined = [
   'site/emails/zp-approved-preview.html', 'site/emails/zp-approved.html',   // t774u: Email 2 (the preview fetches the template beside it)
   // Job 4 Step 2: the acceptance gate (the module + the two Pages middleware files; the pages themselves are served only through them)
   'shared/zp-accept-gate.js', 'shared/zp-access-token.js', 'functions/zp-member/_middleware.js', 'functions/zuniga-philosophy/welcome/_middleware.js',
+  'functions/api/zp-pay.js', // t775u: the signed pay-link endpoint (ASSERT only: staged, and the bundle check below covers every functions/ route)
 ];
 for (const f of needCombined) (fs.existsSync(path.join(root, f)) ? ok(`combined ${f}`) : bad(`combined missing ${f}`));
 // the cover must not carry Join or a price (Blake t728u): the staged cover files hold no zp-join / zp-pay-config reference

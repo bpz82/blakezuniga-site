@@ -13,17 +13,25 @@
  *   colours and fonts       shared/zp-theme.js (light paper, dark ink)
  *   first name              shared/zp-email-personalize.js firstName() ('there' when there is no usable name, like Email 1)
  * The access link ({{access_url}}) is the signed accept-gate link (the welcome page with ?t=<token>) that the SENDER builds with
- * shared/zp-access-token.js tokenLink() and passes as opts.accessUrl. The preview has no token and shows the welcome page link.
+ * shared/zp-access-token.js tokenLink() and passes as opts.accessUrl; it is the "24 hour link" ONLY. The two pay buttons are SEPARATE signed
+ * per-plan PAY links ({{pay_monthly_url}}, {{pay_lifetime_url}}: payTokenLink() of shared/zp-access-token.js, 30 days, checkout only),
+ * passed as opts.payUrls = { monthly, lifetime }. The preview has no token and shows the welcome link and placeholder pay links.
  */
 import { ZP_THEME, themeFor } from '../shared/zp-theme.js';
 import { firstName } from '../shared/zp-email-personalize.js';
 import { ZP_OFFER } from '../shared/zp-access-offer.js';
 import { priceAmount, joinLabel } from '../shared/zp-pay-config.js';
 import { ZP_INVITE_CONFIG } from '../shared/zp-invite-list.js';
+import { payTokenLink } from '../shared/zp-access-token.js';
 import { renderAccessEmail, subjectFor } from './zp-24h-access.render.mjs';
 import { HERO, HERO_WIDTH, HERO_HEIGHT, SIGNATURE, SIGNATURE_HEIGHT } from './zp-application-received.render.mjs';
 
 const EMAIL = themeFor('email');
+
+// t775u: the preview and the defaults use PLACEHOLDER pay tokens: the real token SHAPE (payload.signature) and path, clearly not valid
+// (no signature was made; /api/zp-pay refuses them). The sender passes opts.payUrls = { monthly, lifetime } built with payTokenLink().
+const PLACEHOLDER_SIG = 'NOT-VALID-'.repeat(5).slice(0, 43);
+export const PAY_PLACEHOLDER = Object.freeze({ monthly: 'PLACEHOLDER-PAY-TOKEN-NOT-VALID-MONTHLY.' + PLACEHOLDER_SIG, lifetime: 'PLACEHOLDER-PAY-TOKEN-NOT-VALID-LIFETIME.' + PLACEHOLDER_SIG });
 
 // the sender's subject line: the existing 24h one (Blake t774u: keep it). An import, not a copy.
 export function subject() { return subjectFor('access'); }
@@ -39,7 +47,9 @@ export function approvedValues(applicant, opts = {}) {
     price_lifetime: priceAmount('lifetime'),
     join_monthly_label: joinLabel('monthly'),
     join_lifetime_label: joinLabel('lifetime'),
-    access_url: opts.accessUrl || ZP_INVITE_CONFIG.welcomeHref,
+    access_url: opts.accessUrl || ZP_INVITE_CONFIG.welcomeHref,   // the "24 hour link" anchor ONLY (the 24 h access token)
+    pay_monthly_url: (opts.payUrls && opts.payUrls.monthly) || payTokenLink(PAY_PLACEHOLDER.monthly),
+    pay_lifetime_url: (opts.payUrls && opts.payUrls.lifetime) || payTokenLink(PAY_PLACEHOLDER.lifetime),
     paper: EMAIL.color.paper,
     ink: EMAIL.color.ink,
     font_title: ZP_THEME.font.title,
