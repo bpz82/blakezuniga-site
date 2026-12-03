@@ -1,0 +1,135 @@
+/*
+ * shared/zp-mail.js (t717u, Blake t717u: "make real sending work for the apply form and the admin invite-by-email").
+ * SERVER-SIDE ONLY. Pure ESM for Cloudflare Pages Functions (Workers) and Node 20: no DOM, no node: imports, no top-level side
+ * effects, no console. The ONE owner of: the mail config (ZP_MAIL), the recipient and header guard (sendMail), and the ONE fetch()
+ * to the mail provider in the repo. Nothing else in the repo calls fetch() for mail.
+ *
+ * THE ONE SWITCH: ZP_MAIL.sending (below). false = no outbound call is EVER made; the endpoints keep their mocked answers.
+ *
+ * SENDING WITHOUT A VERIFIED DOMAIN (Resend docs, checked Dec 2026; re-check before any live flip):
+ *   - Sender: without a verified domain only onboarding@resend.dev may send (fromSandbox). blakezuniga.com cannot be verified
+ *     tonight: that needs DNS records, and this repo never changes DNS. fromLive stays null until a domain is verified.
+ *   - Recipients: only the Resend account owner's OWN address. Any other recipient gets 403 validation_error ("You can only send
+ *     testing emails to your own email address"). This build does NOT verify that testRecipients[0] is the account owner's
+ *     address. If it is not, test sends are refused with 'sandbox_recipient'.
+ *   - Limits (free plan): 100 emails per day, 3000 per month, 10 requests per second by default.
+ *   Sources: https://resend.com/docs/knowledge-base/account-quotas-and-limits and https://resend.com/docs/api-reference/errors
+ *
+ * MODES:
+ *   sending false                -> nothing is sent (not even when the key is present).
+ *   sending true,  live false    -> TEST MODE. deliver planMessage() sends every message to testRecipients[0] only, with the
+ *                                   subject prefix and the test banner. sendMail itself REFUSES any other recipient (the lowest
+ *                                   layer, so no caller can email anyone else).
+ *   sending true,  live true     -> LIVE. Allowed only when fromLive is set. fromLive null = refused (fail closed).
+ *   sending false, live true     -> refused.
+ *
+ * sendMail(msg, env, { fetchImpl? }) -> { ok:true, status, id? } | { ok:false, status?, error }
+ *   msg   { to: [one address], subject, html, text?, idempotencyKey }
+ *   error is a short generic code, never the key, the body or an address: not_sending, live_not_ready, key_missing, recipients,
+ *         address, recipient_not_allowed, header, subject, body, sandbox_recipient, domain_unverified, rate_limited,
+ *         provider_error, timeout, network_error.
+ *   The key is read from env at call time. It is never stored in a module variable and never logged. No retries.
+ */
+import { checkEmail } from './zp-email-check.js';
+
+export const ZP_MAIL = Object.freeze({
+  sending: false,                              // THE SWITCH. false = no outbound call ever. Flip to true (see the report).
+  live: false,                                 // false = test mode (every message goes to testRecipients[0]). Needs fromLive to be true.
+  provider: 'resend',
+  apiUrl: 'https://api.resend.com/emails',     // the ONE provider URL in the repo
+  fromSandbox: 'ZP <onboarding@resend.dev>',   // the ONE sender display name. The only sender allowed without a verified domain.
+  fromLive: null,                              // set only after a domain is verified in the provider. NOT blakezuniga.com tonight.
+  testRecipients: Object.freeze(['bpz82bear@gmail.com']),   // test mode: the ONLY address that ever receives mail
+  testSubjectPrefix: '[TEST for {to}] ',       // {to} = the intended address (test mode only)
+  envKeyName: 'RESEND_API_KEY',                // the Pages secret that holds the provider key (never in code)
+  envTokenSecretName: 'ZP_TOKEN_SECRET',       // the Pages secret that signs access tokens (never in code)
+  assetsBindingName: 'ASSETS',                 // the Pages binding that serves the static email template (same site, no outside call)
+  templatePath: '/emails/zp-24h-access',       // the clean URL of emails/zp-24h-access.html on the site
+  linkOrigin: 'https://t640u-look.bz-zp-preview.pages.dev',   // the ONE link origin (preview). Unverified: confirm before any send.
+  welcomePath: '/zuniga-philosophy/welcome/',  // the welcome page the email links to (the ONE copy: the invite list derives its href from it)
+  tokenParam: 't',                             // the query parameter that carries the signed token on the welcome page
+  maxSendsPerCall: 40,                         // Workers Free allows 50 subrequests per request: 40 sends + the template fetch, with room to spare
+  templateMaxChars: 200 * 1024,                // the email template read from ASSETS is refused above this
+  timeoutMs: 8000,                             // one provider call gives up after this
+  minGapMs: 600,                               // pause between invite sends (about 1.6 per second; the provider allows 10 per second)
+  maxSubjectChars: 200,
+  maxHtmlBytes: 100 * 1024,
+  maxTextBytes: 20 * 1024,
+  maxErrorReadChars: 2048,                     // the provider's error body is read to classify it, never echoed
+});
+
+const CRLF_RE = /[\r\n\u0000]/;
+const IDEM_RE = /^[A-Za-z0-9_.:-]{8,200}$/;
+
+// Shape check only (no key is hardcoded anywhere): 're_' plus at least 13 more characters, no whitespace.
+export function keyLooksOk(k) {
+  return typeof k === 'string' && k.length >= 16 && k.startsWith('re_') && !/\s/.test(k);
+}
+
+const fail = (error, status) => (status === undefined ? { ok: false, error } : { ok: false, status, error });
+
+// The recipient for a message in the current mode. Test mode: the one test address, with the subject prefix naming the intended one.
+// Live: the intended address as given. Used by deliver (shared/zp-deliver.js); sendMail still checks whatever it is given.
+export function planMessage(intendedTo, subject) {
+  if (ZP_MAIL.live) return { to: [intendedTo], subject };
+  return { to: [ZP_MAIL.testRecipients[0]], subject: ZP_MAIL.testSubjectPrefix.split('{to}').join(intendedTo) + subject };
+}
+
+// The one send. Every check runs BEFORE fetch; any failed check returns without a network call.
+export async function sendMail(msg, env, opts = {}) {
+  if (!ZP_MAIL.sending) return fail('not_sending');
+  if (ZP_MAIL.live && typeof ZP_MAIL.fromLive !== 'string') return fail('live_not_ready');
+  const key = env && typeof env === 'object' ? env[ZP_MAIL.envKeyName] : undefined;
+  if (!keyLooksOk(key)) return fail('key_missing');
+
+  if (!msg || typeof msg !== 'object') return fail('header');
+  const to = Array.isArray(msg.to) ? msg.to : null;
+  if (!to || to.length !== 1 || typeof to[0] !== 'string') return fail('recipients');
+  if (CRLF_RE.test(to[0])) return fail('header');
+  const c = checkEmail(to[0]);
+  if (!c.ok) return fail('address');
+  // HARD GUARD (lowest layer): test mode mails only the test recipients, whatever the caller asked for.
+  if (!ZP_MAIL.live && !ZP_MAIL.testRecipients.includes(c.email)) return fail('recipient_not_allowed');
+
+  const subject = msg.subject;
+  if (typeof subject !== 'string' || !subject.trim() || subject.length > ZP_MAIL.maxSubjectChars || CRLF_RE.test(subject)) return fail('subject');
+  const html = msg.html;
+  if (typeof html !== 'string' || !html || new TextEncoder().encode(html).length > ZP_MAIL.maxHtmlBytes) return fail('body');
+  const text = msg.text === undefined ? '' : msg.text;
+  if (typeof text !== 'string' || new TextEncoder().encode(text).length > ZP_MAIL.maxTextBytes) return fail('body');
+  if (typeof msg.idempotencyKey !== 'string' || !IDEM_RE.test(msg.idempotencyKey)) return fail('header');
+
+  const from = ZP_MAIL.live ? ZP_MAIL.fromLive : ZP_MAIL.fromSandbox;
+  const body = JSON.stringify({ from, to: [c.email], subject, html, ...(text ? { text } : {}) });
+  const doFetch = opts.fetchImpl || ((u, i) => fetch(u, i));   // the ONE fetch in the repo for mail
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), ZP_MAIL.timeoutMs);
+  try {
+    const res = await doFetch(ZP_MAIL.apiUrl, {
+      method: 'POST',
+      headers: {
+        Authorization: 'Bearer ' + key,
+        'Content-Type': 'application/json',
+        'Idempotency-Key': msg.idempotencyKey,
+      },
+      body,
+      signal: ctrl.signal,
+    });
+    const status = res.status;
+    if (status >= 200 && status < 300) {
+      let id;
+      try { const j = await res.json(); id = j && typeof j.id === 'string' ? j.id : undefined; } catch (_) { id = undefined; }
+      return id && /^[A-Za-z0-9_-]{1,100}$/.test(id) ? { ok: true, status, id } : { ok: true, status };
+    }
+    // classify the provider's error by its shape; the text is never echoed
+    let errText = '';
+    try { errText = (await res.text()).slice(0, ZP_MAIL.maxErrorReadChars); } catch (_) { errText = ''; }
+    if (status === 403) return fail(/own email|testing emails/i.test(errText) ? 'sandbox_recipient' : 'domain_unverified', status);
+    if (status === 429) return fail('rate_limited', status);
+    return fail('provider_error', status);
+  } catch (e) {
+    return fail(e && e.name === 'AbortError' ? 'timeout' : 'network_error');
+  } finally {
+    clearTimeout(timer);
+  }
+}

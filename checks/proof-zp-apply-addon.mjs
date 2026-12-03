@@ -124,14 +124,15 @@ if (!PZ.__err && typeof PZ.personalFields === 'function' && !RN.__err && !LS.__e
   t('invite does NOT mention "applied" or "application" anywhere visible', !/applied|application/i.test(Iv), (Iv.match(/applied|application/i) || [''])[0]);
   t('invite copy says Blake invited you and comes from VARIANTS (not typed in the template)', /Blake invited you/.test(I) && VARIANTS.invite.intro.includes('Blake invited you') && !/invited/.test(TPL));
   const btn = (/<a class="zp-btn" href="([^"]*)"/.exec(I) || [])[1] || '';
-  t('invite: the access button uses the invite link (?invite=INVITE-TOKEN-PLACEHOLDER)', btn.endsWith('?invite=INVITE-TOKEN-PLACEHOLDER'), btn);
+  t('invite: the access button uses the invite link (?t=INVITE-TOKEN-PLACEHOLDER)', btn.endsWith('?t=INVITE-TOKEN-PLACEHOLDER'), btn);
   t('access: the button goes to the welcome page (no invite token)', (/<a class="zp-btn" href="([^"]*)"/.exec(A) || [])[1] === '../zuniga-philosophy/welcome/');
   t('invite: the personal block is omitted (no quote, no greeting by name)', !/“/.test(I) && !I.includes('Hi friend'));
   t('invite: the admin note shows when given, labelled, sanitised', I.includes('A note from Blake: Glad you could make it, see you Thursday.'));
   t('invite: no note given -> the note block is omitted', !buildAccessEmail(TPL, 'invite', { email: 'friend@example.com' }).includes('A note from Blake'));
   t('invite: greeting says Hi there, (no name is ever guessed for an invite)', I.includes('Hi there,'));
   const Inamed = buildAccessEmail(TPL, 'invite', SAMPLE_APPLICANTS[0]);
-  t('invite built from a named applicant still says Hi there, and shows no name or quote', Inamed.includes('Hi there,') && !/Maria|“/.test(Inamed));
+  // t717u MOVED this row: an invite greets by the first name on the list ('Hi Maria,'). It still shows no surname, quote or 'why'.
+  t('invite built from a named applicant greets by first name (Hi Maria,), and shows no surname or quote (t717u)', Inamed.includes('Hi Maria,') && !/Santos|“/.test(Inamed));
   t('both variants: no unfilled {{ token, and the pricing line is from pricingLine()', !/\{\{|\}\}/.test(A) && !/\{\{|\}\}/.test(I) && A.includes(RN.SAMPLE.pricing_line) && I.includes(RN.SAMPLE.pricing_line));
   t('both variants: no <script, no <form, no JS event attributes', [A, I].every((h) => !/<script|<form/i.test(h) && !/\son[a-z]+\s*=/i.test(h)));
   t('both variants: every <table> is role="presentation" and no flex / grid', [A, I].every((h) => (h.match(/<table\b[^>]*>/gi) || []).every((x) => /role="presentation"/.test(x)) && !/\b(flex|grid)\b/i.test(h)));
@@ -139,7 +140,7 @@ if (!PZ.__err && typeof PZ.personalFields === 'function' && !RN.__err && !LS.__e
   const emailHtml = fs.readdirSync(rel('emails')).filter((f) => /\.html$/.test(f) && !/preview/.test(f));
   t('ONE email layout: exactly one emails/*.html template (zp-24h-access.html)', emailHtml.length === 1 && emailHtml[0] === 'zp-24h-access.html', emailHtml.join(', '));
   t('invite and access both come from that one template (same branding: gold rule and dark panels)', [A, I].every((h) => /#0b0b0e/.test(h) && /#121217/.test(h) && /#ffc04d/i.test(h)));
-  t('invite preview works through the renderer with the placeholder token only', I.includes('INVITE-TOKEN-PLACEHOLDER') && !/https?:\/\/[^"]*invite=(?!INVITE-TOKEN-PLACEHOLDER)/.test(I));
+  t('invite preview works through the renderer with the placeholder token only', I.includes('INVITE-TOKEN-PLACEHOLDER') && !/https?:\/\/[^"]*[?&]t=(?!INVITE-TOKEN-PLACEHOLDER)/.test(I));
 
   // list rules (shared/zp-invite-list.js)
   section('3. list rules (shared/zp-invite-list.js)');
@@ -149,7 +150,7 @@ if (!PZ.__err && typeof PZ.personalFields === 'function' && !RN.__err && !LS.__e
   t('duplicate in another case is dropped (good@example.com once)', C.results.filter((r) => r.email.toLowerCase() === 'good@example.com').length === 1);
   t('garbage is rejected with a reason and no suggestion', C.results.some((r) => r.status === 'rejected' && r.reason === 'shape' && !r.suggestion));
   t('makeInviteToken() throws not wired (fail closed)', (() => { try { LS.makeInviteToken(); return false; } catch (e) { return /not wired/.test(e.message); } })());
-  t("inviteLink rejects a token with a bad shape (fail closed)", (() => { try { LS.inviteLink('a b'); return false; } catch (_) { return true; } })() && LS.inviteLink(LS.INVITE_TOKEN_PLACEHOLDER) === '../zuniga-philosophy/welcome/?invite=INVITE-TOKEN-PLACEHOLDER');
+  t("inviteLink rejects a token with a bad shape (fail closed)", (() => { try { LS.inviteLink('a b'); return false; } catch (_) { return true; } })() && LS.inviteLink(LS.INVITE_TOKEN_PLACEHOLDER) === '../zuniga-philosophy/welcome/?t=INVITE-TOKEN-PLACEHOLDER');
   t('the placeholder token is INVITE-TOKEN-PLACEHOLDER (one frozen config)', LS.INVITE_TOKEN_PLACEHOLDER === 'INVITE-TOKEN-PLACEHOLDER' && Object.isFrozen(LS.ZP_INVITE_CONFIG));
   t('a 51-entry list is over the cap (too many)', LS.checkInviteList(Array.from({ length: 51 }, (_, i) => `u${i}@example.com`)).tooMany === true);
   t('the cap is exactly 50 (50 entries are accepted)', LS.checkInviteList(Array.from({ length: 50 }, (_, i) => `u${i}@example.com`)).ok === true);
@@ -242,7 +243,9 @@ if (!FN.__err && typeof FN.onRequestPost === 'function') {
   if (!exists(INVITE_FN) || !exists(LIST) || !exists(APPLY_FN)) t('stub false: the function and its modules exist', false);
   else {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'zp-invite-proof-'));
-    for (const f of [INVITE_FN, APPLY_FN, LIST, PERS, 'shared/zp-email-check.js', 'shared/zp-apply-validate.js']) {
+    // t717u: the endpoint imports the whole send path (shared/ and emails/), so the temp copy takes both folders.
+    for (const d of ['shared', 'emails']) fs.cpSync(rel(d), path.join(tmp, d), { recursive: true });
+    for (const f of [INVITE_FN, APPLY_FN]) {
       fs.mkdirSync(path.dirname(path.join(tmp, f)), { recursive: true });
       fs.copyFileSync(rel(f), path.join(tmp, f));
     }
@@ -293,7 +296,7 @@ else {
   const inv = files.map((f) => fs.readFileSync(path.join(outDir, f), 'utf8'));
   t('the written invites have no {{ token and carry the placeholder link', inv.every((h) => !/\{\{|\}\}/.test(h) && h.includes('INVITE-TOKEN-PLACEHOLDER')));
   t('the written invites are the invite variant (no "applied", Blake invited you, the note)', inv.every((h) => !/applied|application/i.test(visible(h)) && /Blake invited you/.test(h) && h.includes('Glad you could make it.')));
-  t('the written invites use the placeholder token only (no real-looking token)', inv.every((h) => !/invite=(?!INVITE-TOKEN-PLACEHOLDER)[A-Za-z0-9_-]{8,}/.test(h)));
+  t('the written invites use the placeholder token only (no real-looking token)', inv.every((h) => !/[?&]t=(?!INVITE-TOKEN-PLACEHOLDER)[A-Za-z0-9_-]{8,}/.test(h)));
   fs.rmSync(outDir, { recursive: true, force: true });
   const sendRun = run(['--emails', 'good@example.com', '--send']);
   t('--send refuses: exit 3 and prints not wired', sendRun.status === 3 && /not wired/.test(sendRun.stderr), `exit ${sendRun.status}`);
@@ -302,7 +305,9 @@ else {
   fs.rmSync(guardDir, { recursive: true, force: true });
   const cliSrc = strip(rd(CLI)), listSrc = strip(rd(LIST)), rnSrc = strip(rd(RENDER)), persSrc = strip(rd(PERS));
   t('CLI, list module, renderer and personalize module import no network module and call no fetch', [cliSrc, listSrc, rnSrc, persSrc].every((s) => !/node:(http|https|net|tls|dgram|dns)|\bfetch\s*\(/.test(s)));
-  t('CLI, list module, renderer and personalize module read no process.env', [cliSrc, listSrc, rnSrc, persSrc].every((s) => !/process\.env/.test(s)));
+  // t717u MOVED this row: the CLI reads process.env only on the --send path (sendReady and the send call), nowhere else.
+  const cliEnvLines = cliSrc.split('\n').filter((l) => /process\.env/.test(l));
+  t('list module, renderer and personalize module read no process.env; the CLI reads it only on the --send path (t717u)', [listSrc, rnSrc, persSrc].every((s) => !/process\.env/.test(s)) && cliEnvLines.length === 2 && cliEnvLines.every((l) => /sendReady\(process\.env\)|env: process\.env/.test(l)));
   t('the CLI parses the list with the SAME function as the endpoint (checkInviteList from shared/zp-invite-list.js)', /checkInviteList/.test(cliSrc) && /from '\.\.\/shared\/zp-invite-list\.js'/.test(rd(CLI)) && /checkInviteList/.test(strip(rd(INVITE_FN))));
   t('the CLI renders through the shared renderer (buildAccessEmail), no second renderer', /buildAccessEmail/.test(cliSrc) && /zp-24h-access\.render\.mjs/.test(rd(CLI)));
 }
@@ -322,7 +327,7 @@ t('the admin token NAME is in code only in functions/api/zp-invite.js (once, cod
 t('ZP_INVITE_API is defined once in the repo (the stub flag lives in one place)', codeFiles.reduce((n, f) => n + countOf(rd(f), 'export const ZP_INVITE_API'), 0) === 1);
 t('the invite limit 50 is written once (shared/zp-invite-list.js), referenced elsewhere', countOf(rd(LIST), 'maxEmails: 50') === 1 && countOf(rd(INVITE_FN), 'maxEmails: 50') === 0 && countOf(rd(INVITE_FN), 'ZP_INVITE_CONFIG.maxEmails') === 1);
 t('the personal line cap (quoteMaxChars: 110) is written once', countOf(rd(PERS), 'quoteMaxChars: 110') === 1 && codeFiles.reduce((n, f) => n + countOf(rd(f), 'quoteMaxChars: 110'), 0) === 1);
-t("the welcome path '../zuniga-philosophy/welcome/' is written once (zp-invite-list.js ZP_INVITE_CONFIG.welcomeHref)", codeFiles.reduce((n, f) => n + countOf(rd(f), "'../zuniga-philosophy/welcome/'"), 0) === 1 && countOf(rd(LIST), "welcomeHref: '../zuniga-philosophy/welcome/'") === 1);
+t("the welcome path is typed once ('/zuniga-philosophy/welcome/' in zp-mail.js ZP_MAIL.welcomePath); ZP_INVITE_CONFIG.welcomeHref derives from it", codeFiles.reduce((n, f) => n + countOf(rd(f), "'../zuniga-philosophy/welcome/'"), 0) === 0 && countOf(rd(LIST), "welcomeHref: '..' + ZP_MAIL.welcomePath") === 1 && countOf(rd('shared/zp-mail.js'), "'/zuniga-philosophy/welcome/'") === 1);
 t('the personal copy frame "You said you want" is written once (shared/zp-email-personalize.js)', codeFiles.reduce((n, f) => n + countOf(rd(f), 'You said you want'), 0) === 1);
 t('the placeholder token text is written once (shared/zp-invite-list.js)', codeFiles.reduce((n, f) => n + countOf(rd(f), "'INVITE-TOKEN-PLACEHOLDER'"), 0) === 1);
 t('the brand gold hex is still not copied into the new files (it comes from ZP_OFFER)', !/ffc04d/i.test(rd(PERS)) && !/ffc04d/i.test(rd(LIST)) && !/ffc04d/i.test(rd(INVITE_FN)) && !/ffc04d/i.test(rd(CLI)) && [PERS, LIST, INVITE_FN, CLI].every((f) => !/255, ?192, ?77/.test(rd(f))));
@@ -331,7 +336,7 @@ t("gate copy ('not wired', 'method not allowed', 'forbidden', 'send JSON', 'requ
 t("list copy ('send a list of emails', 'too many emails in one call') is typed once (shared/zp-invite-list.js LIST_COPY); the endpoint and the CLI import it", ['send a list of emails', 'too many emails in one call'].every((s) => codeFiles.reduce((n, f) => n + countOf(strip(rd(f)), s), 0) === 1) && /LIST_COPY/.test(rd(INVITE_FN)) && /LIST_COPY/.test(rd(CLI)) && countOf(strip(rd(LIST)), 'export const LIST_COPY') === 1);
 t('the invite endpoint names the token env only as a constant (no token value anywhere)', !/ZP_ADMIN_TOKEN\s*[:=]\s*['"][^'"]+['"]/.test(rd(INVITE_FN)));
 t('constant-time compare present, and the token is never compared with === ', /crypto\.subtle\.digest\(\s*'SHA-256'/.test(rd(INVITE_FN)) && /diff \|= a\[i\] \^ b\[i\]/.test(rd(INVITE_FN)) && !/(token|given|expected|secret)\s*===|===\s*(token|given|expected|secret)\b/.test(strip(rd(INVITE_FN))));
-t('the endpoint imports reply, readCapped and verifyMx from zp-apply.js (reuse, no copy of the stub)', /from '\.\/zp-apply\.js'/.test(rd(INVITE_FN)) && /verifyMx/.test(rd(INVITE_FN)) && countOf(rd(APPLY_FN), 'export async function verifyMx') === 1 && countOf(rd(INVITE_FN), 'async function verifyMx') === 0);
+t('the endpoint imports reply and readCapped from zp-apply.js (reuse; the unused verifyMx import is gone, no copy of the stub)', /import \{[^}]*\breply\b[^}]*\breadCapped\b[^}]*\} from '\.\/zp-apply\.js'/.test(rd(INVITE_FN)) && !/\bverifyMx\b/.test(strip(rd(INVITE_FN))) && countOf(rd(APPLY_FN), 'export async function verifyMx') === 1 && countOf(rd(INVITE_FN), 'async function verifyMx') === 0);
 t('the apply function still answers the same way (verifyMx and stub untouched)', /export async function verifyMx/.test(rd(APPLY_FN)) && /export const ZP_APPLY_API = Object\.freeze\(\{ stub: true \}\)/.test(rd(APPLY_FN)));
 t('the preview page has the applicant switcher (3) and the Variant toggle (Access / Invite) next to Phone/Desktop', countOf(rd(PREVIEW), 'data-applicant=') === 3 && /data-variant="access"/.test(rd(PREVIEW)) && /data-variant="invite"/.test(rd(PREVIEW)) && /data-w="390"/.test(rd(PREVIEW)));
 t('the preview banner still says PREVIEW - placeholders, not sent', /PREVIEW - placeholders, not sent/.test(rd(PREVIEW)));

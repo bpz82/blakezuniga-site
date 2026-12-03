@@ -1,24 +1,29 @@
 /*
- * functions/api/zp-apply.js (t715u, Blake t715u: apply form BACKEND SHELL, preview only). Cloudflare Pages Function at /api/zp-apply.
- * Owns: the request gate (method, origin, content type, size, JSON) and the server-side validation call. Validation is the same code the
- * form runs (shared/zp-apply-validate.js + shared/zp-email-check.js), so a hand-crafted POST cannot bypass the client.
+ * functions/api/zp-apply.js (t715u, Blake t715u: apply form BACKEND SHELL; t717u: real sending behind ZP_MAIL.sending).
+ * Cloudflare Pages Function at /api/zp-apply. Owns: the request gate (method, origin, content type, size, JSON), the server-side
+ * validation call (the same code the form runs, so a hand-crafted POST cannot bypass the client) and the send branch.
  *
- * POP OUT / STATE: ZP_APPLY_API.stub = true (below) => the function answers 200 { ok:true, mocked:true } and NOTHING ELSE HAPPENS:
- * no fetch(), no bindings read, no store, no email, no SMS, no logging of the submission. stub = false => 501 { ok:false,
- * error:'not wired' } (fail closed: the real send path does not exist yet).
+ * SENDING OFF (ZP_MAIL.sending false, the shipped state): the function answers exactly as it did in t715u. It never reads env.
+ *   ZP_APPLY_API.stub = true -> 200 { ok:true, mocked:true }. stub = false -> 501 { ok:false, error:'not wired' }.
+ * SENDING ON (ZP_MAIL.sending true AND the key shape and the token secret are in env): the applicant gets the 24-hour access email
+ *   (shared/zp-deliver.js: checkEmail, signed token, renderer, test mode redirect, sendMail). The response is the same generic 200
+ *   whether or not a mail went out, except a provider failure, which is 503 { ok:false, error:'try again' } (the application must
+ *   not be silently lost). If sending is on but the secrets are missing, the answer is 503 { ok:false, error:'try again' }.
  *
  * NOT BUILT (TODO list, in the order they must land; each is a separate reviewed step):
  *   - verifyMx: Cloudflare DNS-over-HTTPS MX lookup for the email domain, before any send (fail closed: no MX = reject)
- *   - Resend send of the 24-hour email (key from the environment binding, never in code or in a file)
- *   - store the application (D1 or KV), with the consent text and the time
- *   - per-IP rate limit
- *   - access-token creation for the welcome page (the 24 hours start when it is used)
+ *   - store the application (D1 or KV), with the consent text and the time. Until then a sent application is kept nowhere else.
+ *   - per-IP rate limit and Turnstile
+ *   - single-use access-token store (the token is stateless today: see shared/zp-access-token.js)
  *   - SMS consent logging with timestamp and IP
  */
 import { validateSubmission, VALIDATION_MESSAGES, ZP_APPLY_LIMITS } from '../../shared/zp-apply-validate.js';
 import { checkEmail } from '../../shared/zp-email-check.js';
+import { ZP_MAIL } from '../../shared/zp-mail.js';
+import { sendReady, loadTemplateFromAssets, deliverEmail } from '../../shared/zp-deliver.js';
 
-// The stub flag. true = mocked success, nothing else. false = 501 (not wired). Pop out by leaving this true.
+// The stub flag. true = mocked success, nothing else (sending off). false = 501 (not wired, sending off). Pop out by leaving this true.
+// With ZP_MAIL.sending on and the secrets present, the real send runs and this flag is not read.
 export const ZP_APPLY_API = Object.freeze({ stub: true });
 
 // Server copy (the function's own words, not the form's). Exported: the gate strings (notWired .. generic) are the ONE copy that
@@ -32,6 +37,7 @@ export const COPY = Object.freeze({
   tooLarge: 'request too large',
   badJson: 'could not read that request',
   generic: 'Something went wrong. Please try again.',
+  tryAgain: 'try again',
 });
 
 const HEADERS_BASE = Object.freeze({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
@@ -65,7 +71,7 @@ export async function readCapped(request, cap) {
   return new TextDecoder().decode(all);
 }
 
-async function handlePost(request) {
+async function handlePost(request, env) {
   const url = new URL(request.url);
   const origin = request.headers.get('Origin');
   if (origin !== null && origin !== url.origin) return reply(403, { ok: false, error: COPY.forbidden });
@@ -91,21 +97,33 @@ async function handlePost(request) {
     return reply(422, { ok: false, errors: result.errors, ...(result.suggestion ? { field: result.suggestion.field, suggestion: result.suggestion.value } : {}) });
   }
 
-  // REAL FLOW (not built; t716u note). With stub false, the steps will be, in this order, and each one is a separate reviewed change:
-  //   1. verifyMx(domain) for the applicant's email domain (fail closed)
-  //   2. store the application (D1 or KV), then personalFields(values) from shared/zp-email-personalize.js gives
-  //      { first_name, full_name, personal_line } for THAT applicant only (the form fields name / paragraph are the inputs)
-  //   3. buildAccessEmail(template, 'access', values) from emails/zp-24h-access.render.mjs gives the HTML (escaped, one layout)
-  //   4. send it through Resend with the key from the environment binding (never in code)
-  // The stub answers the generic mocked success above: it renders nothing, echoes nothing, sends nothing.
-  if (ZP_APPLY_API.stub) return reply(200, { ok: true, mocked: true, message: COPY.mocked });
-  return reply(501, { ok: false, error: COPY.notWired });
+  // SENDING OFF: the t715u answer, unchanged. Nothing is read from env, nothing is sent.
+  if (!ZP_MAIL.sending) {
+    if (ZP_APPLY_API.stub) return reply(200, { ok: true, mocked: true, message: COPY.mocked });
+    return reply(501, { ok: false, error: COPY.notWired });
+  }
+  // SENDING ON but the key or the token secret is missing: fail closed (no store exists, so a 200 would lose the application).
+  if (!sendReady(env)) return reply(503, { ok: false, error: COPY.tryAgain });
+
+  // SENDING ON: the access email for THIS applicant (the typo guard already ran above; deliverEmail checks it again).
+  // Still not built: the store (D1 or KV) of the application. verifyMx is not called yet.
+  const template = await loadTemplateFromAssets(env, new URL(request.url).origin);
+  if (!template) return reply(503, { ok: false, error: COPY.tryAgain });
+  const v = result.values;
+  const out = await deliverEmail({
+    variant: 'access',
+    applicant: { email: v.email, name: v.name || '', paragraph: v.paragraph },
+    env,
+    template,
+  });
+  if (!out.ok) return reply(503, { ok: false, error: COPY.tryAgain });
+  return reply(200, { ok: true, message: COPY.mocked });
 }
 
 // POST: the application. Any thrown error answers a generic 500 (no stack, no detail).
 export async function onRequestPost(context) {
   try {
-    return await handlePost(context.request);
+    return await handlePost(context.request, context.env);
   } catch (_) {
     return reply(500, { ok: false, error: COPY.generic });
   }
