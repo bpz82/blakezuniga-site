@@ -6,7 +6,7 @@
  *
  * Usage:
  *   node tools/zp-theme-audit.mjs --root <siteTree> --url /path [--url /path2 ...] [--shot out.png] [--full-shot out-full.png]
- *        [--action open-apply] [--typo alex@gmail.con] [--ready] [--done] [--quiet]
+ *        [--action open-apply] [--typo alex@gmail.con] [--fill name=value] [--ready] [--done] [--quiet]
  *   --root    the static tree to serve on 127.0.0.1 (default: this worktree)
  *   --url     a page path on that server (repeatable; each is audited)
  *   --shot    viewport screenshot (PNG) of the LAST url after the action; --full-shot: the whole page (clip = content size)
@@ -60,7 +60,7 @@ export const AUDIT = Object.freeze({
 
 // ---------------- args ----------------
 function parseArgs(argv) {
-  const o = { root: path.resolve(HERE, '..'), urls: [], shot: null, fullShot: null, action: null, typo: null, ready: false, done: false, quiet: false, expect: 'light', mockApply: false, noJs: false };
+  const o = { root: path.resolve(HERE, '..'), urls: [], shot: null, fullShot: null, action: null, typo: null, fill: [], ready: false, done: false, quiet: false, expect: 'light', mockApply: false, noJs: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i], v = () => { if (i + 1 >= argv.length) throw new Error('missing value for ' + a); return argv[++i]; };
     if (a === '--root') o.root = path.resolve(v());
@@ -69,6 +69,7 @@ function parseArgs(argv) {
     else if (a === '--full-shot') o.fullShot = path.resolve(v());
     else if (a === '--action') o.action = v();
     else if (a === '--typo') o.typo = v();
+    else if (a === '--fill') o.fill.push(v());   // t733u: name=value, typed into the open apply dialog's field (repeatable), e.g. --fill paragraph="half a sentence"
     else if (a === '--ready') o.ready = true;
     else if (a === '--done') { o.ready = true; o.done = true; }
     else if (a === '--quiet') o.quiet = true;
@@ -390,6 +391,10 @@ async function main() {
         if (!(await waitFor(P, "!!document.querySelector('dialog[open]')", AUDIT.dialogMs))) allFails.push(`${url}: open-apply: no open <dialog> after clicking .zp-apply`);
         if (o.typo) {
           await evaluate(P, `(() => { const i = document.querySelector('dialog[open] input[type=email]'); if (!i) return false; i.focus(); i.value = ${JSON.stringify(o.typo)}; i.dispatchEvent(new Event('input', { bubbles: true })); i.blur(); return true; })()`);
+        }
+        for (const f of o.fill) {
+          const k = f.indexOf('=');
+          await evaluate(P, `(() => { const i = document.querySelector('dialog[open] [name="' + ${JSON.stringify(f.slice(0, k))} + '"]'); if (!i) return false; i.focus(); i.value = ${JSON.stringify(f.slice(k + 1))}; i.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
         }
         if (o.action === 'submit-apply') {
           await evaluate(P, `(() => { const d = document.querySelector('dialog[open]'); const set = (n, v) => { const i = d.querySelector('[name="' + n + '"]'); i.focus(); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); i.blur(); }; set('phone', '(415) 555-0137'); set('email', 'alex@gmail.com'); set('name', 'Alex'); set('paragraph', 'I want to see if this is useful to me, for a few days.'); d.querySelector('button[type=submit]').click(); return true; })()`);

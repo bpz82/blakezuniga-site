@@ -10,8 +10,8 @@ export const ZP_APPLY_LIMITS = Object.freeze({
   bodyMaxBytes: 8192,        // request body cap (the function reads at most this; over it => 413)
   phoneMinDigits: 7,         // digits after stripping punctuation
   phoneMaxDigits: 15,        // E.164 maximum
-  nameMax: 100,              // characters, optional field
-  paragraphMin: 20,          // characters, the "why" paragraph (required)
+  nameMax: 100,              // characters; the name is required (t733u)
+  paragraphMin: 50,          // characters, the "why" paragraph (required; t733u 20 -> 50; the form's live counter reads this)
   paragraphMax: 2000,
   emailMax: 254,
 });
@@ -27,7 +27,7 @@ export const VALIDATION_MESSAGES = Object.freeze({
   emailTld: 'That email ending is not valid.',
   emailTypo: 'Fix the email address to continue.',
   name: 'Keep the name under 100 characters.',
-  paragraphMin: 'Tell us a little more, at least 20 characters.',
+  paragraphMin: 'Tell us a little more, at least 50 characters.',
   paragraphMax: 'Keep it under 2000 characters.',
 });
 
@@ -95,8 +95,9 @@ export function validateSubmission(body) {
   if (nameRaw === null) errors.name = M.type;
   else {
     const n = stripControls(nameRaw);
-    if (n.length > L.nameMax) errors.name = M.name;
-    else values.name = n || null;
+    if (!n) errors.name = M.required;
+    else if (n.length > L.nameMax) errors.name = M.name;
+    else values.name = n;
   }
 
   const paraRaw = str(body.paragraph);

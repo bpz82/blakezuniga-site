@@ -193,11 +193,12 @@ const css = stripCss(rd(ZP + '/zp-landing.css'));
 const landRaw = rd(ZP + '/zp-landing.js'), land = stripJs(landRaw);
 const scene = stripJs(rd(ZP + '/zp-scene.js'));
 const fontSrc = stripJs(rd(ZP + '/zp-font.js'));
+// t733u MC (Blake 6:51 AM ET): the 2nd and 3rd copy lines swapped (Philosophy line before the 2521 highlights line); wording unchanged.
 const EXPECT = [
   ['h2', 'zp-copy-title', 'Most Songwriters Are Avid Readers.'],
   ['p', 'zp-copy-line', 'Gain access to Blake’s personal book notes.'],
-  ['p', 'zp-copy-line', '2521 highlights from almost 40 books.'],
   ['p', 'zp-copy-line', 'Philosophy, biographies, and autobiographies of the musicians and philosophers who inspire Blake’s music.'],
+  ['p', 'zp-copy-line', '2521 highlights from almost 40 books.'],
   ['p', 'zp-copy-line', 'A truly unique data set, and ever growing.'],
 ];
 const copy = /<section id="zp-copy"[^>]*>([\s\S]*?)<\/section>/.exec(page);

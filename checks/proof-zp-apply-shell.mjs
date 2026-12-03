@@ -9,6 +9,9 @@
 // a colour); the gold parity row reads ZP_THEME.color.goldFill; the template is LIGHT (no #0b0b0e / #121217 panels: {{paper}} /
 // {{paper_raised}} tokens, gold from {{brand_gold}}); the cream row becomes "text colour = ZP_THEME.color.ink, no cream anywhere";
 // the pop-out copy also copies shared/zp-theme.js (the form imports it). Every other row unchanged.
+// t733u MEASUREMENT CHANGES (Blake t733u, Dec 3 2026 6:51-6:54 AM ET; each row marked "t733u MC"): name is REQUIRED (was optional), paragraphMin 50
+// (was 20), the consent line is the new exact wording (phone + email, no STOP) and sits under the gold submit button, the gold button reads
+// COPY.submit 'Submit Application' (was the cover button's text), no offer line in the apply form. Section 8 holds the new rows.
 // Fail-before (425fad4 snapshot) / pass-after: .t727u-notes/logs (the lead moves them to module-system-notes/build-t640u/).
 import fs from 'node:fs';
 import os from 'node:os';
@@ -141,12 +144,12 @@ if (!VA.__err && typeof VA.validateSubmission === 'function') {
   t('paragraph under the minimum rejected', !!v({ ...base, paragraph: 'too short' }).errors.paragraph);
   t(`paragraph over ${L.paragraphMax} rejected`, !!v({ ...base, paragraph: 'x'.repeat(L.paragraphMax + 1) }).errors.paragraph);
   t(`name over ${L.nameMax} rejected`, !!v({ ...base, name: 'n'.repeat(L.nameMax + 1) }).errors.name);
-  t('name is optional (blank -> null, ok)', v({ ...base, name: '' }).ok && v({ ...base, name: '' }).values.name === null);
+  t('t733u MC: name is REQUIRED (blank -> required message, not ok; was: optional, blank -> null)', !v({ ...base, name: '' }).ok && v({ ...base, name: '' }).errors.name === 'This field is required.' && !v({ ...base, name: '   ' }).ok && v({ ...base, name: 'Alex' }).values.name === 'Alex');
   t('honeypot filled -> bot, nothing else', (() => { const x = v({ ...base, website: 'http://spam' }); return x.bot === true && x.values === null; })());
   t('control characters stripped from the paragraph', v({ ...base, paragraph: base.paragraph + '\u0007\u0000' }).values.paragraph === base.paragraph);
   t('wrong type (object) for phone -> type error, no crash', v({ ...base, phone: { x: 1 } }).errors.phone === 'Check this field and try again.');
   t('non-object body -> form error', v(null).ok === false && !!v(null).errors.form);
-  t('limits object frozen and has the numbers the form uses', Object.isFrozen(L) && L.bodyMaxBytes === 8192 && L.phoneMinDigits === 7 && L.phoneMaxDigits === 15 && L.nameMax === 100 && L.paragraphMin === 20 && L.paragraphMax === 2000);
+  t('t733u MC (paragraphMin 20 -> 50): limits object frozen and has the numbers the form uses', Object.isFrozen(L) && L.bodyMaxBytes === 8192 && L.phoneMinDigits === 7 && L.phoneMaxDigits === 15 && L.nameMax === 100 && L.paragraphMin === 50 && L.paragraphMax === 2000);
 }
 
 // ---------------------------------------------------------------- 4. the Pages Function (mocked backend)
@@ -244,14 +247,14 @@ t('form: no console output (no values logged)', !/console\./.test(strip(rd('shar
 const NEW_JS = [...SHARED_NEW, RENDER, FN, LANDING];
 t('no window.__ global in any new file or the page wiring', NEW_JS.every((f) => !/window\.__/.test(strip(rd(f)))));
 t('no window. assignment in the new shared modules (no new globals)', SHARED_NEW.every((f) => !/window\.[A-Za-z_$][\w$]*\s*=/.test(strip(rd(f)))));
-const CONSENT = 'By entering your number you agree to receive texts from Blake Zuniga. Msg & data rates may apply. Reply STOP to opt out.';
+const CONSENT = 'By entering your number and email you agree to receive occasional texts and emails from blakezuniga.com. Msg & data rates may apply.';   // t733u MC: Blake's final wording (6:54 AM ET)
 const PARA = 'In a paragraph or so, describe why you think this would be useful to you.';
 const formSrc = rd('shared/zp-apply-form.js');
 t('consent line present exactly once (form copy, EXACT)', countOf(formSrc, CONSENT) === 1, String(countOf(formSrc, CONSENT)));
 t('paragraph label present exactly once (form copy, EXACT)', countOf(formSrc, PARA) === 1, String(countOf(formSrc, PARA)));
 t('consent line is not re-typed in any other file', [FN, 'shared/zp-apply-validate.js', 'shared/zp-email-check.js', 'shared/zp-access-offer.js', EMAIL, RENDER, LANDING, PREVIEW].every((f) => !/By entering your number/.test(rd(f))));
 t('success / failure copy present once each (form)', countOf(formSrc, "You're in the queue") === 1 && countOf(formSrc, "Couldn't send that right now, please try again.") === 1);
-t('form submit label is read from the page button (no second label copy)', /trigger\.textContent/.test(formSrc) && !/'Apply for Access'/.test(formSrc));
+t('t733u MC: the gold submit label is COPY.submit \'Submit Application\' (once); the form never types the cover label \'Apply for Access\' (the title still reads the page button)', countOf(formSrc, "submit: 'Submit Application'") === 1 && /text: COPY\.submit/.test(formSrc) && !/'Apply for Access'/.test(formSrc) && /trigger\.textContent/.test(formSrc));
 t('form: honeypot is aria-hidden, tabindex -1, named website', /tabindex:\s*-1/.test(formSrc) && /'aria-hidden':\s*'true'/.test(formSrc) && /HONEYPOT_FIELD/.test(formSrc));
 t('form: field order phone, email, name, paragraph', /phone\.wrap,\s*email\.wrap,\s*name\.wrap,\s*paragraph\.wrap/.test(formSrc));
 t('form: phone type tel + autocomplete tel + inputmode tel', /type:\s*'tel'/.test(formSrc) && /autocomplete:\s*'tel'/.test(formSrc) && /inputmode:\s*'tel'/.test(formSrc));
@@ -369,6 +372,50 @@ t('no re-typed gold rgba (255,192,77 / 255, 192, 77) in any new file (translucen
 t('t728u MC: the cream form text (#f4f1ea) lives only in the dark token set of shared/zp-theme.js; the form reads var(--zp-form-ink)', [...NEW_FILES, 'shared/zp-access-offer.js'].every((f) => !/f4f[01][0-9a-f]{2}/i.test(rd(f))) && /f4f1ea/i.test(rd('shared/zp-theme.js')) && /var\(--zp-form-ink\)/.test(rd('shared/zp-apply-form.js')));
 t('form: the form-level note is cleared by the one-tap fix and when the email field changes (clearInvalidNote)', /useBtn\.onclick = \(\) => \{[^}]*clearInvalidNote\(\)/.test(rd('shared/zp-apply-form.js')) && /addEventListener\('input', clearInvalidNote\)/.test(rd('shared/zp-apply-form.js')));
 t('preview page is noindex, scoped module, no window globals, no script outside its own module', /noindex/.test(rd(PREVIEW)) && !/window\.__/.test(rd(PREVIEW)) && /type="module"/.test(rd(PREVIEW)));
+
+// ---------------------------------------------------------------- 8. t733u: required fields, 50-char minimum, small consent under the button, no offer line
+section('8. t733u: Blake 6:51-6:54 AM ET');
+{
+  const VA8 = await imp('shared/zp-apply-validate.js');
+  const FM8 = await imp('shared/zp-apply-form.js');
+  const base8 = { phone: '(555) 123-4567', email: 'alex@gmail.com', name: 'Alex', paragraph: 'x'.repeat(50) };
+  if (VA8.__err) t('t733u: validate module imports', false, String(VA8.__err.message));
+  else {
+    const v8 = VA8.validateSubmission;
+    t('t733u: paragraph of 49 characters fails, 50 passes (client + server share this module)', !v8({ ...base8, paragraph: 'x'.repeat(49) }).ok && v8({ ...base8, paragraph: 'x'.repeat(49) }).errors.paragraph === VA8.VALIDATION_MESSAGES.paragraphMin && v8(base8).ok);
+    t('t733u: the paragraphMin message names 50', /\b50\b/.test(VA8.VALIDATION_MESSAGES.paragraphMin) && !/\b20\b/.test(VA8.VALIDATION_MESSAGES.paragraphMin), VA8.VALIDATION_MESSAGES.paragraphMin);
+    t('t733u: spaces do not count toward the 50 (49 x + trailing spaces fails)', !v8({ ...base8, paragraph: 'x'.repeat(49) + '      ' }).ok);
+  }
+  // server: the function answers 422 for blank name and for 49 characters, 200 for 50 (sending off, stub true)
+  const FN8 = await imp(FN);
+  if (FN8.__err) t('t733u: function imports', false, String(FN8.__err.message));
+  else {
+    const post = async (b) => { const r = await FN8.onRequestPost({ request: new Request('https://site.example/api/zp-apply', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }), env: {} }); return { status: r.status, body: await r.json() }; };
+    const ok50 = await post(base8), no49 = await post({ ...base8, paragraph: 'x'.repeat(49) }), noName = await post({ ...base8, name: '' }), noNameWs = await post({ ...base8, name: '   ' }), noNameKey = await post((({ name, ...r }) => r)(base8));
+    t('t733u: POST with 50 characters -> 200', ok50.status === 200 && ok50.body.ok === true, String(ok50.status));
+    t('t733u: POST with 49 characters -> 422 errors.paragraph', no49.status === 422 && !!no49.body.errors.paragraph, String(no49.status));
+    t('t733u: POST with a blank / spaces-only / missing name -> 422 errors.name', [noName, noNameWs, noNameKey].every((r) => r.status === 422 && !!r.body.errors.name), [noName, noNameWs, noNameKey].map((r) => r.status).join(','));
+    t('t733u: the function has no second minimum or name rule (reads the shared validate module only)', !/paragraphMin|\b50\b|length\s*[<>]/.test(strip(rd(FN))));
+  }
+  // form copy + structure (source level; the computed sizes are pinned in the browser run of this tight proof set)
+  const C8 = FM8.__err ? {} : FM8.APPLY_COPY;
+  t('t733u: COPY.consent is the exact final wording (phone AND email, blakezuniga.com), with no STOP sentence', C8.consent === CONSENT && /number and email/.test(C8.consent) && !/STOP/i.test(C8.consent), String(C8.consent));
+  t('t733u: the consent is NOT under Phone: it is the last child of the form, after the submit button', /hp, formErr, submit, consent,/.test(formSrc) && !/phoneIn, consent|zpa-phone-consent/.test(formSrc));
+  t('t733u: the consent is smaller than the field labels (consent px < label px, both from the form CSS) and not the Mission font', (() => {
+    const css = formSrc; const px = (re) => { const m = re.exec(css); return m ? Number(m[1]) : NaN; };
+    const consentPx = px(/\.zpa-consent\{[^}]*font-size:(\d+)px/), labelPx = px(/\.zpa-field>label\{[^}]*font-size:(\d+)px/), countPx = px(/\.zpa-count\{[^}]*font-size:(\d+)px/);
+    return consentPx === 12 && labelPx >= 15 && consentPx < labelPx && countPx < labelPx && !/zpa-consent\{[^}]*font-title/.test(css);
+  })());
+  t('t733u: COPY.nameLabel is exactly \'Name\' (not optional); name input is required', C8.nameLabel === 'Name' && /id: 'zpa-name'[^;]*required: true/.test(formSrc));
+  t('t733u: no offer line in the apply form (no offerLine import, no .zpa-offer, no zp-access-offer import, no trial / 24 hours text)', !/offerLine|zpa-offer|zp-access-offer/.test(formSrc) && !/Test it out|24 hours/i.test(formSrc) && Object.values(C8).every((x) => typeof x !== 'string' || !/24 hours|test it out|trial/i.test(x)));
+  t('t733u: the paragraph counter reads the minimum from ZP_APPLY_LIMITS (not a hard-coded 50 in the form)', /ZP_APPLY_LIMITS\.paragraphMin/.test(formSrc) && !/(?<![\d.])50(?![\d%])/.test(strip(formSrc)) && C8.count && C8.count(12, 50) === '12 / 50');
+  t('t733u: the submit button starts disabled and is gated by validateSubmission (the same module as the server)', /text: COPY\.submit, disabled: true/.test(formSrc) && /submit\.disabled = !validateSubmission\(currentBody\(\)\)\.ok/.test(formSrc));
+  t('t733u: the cover copy order lives in zp-fit.js COPY_LINES and index.html matches it, in order (no third copy)', await (async () => {
+    const Z = await imp('zuniga-philosophy/zp-fit.js'); if (Z.__err) return false;
+    const htmlLines = [...rd('zuniga-philosophy/index.html').matchAll(/<p class="zp-copy-line">([^<]*)<\/p>/g)].map((m) => m[1]);
+    return JSON.stringify(htmlLines) === JSON.stringify(Z.COPY_LINES) && Z.COPY_LINES[1].startsWith('Philosophy, biographies') && Z.COPY_LINES[2].startsWith('2521 highlights') && Z.APPLY_LABEL === 'Apply for Access';
+  })());
+}
 
 // ---------------------------------------------------------------- summary
 console.log(`\n${fails ? 'FAIL' : 'PASS'} proof-zp-apply-shell: ${count - fails}/${count} checks passed`);
