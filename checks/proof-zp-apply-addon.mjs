@@ -145,7 +145,9 @@ if (!PZ.__err && typeof PZ.personalFields === 'function' && !RN.__err && !LS.__e
   t('the variant copy lives in VARIANTS only (the invite preheader is not in the template)', !/invite preheader/.test(TPL) && VARIANTS.invite.preheader.length > 0);
   // t718u MEASUREMENT CHANGE: the gold-title capture page (emails/gold-title-capture.html, a dev tool page, not an email) is named out
   const emailHtml = fs.readdirSync(rel('emails')).filter((f) => /\.html$/.test(f) && !/preview/.test(f) && f !== 'gold-title-capture.html');
-  t('ONE email layout: exactly one emails/*.html template (zp-24h-access.html)', emailHtml.length === 1 && emailHtml[0] === 'zp-24h-access.html', emailHtml.join(', '));
+  // t740u MEASUREMENT CHANGE: a second email (EMAIL 1, the application received note) is a second layout by design. The row pins the
+  // exact set (no third file, no rename), not a count of one. Each email has its own render module; both are listed here.
+  t('ONE layout per email: exactly two emails/*.html templates (zp-24h-access.html, zp-application-received.html)', emailHtml.length === 2 && emailHtml.includes('zp-24h-access.html') && emailHtml.includes('zp-application-received.html'), emailHtml.join(', '));
   // t727u MC (Blake t727u: light mode): same template, same branding, now LIGHT: the theme paper + paperRaised + the brand gold, no dark panel
   t('t727u MC: invite and access both come from that one template (same branding: gold rule, LIGHT paper panels, no #0b0b0e / #121217)', [A, I].every((h) => /#f8f5ee/i.test(h) && /#ffffff/i.test(h) && /#ffc04d/i.test(h) && !/#0b0b0e|#121217/i.test(h)));
   t('invite preview works through the renderer with the placeholder token only', I.includes('INVITE-TOKEN-PLACEHOLDER') && !/https?:\/\/[^"]*[?&]t=(?!INVITE-TOKEN-PLACEHOLDER)/.test(I));

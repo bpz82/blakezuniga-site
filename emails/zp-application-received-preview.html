@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Preview: application received email (placeholders)</title>
+<!-- t740u: this page's chrome uses var(--zp-*) from shared/zp-theme.js (surface 'email', light). The static node below is the text
+     themeCss({ surface: 'email' }) returns; installTheme() below reuses it (proof-zp-email1 checks the two are equal). -->
+<style id="zp-theme-tokens">:root{--zp-font-title:'Zuniga Mission', 'Times New Roman', Times, serif;--zp-font-body:'Times New Roman', Times, serif;--zp-paper:#f8f5ee;--zp-paper-raised:#ffffff;--zp-ink:#1d1a16;--zp-ink-strong:#1d1a16;--zp-form-ink:#1d1a16;--zp-ink-soft:#3f3930;--zp-ink-muted:#665d50;--zp-rule:#e3dccb;--zp-gold-fill:#ffc04d;--zp-gold-ink:#7a5810;--zp-error:#a3281b;--zp-hint:#3f3930;--zp-on-gold:#1d1a16;--zp-shadow:#3b2a17;--zp-sheet:#ffffff;--zp-sheet-ring:#e3dccb;--zp-sheet-shadow:0 24px 70px rgba(59,42,23,.22);--zp-sheet-glow:linear-gradient(90deg,transparent,#ffc04d,transparent);--zp-backdrop:rgba(29,26,22,.32);--zp-backdrop-blur:blur(6px);--zp-input-bg:#f8f5ee;--zp-input-border:#e3dccb;--zp-focus-ring:rgba(255,192,77,0.28);--zp-chip-bg:rgba(255,192,77,0.16);--zp-submit-bg:#ffc04d;--zp-submit-shadow:0 8px 22px rgba(255,192,77,0.3), inset 0 -2px 0 rgba(59,42,23,.14);--zp-submit-sheen:rgba(255,255,255,.55);--zp-pill-bg:#ffc04d;--zp-pill-border:#ffc04d;--zp-pill-hover-bg:#ffc04d;--zp-pill-hover-border:#7a5810;--zp-pill-shadow:0 6px 18px rgba(59,42,23,.16);--zp-vignette:radial-gradient(ellipse farthest-corner at 50% 50%, transparent 55%, rgba(59,42,23,.16) 100%);--zp-grain-opacity:0.18;--zp-stage-pool:radial-gradient(ellipse 60% 30% at 50% 92%, rgba(59,42,23,.16) 0%, transparent 70%), #f8f5ee;--zp-shadow-soft:rgba(59,42,23,0.16);--zp-shadow-strong:rgba(59,42,23,0.3);--zp-highlight:rgba(255,255,255,0.18);color-scheme:light;}
+:where(html){background:var(--zp-paper);color:var(--zp-ink);font-family:var(--zp-font-body);}
+</style>
+<style>
+html, body { margin: 0; background: var(--zp-paper); color: var(--zp-ink); font-family: var(--zp-font-body); }
+.zpx-banner { padding: 12px 16px; text-align: center; font-weight: 700; letter-spacing: 0.08em; font-size: 15px; color: var(--zp-ink); background: var(--zp-gold-fill); }
+.zpx-status { padding: 10px 16px; font-size: 14px; color: var(--zp-ink-muted); text-align: center; min-height: 1em; }
+.zpx-status.zpx-err { color: var(--zp-error); }
+.zpx-stage { display: flex; justify-content: center; padding: 16px 0 40px; }
+#zpx-frame { display: block; width: 600px; max-width: 100%; height: 900px; border: 0; background: var(--zp-paper); box-shadow: 0 0 0 1px var(--zp-rule); }
+</style>
+</head>
+<body>
+<div class="zpx-banner" role="note">PREVIEW - placeholders, not sent</div>
+<div class="zpx-status" id="zpx-status" aria-live="polite">Loading the template...</div>
+<div class="zpx-stage">
+  <iframe id="zpx-frame" title="Application received email (placeholders, not sent)" sandbox="allow-same-origin" referrerpolicy="no-referrer"></iframe>
+</div>
+<script type="module">
+// Preview only: fetches the real template, fills it through the email's renderer (placeholder first name Alex) and shows it in a
+// sandboxed iframe (no scripts in the email; allow-same-origin only lets this page size the frame to the email's height).
+// No window globals, no storage, no network besides this one template fetch.
+import { renderApplicationReceived } from './zp-application-received.render.mjs';
+import { installTheme } from '../shared/zp-theme.js';
+
+installTheme(document, { surface: 'email' });   // t740u: the light email surface's token style for this page's chrome
+
+const SAMPLE = Object.freeze({ name: 'Alex', email: 'alex@example.com' });   // placeholder applicant (the greeting reads 'Alex,')
+const frame = document.getElementById('zpx-frame');
+const status = document.getElementById('zpx-status');
+let template = null;
+
+function say(text, bad) {
+  status.textContent = text;
+  status.classList.toggle('zpx-err', !!bad);
+}
+
+function fit() {
+  try {
+    const doc = frame.contentDocument;
+    if (doc && doc.documentElement) frame.style.height = doc.documentElement.scrollHeight + 'px';
+  } catch (_) { /* the frame is same-origin srcdoc; nothing to do if it is not */ }
+}
+
+function paint() {
+  if (!template) return;
+  try {
+    frame.srcdoc = renderApplicationReceived(template, SAMPLE);
+    say('Placeholder values only. Nothing is sent from this page.', false);
+  } catch (err) {
+    say('Preview could not be built: ' + (err && err.message ? err.message : 'unknown error'), true);
+  }
+}
+
+frame.addEventListener('load', fit);
+
+try {
+  const res = await fetch('zp-application-received.html', { cache: 'no-store' });
+  if (!res.ok) throw new Error('template not found (' + res.status + ')');
+  template = await res.text();
+  paint();
+} catch (err) {
+  say('Preview could not be built: ' + (err && err.message ? err.message : 'unknown error'), true);
+}
+</script>
+</body>
+</html>
