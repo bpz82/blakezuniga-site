@@ -7,12 +7,18 @@
  *                  history.replaceState (zp-pay5 F2), other params and the hash kept.
  *   notes          GET /api/zp-notes with credentials -> the notes, or the members-only message on 401 / 403.
  * The pages are shells: no note text ships in any static file (the notes come only from the gated API). Text is set with
- * textContent only. No globals. The Zuniga Mission face is loaded through shared/assets.js loadFont (its one owner).
+ * textContent only. No globals. The title face is loaded through shared/assets.js loadFont (its one owner); its family name is
+ * ZP_FONT.titleFamily (shared/zp-theme.js), not typed here.
+ * t727u/t728u (Blake: light mode, only titles in the Mission font): installTheme(document, { surface: 'pay' }) (shared/zp-theme.js, the
+ * one owner of the ZP fonts + colours) runs first; it reuses the page's static <style id="zp-theme-tokens"> (same text, no rewrite) and
+ * sets theme-color to the light paper. Caught: a failure never stops the page logic below.
  */
 import { PATHS, PRODUCT_NAME, planById, priceLabel } from '../shared/zp-pay-config.js';
 import { loadFont } from '../shared/assets.js';
+import { installTheme, ZP_FONT } from '../shared/zp-theme.js';
 
-try { loadFont({ family: 'Zuniga Mission', css: false, format: 'woff2' }); } catch (_) { /* system font fallback */ }
+try { installTheme(document, { surface: 'pay' }); } catch (_) { /* the static token node already paints the light theme */ }
+try { loadFont({ family: ZP_FONT.titleFamily, css: false, format: 'woff2' }); } catch (_) { /* Times fallback (the title stack) */ }
 
 const $ = (id) => document.getElementById(id);
 const show = (id, on = true) => { const el = $(id); if (el) el.hidden = !on; };

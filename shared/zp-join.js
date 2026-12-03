@@ -18,8 +18,10 @@
  *     a drag there still orbits the pad.
  * The stacked in-flow row (the base .zp-join rule; hero gives up rowMinH + --zp-bottom) is only the fallback if placement cannot run.
  * checks/wb38-zp-join-one-screen.mjs proves the page stays one screen and (browser) that canvas + Apply rects equal the baseline.
- * Look: the pill look is READ from the live Apply button (getComputedStyle -> CSS custom properties on the row), so no colour,
- * border or font value is copied here. CSS is injected once as <style id="zp-join-style"> (nothing added to zuniga-philosophy/).
+ * Look: the pill look is READ from the live Apply button (getComputedStyle -> CSS custom properties on the row), so no colour or
+ * border value is copied here. CSS is injected once as <style id="zp-join-style"> (nothing added to zuniga-philosophy/).
+ * t727u/t728u (Blake: only titles in the Mission font, buttons / errors / small text Times): the buttons and the error line use
+ * var(--zp-font-body) from shared/zp-theme.js (the cover's installTheme({surface:'landing'}) token node), never a font literal here.
  */
 import { PAY, PATHS, PLANS, joinLabel } from './zp-pay-config.js';
 
@@ -29,16 +31,16 @@ export const JOIN = Object.freeze({ enabled: true, plans: Object.freeze(Object.k
 
 const ERROR_TEXT = 'Checkout is unavailable right now. Try again later.';
 // Apply pill computed style -> row custom property
-const LOOK = [['--zj-bg', 'background-color'], ['--zj-bc', 'border-top-color'], ['--zj-bw', 'border-top-width'], ['--zj-radius', 'border-top-left-radius'], ['--zj-shadow', 'box-shadow'], ['--zj-color', 'color'], ['--zj-font', 'font-family'], ['--zj-ls', 'letter-spacing']];
+const LOOK = [['--zj-bg', 'background-color'], ['--zj-bc', 'border-top-color'], ['--zj-bw', 'border-top-width'], ['--zj-radius', 'border-top-left-radius'], ['--zj-shadow', 'box-shadow'], ['--zj-color', 'color'], ['--zj-ls', 'letter-spacing']];
 
 export function joinCss() {
   const L = JOIN.layout;
   return `.zp-join { display: flex; flex-wrap: nowrap; justify-content: center; gap: ${L.gapPx}px; box-sizing: border-box; flex: none; align-self: center; position: relative; z-index: 3; max-width: calc(100% - 24px); min-height: ${L.rowMinH}px; margin: 0 auto max(var(--zp-bottom, 16px), env(safe-area-inset-bottom)); }
-.zp-join-btn { -webkit-appearance: none; appearance: none; box-sizing: border-box; flex: 0 1 auto; min-width: 0; min-height: ${L.rowMinH}px; padding: 0 14px; display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; font-family: var(--zj-font); font-weight: 400; font-size: min(calc(var(--zp-btn-fs, 18px) * ${L.fontScale}), 3.7vw); line-height: 1; letter-spacing: var(--zj-ls); color: var(--zj-color); background: var(--zj-bg); border: var(--zj-bw) solid var(--zj-bc); border-radius: var(--zj-radius); box-shadow: var(--zj-shadow); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: opacity 0.15s ease; }
+.zp-join-btn { -webkit-appearance: none; appearance: none; box-sizing: border-box; flex: 0 1 auto; min-width: 0; min-height: ${L.rowMinH}px; padding: 0 14px; display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; font-family: var(--zp-font-body); font-weight: 400; font-size: min(calc(var(--zp-btn-fs, 18px) * ${L.fontScale}), 3.7vw); line-height: 1; letter-spacing: var(--zj-ls); color: var(--zj-color); background: var(--zj-bg); border: var(--zj-bw) solid var(--zj-bc); border-radius: var(--zj-radius); box-shadow: var(--zj-shadow); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: opacity 0.15s ease; }
 .zp-join-btn:hover { opacity: 0.85; }
 .zp-join-btn:disabled { opacity: 0.5; cursor: default; }
 .zp-join-btn:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
-.zp-join-err { position: absolute; left: 0; right: 0; top: 100%; margin: 4px 0 0; font: 13px/1.2 system-ui, sans-serif; text-align: center; color: var(--zj-color); opacity: 0.85; }
+.zp-join-err { position: absolute; left: 0; right: 0; top: 100%; margin: 4px 0 0; font: 13px/1.2 var(--zp-font-body); text-align: center; color: var(--zj-color); opacity: 0.85; }
 .zp-join-err:empty { display: none; }
 .zp-join[data-zj-mode] { position: absolute; margin: 0; max-width: none; pointer-events: none; }
 .zp-join[data-zj-mode] .zp-join-btn { pointer-events: auto; }

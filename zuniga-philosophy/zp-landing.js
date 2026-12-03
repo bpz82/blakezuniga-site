@@ -13,6 +13,12 @@ import { loadPadFont, printPadTitle } from './zp-font.js';
 import { canvasSize } from '../shared/skin.js';
 import { hasTouchPoints } from '../shared/device.js';
 import NOTEBOOK_SKIN from './notebook.skin.js';
+import { installTheme, themeFor } from '../shared/zp-theme.js';
+
+// t727u/t728u (pay-test; Blake: the cover stays black): the ONE theme token style for the landing (dark surface, shared/zp-theme.js) before
+// anything else draws; it reuses the static <style id="zp-theme-tokens"> node in index.html (same text, no rewrite). Caught: without it the
+// page still works, it is never a reason to lose the 3D pad.
+try { installTheme(document, { surface: 'landing' }); } catch (e) { console.warn('[zp] theme tokens unavailable:', e && e.message ? e.message : e); }
 
 const LOAD_TIMEOUT_MS = 12000;
 const FONT_WAIT_MS = 2500; // first frame waits this long for the title font
@@ -194,11 +200,7 @@ function buildBlob(THREE) {
   cx.translate(128, 32);
   cx.scale(1, 0.25);
   const grd = cx.createRadialGradient(0, 0, 0, 0, 0, 128);
-  grd.addColorStop(0, 'rgba(0,0,0,0.92)');
-  grd.addColorStop(0.42, 'rgba(0,0,0,0.7)');
-  grd.addColorStop(0.62, 'rgba(70,40,30,0.28)');
-  grd.addColorStop(0.8, 'rgba(120,70,50,0.12)');
-  grd.addColorStop(1, 'rgba(120,70,50,0)');
+  for (const [stop, colour] of themeFor('landing').blob) grd.addColorStop(stop, colour);   // t728u: the ramp lives in shared/zp-theme.js (same 5 stops)
   cx.fillStyle = grd;
   cx.fillRect(-128, -128, 256, 256);
   const tex = new THREE.CanvasTexture(cv);

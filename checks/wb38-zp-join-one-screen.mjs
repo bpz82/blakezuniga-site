@@ -9,6 +9,10 @@
 //   white-space: nowrap), font a fraction of --zp-btn-fs (never larger than the Apply label).
 // Measured in a real browser (DOM rects, both buttons on one line, scrollHeight <= innerHeight) by tools/zp-pay-browser-pass.mjs.
 // Runs: Node (no browser). Runtime < 1 s. Exit 0 PASS, 1 FAIL. Optional root: argv[2] or $CHECK_ROOT.
+// t727u MEASUREMENT CHANGE (Blake t727u/t728u: only titles in the Mission font, buttons Times; the cover stays black): the Apply pill's
+// label is Times now, so the browser "Apply rect equals 28f131a" row becomes: top/height = 28f131a, left/width = T727U_APPLY_LW (the
+// measured Times pill), centre = 28f131a. Canvas, one-screen, Join placement / size / font rows unchanged. Fail-before (8daf673 tree) /
+// pass-after logs: module-system-notes/build-t640u/zp-light-pay-notes/.
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -55,6 +59,15 @@ const BASE_28F131A = {
   '375x667': { dpr: 2, touch: true, canvas: [375, 444.88], buf: [562, 667], apply: [99.28, 606, 176.42, 44] },
   '1440x900': { dpr: 1, touch: false, canvas: [1440, 604.67], buf: [1440, 605], apply: [620.69, 828, 198.63, 49] },
 };
+// t727u MC (append-only): the Apply pill's [left, width] once its label is Times New Roman (var(--zp-font-body), shared/zp-theme.js),
+// measured with this same setup on the pay-test t727u tree (Dec 3 2026). top / height / canvas stay the 28f131a numbers above.
+const T727U_APPLY_LW = {
+  '1280x800': [537.56, 204.86],
+  '393x852': [90.78, 211.44],
+  '390x844': [89.86, 210.27],
+  '375x667': [92.7, 189.58],
+  '1440x900': [612.88, 214.23],
+};
 {
   const fs = await import('node:fs');
   const http = await import('node:http');
@@ -99,7 +112,12 @@ const BASE_28F131A = {
         if (!m) { t(`(browser ${key}) page measured`, false, err); continue; }
         console.log(`     (browser ${key}) ${JSON.stringify(m)}`);
         t(`(browser ${key}) hero canvas equals 28f131a: CSS ${B.canvas.join('x')} (+-0.5), buffer ${B.buf.join('x')}`, !!m.canvas && near(m.canvas.slice(2), B.canvas, 0.5) && m.canvas[0] === 0 && m.canvas[1] === 0 && !!m.buf && near(m.buf, B.buf, 0), `got CSS ${m.canvas && m.canvas.slice(2).join('x')}, buffer ${m.buf && m.buf.join('x')}`);
-        t(`(browser ${key}) Apply rect equals 28f131a [${B.apply.join(', ')}] within 1 px`, !!m.apply && near(m.apply, B.apply, 1), `got [${m.apply}]`);
+        // t727u MC (tight; Blake t727u: buttons are Times New Roman, not the Mission font): the Apply label font moves Mission -> Times
+        // (var(--zp-font-body)), so ONLY its width (and so its left, the pill stays centred) moves. top + height still equal 28f131a within
+        // 1 px; left + width equal the t727u Times measurement within 1 px; the pill centre equals the 28f131a centre within 1 px.
+        const A = T727U_APPLY_LW[key], c0 = B.apply[0] + B.apply[2] / 2;
+        t(`(browser ${key}) t727u MC: Apply top/height equal 28f131a [${B.apply[1]}, ${B.apply[3]}], left/width equal the Times pill [${A.join(', ')}] within 1 px, centre equals 28f131a (${c0.toFixed(2)}) within 1 px`,
+          !!m.apply && near([m.apply[1], m.apply[3]], [B.apply[1], B.apply[3]], 1) && near([m.apply[0], m.apply[2]], A, 1) && Math.abs(m.apply[0] + m.apply[2] / 2 - c0) <= 1, `got [${m.apply}]`);
         t(`(browser ${key}) one screen (scrollHeight ${m.scrollH} <= ${m.vh})`, m.scrollH <= m.vh);
         const inside = m.btns.length === 2 && m.btns.every((b) => b[0] >= 0 && b[1] >= 0 && b[0] + b[2] <= m.vw && b[1] + b[3] <= m.vh && b[3] >= 44);
         t(`(browser ${key}) both Join buttons fully inside the viewport, >= 44 px tall`, inside, JSON.stringify(m.btns));

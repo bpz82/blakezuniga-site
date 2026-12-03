@@ -1,6 +1,8 @@
-/* Zuniga Philosophy landing (t560u, preview only). Zuniga Mission only on title selectors + the Apply pill; copy lines are
-   Times New Roman; everything else system-ui. No hidden text: the CSS fallback is built by zp-landing.js only without 3D. */
-
+/* Zuniga Philosophy landing (t560u, preview only). t728u (Blake): the cover is BLACK again (425fad4), only titles use the Mission font,
+   every other text is Times New Roman. Every colour and font here is a var(--zp-*) from shared/zp-theme.js (the dark surface; zp-landing.js
+   installs the one token style). The @font-face family name must equal ZP_THEME.font.titleFamily (proof-zp-light.mjs on the landing branch, checks/proof-zp-light-pay.mjs on pay-test assert it).
+   The notebook MODEL colours (the .zp-pad-css defaults, the printed pad ink) mirror padSpec in zp-entrance.js / zp-fit.js: listed exceptions.
+   No hidden text: the CSS fallback is built by zp-landing.js only without 3D. */
 @font-face {
   font-family: 'Zuniga Mission';
   src: url('../assets/fonts/ZunigaMission-Regular-v3.woff2') format('woff2');
@@ -12,9 +14,9 @@
 html,
 body {
   margin: 0;
-  background: #000;
-  color: #f1e9e6;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  background: var(--zp-paper);
+  color: var(--zp-ink);
+  font-family: var(--zp-font-body);
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior: none; /* t640u: no rubber-band / pull on the one-screen page */
 }
@@ -35,7 +37,7 @@ main {
   min-height: 0;
   overflow: hidden; /* the grain overlay is inset -64px; this clips only the hero, never the page */
   container-type: size;
-  background: #000;
+  background: var(--zp-paper);
 }
 #zp-hero canvas {
   position: absolute;
@@ -56,15 +58,15 @@ main {
 }
 #zp-hero::before {
   inset: 0;
-  background: linear-gradient(to bottom, transparent calc(100% - 26px), #000), /* t577u: soft seam-free fade into the page black */
-    radial-gradient(ellipse farthest-corner at 50% 50%, rgba(0, 0, 0, 0) 32%, rgba(0, 0, 0, 0.2) 55%, rgba(0, 0, 0, 0.52) 80%, rgba(0, 0, 0, 0.65) 100%);
+  background: linear-gradient(to bottom, transparent calc(100% - 26px), var(--zp-paper)), /* t577u: soft seam-free fade into the page black */
+    var(--zp-vignette);
   z-index: 2;
 }
 #zp-hero::after {
   inset: -64px;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1.6 -.3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   mix-blend-mode: overlay;
-  opacity: 0.32;
+  opacity: var(--zp-grain-opacity);
   animation: zp-grain 0.86s steps(1) infinite;
 }
 @keyframes zp-grain {
@@ -87,19 +89,19 @@ main {
   margin: var(--zp-copy-top, 4px) auto 0;
   padding: 0 4px;
   text-align: center;
-  color: #f1e9e6;
+  color: var(--zp-ink);
 }
 .zp-copy-title {
   margin: 0 0 var(--zp-title-gap, clamp(6px, 1.2vh, 14px));
-  font-family: 'Zuniga Mission', system-ui, sans-serif;
+  font-family: var(--zp-font-title);
   font-weight: 400;
   font-size: var(--zp-title-fs, clamp(20px, min(4vh, 6.2vw), 40px));
   line-height: var(--zp-title-lh, 1.08);
-  color: #fff;
+  color: var(--zp-ink-strong);
 }
 .zp-copy-line {
   margin: 0 0 var(--zp-line-gap, clamp(3px, 0.8vh, 8px));
-  font-family: 'Times New Roman', Times, serif;
+  font-family: var(--zp-font-body);
   font-size: var(--zp-copy-fs, clamp(15px, min(2.35vh, 5vw), 21px));
   line-height: var(--zp-line-lh, 1.28);
 }
@@ -121,30 +123,30 @@ main {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-family: 'Zuniga Mission', sans-serif;
+  font-family: var(--zp-font-body);
   font-weight: 400;
   font-size: var(--zp-btn-fs, 18px);
   line-height: 1;
   letter-spacing: 0.08em;
-  color: #fff;
-  background: rgba(14, 14, 18, 0.58);
-  border: 1px solid rgba(255, 255, 255, 0.3);
+  color: var(--zp-ink-strong);
+  background: var(--zp-pill-bg);
+  border: 1px solid var(--zp-pill-border);
   border-radius: 999px;
-  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  box-shadow: var(--zp-pill-shadow);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
   transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
 }
 .zp-apply:hover {
-  background: rgba(255, 255, 255, 0.2);
-  border-color: rgba(255, 255, 255, 0.85);
+  background: var(--zp-pill-hover-bg);
+  border-color: var(--zp-pill-hover-border);
 }
 .zp-apply:active {
   transform: scale(0.97);
 }
 .zp-apply:focus-visible {
-  outline: 2px solid #fff;
+  outline: 2px solid var(--zp-ink-strong);
   outline-offset: 3px;
 }
 
@@ -158,7 +160,7 @@ main {
   justify-content: center;
   padding: 16px;
   box-sizing: border-box;
-  background: radial-gradient(ellipse 60% 38% at 50% 92%, rgb(70, 40, 26) 0%, rgb(34, 19, 12) 30%, rgb(8, 4, 3) 62%, #000 100%);
+  background: var(--zp-stage-pool);
 }
 /* ZUNIGA / PHILOSOPHY printed on the CSS pad like the 3D one */
 .zp-title-fallback {
@@ -177,11 +179,11 @@ main {
   mix-blend-mode: multiply;
 }
 .zp-title-main {
-  font-family: 'Zuniga Mission', system-ui, sans-serif;
+  font-family: var(--zp-font-title);
   font-size: calc(var(--pad-w) * 0.286); /* 'ZUNIGA' = 2.622 em: 75% of the page width */
 }
 .zp-title-sub {
-  font-family: 'Zuniga Mission', system-ui, sans-serif;
+  font-family: var(--zp-font-title);
   font-size: calc(var(--pad-w) * 0.1287); /* 0.45 x ZUNIGA, like the 3D pad */
   margin-top: 0.3em;
 }
@@ -212,7 +214,7 @@ main {
     linear-gradient(90deg, transparent calc(var(--mx2) - 1px), var(--pad-margin) calc(var(--mx2) - 1px), var(--pad-margin) calc(var(--mx2) + 1px), transparent calc(var(--mx2) + 1px)),
     repeating-linear-gradient(180deg, var(--pad-line) 0, var(--pad-line) 1px, transparent 1px, transparent var(--rs)) 0 var(--rt) / 100% calc(100% - var(--rt)) no-repeat,
     var(--pad-paper);
-  box-shadow: 0 3px 0 var(--pad-edge), 0 6px 0 #d8c46a, 0 26px 40px rgba(0, 0, 0, 0.7);
+  box-shadow: 0 3px 0 var(--pad-edge), 0 6px 0 #d8c46a, 0 26px 40px var(--zp-shadow-strong);
   transform: perspective(900px) rotateX(10deg) rotateY(-7deg);
 }
 .zp-pad-css::before {
@@ -224,7 +226,7 @@ main {
   height: calc(var(--pad-w) * var(--pad-binding-h));
   border-radius: 4px;
   background: linear-gradient(180deg, #7a2a27 0%, var(--pad-binding) 55%, #3f1412 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 2px 3px rgba(0, 0, 0, 0.4);
+  box-shadow: inset 0 1px 0 var(--zp-highlight), 0 2px 3px var(--zp-shadow-soft);
 }
 
 /* fill the hero height the layout leaves (container units) */

@@ -68,7 +68,9 @@ try {
     const inVp = (b) => b.left >= 0 && b.top >= 0 && b.right <= m.vw && b.bottom <= m.vh;
     ok(`${vp}: Join buttons overlap neither Apply nor the copy nor each other (>= 4 px) and are fully inside the viewport; exactly one .zp-apply`, m.applyCount === 1 && [...m.btns, m.apply].every(inVp) && m.btns.every((b) => sep(b, m.apply) && sep(b, m.copy)) && sep(m.btns[0], m.btns[1]));
     ok(`${vp}: hero ${m.hero.h.toFixed(0)} px >= 38% of h`, m.hero.h >= Math.round(m.vh * 0.38));
-    ok(`${vp}: Join label not larger than the Apply label (${m.fontJoin} <= ${m.fontApply}), Zuniga Mission`, parseFloat(m.fontJoin) <= parseFloat(m.fontApply) && /Zuniga Mission/.test(m.fam));
+    // t727u MC (tight; Blake t727u: buttons are Times New Roman, only titles in the Mission font): was /Zuniga Mission/ on the Join label.
+    // Now the computed family must be exactly the theme body stack (first family Times New Roman, no Mission anywhere in it).
+    ok(`${vp}: Join label not larger than the Apply label (${m.fontJoin} <= ${m.fontApply}), t727u MC: Times New Roman (${m.fam})`, parseFloat(m.fontJoin) <= parseFloat(m.fontApply) && /^"?Times New Roman"?,\s*Times,\s*serif$/.test(m.fam) && !/Zuniga Mission/.test(m.fam));
     await shot(page, vp === 'phone' ? 'zp-pay-landing-phone.png' : 'zp-pay-landing-desktop.png');
 
     // the flow

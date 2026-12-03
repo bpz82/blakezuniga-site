@@ -22,6 +22,10 @@
 //   BEFORE table; font sizes, button sizes, line heights, gaps are the 74550db values still); (3) main is 100svh (dvh dropped: dvh is what
 //   moved the layout when the iOS toolbar showed / hid; t640u-zp-no-blink.mjs proves the rest). All other assertions unchanged.
 //   Evidence: checks/logs/t619u-zp-one-screen-t640u-before.log (HEAD ebea31b root in a git-show HEAD ebea31b copy (kept outside the repo in zp-landing-notes/scratch-t640u/t640u-before-root)) FAIL / -t640u-after.log PASS.
+// t727u + t728u MEASUREMENT CHANGE (pay-test; Blake t727u: only titles in the Mission font, the rest Times; t728u: the cover STAYS BLACK).
+//   The .zp-apply pill is the same glass pill read from the DARK token set (var(--zp-pill-bg), var(--zp-pill-border), ink-strong text; the
+//   tokens are asserted equal to the old literals) with the Times body font (var(--zp-font-body)), not Zuniga Mission. Radius / min-height /
+//   visibility pins unchanged. Every other row unchanged. Fail-before (8daf673) / pass-after logs: module-system-notes/build-t640u/zp-light-pay-notes/.
 // Optional root: argv[2] or $CHECK_ROOT, else the repo root (parent of checks/).
 // Runs: Node (no browser). Runtime < 1 s. Exits nonzero on fail.
 // Evidence t621u: before (HEAD 74550db files in checks/logs/t621u-before-root): checks/logs/t619u-zp-one-screen-t621u-before.log -> FAIL;
@@ -214,9 +218,17 @@ const zpJs = fs.existsSync(path.join(root, ZP)) ? fs.readdirSync(path.join(root,
 t('no JS touches the button (no zp-apply / button query, no onclick, no click handler)', zpJs.length > 0 && !/zp-apply|querySelector(All)?\(\s*['"][^'"]*button|getElementsByTagName\(\s*['"]button|\.onclick|addEventListener\(\s*['"]click/.test(zpJs));
 const rule = (sel) => { const m = new RegExp(`(^|\\})\\s*${sel.replace(/[.#]/g, '\\$&')}\\s*\\{([^}]*)\\}`).exec(css); return m ? m[2] : ''; };
 const ap = rule('.zp-apply');
-t('.zp-apply = the home glass pill (rgba(14,14,18,.58), 1px rgba(255,255,255,.3) border, 999px radius, min-height 44px, Zuniga Mission, white)',
-  /background:\s*rgba\(14,\s*14,\s*18,\s*0?\.58\)/.test(ap) && /border:\s*1px solid rgba\(255,\s*255,\s*255,\s*0?\.3\)/.test(ap) && /border-radius:\s*999px/.test(ap)
-  && /min-height:\s*44px/.test(ap) && /font-family:\s*'Zuniga Mission'/.test(ap) && /color:\s*#fff\b/.test(ap) && !/display:\s*none|visibility:\s*hidden|opacity:\s*0\s*;/.test(ap), ap.replace(/\s+/g, ' ').trim().slice(0, 100));
+// t727u MC (tight; Blake t727u: buttons are Times, not the Mission font; t728u: the cover stays black): the Apply pill is the SAME glass
+// pill read from the DARK landing tokens (var(--zp-pill-bg), 1px var(--zp-pill-border), var(--zp-ink-strong) text) and those tokens must
+// still be the old values (rgba(14,14,18,.58), rgba(255,255,255,.3), #ffffff: the look is unchanged); the font is var(--zp-font-body)
+// (Times), never Mission. 999px radius, min-height 44px, visible: unchanged.
+const THm = await imp('shared/zp-theme.js');
+const thL = !THm.__err ? THm.themeFor('landing') : null;
+t('t727u MC: .zp-apply = the dark glass pill from the theme (var(--zp-pill-bg) = rgba(14,14,18,.58), 1px var(--zp-pill-border) = rgba(255,255,255,.3), 999px radius, min-height 44px, var(--zp-font-body) Times, var(--zp-ink-strong) = #ffffff; no Mission)',
+  /background:\s*var\(--zp-pill-bg\)/.test(ap) && /border:\s*1px solid var\(--zp-pill-border\)/.test(ap) && /border-radius:\s*999px/.test(ap)
+  && /min-height:\s*44px/.test(ap) && /font-family:\s*var\(--zp-font-body\)/.test(ap) && !/Zuniga Mission|--zp-font-title/.test(ap) && /color:\s*var\(--zp-ink-strong\)/.test(ap) && !/display:\s*none|visibility:\s*hidden|opacity:\s*0\s*;/.test(ap)
+  && !!thL && /^rgba\(14,\s*14,\s*18,\s*0?\.58\)$/.test(thL.mix.pillBg) && /^rgba\(255,\s*255,\s*255,\s*0?\.3\)$/.test(thL.mix.pillBorder) && thL.color.inkStrong === '#ffffff' && THm.ZP_THEME.font.body === "'Times New Roman', Times, serif",
+  ap.replace(/\s+/g, ' ').trim().slice(0, 100));
 const htmlBody = [...css.matchAll(/(?<=^|\})()\s*([^{}]+)\{([^}]*)\}/g)].filter((m) => m[2].split(',').some((s) => /^\s*(html|body)\s*$/.test(s)));
 t('no overflow:hidden / clip on html or body (content must really fit)', htmlBody.length > 0 && htmlBody.every((m) => !/overflow(-y)?\s*:\s*(hidden|clip)/.test(m[3])));
 const mainR = rule('main');
