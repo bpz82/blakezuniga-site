@@ -80,7 +80,7 @@ export const DENY_STATUSES = Object.freeze(['canceled', 'refunded', 'revoked']);
 
 export const PATHS = Object.freeze({
   landing: '/zuniga-philosophy/',
-  cancel: '/zuniga-philosophy/?checkout=cancelled',
+  cancel: ZP_MAIL.welcomePath + '?checkout=cancelled', // Job 4: back to the welcome page (behind the gate), not the cover
   success: '/zp-member/success/',
   notes: '/zp-member/notes/',
   mockCheckout: '/zp-member/mock-checkout/',

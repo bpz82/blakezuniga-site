@@ -82,6 +82,7 @@ const PS = await imp('shared/zp-pay-provider-stripe.js');
 const PM = await imp('shared/zp-pay-provider-mock.js');
 const J = await imp('shared/zp-join.js');
 const D = await imp('functions/_lib/zp-notes-data.js');
+const AT = await imp('shared/zp-access-token.js'); // Job 4: the acceptance token that /api/zp-checkout now requires
 const H = {};
 for (const n of ['zp-checkout', 'zp-webhook', 'zp-claim', 'zp-mock-pay', 'zp-notes', 'zp-session']) H[n] = await imp(`functions/api/${n}.js`);
 
@@ -99,6 +100,17 @@ async function call(mod, method, url, env, { headers = {}, body } = {}) {
   const fnName = 'onRequest' + method[0] + method.slice(1).toLowerCase();
   const fn = mod && (mod[fnName] || mod.onRequest);
   if (typeof fn !== 'function') return { status: -1, text: '', headers: new Headers(), json: null, err: 'no handler ' + fnName };
+  // MEASUREMENT CHANGE (Job 4 Step 2, payment only after acceptance): old bound = checkout was called with NO acceptance cookie and env as given.
+  // New = every call to the checkout handler through this helper PRESENTS a valid acceptance cookie (signed with the env's own strong
+  // ZP_TOKEN_SECRET, else a throwaway one added to the env for that call; the pay logic never reads it), so every checkout row still measures
+  // the same pay behaviour. The REFUSAL (no cookie -> 403) is pinned by checks/proof-zp-accept-gate.mjs section 6, not weakened here.
+  if (mod === H['zp-checkout'] && !AT.__err) {
+    const strong = env && typeof env.ZP_TOKEN_SECRET === 'string' && env.ZP_TOKEN_SECRET.length >= 32;
+    const sec = strong ? env.ZP_TOKEN_SECRET : 'proof-accept-throwaway-secret-0123456789abcdef';
+    env = { ...env, ZP_TOKEN_SECRET: sec };
+    const tok = await AT.signAccessToken({ email: 'reader@example.com', kind: 'access', now: Math.floor(Date.now() / 1000) }, sec);
+    headers = { ...headers, cookie: 'zp_accepted=' + tok };
+  }
   const req = new Request(url, { method, headers, body });
   try {
     const res = await fn(ctx(req, env));
@@ -387,7 +399,9 @@ for (const plan of ['monthly', 'lifetime']) {
     'line_items[0][quantity]': '1',
     'metadata[plan]': plan,
     success_url: ORIGIN_PREVIEW + '/zp-member/success/?session_id={CHECKOUT_SESSION_ID}',
-    cancel_url: ORIGIN_PREVIEW + '/zuniga-philosophy/?checkout=cancelled',
+    // MEASUREMENT CHANGE (Job 4 Step 2): old bound = ORIGIN + '/zuniga-philosophy/?checkout=cancelled' (back to the cover). New = the welcome page
+    // (behind the acceptance gate), read from ZP_MAIL.welcomePath through PATHS.cancel's owner: the cover must not lead back into pay.
+    cancel_url: ORIGIN_PREVIEW + '/zuniga-philosophy/welcome/?checkout=cancelled',
     allow_promotion_codes: 'false',
     customer_email: 'reader@example.com',
   };

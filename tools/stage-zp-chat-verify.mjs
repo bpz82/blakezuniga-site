@@ -64,6 +64,8 @@ const needCombined = [
   'site/zp-member/zp-member.js', 'site/zp-member/zp-member.css', 'site/zp-member/notes/index.html', 'site/zp-member/success/index.html',
   'site/zp-member/mock-checkout/index.html', 'site/zuniga-philosophy/index.html', 'site/zuniga-philosophy/welcome/index.html',
   'site/zp-chat/index.html', 'site/emails/zp-application-received-preview.html', 'site/emails/zp-24h-access-preview.html',
+  // Job 4 Step 2: the acceptance gate (the module + the two Pages middleware files; the pages themselves are served only through them)
+  'shared/zp-accept-gate.js', 'shared/zp-access-token.js', 'functions/zp-member/_middleware.js', 'functions/zuniga-philosophy/welcome/_middleware.js',
 ];
 for (const f of needCombined) (fs.existsSync(path.join(root, f)) ? ok(`combined ${f}`) : bad(`combined missing ${f}`));
 // the cover must not carry Join or a price (Blake t728u): the staged cover files hold no zp-join / zp-pay-config reference
@@ -81,6 +83,8 @@ else !fs.existsSync(embedFile) ? ok('embed endpoint functions/api/zp-embed.js NO
 // 2. bundles + size guard
 const fnDir = path.join(root, 'functions/api');
 const entries = fs.existsSync(fnDir) ? fs.readdirSync(fnDir).filter((f) => f.endsWith('.js')).map((f) => path.join(fnDir, f)) : [];
+// Job 4 Step 2: the two gate middleware files are bundled too (every import must resolve in the staged layout)
+const middlewares = ['functions/zp-member/_middleware.js', 'functions/zuniga-philosophy/welcome/_middleware.js'].map((f) => path.join(root, f)).filter((f) => fs.existsSync(f));
 const dir = process.env.ZP_ESBUILD_DIR || '/workspace/website/chat-tools-t721u';
 let esbuild = null;
 try {
@@ -98,7 +102,7 @@ try {
   vecLiteral = m ? m[1] : '';
 } catch (_) { vecLiteral = ''; }
 if (esbuild) {
-  for (const entry of entries) {
+  for (const entry of [...entries, ...middlewares]) {
     const name = path.relative(root, entry);
     try {
       const res = await esbuild.build({ entryPoints: [entry], bundle: true, write: false, format: 'esm', platform: 'neutral', logLevel: 'silent' });

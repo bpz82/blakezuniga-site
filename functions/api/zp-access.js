@@ -11,6 +11,7 @@
  * Never echoes the token or an email. Always Cache-Control: no-store.
  */
 import { ZP_MAIL } from '../../shared/zp-mail.js';
+import { readAcceptCookie } from '../../shared/zp-accept-gate.js';
 import { secretOk, verifyAccessToken } from '../../shared/zp-access-token.js';
 import { reply, COPY as GATE_COPY } from './zp-apply.js';
 
@@ -29,7 +30,7 @@ async function handleGet(request, env) {
   const secret = env && typeof env === 'object' ? env[ZP_MAIL.envTokenSecretName] : undefined;
   if (!secretOk(secret)) return reply(503, { ok: false, error: COPY.notConfigured });
 
-  const token = url.searchParams.get('t') || '';
+  const token = url.searchParams.get('t') || readAcceptCookie(request) || '';   // after the gate's redirect the token lives only in the HttpOnly cookie
   const v = await verifyAccessToken(token, secret, Math.floor(Date.now() / 1000));
   if (!v.ok) return reply(401, { ok: false, error: COPY.invalid });
   return reply(200, { ok: true, name: v.payload.n, expiresAt: new Date(v.payload.exp * 1000).toISOString() });

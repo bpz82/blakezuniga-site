@@ -7,6 +7,7 @@
  * it should replace emailLooksOk below (no copy of it is made here).
  */
 import { LIMITS, PAY, originAllowed, planById, resolveMode } from '../../shared/zp-pay-config.js';
+import { acceptanceOf } from '../../shared/zp-accept-gate.js';
 import { errorResponse, fail, json, modeInvalid, notFound, providerFor, readJson } from '../_lib/zp-pay-wire.js';
 
 const emailLooksOk = (s) => typeof s === 'string' && s.length >= 3 && s.length <= LIMITS.emailMaxChars && /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>".]+$/.test(s);
@@ -14,6 +15,7 @@ const emailLooksOk = (s) => typeof s === 'string' && s.length >= 3 && s.length <
 export async function onRequestPost({ request, env }) {
   if (!PAY.enabled) return notFound(env);
   if (modeInvalid(env)) return fail(env, 503);
+  if (!(await acceptanceOf(request, env)).ok) return fail(env, 403); // Job 4: checkout only after acceptance (shared/zp-accept-gate.js)
   const b = await readJson(request, LIMITS.checkoutBodyBytes);
   if (b.status) return fail(env, b.status);
   const plan = planById(b.value.plan);

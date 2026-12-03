@@ -33,6 +33,9 @@ const ERROR_TEXT = 'Checkout is unavailable right now. Try again later.';
 // Apply pill computed style -> row custom property
 const LOOK = [['--zj-bg', 'background-color'], ['--zj-bc', 'border-top-color'], ['--zj-bw', 'border-top-width'], ['--zj-radius', 'border-top-left-radius'], ['--zj-shadow', 'box-shadow'], ['--zj-color', 'color'], ['--zj-ls', 'letter-spacing']];
 
+// flow mode (deps.after): the same pill look from the light theme tokens (shared/zp-theme.js), no value typed here
+const FLOW_LOOK = [['--zj-bg', 'var(--zp-pill-bg)'], ['--zj-bc', 'var(--zp-pill-border)'], ['--zj-bw', '1px'], ['--zj-radius', '999px'], ['--zj-shadow', 'var(--zp-pill-shadow)'], ['--zj-color', 'var(--zp-on-gold)'], ['--zj-ls', 'normal']];
+
 export function joinCss() {
   const L = JOIN.layout;
   return `.zp-join { display: flex; flex-wrap: nowrap; justify-content: center; gap: ${L.gapPx}px; box-sizing: border-box; flex: none; align-self: center; position: relative; z-index: 3; max-width: calc(100% - 24px); min-height: ${L.rowMinH}px; margin: 0 auto max(var(--zp-bottom, 16px), env(safe-area-inset-bottom)); }
@@ -42,6 +45,9 @@ export function joinCss() {
 .zp-join-btn:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 .zp-join-err { position: absolute; left: 0; right: 0; top: 100%; margin: 4px 0 0; font: 13px/1.2 var(--zp-font-body); text-align: center; color: var(--zj-color); opacity: 0.85; }
 .zp-join-err:empty { display: none; }
+.zp-join-flow { margin: 12px auto; max-width: 100%; flex-wrap: wrap; }
+.zp-join-flow .zp-join-btn { font-size: min(16px, 3.9vw); }
+.zp-join-flow .zp-join-err { position: static; flex-basis: 100%; }
 .zp-join[data-zj-mode] { position: absolute; margin: 0; max-width: none; pointer-events: none; }
 .zp-join[data-zj-mode] .zp-join-btn { pointer-events: auto; }
 .zp-join[data-zj-mode="inline"] { top: var(--zj-top); left: var(--zj-left); height: var(--zj-h); align-items: center; margin-right: env(safe-area-inset-right, 0px); }
@@ -88,7 +94,10 @@ export function mount(container, deps = {}) {
   try {
     if (!JOIN.enabled || !PAY.enabled || !container || typeof container.querySelector !== 'function') return null;
     const doc = container.ownerDocument;
-    const apply = container.querySelector('.zp-apply');
+    // deps.after (t640u Step 2): mount in the flow right after that element (the welcome page's #offer line), no .zp-apply needed; the
+    // look then comes from the theme tokens (shared/zp-theme.js) instead of the Apply pill. Without deps.after nothing changes.
+    const after = deps.after || null;
+    const apply = after || container.querySelector('.zp-apply');
     if (!doc || !apply || !apply.parentNode) return null;
     injectCss(doc);
     const row = doc.createElement('div');
@@ -96,7 +105,8 @@ export function mount(container, deps = {}) {
     row.setAttribute('role', 'group');
     row.setAttribute('aria-label', 'Join');
     const gcs = deps.getComputedStyle || (typeof getComputedStyle === 'function' ? getComputedStyle : null);
-    if (gcs) { const cs = gcs(apply); for (const [v, p] of LOOK) row.style.setProperty(v, cs.getPropertyValue(p)); }
+    if (after) { row.className = 'zp-join zp-join-flow'; for (const [v, tok] of FLOW_LOOK) row.style.setProperty(v, tok); }
+    else if (gcs) { const cs = gcs(apply); for (const [v, p] of LOOK) row.style.setProperty(v, cs.getPropertyValue(p)); }
     const error = doc.createElement('p');
     error.className = 'zp-join-err';
     error.setAttribute('role', 'status');
@@ -132,6 +142,7 @@ export function mount(container, deps = {}) {
     }
     row.append(...buttons, error);
     apply.after(row);
+    if (after) return { row, buttons, error, place() {}, unmount() { row.remove(); } };
     const place = placer(doc, row, apply, gcs);
     place(); // synchronous, before the first paint with the row: the hero never gives up the row's height
     const RO = doc.defaultView && doc.defaultView.ResizeObserver;

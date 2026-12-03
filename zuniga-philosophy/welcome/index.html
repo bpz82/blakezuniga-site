@@ -41,30 +41,30 @@ import { installTheme, ZP_THEME } from '../../shared/zp-theme.js';
 import { ZP_HERO } from '../../shared/zp-hero.js';
 import { PAD_TITLE } from '../zp-fit.js';
 import { padSpec } from '../zp-entrance.js';
+import { mount as mountJoin } from '../../shared/zp-join.js';   // Step 2: the ONE Join pop-in; this page is behind the acceptance gate
 
 // t729u: the same relative font url the static token node was generated with (tools/zp-theme-css.mjs --font-url), so installTheme reuses the node
 const FONT_URL = '../../' + ZP_THEME.font.titleFile;
 installTheme(document, { surface: 'welcome', fontUrl: FONT_URL });   // t728u: the light surface's token style
 document.getElementById('offer').textContent = priceOfferLine();
+mountJoin(document.querySelector('main'), { after: document.getElementById('offer') });   // the Join buttons under the offer line (labels + prices come from zp-pay-config.js)
 const poster = document.getElementById('poster');
 poster.src = '../../' + ZP_HERO.poster;                  // the GIF's first frame (the still fallback)
 const stage = document.querySelector('.stage');
 stage.style.aspectRatio = ZP_HERO.width + ' / ' + ZP_HERO.height;   // the hero's shape, from zp-hero.js (not copied here)
 document.querySelector('main').style.maxWidth = ZP_HERO.width + 'px';
 
-// the access link: ?t=<token> is checked once against the API (GET). Any failure keeps the page as it is (no token line).
-const tok = new URLSearchParams(location.search).get('t');
-if (tok) {
-  fetch('/api/zp-access?t=' + encodeURIComponent(tok), { cache: 'no-store', credentials: 'omit' }).then(async (r) => {
-    const line = document.getElementById('token');
-    if (r.status === 200) {
-      const j = await r.json();
-      if (j && j.ok && j.expiresAt) line.textContent = 'Your access link is valid until ' + new Date(j.expiresAt).toLocaleString();
-    } else if (r.status === 401) {
-      line.textContent = 'This link is not valid or has expired.';
-    }
-  }).catch(() => { /* no API here (static preview): no token line */ });
-}
+// the access link: the gate (shared/zp-accept-gate.js) already took ?t= into an HttpOnly cookie and redirected, so there is no token here.
+// The API reads that cookie and answers the expiry. Any failure keeps the page as it is (no token line).
+fetch('/api/zp-access', { cache: 'no-store', credentials: 'same-origin' }).then(async (r) => {
+  const line = document.getElementById('token');
+  if (r.status === 200) {
+    const j = await r.json();
+    if (j && j.ok && j.expiresAt) line.textContent = 'Your access link is valid until ' + new Date(j.expiresAt).toLocaleString();
+  } else if (r.status === 401) {
+    line.textContent = 'This link is not valid or has expired.';
+  }
+}).catch(() => { /* no API here (static preview): no token line */ });
 
 // the live gold title. Any failure (no WebGL, font, scene off) leaves the poster image in place.
 const canvas = document.getElementById('gold');
