@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="robots" content="noindex, nofollow">
+<title>Membership - Zuniga Philosophy</title>
+<!-- WB-38 (preview only): return page after checkout. Calls /api/zp-claim, which sets the HttpOnly access cookie. A shell: no notes here. -->
+<link rel="stylesheet" href="../zp-member.css">
+</head>
+<body data-page="success">
+<main>
+  <p class="zpm-mark">ZUNIGA PHILOSOPHY</p>
+  <section id="zpm-in" hidden>
+    <h1>You’re in.</h1>
+    <p id="zpm-plan"></p>
+    <div class="zpm-actions">
+      <a class="zpm-btn zpm-primary" href="/zp-member/notes/">Open the notes</a>
+    </div>
+  </section>
+  <section id="zpm-failed" hidden>
+    <h1>Membership</h1>
+    <p>This payment could not be confirmed.</p>
+    <p><a href="/zuniga-philosophy/">Back to Zuniga Philosophy</a></p>
+  </section>
+</main>
+<script type="module" src="../zp-member.js"></script>
+</body>
+</html>

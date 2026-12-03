@@ -1,0 +1,114 @@
+#!/usr/bin/env node
+// tools/zp-pay-browser-pass.mjs (WB-38; a local test tool, NOT deployed). One short browser pass over the mock pay flow:
+// Playwright chromium (software GL: swiftshader, the same launch setup as checks/t640u-zp-adopts-shared.mjs), viewports phone 390x844
+// (dpr 3, touch) and desktop 1280x800, the local tools/zp-pay-dev-server.mjs (static files + the REAL functions/api handlers, mock
+// mode). Network: only localhost and the page's own three.js CDN (cdn.jsdelivr.net, from the landing's importmap) are let through;
+// every other request is aborted and FAILS the pass (api.stripe.com included). Closes every server / browser it started.
+// Measures the landing (one screen, Join row on one line, hero >= 38% of h) and walks: Join Monthly -> mock checkout -> Pay (mock)
+// -> success (cookie set) -> notes (sample notes); then a fresh context (no cookie) -> notes = members-only message.
+// Usage: node tools/zp-pay-browser-pass.mjs [out dir]   (default /workspace/website/module-system-notes/build-t640u). Exit 0 = all ok.
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { launchBrowser, loadPlaywright } from './zp-pw-launch.mjs';
+import { fileURLToPath } from 'node:url';
+import { start } from './zp-pay-dev-server.mjs';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const OUT = path.resolve(process.argv[2] || '/workspace/website/module-system-notes/build-t640u');
+let fails = 0;
+const ok = (name, cond, extra = '') => { if (!cond) fails++; console.log(`${cond ? 'PASS' : 'FAIL'} ${name}${extra ? ' — ' + extra : ''}`); return cond; };
+
+const PW = loadPlaywright(); // the one loader: tools/zp-pw-launch.mjs
+if (!ok('Playwright available', !!PW)) process.exit(1);
+const srv = await start(0);
+const base = `http://localhost:${srv.port}`;
+const browser = await launchBrowser(PW);
+const blocked = [];
+const VPS = {
+  phone: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true },
+  desktop: { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 },
+};
+async function newPage(vp) {
+  const ctx = await browser.newContext({ ...VPS[vp], reducedMotion: 'no-preference' });
+  await ctx.route('**/*', (route) => {
+    const u = new URL(route.request().url());
+    if (u.hostname === 'localhost' || u.hostname === '127.0.0.1' || u.hostname === 'cdn.jsdelivr.net') return route.continue();
+    blocked.push(u.href); return route.abort();
+  });
+  const page = await ctx.newPage();
+  const errs = [];
+  page.on('pageerror', (e) => errs.push(String(e.message)));
+  return { ctx, page, errs };
+}
+const shot = (page, name) => page.screenshot({ path: path.join(OUT, name) });
+
+try {
+  for (const vp of ['phone', 'desktop']) {
+    const { ctx, page, errs } = await newPage(vp);
+    await page.goto(base + '/zuniga-philosophy/', { waitUntil: 'load', timeout: 60000 });
+    await page.waitForSelector('.zp-join .zp-join-btn', { timeout: 30000 });
+    await page.waitForFunction(() => document.documentElement.dataset.zpReady === '1' || !!document.querySelector('.zp-fallback'), null, { timeout: 60000, polling: 200 });
+    await page.waitForTimeout(3500); // entrance done
+    const m = await page.evaluate(() => {
+      const r = (el) => { const b = el.getBoundingClientRect(); return { top: b.top, bottom: b.bottom, left: b.left, right: b.right, h: b.height, w: b.width }; };
+      const btns = [...document.querySelectorAll('.zp-join-btn')];
+      return {
+        vh: innerHeight, vw: innerWidth, scrollH: document.documentElement.scrollHeight, bodyScrollH: document.body.scrollHeight,
+        labels: btns.map((b) => b.textContent), btns: btns.map(r), apply: r(document.querySelector('.zp-apply')), hero: r(document.getElementById('zp-hero')),
+        row: r(document.querySelector('.zp-join')), copy: r(document.getElementById('zp-copy')), applyCount: document.querySelectorAll('.zp-apply').length,
+        fontJoin: getComputedStyle(btns[0]).fontSize, fontApply: getComputedStyle(document.querySelector('.zp-apply')).fontSize, fam: getComputedStyle(btns[0]).fontFamily,
+      };
+    });
+    console.log(`     ${vp} landing: ${JSON.stringify(m)}`);
+    ok(`${vp}: labels 'Join Monthly - $100' / 'Join Lifetime - $500'`, JSON.stringify(m.labels) === JSON.stringify(['Join Monthly - $100', 'Join Lifetime - $500']));
+    ok(`${vp}: one screen, no vertical scroll (scrollHeight ${m.scrollH} <= innerHeight ${m.vh})`, m.scrollH <= m.vh && m.bodyScrollH <= m.vh);
+    ok(`${vp}: Join row fully visible and on ONE line (both buttons same top, inside the viewport width)`, m.row.bottom <= m.vh && Math.abs(m.btns[0].top - m.btns[1].top) < 0.5 && m.btns[0].left >= 0 && m.btns[1].right <= m.vw && m.btns.every((b) => b.h >= 44));
+    const sep = (a, b) => a.right + 4 <= b.left || b.right + 4 <= a.left || a.bottom + 4 <= b.top || b.bottom + 4 <= a.top; // >= 4 px clear on some axis
+    const inVp = (b) => b.left >= 0 && b.top >= 0 && b.right <= m.vw && b.bottom <= m.vh;
+    ok(`${vp}: Join buttons overlap neither Apply nor the copy nor each other (>= 4 px) and are fully inside the viewport; exactly one .zp-apply`, m.applyCount === 1 && [...m.btns, m.apply].every(inVp) && m.btns.every((b) => sep(b, m.apply) && sep(b, m.copy)) && sep(m.btns[0], m.btns[1]));
+    ok(`${vp}: hero ${m.hero.h.toFixed(0)} px >= 38% of h`, m.hero.h >= Math.round(m.vh * 0.38));
+    ok(`${vp}: Join label not larger than the Apply label (${m.fontJoin} <= ${m.fontApply}), Zuniga Mission`, parseFloat(m.fontJoin) <= parseFloat(m.fontApply) && /Zuniga Mission/.test(m.fam));
+    await shot(page, vp === 'phone' ? 'zp-pay-landing-phone.png' : 'zp-pay-landing-desktop.png');
+
+    // the flow
+    await Promise.all([page.waitForURL(/\/zp-member\/mock-checkout\//, { timeout: 20000 }), page.locator('.zp-join-btn').first().click()]);
+    await page.waitForSelector('#zpm-checkout:not([hidden])', { timeout: 15000 });
+    const co = await page.evaluate(() => ({ banner: document.querySelector('.zpm-banner').textContent, plan: document.getElementById('zpm-plan').textContent, price: document.getElementById('zpm-price').textContent, robots: document.querySelector('meta[name=robots]').content }));
+    ok(`${vp}: mock checkout shows the banner, plan and price, noindex`, co.banner === 'TEST MODE - MOCK CHECKOUT - no card, no money' && co.plan === 'Zuniga Philosophy - Monthly' && co.price === '$100 a month' && /noindex/.test(co.robots), JSON.stringify(co));
+    if (vp === 'phone') await shot(page, 'zp-pay-mock-checkout-phone.png');
+    await Promise.all([page.waitForURL(/\/zp-member\/success\//, { timeout: 20000 }), page.click('#zpm-pay')]);
+    await page.waitForSelector('#zpm-in:not([hidden]), #zpm-failed:not([hidden])', { timeout: 15000 });
+    const su = await page.evaluate(() => ({ inVisible: !document.getElementById('zpm-in').hidden, h1: document.querySelector('#zpm-in h1').textContent, plan: document.getElementById('zpm-plan').textContent }));
+    const cookies = await ctx.cookies();
+    const ck = cookies.find((c) => c.name === 'zp_access');
+    ok(`${vp}: success page says "You’re in." and the zp_access cookie is HttpOnly, SameSite Lax`, su.inVisible && su.h1 === 'You’re in.' && !!ck && ck.httpOnly && ck.sameSite === 'Lax', JSON.stringify(su));
+    const jsCookie = await page.evaluate(() => document.cookie);
+    ok(`${vp}: the access cookie is not readable from page JS`, !/zp_access/.test(jsCookie));
+    if (vp === 'phone') await shot(page, 'zp-pay-success-phone.png');
+    await Promise.all([page.waitForURL(/\/zp-member\/notes\//, { timeout: 20000 }), page.click('text=Open the notes')]);
+    await page.waitForSelector('#zpm-member:not([hidden]), #zpm-locked:not([hidden])', { timeout: 15000 });
+    const no = await page.evaluate(() => ({ member: !document.getElementById('zpm-member').hidden, items: document.querySelectorAll('#zpm-list li').length, first: (document.querySelector('#zpm-list li p:last-child') || {}).textContent || '' }));
+    ok(`${vp}: notes page (member) renders the 3 sample notes`, no.member && no.items === 3 && /SAMPLE NOTE/.test(no.first), JSON.stringify(no));
+    if (vp === 'phone') await shot(page, 'zp-pay-notes-member-phone.png');
+    ok(`${vp}: no page errors`, errs.length === 0, errs.join(' | '));
+    await ctx.close();
+
+    const fresh = await newPage(vp);
+    await fresh.page.goto(base + '/zp-member/notes/', { waitUntil: 'load' });
+    await fresh.page.waitForSelector('#zpm-member:not([hidden]), #zpm-locked:not([hidden])', { timeout: 15000 });
+    const nm = await fresh.page.evaluate(() => ({ locked: !document.getElementById('zpm-locked').hidden, text: document.querySelector('#zpm-locked p').textContent, items: document.querySelectorAll('#zpm-list li').length, html: document.documentElement.outerHTML }));
+    ok(`${vp}: notes page (no cookie) shows "Members only. Apply for access or join." and no notes`, nm.locked && nm.text === 'Members only. Apply for access or join.' && nm.items === 0 && !/SAMPLE NOTE/.test(nm.html));
+    if (vp === 'phone') await shot(fresh.page, 'zp-pay-notes-nonmember-phone.png');
+    await fresh.ctx.close();
+  }
+} catch (e) {
+  ok('browser pass ran to the end', false, String(e && e.message || e).split('\n')[0]);
+} finally {
+  await browser.close();
+  await srv.close();
+}
+ok('no request left the machine except the three.js CDN (blocked list empty)', blocked.length === 0, blocked.slice(0, 5).join(' '));
+console.log(`     api calls: ${srv.log.join(', ')}`);
+console.log(fails ? `FAIL zp-pay browser pass (${fails})` : 'PASS zp-pay browser pass');
+process.exit(fails ? 1 : 0);

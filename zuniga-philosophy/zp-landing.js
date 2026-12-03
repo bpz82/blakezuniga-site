@@ -31,6 +31,7 @@ function applyLayout() {
 }
 applyLayout();
 if (window.ResizeObserver) new ResizeObserver(applyLayout).observe(box); else window.addEventListener('resize', applyLayout);
+import('../shared/zp-join.js').then((J) => J.mount(box), (e) => console.warn('[zp] join unavailable:', e && e.message ? e.message : e)); // WB-38 Join pop-in (off: JOIN.enabled / PAY.enabled)
 
 /* ---------------- title font (explicit FontFace, started right away, parallel to three.js) ---------------- */
 const padFont = (typeof FontFace === 'function' && document.fonts)

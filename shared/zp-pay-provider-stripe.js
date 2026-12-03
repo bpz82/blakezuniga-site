@@ -1,0 +1,246 @@
+/*
+ * shared/zp-pay-provider-stripe.js (WB-38, preview only). The REAL Stripe provider: plain fetch to https://api.stripe.com/v1
+ * (form-encoded, 'Authorization: Bearer ' + env.STRIPE_SECRET_KEY). fetch is injectable (deps.fetch) so proofs use a fake; no npm.
+ * Same interface as shared/zp-pay-provider-mock.js (one interface, two implementations; which one runs = PAY.mode / ZP_PAY_MODE):
+ *   createCheckoutSession(env, {plan, origin, email?}, deps?) -> {id, url}
+ *   retrieveSession(env, id, deps?) -> {paid, plan, email, customer, mode, created, livemode, amountTotal, currency, clientReferenceId}
+ *   sessionMatchesPlan(session, plan) -> true only when amount_total === amountCents, currency (lowercased) === plan.currency and
+ *       client_reference_id starts with CLIENT_REF_PREFIX (zp-pay5 F3; claim -> 403 and webhook -> ignored otherwise). In
+ *       subscription mode the session amount_total is the first invoice total, so it must equal the monthly amount.
+ *   verifyWebhook(rawBody, signatureHeader, env, now?) -> parsed event, or throws PayError(400 | 503)
+ *   eventToMembership(event) -> {key, keys, record} | null
+ *
+ * PRICES (STEP 1): each plan's Stripe Price is found by its lookup key (PLANS[plan].lookupKey in shared/zp-pay-config.js:
+ *   GET /v1/prices?lookup_keys[]=<key>&active=true&expand[]=data.product) and VERIFIED against the config before any session:
+ *   exactly one Price, livemode false, active, the same lookup key, unit_amount === amountCents, currency, and the interval
+ *   (monthly: recurring.interval 'month', interval_count 1) or one_time (lifetime: recurring null). Any mismatch or a missing
+ *   Price -> PayError(503, code 'price-mismatch'): no session, no inline price_data fallback. The Session then uses
+ *   line_items[0][price] = <resolved id>, quantity 1. The module-level cache holds the resolved Price ID only (never an amount).
+ *
+ * Checkout Session: mode 'subscription' (monthly) or 'payment' (lifetime), success_url <origin>/zp-member/success/?session_id={CHECKOUT_SESSION_ID},
+ * cancel_url <origin>/zuniga-philosophy/?checkout=cancelled, allow_promotion_codes false, client_reference_id, customer_email when
+ * given, metadata {plan}. NO payment_method_types parameter: Stripe's dynamic payment methods then offer cards plus Apple Pay /
+ * Google Pay / Link on hosted Checkout automatically (turn them on in Dashboard > Settings > Payment methods). Apple Pay on
+ * Stripe-HOSTED Checkout needs no Apple Pay domain verification (the page is on checkout.stripe.com).
+ * The origin is the REQUEST URL's origin (functions/api/zp-checkout.js) and must pass originAllowed(origin, 'stripe').
+ * TEST MODE (guard): only sk_test_ / rk_test_ keys unless PAY.allowLive is edited to true; a session or event with livemode true is
+ * refused too (claim 403, checkout 403, webhook 400).
+ * Webhook verification = the Stripe scheme exactly: header 't=<unix ts>,v1=<hex HMAC-SHA256(secret, "<ts>.<raw body>")>' (several
+ * v1 allowed), |now - t| <= TTL.webhookToleranceS (300 s), constant-time compare, THEN JSON.parse. The secret is the whole
+ * whsec_... string as UTF-8 (Stripe's documented key). The mock provider uses THESE functions.
+ */
+import { CLIENT_REF_PREFIX, ENV_NAMES, PAY, PATHS, TTL, originAllowed, planById, resolveMode } from './zp-pay-config.js';
+import { concat, hexDecode, hmacSha256, randomHex, timingSafeEqual, utf8, utf8Decode } from './zp-crypto.js';
+
+export const STRIPE_API = 'https://api.stripe.com/v1';
+
+export class PayError extends Error {
+  constructor(status, message, code) { super(message); this.status = status; if (code) this.code = code; }
+}
+
+export const isTestKey = (k) => typeof k === 'string' && /^(sk|rk)_test_/.test(k);
+const keyOk = (k) => isTestKey(k) || (PAY.allowLive === true && /^(sk|rk)_live_/.test(k));
+function stripeKey(env) {
+  const k = env ? env[ENV_NAMES.stripeSecretKey] : undefined;
+  if (typeof k !== 'string' || !k) throw new PayError(503, ENV_NAMES.stripeSecretKey + ' missing');
+  if (!keyOk(k)) throw new PayError(503, ENV_NAMES.stripeSecretKey + ' refused: test keys only');
+  return k;
+}
+function assertStripe(env) {
+  if (resolveMode(env) !== 'stripe') throw new PayError(500, 'stripe provider used outside stripe mode');
+}
+const sessionIdOk = (id) => typeof id === 'string' && (/^cs_test_[A-Za-z0-9]{8,250}$/.test(id) || (PAY.allowLive === true && /^cs_live_[A-Za-z0-9]{8,250}$/.test(id)));
+export const isSessionId = sessionIdOk;
+const priceIdOk = (id) => typeof id === 'string' && /^price_[A-Za-z0-9_]{1,250}$/.test(id);
+
+/* ---------------- prices: lookup by key, verify against the config, cache the ID ---------------- */
+const priceCache = new Map(); // plan lookupKey -> resolved Price id (ids only; a cache of ids, never of amounts)
+export function _resetPriceCacheForTests() { priceCache.clear(); }
+
+// pure: null when the Stripe Price matches the plan in the config, else a short reason (never a key, never the whole object)
+export function priceMismatch(plan, p) {
+  if (!plan || !p || typeof p !== 'object' || p.object !== 'price') return 'not a price';
+  if (!priceIdOk(p.id)) return 'id';
+  if (p.livemode !== false) return 'livemode';
+  if (p.active !== true) return 'inactive';
+  if (p.lookup_key !== plan.lookupKey) return 'lookup key';
+  if (p.unit_amount !== plan.amountCents) return 'amount';
+  if (p.currency !== plan.currency) return 'currency';
+  if (plan.recurring) {
+    if (p.type !== 'recurring' || !p.recurring || typeof p.recurring !== 'object') return 'type';
+    if (p.recurring.interval !== plan.recurring) return 'interval';
+    if (p.recurring.interval_count !== 1) return 'interval_count';
+  } else if (p.type !== 'one_time' || p.recurring != null) {
+    return 'one_time';
+  }
+  return null;
+}
+
+// the Price id for a plan: cached, else GET by lookup key + verify (any failure -> PayError 503 'price-mismatch', no session)
+export async function resolvePrice(key, plan, f) {
+  const cached = priceCache.get(plan.lookupKey);
+  if (cached) return cached;
+  const q = new URLSearchParams();
+  q.append('lookup_keys[]', plan.lookupKey);
+  q.set('active', 'true');
+  q.append('expand[]', 'data.product');
+  const res = await f(STRIPE_API + '/prices?' + q.toString(), { method: 'GET', headers: { Authorization: 'Bearer ' + key } });
+  const j = await stripeJson(res);
+  if (!Array.isArray(j.data) || j.data.length !== 1) throw new PayError(503, 'price missing or ambiguous', 'price-mismatch');
+  const why = priceMismatch(plan, j.data[0]);
+  if (why) throw new PayError(503, 'price mismatch: ' + why, 'price-mismatch');
+  priceCache.set(plan.lookupKey, j.data[0].id);
+  return j.data[0].id;
+}
+
+// the Checkout Session form (pure). priceId = the verified Stripe Price id (no inline price_data)
+export function checkoutForm(plan, origin, email, ref, priceId) {
+  const p = planById(plan);
+  if (!p || !priceIdOk(priceId)) throw new PayError(503, 'no verified price', 'price-mismatch');
+  const f = new URLSearchParams();
+  f.set('mode', p.mode);
+  f.set('line_items[0][price]', priceId);
+  f.set('line_items[0][quantity]', '1');
+  f.set('success_url', origin + PATHS.success + '?session_id={CHECKOUT_SESSION_ID}');
+  f.set('cancel_url', origin + PATHS.cancel);
+  f.set('client_reference_id', ref);
+  f.set('allow_promotion_codes', 'false');
+  f.set('metadata[plan]', p.id);
+  if (p.mode === 'subscription') f.set('subscription_data[metadata][plan]', p.id);
+  else { f.set('customer_creation', 'always'); f.set('payment_intent_data[metadata][plan]', p.id); }
+  if (email) f.set('customer_email', email);
+  return f;
+}
+
+async function stripeJson(res) {
+  let j = null;
+  try { j = await res.json(); } catch (_) { j = null; }
+  if (!res.ok || !j || typeof j !== 'object') throw new PayError(502, 'stripe api error ' + res.status);
+  return j;
+}
+
+export async function createCheckoutSession(env, { plan, origin, email } = {}, deps = {}) {
+  assertStripe(env);
+  const p = planById(plan);
+  if (!p) throw new PayError(400, 'unknown plan');
+  if (!originAllowed(origin, 'stripe')) throw new PayError(403, 'origin not allowed');
+  const key = stripeKey(env);
+  const f = deps.fetch || globalThis.fetch;
+  const priceId = await resolvePrice(key, p, f);
+  const res = await f(STRIPE_API + '/checkout/sessions', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: checkoutForm(plan, origin, email, CLIENT_REF_PREFIX + randomHex(12), priceId).toString(),
+  });
+  const j = await stripeJson(res);
+  if (j.livemode !== false && PAY.allowLive !== true) throw new PayError(403, 'live session refused');
+  if (typeof j.id !== 'string' || typeof j.url !== 'string' || !j.url.startsWith(PATHS.stripeCheckoutPrefix)) throw new PayError(502, 'unexpected checkout session');
+  return { id: j.id, url: j.url };
+}
+
+export async function retrieveSession(env, id, deps = {}) {
+  assertStripe(env);
+  if (!sessionIdOk(id)) throw new PayError(400, 'bad session id');
+  const key = stripeKey(env);
+  const f = deps.fetch || globalThis.fetch;
+  const s = await stripeJson(await f(STRIPE_API + '/checkout/sessions/' + encodeURIComponent(id), { method: 'GET', headers: { Authorization: 'Bearer ' + key } }));
+  if (s.livemode !== false && PAY.allowLive !== true) throw new PayError(403, 'live session refused');
+  return {
+    paid: s.payment_status === 'paid' && s.status === 'complete',
+    plan: s.metadata && typeof s.metadata.plan === 'string' ? s.metadata.plan : null,
+    email: (s.customer_details && s.customer_details.email) || s.customer_email || null,
+    customer: typeof s.customer === 'string' ? s.customer : null,
+    mode: s.mode,
+    created: s.created,
+    livemode: s.livemode === true,
+    amountTotal: s.amount_total,
+    currency: s.currency,
+    clientReferenceId: s.client_reference_id,
+  };
+}
+
+// pure (the ONE amount / currency / reference check, used by the claim and by eventToMembership). Accepts the Stripe object
+// (amount_total, currency, client_reference_id) or the retrieveSession shape (amountTotal, currency, clientReferenceId).
+export function sessionMatchesPlan(o, plan) {
+  const p = typeof plan === 'string' ? planById(plan) : plan;
+  if (!o || typeof o !== 'object' || !p) return false;
+  const amount = 'amountTotal' in o ? o.amountTotal : o.amount_total;
+  const ref = 'clientReferenceId' in o ? o.clientReferenceId : o.client_reference_id;
+  return Number.isInteger(amount) && amount === p.amountCents
+    && typeof o.currency === 'string' && o.currency.toLowerCase() === p.currency
+    && typeof ref === 'string' && ref.length > CLIENT_REF_PREFIX.length && ref.startsWith(CLIENT_REF_PREFIX);
+}
+
+/* ---------------- Stripe webhook signature scheme (the ONE owner; the mock provider uses these) ---------------- */
+const asBytes = (raw) => (raw instanceof Uint8Array ? raw : utf8(raw));
+export const signedPayload = (ts, raw) => concat(utf8(String(ts) + '.'), asBytes(raw));
+
+export async function verifyStripeSignature(raw, header, secret, now = Date.now(), toleranceS = TTL.webhookToleranceS) {
+  if (typeof secret !== 'string' || !secret) throw new PayError(503, 'webhook secret missing');
+  if (typeof header !== 'string' || !header || header.length > 4096) throw new PayError(400, 'no signature');
+  let t = null;
+  const v1 = [];
+  for (const part of header.split(',')) {
+    const i = part.indexOf('=');
+    if (i < 1) throw new PayError(400, 'malformed signature header');
+    const k = part.slice(0, i).trim(), v = part.slice(i + 1).trim();
+    if (k === 't') { if (t !== null || !/^\d{1,12}$/.test(v)) throw new PayError(400, 'malformed timestamp'); t = Number(v); }
+    else if (k === 'v1') { if (/^[0-9a-f]{64}$/.test(v)) v1.push(hexDecode(v)); }
+  }
+  if (t === null || v1.length === 0) throw new PayError(400, 'malformed signature header');
+  if (Math.abs(Math.floor(now / 1000) - t) > toleranceS) throw new PayError(400, 'timestamp outside tolerance');
+  const want = await hmacSha256(secret, signedPayload(t, raw));
+  let match = false;
+  for (const s of v1) match = timingSafeEqual(s, want) || match; // checks every candidate
+  if (!match) throw new PayError(400, 'signature mismatch');
+  // ONLY now (the signature is verified) is the body parsed
+  let ev;
+  try { ev = JSON.parse(utf8Decode(asBytes(raw))); } catch (_) { throw new PayError(400, 'body is not JSON'); }
+  if (!ev || typeof ev !== 'object' || typeof ev.id !== 'string' || !/^evt_[A-Za-z0-9_]{1,250}$/.test(ev.id) || typeof ev.type !== 'string' || !ev.data || typeof ev.data.object !== 'object' || !ev.data.object) throw new PayError(400, 'not a Stripe event');
+  if (ev.livemode !== false && PAY.allowLive !== true) throw new PayError(400, 'live event refused');
+  return ev;
+}
+
+export async function verifyWebhook(raw, header, env, now = Date.now()) {
+  assertStripe(env);
+  const secret = env ? env[ENV_NAMES.stripeWebhookSecret] : undefined;
+  if (typeof secret !== 'string' || !secret) throw new PayError(503, ENV_NAMES.stripeWebhookSecret + ' missing');
+  return verifyStripeSignature(raw, header, secret, now);
+}
+
+/* ---------------- Stripe event -> membership record (pure; the mock provider uses this too) ---------------- */
+const SUB_STATUS = { active: 'active', trialing: 'active', past_due: 'past_due', canceled: 'canceled', unpaid: 'canceled', incomplete_expired: 'canceled', paused: 'canceled' };
+const cusKey = (c) => (typeof c === 'string' && c ? 'cus:' + c : null);
+
+// the six event types in WEBHOOK_EVENTS (shared/zp-pay-config.js) are the ONLY ones with a case here
+export function eventToMembership(event) {
+  const o = event && event.data && event.data.object;
+  if (!o || typeof o !== 'object') return null;
+  const at = typeof event.created === 'number' ? event.created * 1000 : null;
+  switch (event.type) {
+    case 'checkout.session.completed':
+    case 'checkout.session.async_payment_succeeded': {
+      const p = planById(o.metadata && o.metadata.plan);
+      if (o.payment_status !== 'paid' || !p || o.mode !== p.mode || typeof o.id !== 'string' || !sessionMatchesPlan(o, p)) return null;
+      const keys = [cusKey(o.customer), 'cs:' + o.id].filter(Boolean);
+      const email = (o.customer_details && o.customer_details.email) || o.customer_email || null;
+      return { key: keys[0], keys, record: { plan: p.id, email, status: 'active', createdAt: at, sessionId: o.id } };
+    }
+    case 'invoice.paid': {
+      const k = cusKey(o.customer);
+      return k ? { key: k, keys: [k], record: { status: 'active' } } : null;
+    }
+    case 'customer.subscription.updated':
+    case 'customer.subscription.deleted': {
+      const k = cusKey(o.customer);
+      const st = event.type.endsWith('.deleted') ? 'canceled' : SUB_STATUS[o.status];
+      return k && st ? { key: k, keys: [k], record: { status: st } } : null;
+    }
+    case 'charge.refunded': {
+      const k = cusKey(o.customer);
+      return k && o.refunded === true ? { key: k, keys: [k], record: { status: 'refunded' } } : null;
+    }
+    default:
+      return null;
+  }
+}

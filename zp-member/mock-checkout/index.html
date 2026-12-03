@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="robots" content="noindex, nofollow">
+<title>Mock checkout - Zuniga Philosophy</title>
+<!-- WB-38 (preview only): the MOCK hosted checkout. Used only when the pay mode is 'mock' (shared/zp-pay-config.js). -->
+<link rel="stylesheet" href="../zp-member.css">
+</head>
+<body data-page="mock-checkout">
+<main>
+  <p class="zpm-banner" role="note">TEST MODE - MOCK CHECKOUT - no card, no money</p>
+  <p class="zpm-mark">ZUNIGA PHILOSOPHY</p>
+  <section id="zpm-checkout" hidden>
+    <h1 id="zpm-plan"></h1>
+    <p id="zpm-price" class="zpm-price"></p>
+    <p class="zpm-muted">This page stands in for Stripe Checkout while the site runs in test mode. Nothing is charged.</p>
+    <div class="zpm-actions">
+      <button type="button" id="zpm-pay" class="zpm-btn zpm-primary">Pay (mock)</button>
+      <button type="button" id="zpm-cancel" class="zpm-btn">Cancel</button>
+    </div>
+    <p id="zpm-error" class="zpm-muted" role="status"></p>
+  </section>
+  <section id="zpm-invalid" hidden>
+    <h1>Checkout</h1>
+    <p>This checkout link is not valid.</p>
+    <p><a href="/zuniga-philosophy/">Back to Zuniga Philosophy</a></p>
+  </section>
+</main>
+<script type="module" src="../zp-member.js"></script>
+</body>
+</html>
