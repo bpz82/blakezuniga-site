@@ -148,6 +148,9 @@ const IDX = readData(R.DATA_FILES.index);
 const CAL = readData(R.DATA_FILES.calibration);
 const VEC = E.unpackVectors(new Uint8Array(fs.readFileSync(path.join(DATA, R.DATA_FILES.vectorsBin))));
 const FLOOR = semanticFloor(CAL);
+// t759u: the decision is the ANCHOR-bound hybrid (the function passes the anchors read from the same data dir)
+const ANCH = { vectors: E.unpackVectors(new Uint8Array(fs.readFileSync(path.join(DATA, R.DATA_FILES.anchorsBin)))), topical: CAL.anchors ? CAL.anchors.topical : 0 };
+const { guardReason } = await import(rel('shared/zp-chat-guard.js'));   // t759u: the input guard (runs before the embed call)
 const qv = (q) => Float32Array.from(embedOne(q));
 const LOVE = 'What do the notes say about love?';
 const LOVE_IDS = ['fx-ls-1', 'fx-ls-2', 'fx-ls-3', 'fx-ls-4'];
@@ -156,7 +159,7 @@ const OFF = ["What's the weather in Paris tomorrow?", 'Who won the Super Bowl in
 // ---------------------------------------------------------------- (b) hybrid on the fixture -----------------------------------
 {
   expect('(b) calibration from the tool is for EMBED.model / dims and gives a floor', CAL.model === EMBED.model && CAL.dims === EMBED.dims && typeof FLOOR === 'number', JSON.stringify({ m: CAL.model, f: FLOOR }));
-  const opts = (q) => ({ queryVec: qv(q), vectors: VEC, minCosine: FLOOR });
+  const opts = (q) => ({ queryVec: qv(q), vectors: VEC, minCosine: FLOOR, anchors: ANCH });
   const bm = search(IDX, LOVE);
   const hy = hybridSearch(IDX, LOVE, opts(LOVE));
   const loveHits = hy.hits.filter((h) => LOVE_IDS.includes(h.id)).length;
@@ -222,7 +225,7 @@ const OFF = ["What's the weather in Paris tomorrow?", 'Who won the Super Bowl in
 // (one generic shared word) though every cosine was below the floor, and the old rule (BM25 covered OR semantic) let them
 // through. Now, when the meaning signal is active, covered iff semCovered; BM25 can not rescue it. No exception was added.
 {
-  const opts = (q, vec = qv(q)) => ({ queryVec: vec, vectors: VEC, minCosine: FLOOR });
+  const opts = (q, vec = qv(q)) => ({ queryVec: vec, vectors: VEC, minCosine: FLOOR, anchors: ANCH });
   const bestCos = (vec) => { let m = -1; for (const x of E.cosineAll(vec, VEC)) if (x > m) m = x; return m; };
   // 'Where is the dock?': one question term ('dock'), one fixture passage holds it -> BM25 covers it. Its meaning vector is a
   // far one (the stub's vector of an off-topic probe stands in for what a real model gives an off-topic question).
@@ -230,7 +233,8 @@ const OFF = ["What's the weather in Paris tomorrow?", 'Who won the Super Bowl in
   const farVec = Float32Array.from(embedOne(OFF[0]));
   const bmFp = search(IDX, FP);
   expect('(b2) precondition: "Where is the dock?" is a ONE-word BM25 match that BM25 covers', tokenize(FP).length === 1 && bmFp.covered === true);
-  expect(`(b2) precondition: its meaning vector's best cosine ${bestCos(farVec).toFixed(3)} is below the floor ${FLOOR.toFixed(3)}`, bestCos(farVec) < FLOOR);
+  // t759u: the floor alone no longer rejects it (real and fake embeddings share a common direction); the ANCHOR margin does
+  expect(`(b2) precondition: its anchor margin ${R.anchorMargin(farVec, ANCH).toFixed(3)} is below ${HYBRID.anchorMargin} (nearer an off-topic probe than any topical one)`, R.anchorMargin(farVec, ANCH) < HYBRID.anchorMargin);
   const hyFp = hybridSearch(IDX, FP, opts(FP, farVec));
   expect('(b2) semantics ON: the one-word BM25 false positive with low cosine stays UNCOVERED (BM25 can not rescue it)', hyFp.covered === false);
   expect('(b2) semantics ON, rejected: hits are search()\'s hits (shape unchanged), covered false', JSON.stringify(hyFp.hits) === JSON.stringify(bmFp.hits));
@@ -250,9 +254,10 @@ const OFF = ["What's the weather in Paris tomorrow?", 'Who won the Super Bowl in
   expect('(b2) both cover -> covered, and BM25\'s top passage is in the fused hits (BM25 still contributes to the ranking)', bmQ.covered && hyQ.covered && hyQ.hits.some((h) => h.id === bmQ.hits[0].id));
   // a lexical match that the meaning side does not back with >= minSemanticHits passages: covered by BM25, rejected by hybrid
   const RL = 'Is the river loud tonight?';
-  const semRL = E.topK(E.cosineAll(qv(RL), VEC), HYBRID.depth, FLOOR - HYBRID.slack);
-  expect(`(b2) "${RL}": BM25 covers, < minSemanticHits (${semRL.length}) passages near the floor -> hybrid uncovered; popped out -> BM25 covers`,
-    search(IDX, RL).covered === true && semRL.length < HYBRID.minSemanticHits && hybridSearch(IDX, RL, opts(RL)).covered === false
+  // t759u: the meaning side rejects it by the ANCHOR margin (nearer an off-topic probe), not by a count of passages
+  const mRL = R.anchorMargin(qv(RL), ANCH);
+  expect(`(b2) "${RL}": BM25 covers, anchor margin ${mRL.toFixed(3)} < ${HYBRID.anchorMargin} -> hybrid uncovered; popped out -> BM25 covers`,
+    search(IDX, RL).covered === true && mRL < HYBRID.anchorMargin && hybridSearch(IDX, RL, opts(RL)).covered === false
     && hybridSearch(IDX, RL, { ...opts(RL), cfg: { ...RETRIEVAL, hybrid: { ...HYBRID, enabled: false } } }).covered === true);
 }
 
@@ -322,7 +327,9 @@ expect('(h) verify reports the vectors bound to the staged index', /PASS vectors
     for (const q of OFF) {
       prompts.length = 0; aiCalls.length = 0;
       const ob2 = await (await h(req(q), env(aiOk))).json();
-      expect(`(c) off-topic "${q}" -> kind none + contact, no engine call (one embed call)`, ob2.kind === 'none' && ob2.contact && prompts.length === 0 && aiCalls.length === 1);
+      // t759u: the input guard refuses a request type before the embed call (no neurons): guarded -> 0 embed calls
+      const guarded = guardReason(q) !== null;
+      expect(`(c) off-topic "${q}" -> kind none + contact, no engine call (${guarded ? 'guarded: zero embed calls' : 'one embed call'})`, ob2.kind === 'none' && ob2.contact && prompts.length === 0 && aiCalls.length === (guarded ? 0 : 1));
     }
 
     const aiThrows = { run: async () => { throw new Error('AI down'); } };
@@ -517,9 +524,10 @@ expect('(h) verify reports the vectors bound to the staged index', /PASS vectors
 {
   const cal = CAL;
   expect('(j) calibration.json has model, dims, minCosine, offTopicMax, topicalMin, counts', ['model', 'dims', 'minCosine', 'offTopicMax', 'topicalMin', 'counts'].every((k) => k in cal) && cal.counts.offTopic === P.OFF_TOPIC_PROBES.length && cal.counts.topical === P.TOPICAL_PROBES.length);
-  const offBest = P.OFF_TOPIC_PROBES.map((q) => Math.max(...E.cosineAll(qv(q), VEC)));
-  expect(`(j) every off-topic probe stays below the floor (max ${Math.max(...offBest).toFixed(4)} < ${cal.minCosine})`, offBest.every((c) => c < cal.minCosine));
-  expect('(j) floor is strictly above the highest off-topic probe (never lowered to catch topical ones)', cal.minCosine > cal.offTopicMax);
+  // t759u: every off-topic probe the GUARD lets through is rejected by the ANCHOR rule (in-sample: each probe is its own anchor)
+  const offPass = P.OFF_TOPIC_PROBES.filter((q) => guardReason(q) === null);
+  expect(`(j) every guard-passed off-topic probe (${offPass.length}) is rejected by the anchor margin`, offPass.every((q) => R.anchorMargin(qv(q), ANCH) < HYBRID.anchorMargin));
+  expect('(j) the anchors are bound to this calibration (count, topical split, probe-text hash)', R.anchorsBound(ANCH, cal));
   const d1 = deriveMinCosine([0.1, 0.2, 0.25], [0.4, 0.5]);
   expect('(j) separable ranges -> the midpoint, strictly between, no topical missed', d1.minCosine === 0.325 && d1.overlap === false && d1.missedTopical === 0 && d1.minCosine > 0.25 && d1.minCosine < 0.4);
   const d2 = deriveMinCosine([0.1, 0.45], [0.3, 0.6, 0.7]);
@@ -581,7 +589,8 @@ expect('(h) verify reports the vectors bound to the staged index', /PASS vectors
   expect('(j2) full reuse: notes-index.json identical; query vectors identical (int8) for every query', fs.readFileSync(path.join(R1, R.DATA_FILES.index), 'utf8') === fs.readFileSync(path.join(DATA, R.DATA_FILES.index), 'utf8') && sameQ(qmap(R1), qmap(DATA)));
   const cal1 = JSON.parse(fs.readFileSync(path.join(R1, R.DATA_FILES.calibration), 'utf8'));
   const sug1 = JSON.parse(fs.readFileSync(path.join(R1, R.DATA_FILES.suggestions), 'utf8'));
-  expect(`(j2) full reuse: calibration regenerated for the same model with a floor (${cal1.minCosine} vs first run ${CAL.minCosine}) and the off-topic probes below it`, cal1.model === CAL.model && semanticFloor(cal1) !== null && cal1.minCosine > cal1.offTopicMax);
+  const anchorsR1 = { vectors: E.unpackVectors(new Uint8Array(fs.readFileSync(path.join(R1, R.DATA_FILES.anchorsBin)))), topical: cal1.anchors ? cal1.anchors.topical : 0 };
+  expect(`(j2) full reuse: calibration regenerated for the same model with a floor (${cal1.minCosine} vs first run ${CAL.minCosine}) and its anchors bound to it`, cal1.model === CAL.model && semanticFloor(cal1) !== null && R.anchorsBound(anchorsR1, cal1));
   expect(`(j2) full reuse: suggestions regenerated (pool ${sug1.pool.length}), every entry verified (>= minHits), same model`, sug1.model === CAL.model && sug1.pool.length > 0 && sug1.pool.every((p) => p.hits >= SUGGEST.minHits));
 
   // R2: a reuse dir missing some query vectors -> only those are embedded

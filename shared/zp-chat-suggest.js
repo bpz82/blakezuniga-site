@@ -227,6 +227,7 @@ export function hitRelates(c, hit, ctx) {
 export function verifyCandidate(c, result, ctx, cfg = SUGGEST) {
   if (!c || typeof c.q !== 'string' || hasBlockedWord(c.q, cfg)) return { ok: false, reason: 'blocked', hits: 0 };
   if (typeof ctx.isSetAnswer === 'function' && ctx.isSetAnswer(c.q)) return { ok: false, reason: 'set-answer', hits: 0 };
+  if (typeof ctx.isGuarded === 'function' && ctx.isGuarded(c.q)) return { ok: false, reason: 'guarded', hits: 0 };   // t759u
   if (!result || !result.covered) return { ok: false, reason: 'not-covered', hits: 0 };
   const n = (result.hits || []).filter((h) => hitRelates(c, h, ctx)).length;
   return n >= cfg.minHits ? { ok: true, reason: 'ok', hits: n } : { ok: false, reason: 'few-hits', hits: n };

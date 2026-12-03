@@ -36,11 +36,19 @@ if (gen) {
   const v = unpackVectors(bin);
   if (!v) { console.error('FAIL notes-vectors.bin does not unpack'); process.exit(1); }
   fs.writeFileSync(out(DATA_FILES.vectorsModule), vectorsModuleSource(bin));
+  // t759u: the anchors (probe vectors for the meaning rule) travel as their own generated module, beside the notes vectors
+  if (fs.existsSync(src(DATA_FILES.anchorsBin))) {
+    fs.copyFileSync(src(DATA_FILES.anchorsBin), out(DATA_FILES.anchorsBin));
+    fs.writeFileSync(out(DATA_FILES.anchorsModule), vectorsModuleSource(new Uint8Array(fs.readFileSync(out(DATA_FILES.anchorsBin)))));
+  } else {
+    fs.writeFileSync(out(DATA_FILES.anchorsModule), vectorsModuleSource(null));
+  }
   console.log(`zp-chat stage data: from generated dir, vectors=${v.count}x${v.dims}`);
 } else {
   const { index, counts } = buildIndex(JSON.parse(fs.readFileSync(books, 'utf8')));
   fs.writeFileSync(out(DATA_FILES.index), JSON.stringify(index));
   fs.writeFileSync(out(DATA_FILES.vectorsModule), vectorsModuleSource(null));
+  fs.writeFileSync(out(DATA_FILES.anchorsModule), vectorsModuleSource(null));
   console.log(`zp-chat index: books=${index.books.length} passages=${counts.passages} quotes=${counts.quotes} blurbs=${counts.blurbs} notes=${counts.notes} journalExcluded=${counts.journalExcluded}`);
   console.log('zp-chat stage data: no generated dir -> no vectors (BM25 only), no suggestions');
 }

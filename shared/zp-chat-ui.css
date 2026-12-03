@@ -237,6 +237,42 @@ body.zpc-page > main {
   text-underline-offset: 3px;
   overflow-wrap: anywhere;
 }
+/* t754u (Blake t754u): BETA label + line under the tabs. Small and quiet; the body face (never the title face). */
+.zpc-beta {
+  flex: none;
+  margin: 0 0 6px;
+  text-align: center;
+  font-family: var(--zpc-read);
+  font-size: 14px;
+  line-height: 1.3;
+  color: var(--zpc-dim);
+}
+.zpc-beta-tag {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 0 7px;
+  font-family: var(--zpc-read);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: var(--zpc-gold-ink);
+  border: 1px solid var(--zpc-line);
+  border-radius: 999px;
+}
+/* t754u: "Report a problem", one under every answer (after the From: line). Muted, a 44 px tap target, the focus ring above. */
+.zpc-report {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0 4px;
+  margin-top: 2px;
+  font-family: var(--zpc-read);
+  font-size: 15px;
+  color: var(--zpc-dim);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+}
 .zpc-status {
   margin: 0;
   align-self: flex-start;

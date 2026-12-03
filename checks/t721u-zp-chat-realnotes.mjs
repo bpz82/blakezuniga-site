@@ -49,6 +49,34 @@ try {
   const r2 = search(index, 'What does Seneca say about time?');
   console.log(`info q2 covered ${r2.covered} hits ${r2.hits.length}`);
   expect('(2) "What does Seneca say about time?" is NOT covered', r2.covered === false);
+
+  // (3) t759u: the same question IS answered from the notes on its topic (time) by the hybrid decision: the input guard, then
+  // the meaning signal with the anchors. Row (2) above stays as it is (BM25 search() alone does not cover it). Uses the
+  // data dir's own index, vectors and anchors (ZP_CHAT_DATA_DIR, default <root>/zp-chat-data). SKIPS until the vector of
+  // the question is stored (WEBSITE embeds it after the tune job; tools/zp-chat-deploy-data.mjs --reuse).
+  const DATA_DIR = process.env.ZP_CHAT_DATA_DIR || path.join(ROOT, 'zp-chat-data');
+  const rd = (f) => { try { return JSON.parse(fs.readFileSync(path.join(DATA_DIR, f), 'utf8')); } catch (_) { return null; } };
+  const E = await import(pathToFileURL(path.join(ROOT, 'shared', 'zp-chat-embed.js')).href);
+  const R = await import(pathToFileURL(path.join(ROOT, 'shared', 'zp-chat-retrieval.js')).href);
+  const G = await import(pathToFileURL(path.join(ROOT, 'shared', 'zp-chat-guard.js')).href);
+  const dIndex = rd(R.DATA_FILES.index), cal = rd(R.DATA_FILES.calibration), qf = rd(R.DATA_FILES.queryVectors);
+  const rdBin = (f) => { try { return E.unpackVectors(new Uint8Array(fs.readFileSync(path.join(DATA_DIR, f)))); } catch (_) { return null; } };
+  const vecs = rdBin(R.DATA_FILES.vectorsBin), av = rdBin(R.DATA_FILES.anchorsBin);
+  const SENECA = 'What does Seneca say about time?';
+  const stored = qf && Array.isArray(qf.queries) && qf.queries.includes(SENECA);
+  const floor = R.semanticFloor(cal);
+  const bound = cal && cal.anchors && av && R.anchorsBound({ vectors: av, topical: cal.anchors.topical }, cal);
+  if (!dIndex || !vecs || floor === null || !bound || !stored) {
+    console.log(`SKIP (3) hybrid "${SENECA}" answered from the notes (${!stored ? 'its vector is not stored yet' : 'data absent or not bound'}; tune job pending)`);
+  } else {
+    const qv = E.vectorAt(E.unpackVectors(E.bytesFromBase64(qf.packed)), qf.queries.indexOf(SENECA));
+    const anchors = { vectors: av, topical: cal.anchors.topical };
+    const guarded = G.guardReason(SENECA) !== null;
+    const res = guarded ? { covered: false, hits: [] } : R.hybridSearch(dIndex, SENECA, { queryVec: qv, vectors: vecs, minCosine: floor, anchors });
+    const onTime = res.hits.filter((h) => /\btime/i.test(String(dIndex.passages.find((p) => p.id === h.id)?.text || ''))).length;
+    console.log(`info (3) hybrid hits ${res.hits.length}, holding the word time ${onTime}`);
+    expect('(3) "What does Seneca say about time?" is answered from the notes (covered, >= 3 hits, at least one hit on time)', res.covered === true && res.hits.length >= 3 && onTime >= 1, `covered ${res.covered} guarded ${guarded}`);
+  }
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });   // only the temp dir this check created
 }

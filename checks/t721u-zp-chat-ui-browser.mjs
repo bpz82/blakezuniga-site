@@ -263,6 +263,82 @@ try {
   expect(`[motion allowed] grain animation runs (${an2})`, an2 === 'zpc-grain');
   await rctx.close();
   await fctx.close();
+
+  // ---- (t754u) BETA label + "Report a problem" link: 390x844 phone, one real notes answer with its "From:" line ----------
+  // Same route / origin guard as above (canned answers, no network). Screenshot: zpchat-beta-390.png (the t754u proof image).
+  {
+    const bctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
+    const bp = await bctx.newPage();
+    const bforeign = [];
+    const berrors = [];
+    try {
+      await bp.route('**/*', (r) => {
+        const u = new URL(r.request().url());
+        if (u.origin !== origin) { bforeign.push(u.href); return r.abort(); }
+        if (u.pathname === CHAT_API.path) return route(r);
+        if (u.pathname === SUGGEST_API.path) return suggestRoute(r);
+        return r.continue();
+      });
+      bp.on('pageerror', (e) => berrors.push(String(e.message)));
+      await bp.goto(origin + '/zp-chat/', { waitUntil: 'load' });
+      await bp.waitForSelector('.zpc-input');
+      await bp.fill('.zpc-input', 'How do I build good habits?');
+      await bp.press('.zpc-input', 'Enter');
+      await bp.waitForSelector('.zpc-msg--lib[data-kind="notes"] .zpc-report', { timeout: 5000 });
+      await bp.waitForTimeout(450);   // the list scrolls to the newest answer
+      const b = await bp.evaluate(() => {
+        const box = (e) => { if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height, r: r.right, b: r.bottom }; };
+        const cs = (e) => (e ? getComputedStyle(e) : null);
+        const beta = document.querySelector('.zpc-beta');
+        const link = [...document.querySelectorAll('.zpc-msg--lib[data-kind="notes"] .zpc-report')].at(-1);
+        const sources = link ? link.parentNode.querySelector('.zpc-sources') : null;
+        return {
+          beta: box(beta), tabs: box(document.querySelector('.zpc-tabs')), list: box(document.querySelector('.zpc-list')),
+          link: box(link), input: box(document.querySelector('.zpc-input')), send: box(document.querySelector('.zpc-send')),
+          sources: box(sources), linkVisible: !!link && link.checkVisibility(), betaVisible: !!beta && beta.checkVisibility(),
+          linkText: link ? link.textContent : '', href: link ? link.getAttribute('href') : '',
+          betaFf: cs(beta) ? cs(beta).fontFamily : '', tagFf: cs(document.querySelector('.zpc-beta-tag')) ? cs(document.querySelector('.zpc-beta-tag')).fontFamily : '',
+          linkFf: cs(link) ? cs(link).fontFamily : '', linkColour: cs(link) ? cs(link).color : '',
+          tagText: document.querySelector('.zpc-beta-tag') ? document.querySelector('.zpc-beta-tag').textContent : '',
+          lineText: document.querySelector('.zpc-beta-line') ? document.querySelector('.zpc-beta-line').textContent : '',
+          vw: innerWidth, vh: innerHeight,
+        };
+      });
+      const ov = (p, q) => !!p && !!q && p.x < q.r && q.x < p.r && p.y < q.b && q.y < p.b;
+      const inside = (p, q) => !!p && !!q && p.x >= q.x - 0.5 && p.y >= q.y - 0.5 && p.r <= q.r + 0.5 && p.b <= q.b + 0.5;
+      expect(`[390x844 t754u] the BETA label and its line are visible, in the viewport, and read "${ZP_CHAT_UI.betaLabel}" / "${ZP_CHAT_UI.betaLine}"`,
+        b.betaVisible && b.beta.y >= 0 && b.beta.b <= b.vh && b.tagText === ZP_CHAT_UI.betaLabel && b.lineText === ZP_CHAT_UI.betaLine, JSON.stringify([b.tagText, b.lineText]));
+      expect('[390x844 t754u] the BETA label sits below the Ask the Notes tab and above the message list (no overlap)',
+        b.beta.y >= b.tabs.b - 0.5 && b.beta.b <= b.list.y + 0.5, JSON.stringify([b.tabs, b.beta, b.list]));
+      expect('[390x844 t754u] the BETA label and its line are Times New Roman, not the title face (t727u)',
+        startsWith(b.betaFf, 'Times New Roman') && startsWith(b.tagFf, 'Times New Roman'), `${b.betaFf} | ${b.tagFf}`);
+      expect('[390x844 t754u] "Report a problem" is visible, inside the message list, under the From: line',
+        b.linkVisible && b.linkText === ZP_CHAT_UI.report.label && inside(b.link, b.list) && b.link.y >= b.sources.y + b.sources.h - 0.5,
+        JSON.stringify([b.linkText, b.link, b.sources]));
+      expect(`[390x844 t754u] the link is a >= 44 x 44 px touch target (${Math.round(b.link.w)} x ${Math.round(b.link.h)})`, b.link.w >= 44 && b.link.h >= 44);
+      expect('[390x844 t754u] the link does not overlap the input or the Ask button', !ov(b.link, b.input) && !ov(b.link, b.send));
+      expect('[390x844 t754u] the link is Times New Roman (reading face), muted (computed colour set)', startsWith(b.linkFf, 'Times New Roman') && b.linkColour !== '', `${b.linkFf} ${b.linkColour}`);
+      expect('[390x844 t754u] the link mailto: is to the persona address, subject exact, body starts with the question',
+        b.href.startsWith(`mailto:${EMAIL}?subject=`) && decodeURIComponent(b.href.match(/subject=([^&]*)/)[1]) === ZP_CHAT_UI.report.subject
+        && decodeURIComponent(b.href.match(/body=(.*)$/)[1]).startsWith('How do I build good habits?\nSmall habits compound over time.'));
+      // keyboard: shift+Tab from the input lands on the newest answer's link, with a visible focus ring
+      await bp.focus('.zpc-input');
+      await bp.keyboard.press('Shift+Tab');
+      const f = await bp.evaluate(() => {
+        const a = document.activeElement;
+        const s = getComputedStyle(a);
+        return { cls: a.className, fv: a.matches(':focus-visible'), outline: s.outlineStyle, ow: parseFloat(s.outlineWidth) };
+      });
+      expect('[390x844 t754u] keyboard focus reaches the link with a visible focus ring (outline >= 2 px)', f.cls.includes('zpc-report') && f.fv && f.outline !== 'none' && f.ow >= 2, JSON.stringify(f));
+      await bp.screenshot({ path: path.join(SHOTS, 'zpchat-beta-390.png') });
+      expect('[390x844 t754u] screenshot zpchat-beta-390.png written', fs.existsSync(path.join(SHOTS, 'zpchat-beta-390.png')));
+      expect('[390x844 t754u] no request left the origin, no page errors', bforeign.length === 0 && berrors.length === 0, bforeign.concat(berrors).join(' | '));
+    } catch (e) {
+      expect('[390x844 t754u] beta pass ran to the end', false, String(e && e.message || e).split('\n')[0]);
+    } finally {
+      await bctx.close();
+    }
+  }
 } catch (e) {
   expect('browser pass ran to the end', false, String(e && e.message || e).split('\n')[0]);
 } finally {

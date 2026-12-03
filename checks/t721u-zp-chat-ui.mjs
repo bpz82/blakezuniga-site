@@ -439,4 +439,99 @@ const lastLib = (el) => byClass(el, 'zpc-msg--lib').at(-1);
     js.includes('to link from the landing, add one anchor in') && !/zp-chat/.test(fs.readFileSync(path.join(ROOT, 'widget-ids.js'), 'utf8')));
 }
 
+// ---------------------------------------------------------------- (t754u) beta label, report link, reply punctuation ----------
+// Blake t754u: a small BETA label + line under the tabs (not a title); a "Report a problem" mailto under every ANSWER (not the
+// greeting, not while the reply is loading); the reply text goes through displayParts (punctuation, display only).
+// Pure rows (href encoding, truncation, punctuation strings) are in checks/t754u-zp-chat-beta.mjs.
+{
+  const cfgR = ZP_CHAT_UI.report || {};
+  const reportsIn = (node) => (node ? byClass(node, 'zpc-report') : []);
+  const hrefParam = (href, key) => { const m = String(href || '').match(new RegExp('[?&]' + key + '=([^&]*)')); return m ? decodeURIComponent(m[1]) : null; };
+  const LQ = '“', RQ = '”';
+  const REFLECT = (c) => {
+    const q = c.body.message;
+    if (q.includes('habits')) return { json: resp('notes', 'Small habits compound.', { sources: [{ id: 'a', book: 'Atomic Habits', author: 'James Clear' }] }) };
+    if (q.includes('weather')) return { json: resp('none', 'Not in the notes.', { contact: EMAIL }) };
+    if (q.includes('denied')) return { status: 403, json: resp('denied', 'Closed.', { contact: EMAIL }) };
+    if (q.includes('invalid')) return { status: 400, json: resp('invalid', 'Could not read that.') };
+    if (q.includes('unav')) return { status: 503, json: resp('unavailable', 'Not now.', { contact: EMAIL }) };
+    if (q.includes('500')) return { status: 500, raw: 'Error: boom' };
+    if (q.includes('offline')) return new TypeError('Failed to fetch');
+    if (q.includes('slow')) return { status: 429, headers: { 'retry-after': '1' }, json: resp('rate', 'Slow down.') };
+    if (q.includes('quotes')) return { json: resp('notes', 'From "Meditations", by Marcus Aurelius: ' + LQ + 'How much more damage anger and grief do than the things that cause them.' + RQ + '  \nSee ... below.', { sources: [{ id: 'm', book: 'Meditations', author: 'Marcus Aurelius' }] }) };
+    if (q.includes('italic')) return { json: resp('notes', 'The notes cite *The Art of Loving* here.') };
+    return { json: resp('set', 'Hello.') };
+  };
+
+  // greeting: the opening line has no report link (it is not an answer)
+  const g = await mounted(REFLECT);
+  expect('(t754u) the greeting has NO "Report a problem" link', reportsIn(lastLib(g.el)).length === 0 && lastLib(g.el)?.textContent === PERSONA.copy.greeting);
+  g.h.unmount();
+
+  // beta label + line: a small paragraph under the tabs, before the panel; the words are the config's
+  const m = await mounted(REFLECT, { config: { ...ZP_CHAT_UI, maxRetryWaitS: 0.01 } });
+  const kids = m.el.firstChild.children;
+  const at = (cls) => kids.findIndex((n) => n.className.split(/\s+/).includes(cls));
+  const beta = one(m.el, 'zpc-beta');
+  expect('(t754u) beta label + line: exactly one <p class="zpc-beta"> with the tag and the line from ZP_CHAT_UI',
+    !!beta && beta.tagName === 'P' && one(beta, 'zpc-beta-tag')?.textContent === ZP_CHAT_UI.betaLabel && one(beta, 'zpc-beta-line')?.textContent === ZP_CHAT_UI.betaLine
+    && byClass(m.el, 'zpc-beta').length === 1);
+  expect('(t754u) beta sits near the tabs: after the tab bar, before the panel (not inside the panel)', at('zpc-tabs') >= 0 && at('zpc-tabs') < at('zpc-beta') && at('zpc-beta') < at('zpc-panel') && !all(one(m.el, 'zpc-panel')).includes(beta));
+  expect('(t754u) beta is not a title (no h1 / h2 / h3 in it)', !!beta && all(beta).every((n) => !/^H[1-6]$/.test(n.tagName)));
+
+  // every answer kind carries the link; the link is inside the bubble, after the sources line
+  const cases = [['notes', 'habits?', 'notes'], ['none', 'weather?', 'none'], ['denied', 'denied?', 'denied'], ['invalid', 'invalid?', 'invalid'],
+    ['503 unavailable', 'unav?', 'unavailable'], ['500 non-JSON', '500 please', 'unavailable'], ['network', 'offline now', 'unavailable'],
+    ['set', 'hello?', 'set'], ['rate (429)', 'slow down', 'rate']];
+  for (const [label, q, kind] of cases) {
+    await m.h.ask(q);
+    await tick(30);   // a 429 keeps the input busy for the retry wait (capped to 10 ms here)
+    const lib = lastLib(m.el);
+    const links = reportsIn(lib);
+    const a = links[0];
+    const subj = a ? hrefParam(a.getAttribute('href'), 'subject') : null;
+    expect(`(t754u) answer kind ${label}: one "Report a problem" link, mailto to the persona address, subject exact`,
+      lib.getAttribute('data-kind') === kind && links.length === 1 && a.tagName === 'A' && a.textContent === cfgR.label
+      && a.getAttribute('href').startsWith(`mailto:${EMAIL}?subject=`) && subj === cfgR.subject, `kind ${lib.getAttribute('data-kind')} links ${links.length}`);
+  }
+  {
+    await m.h.ask('habits?');
+    const lib = lastLib(m.el);
+    const sources = one(lib, 'zpc-sources');
+    const a = one(lib, 'zpc-report');
+    expect('(t754u) the link sits inside the answer bubble, after the "From:" sources line', !!sources && !!a && a.parentNode === lib && lib.childNodes.indexOf(a) > lib.childNodes.indexOf(sources));
+    const body = a ? hrefParam(a.getAttribute('href'), 'body') : '';
+    expect('(t754u) the link body starts with the question, then the answer, then the sources line (decoded)',
+      body.startsWith('habits?\nSmall habits compound.\nFrom: Atomic Habits, James Clear\n\n'), JSON.stringify(body.slice(0, 80)));
+  }
+
+  // loading: no report link while the reply is still on its way; it appears with the answer
+  let release;
+  const hold = new Promise((r) => { release = r; });
+  const L = await mounted(async (c) => { await hold; return REFLECT(c); });
+  const before = reportsIn(L.el).length;
+  const pending = L.h.ask('habits?');
+  await tick(5);
+  expect('(t754u) while the reply is loading: the typing line shows and NO report link exists yet', !!one(L.el, 'zpc-typing') && reportsIn(L.el).length === before && before === 0);
+  release();
+  await pending;
+  expect('(t754u) the link appears once the answer is drawn', reportsIn(lastLib(L.el)).length === 1);
+  L.h.unmount();
+
+  // punctuation in the DOM: straight title quotes -> curly; a *Title* -> an EM element; the text is displayText of the reply
+  const Q = await mounted(REFLECT);
+  await Q.h.ask('quotes please');
+  const ql = lastLib(Q.el);
+  const qr = one(ql, 'zpc-reply');
+  const raw = 'From "Meditations", by Marcus Aurelius: ' + LQ + 'How much more damage anger and grief do than the things that cause them.' + RQ + '  \nSee ... below.';
+  expect('(t754u) DOM reply: titles are curly, the note quote is untouched, no double spaces, "..." -> ellipsis (displayText)',
+    typeof UI.displayText === 'function' && qr.textContent === UI.displayText(raw) && qr.textContent.includes(`${LQ}Meditations${RQ}, by Marcus Aurelius`)
+    && qr.textContent.includes(`${LQ}How much more damage anger and grief do than the things that cause them.${RQ}`) && !/ {2}| \n/.test(qr.textContent) && qr.textContent.includes('See … below.'), JSON.stringify(qr.textContent));
+  await Q.h.ask('italic please');
+  const il = one(lastLib(Q.el), 'zpc-reply');
+  expect('(t754u) DOM reply: *Title* is an <em> element with the title text, no asterisks left', !!il && il.childNodes.some((n) => n.tagName === 'EM' && n.textContent === 'The Art of Loving') && !il.textContent.includes('*'));
+  Q.h.unmount();
+  m.h.unmount();
+}
+
 finish();

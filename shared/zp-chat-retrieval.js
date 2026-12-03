@@ -3,6 +3,12 @@
 // Input: an index object {books:[{id,title,author}], passages:[{id,bookId,text}]} (tools/build-zp-notes-index.mjs).
 // The inverted index is built once per isolate, lazily, and cached per index object (WeakMap).
 // t737u: also owns hybridSearch (BM25 + meaning, RRF), HYBRID, DATA_FILES, semanticFloor and deriveMinCosine (below).
+// t759u THE MEANING RULE IN PLAIN WORDS: the notes answer a question only when (1) the input guard lets it through
+// (shared/zp-chat-guard.js, before any embed call), (2) the question is nearer to one of the topical probes than to every
+// off-topic probe the guard lets through (the ANCHOR margin, anchors.bin), and (3) at least minSemanticHits passages
+// reach the calibrated passage floor minCosine (calibration.json). Anchors and floor are fitted at deploy time from the
+// calibration probes ONLY by deriveAnchorRule (tools/zp-chat-deploy-data.mjs). No anchors / no floor / foreign model ->
+// BM25 only, exactly as before. deriveMinCosine (the t737u overlap rule) is kept only for its unit rows.
 import { EMBED, cosineAll, topK, idsHash } from './zp-chat-embed.js';
 
 // BM25 tunables. k1/b: standard BM25. topK: passages handed to the model. minScore: below this the top passage
@@ -25,7 +31,13 @@ export const RETRIEVAL = Object.freeze({
     depth: 50,
     minSemanticHits: 3,
     slack: 0.03,
-    calibrationMargin: 0.01,
+    calibrationMargin: 0.01,     // legacy (t737u) overlap margin: deriveMinCosine only, not used by the decision since t759u
+    // t759u ANCHOR rule (the decision since t759u). anchorMargin: a question is on-topic only when its best cosine to a
+    // TOPICAL probe beats its best cosine to a guard-passed OFF-TOPIC probe by at least this (0 = nearest anchor wins).
+    // topicalKeep: the passage floor (minCosine) is fitted so this share of the topical probes that pass the anchor rule
+    // still reach it. Both are applied at deploy time by deriveAnchorRule (tools/zp-chat-deploy-data.mjs).
+    anchorMargin: 0,
+    topicalKeep: 0.95,
   }),
 });
 
@@ -48,6 +60,8 @@ export const DATA_FILES = Object.freeze({
   vectorsBin: EMBED.vectorFile,
   vectorsModule: EMBED.vectorModule,
   calibration: 'calibration.json',
+  anchorsBin: 'anchors.bin',            // t759u: packed int8 probe vectors, topical rows first (same format as the notes)
+  anchorsModule: 'anchor-vectors.js',   // generated at stage time from anchors.bin (export default '<base64>')
   suggestions: 'suggestions.json',
   queryVectors: 'query-vectors.json',   // deploy tool only (probes + check questions + pool); read by the real-data check, never staged
 });
@@ -74,6 +88,9 @@ const STOP = new Set([
   'whom', 'whose', 'should', 'please', 'give', 'show', 'anything', 'something',
 ]);
 
+// t759u: the one STOP list, exported for the input guard (shared/zp-chat-guard.js). Read-only.
+export const isStopWord = (w) => STOP.has(w);
+
 // Light suffix stripping, applied identically to passages and questions.
 function stem(w) {
   if (w.length > 5 && w.endsWith('ing')) return w.slice(0, -3);
@@ -83,15 +100,21 @@ function stem(w) {
   return w;
 }
 
-// Unicode-aware: letters and digits from any script. Curly apostrophes fold to ', possessive 's is dropped.
-export function tokenize(text) {
-  if (typeof text !== 'string' || !text) return [];
-  const s = text
+// t759u: the ONE text folding (accents off, lower case, curly apostrophes to ', possessive 's dropped). Read by tokenize()
+// and by the input guard (shared/zp-chat-guard.js), so the two can never disagree about a word.
+export function foldText(text) {
+  return String(text ?? '')
     .normalize('NFKD')
     .replace(/[̀-ͯ]/g, '')
     .toLowerCase()
     .replace(/[‘’ʼ]/g, "'")
     .replace(/'s\b/g, '');
+}
+
+// Unicode-aware: letters and digits from any script. Curly apostrophes fold to ', possessive 's is dropped.
+export function tokenize(text) {
+  if (typeof text !== 'string' || !text) return [];
+  const s = foldText(text);
   const words = s.match(/[\p{L}\p{N}]+/gu) || [];
   const out = [];
   for (const w of words) {
@@ -216,13 +239,66 @@ export function vectorsMatch(index, vectors, queryVec) {
 // lone shared word like "best" / "plan" / "player" made BM25 cover off-topic probes). When covered, the BM25 ranking is
 // still fused (RRF) if BM25 itself covers the question; otherwise its ranking is noise and only the cosine ranking is used.
 // Rejected -> {covered:false, hits: search()'s hits}. hit.score is the fused RRF score x 1000 (rank order, not BM25 units).
-export function hybridSearch(index, query, { queryVec = null, vectors = null, minCosine = null, cfg = RETRIEVAL, hybrid = cfg.hybrid || HYBRID, embed = EMBED } = {}) {
+// t759u: the ANCHOR test. anchors = {vectors: packed int8 probe vectors, topical: n} (topical rows first, then the
+// guard-passed off-topic probes). Returns the best topical cosine minus the best off-topic cosine, or null when the
+// anchors do not hold both kinds. A question is on-topic only when this margin is >= hybrid.anchorMargin.
+export function anchorMargin(queryVec, anchors) {
+  if (!anchors || !anchors.vectors || !queryVec) return null;
+  const cos = cosineAll(queryVec, anchors.vectors);
+  const n = anchors.vectors.count, t = anchors.topical;
+  if (!cos || !(t > 0) || !(t < n)) return null;
+  let top = -Infinity, off = -Infinity;
+  for (let i = 0; i < n; i++) { if (i < t) { if (cos[i] > top) top = cos[i]; } else if (cos[i] > off) off = cos[i]; }
+  return top - off;
+}
+
+// t759u: the anchors are bound to the calibration that was made with them (same count, same probe-text hash, same dims).
+export function anchorsBound(anchors, calibration) {
+  const a = calibration && calibration.anchors;
+  return Boolean(anchors && anchors.vectors && a && a.count === anchors.vectors.count && a.topical === anchors.topical
+    && a.idsHash === anchors.vectors.idsHash && anchors.vectors.count > a.topical && a.topical > 0);
+}
+
+// t759u: the same vectors-and-anchors decision for the deploy tool and the eval: the calibration arithmetic in one place.
+// topical / off: arrays of unit vectors (Float32Array); topBest / offBest: each probe's best passage cosine (the notes).
+// Leave-one-out for the probes themselves (a probe never anchors itself). Returns the fitted rule and its own counts.
+export function deriveAnchorRule({ top, off, topBest, offBest }, hybrid = HYBRID) {
+  const dot = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return s; };
+  const maxOf = (arr, vec, skip) => { let m = -Infinity; arr.forEach((u, j) => { if (u !== skip) { const s = dot(vec, u); if (s > m) m = s; } }); return m; };
+  const topAccepted = [];
+  let topKept = 0, offKept = 0;
+  top.forEach((v, i) => {
+    const margin = maxOf(top, v, v) - maxOf(off, v, null);
+    if (margin >= hybrid.anchorMargin) { topAccepted.push(topBest[i]); }
+  });
+  topAccepted.sort((a, b) => a - b);
+  // the floor: the (1 - topicalKeep) quantile of the accepted topical probes' best passage cosines, rounded DOWN
+  const k = Math.floor((1 - hybrid.topicalKeep) * topAccepted.length);
+  const minCosine = topAccepted.length ? Math.floor(topAccepted[k] * 1e6) / 1e6 : null;
+  off.forEach((v, i) => {
+    const margin = maxOf(top, v, null) - maxOf(off, v, v);
+    if (margin >= hybrid.anchorMargin && minCosine !== null && offBest[i] >= minCosine) offKept++;
+  });
+  top.forEach((v, i) => {
+    const margin = maxOf(top, v, v) - maxOf(off, v, null);
+    if (margin >= hybrid.anchorMargin && minCosine !== null && topBest[i] >= minCosine) topKept++;
+  });
+  return { minCosine, anchorMargin: hybrid.anchorMargin, topicalKeep: hybrid.topicalKeep, topicalAccepted: topAccepted.length, topicalKept: topKept, offKept, offChecked: off.length };
+}
+
+export function hybridSearch(index, query, { queryVec = null, vectors = null, minCosine = null, anchors = undefined, cfg = RETRIEVAL, hybrid = cfg.hybrid || HYBRID, embed = EMBED } = {}) {
   const base = search(index, query, cfg);
   if (!hybrid.enabled || !embed.enabled || typeof minCosine !== 'number' || !vectorsMatch(index, vectors, queryVec)) return base;
+  // t759u: anchors === null -> the anchor test is missing, so the meaning signal is off (BM25 only)
+  if (anchors === null) return base;
   const cos = cosineAll(queryVec, vectors);
   if (!cos) return base;
   const sem = topK(cos, hybrid.depth, minCosine - hybrid.slack);
-  const semCovered = sem.length >= hybrid.minSemanticHits && sem[0].score >= minCosine;
+  let semCovered = sem.length >= hybrid.minSemanticHits && sem[0].score >= minCosine;
+  if (semCovered && anchors !== undefined) {
+    const m = anchorMargin(queryVec, anchors);
+    semCovered = m !== null && m >= hybrid.anchorMargin;
+  }
   if (!semCovered) return { covered: false, hits: base.hits };
   const fused = new Map();
   const add = (i, rank) => fused.set(i, (fused.get(i) || 0) + 1 / (hybrid.rrfK + rank + 1));

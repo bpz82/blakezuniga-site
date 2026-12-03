@@ -18,7 +18,21 @@ export const concepts = Object.freeze(Object.fromEntries(
   Object.entries(CONCEPT_WORDS).flatMap(([c, words]) => words.map((w) => [tokenize(w)[0], c])).filter(([k]) => k),
 ));
 
-export const embedOne = (text) => fakeEmbed(text, { dims: EMBED.dims, tokenize, concepts });
+// t759u: real sentence embeddings are anisotropic: every pair of texts has a clearly positive cosine (bge: about 0.4 to
+// 0.7). The hashed fake embedder is not, so its best cosines sat near 0 and the calibrated floor could not be positive.
+// Every stub vector therefore gets the same unit COMMON direction added (then renormalized), as a real model does.
+const COMMON = (() => {
+  const c = fakeEmbed('zp chat common direction', { dims: EMBED.dims, tokenize });
+  const n = Math.hypot(...c) || 1;
+  return c.map((x) => x / n);
+})();
+export const embedOne = (text) => {
+  const v = fakeEmbed(text, { dims: EMBED.dims, tokenize, concepts });
+  const n = Math.hypot(...v) || 1;
+  const out = v.map((x, i) => x / n + COMMON[i]);
+  const m = Math.hypot(...out) || 1;
+  return out.map((x) => x / m);
+};
 
 export default async function embed(texts) {
   return texts.map(embedOne);

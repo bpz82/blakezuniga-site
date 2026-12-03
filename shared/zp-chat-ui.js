@@ -1,6 +1,8 @@
 /*
  * shared/zp-chat-ui.js (t721u, preview only) — the ZP notes chat PANEL: "Ask the Notes".
- * Owner of: ZP_CHAT_UI (enabled flag, tabs list, every UI copy string, client timeout, retry wait cap, suggestion fetch timeout),
+ * Owner of: ZP_CHAT_UI (enabled flag, tabs list, every UI copy string, client timeout, retry wait cap, suggestion fetch timeout,
+ * t754u: the BETA label + line, the report copy + limits), the reply PUNCTUATION (displayParts / displayText, display only, t754u),
+ * the "Report a problem" mailto builder (reportHref, t754u: subject + body, encoded; no endpoint, no storage, no fetch),
  * the reply -> view-model rule (toViewModel), the client history trim (trimHistory), the request (request) and mount/unmount.
  * READ, never retyped here:
  *   endpoint path + method ............ shared/zp-chat-contract.js CHAT_API
@@ -57,6 +59,19 @@ export const ZP_CHAT_UI = Object.freeze({
   suggestTimeoutMs: 8000,                          // the suggestions request gives up after this (then no suggestions)
   timeoutMs: 30000,                                // client timeout per question (AbortController)
   maxRetryWaitS: 60,                               // longest the input stays disabled after a 429
+  // t754u BETA (Blake t754u): a small label + one line under the tabs. Not a title: the body face, muted.
+  betaLabel: 'Beta',
+  betaLine: 'Help make it better.',
+  // t754u REPORT (Blake t754u): one mailto link under every answer. Subject + prompt are the copy; the limits are the tunables.
+  // The address is PERSONA.contactEmail (read, never typed here). Body: question, answer prefix, sources line (or none), blank line, prompt.
+  report: Object.freeze({
+    label: 'Report a problem',
+    subject: 'Zuniga Philosophy chat report',
+    prompt: 'Describe what went wrong.',
+    answerChars: 300,                              // the answer's first words, cut at a word boundary with an ellipsis
+    questionChars: 200,                            // the question, same rule (only when the href would be too long)
+    maxHref: 1800,                                 // the whole mailto: href stays under this (shorter parts when needed)
+  }),
 });
 
 // Kinds whose reply always carries the contact line (contract: contact is non-null for these).
@@ -97,6 +112,126 @@ export function sourcesLine(sources, cfg = ZP_CHAT_UI) {
     parts.push(author ? `${book}, ${author}` : book);
   }
   return parts.length ? cfg.sourcesPrefix + parts.join('; ') : '';
+}
+
+// ------------------------------------------------ reply punctuation (DISPLAY only, t754u) -----------------------------------------
+// The stored reply (history, view model, the sent history) is never changed; these rules only shape what is drawn and mailed.
+// A curly-quoted note text (the curly double-quote span) passes through BYTE FOR BYTE: nothing inside it is touched.
+// Outside those spans:
+//   straight " and ' -> curly by position (an opening mark follows a space, ( [ { or the start; a closing mark follows a
+//     non-space and comes before a space, punctuation or the end). An apostrophe between two letters -> the curly apostrophe.
+//     A quote inside markup (onerror="...") is never at such a boundary, so it stays as it is.
+//   " ... " (three dots) -> the single ellipsis character with one space each side kept; runs of spaces -> one space;
+//     spaces before a newline are dropped (the markdown hard break).
+//   "(note 2)" and "[2]" numbered tags are dropped (the model's own note numbers, not for the reader).
+//   *Title* -> an italic segment (the EM path: <em>, text only); **bold** -> plain text.
+const LQ = '“', RQ = '”', ELLIPSIS = '…';
+const VERBATIM_RE = /“[^”]*”/g;
+const OPEN_AFTER = /[\s([{—–\-\/]/;
+const CLOSE_BEFORE = /[\s.,;:!?)\]}]/;
+const TAG_RE = /[ \t]*\((?:note|notes|source|sources)[ \t]*\d+\)|[ \t]*\[\d{1,3}\]/gi;
+const EM_RE = /\*(?=\S)([^*\n]+?)\*/g;
+const EM_ON = '', EM_OFF = '';   // private-use markers for the italic runs; never in a reply, removed below
+
+function smartQuotes(s, prev, next) {
+  const full = prev + s + next;
+  return full.replace(/["']/g, (ch, off) => {
+    const b = off > 0 ? full.charAt(off - 1) : '';
+    const a = full.charAt(off + 1);
+    if (ch === '"') {
+      if ((b === '' || OPEN_AFTER.test(b)) && a !== '' && !/\s/.test(a)) return LQ;
+      if (b !== '' && !/\s/.test(b) && (a === '' || CLOSE_BEFORE.test(a))) return RQ;
+      return ch;
+    }
+    if (/[A-Za-z]/.test(b) && /[A-Za-z]/.test(a)) return '’';
+    if ((b === '' || OPEN_AFTER.test(b)) && /[A-Za-z0-9]/.test(a)) return '‘';
+    if (/[A-Za-z0-9.,!?]/.test(b) && (a === '' || CLOSE_BEFORE.test(a))) return '’';
+    return ch;
+  }).slice(prev.length, full.length - next.length);
+}
+
+function cleanOutside(raw, prev, next) {
+  let s = raw.replace(TAG_RE, '').replace(/\*\*(?=\S)([^*\n]+?)\*\*/g, '$1');
+  s = s.replace(EM_RE, EM_ON + '$1' + EM_OFF);
+  s = smartQuotes(s, prev, next);
+  s = s.replace(/([ \t])\.{3}([ \t]?)/g, (m, l, r) => ' ' + ELLIPSIS + (r ? ' ' : ''));   // only the spaced " ... " (the brief's rule)
+  return s.replace(/[ \t]+\n/g, '\n').replace(/[ \t]{2,}/g, ' ');
+}
+
+// -> [{ t: text, em: boolean }], the parts to draw in order (text nodes, and <em> for em:true). Pure.
+export function displayParts(reply) {
+  const src = String(reply ?? '').replace(/[]/g, '');   // the private-use markers are ours: never read from model text
+  const re = new RegExp(VERBATIM_RE.source, 'g');
+  let joined = '', last = 0, m;
+  while ((m = re.exec(src))) {
+    const before = src.slice(last, m.index);
+    joined += cleanOutside(before, last > 0 ? src.charAt(last - 1) : '', m[0].charAt(0));
+    joined += m[0];
+    last = m.index + m[0].length;
+  }
+  joined += cleanOutside(src.slice(last), last > 0 ? src.charAt(last - 1) : '', '');
+  joined = joined.replace(/^\s+|\s+$/g, '');
+  const parts = [];
+  let em = false;
+  for (const chunk of joined.split(/([])/)) {
+    if (chunk === EM_ON) { em = true; continue; }
+    if (chunk === EM_OFF) { em = false; continue; }
+    if (!chunk) continue;
+    const prevPart = parts[parts.length - 1];
+    if (prevPart && prevPart.em === em) prevPart.t += chunk;
+    else parts.push({ t: chunk, em });
+  }
+  return parts;
+}
+
+export function displayText(reply) {
+  return displayParts(reply).map((p) => p.t).join('');
+}
+
+// The answer / question as plain text for the report: markdown marks removed, one line. Cut at a word boundary:
+// at most max characters, then one ellipsis when cut. hard: a question with no space at all is cut by character instead.
+export function clipAtWord(text, max, { hard = false } = {}) {
+  const flat = String(text ?? '').replace(/\s+/g, ' ').trim();
+  if (flat.length <= max) return flat;
+  const head = flat.slice(0, max + 1);
+  const sp = head.lastIndexOf(' ');
+  if (sp > 0) return head.slice(0, sp) + ELLIPSIS;
+  return (hard ? Array.from(flat).slice(0, max).join('') : '') + ELLIPSIS;
+}
+
+export function plainReply(reply) {
+  return displayText(reply)
+    .replace(/`+/g, '')
+    .replace(/^[ \t]*#{1,6}[ \t]+/gm, '')
+    .replace(/^[ \t]*>[ \t]?/gm, '')
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1');
+}
+
+// The "Report a problem" href: mailto:<PERSONA.contactEmail>?subject=<exact>&body=<question / answer prefix / sources or none / blank / prompt>.
+// Every part is encodeURIComponent'd (and ' ( ) * ! too), so the href is printable ASCII with no raw < > " ' or space.
+// When the whole href would be over cfg.report.maxHref, the question, answer and sources are shortened (word boundary) in steps.
+export function reportHref(question, reply, sources, cfg = ZP_CHAT_UI) {
+  const R = cfg.report;
+  const q0 = String(question ?? '').trim();
+  const a0 = clipAtWord(plainReply(reply), R.answerChars);
+  const s0 = displayText(String(sources ?? '').trim()) || 'none';
+  // a lone surrogate (from model text or a pasted question) would make encodeURIComponent throw: it becomes U+FFFD first
+  const enc = (s) => encodeURIComponent(String(s).replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, '�'))
+    .replace(/['()*!]/g, (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase());
+  const build = (q, a, s) => `mailto:${PERSONA.contactEmail}?subject=${enc(R.subject)}&body=${enc(`${q}\n${a}\n${s}\n\n${R.prompt}`)}`;
+  const steps = [
+    [q0, a0, s0],
+    [clipAtWord(q0, R.questionChars, { hard: true }), a0, clipAtWord(s0, R.questionChars)],
+    [clipAtWord(q0, 100, { hard: true }), clipAtWord(a0, 150), clipAtWord(s0, 100)],
+    [clipAtWord(q0, 40, { hard: true }), clipAtWord(a0, 40), clipAtWord(s0, 40)],
+    [clipAtWord(q0, 20, { hard: true }), '', clipAtWord(s0, 20)],
+  ];
+  let href = '';
+  for (const [q, a, s] of steps) {
+    href = build(q, a, s);
+    if (href.length <= R.maxHref) break;
+  }
+  return href;
 }
 
 /*
@@ -239,17 +374,25 @@ function askPanel(doc, ctx) {
   const scrollEnd = () => { list.scrollTop = list.scrollHeight; };
   const add = (node) => { list.appendChild(node); scrollEnd(); return node; };
 
-  const librarian = (vm) => {
+  // question: the user's question this reply answers. Only answers pass it (the greeting does not): the report link is added then.
+  const librarian = (vm, question) => {
     const msg = make(doc, 'div', 'zpc-msg zpc-msg--lib' + (vm.failed ? ' zpc-msg--failed' : ''));
     msg.setAttribute('data-kind', vm.kind);
-    msg.appendChild(make(doc, 'p', 'zpc-reply', vm.reply));
-    if (vm.sourcesLine) msg.appendChild(make(doc, 'p', 'zpc-sources', vm.sourcesLine));
+    const reply = make(doc, 'p', 'zpc-reply');
+    for (const part of displayParts(vm.reply)) reply.appendChild(part.em ? make(doc, 'em', null, part.t) : doc.createTextNode(part.t));
+    msg.appendChild(reply);
+    if (vm.sourcesLine) msg.appendChild(make(doc, 'p', 'zpc-sources', displayText(vm.sourcesLine)));
     if (vm.contact) {
       const line = make(doc, 'p', 'zpc-contact');
       const a = make(doc, 'a', 'zpc-contact-link', `${cfg.contactLabel}: ${vm.contact}`);
       a.setAttribute('href', 'mailto:' + vm.contact);
       line.appendChild(a);
       msg.appendChild(line);
+    }
+    if (question !== undefined) {
+      const report = make(doc, 'a', 'zpc-report', cfg.report.label);
+      report.setAttribute('href', reportHref(question, vm.reply, vm.sourcesLine, cfg));
+      msg.appendChild(report);
     }
     return add(msg);
   };
@@ -302,7 +445,7 @@ function askPanel(doc, ctx) {
     state.ctrl = null;
     if (typing.parentNode) typing.parentNode.removeChild(typing);
     const vm = toViewModel(outcome, cfg);
-    librarian(vm);
+    librarian(vm, text);
     if (vm.keep) {
       state.history = trimHistory([...state.history, { role: 'user', content: text }, { role: 'assistant', content: vm.reply }]);
     }
@@ -358,6 +501,11 @@ export function mount(el, opts = {}) {
   bar.setAttribute('aria-label', cfg.tabsLabel);
   if (opts.header === false) bar.hidden = true;
   root.appendChild(bar);
+  // t754u: the BETA label and line, under the tabs and above the panel (a small paragraph; the body face, not a title)
+  const beta = make(doc, 'p', 'zpc-beta');
+  beta.appendChild(make(doc, 'span', 'zpc-beta-tag', cfg.betaLabel));
+  beta.appendChild(make(doc, 'span', 'zpc-beta-line', cfg.betaLine));
+  root.appendChild(beta);
 
   const tabEls = [];
   const select = (i) => {

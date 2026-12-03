@@ -23,9 +23,11 @@
 import NOTES_INDEX from '../../zp-chat-data/notes-index.json' with { type: 'json' };
 import NOTES_VECTORS_B64 from '../../zp-chat-data/notes-vectors.js';
 import CALIBRATION from '../../zp-chat-data/calibration.json' with { type: 'json' };
+import ANCHOR_VECTORS_B64 from '../../zp-chat-data/anchor-vectors.js';
 import { CHAT_API, HTTP_STATUS, shapeResponse } from '../../shared/zp-chat-contract.js';
 import { PERSONA, NOT_IN_NOTES, buildMessages, contactLine } from '../../shared/zp-chat-persona.js';
-import { hybridSearch, semanticFloor, HYBRID } from '../../shared/zp-chat-retrieval.js';
+import { hybridSearch, semanticFloor, anchorsBound, HYBRID } from '../../shared/zp-chat-retrieval.js';
+import { guardReason } from '../../shared/zp-chat-guard.js';
 import { EMBED, embedQuery, unpackVectors, bytesFromBase64 } from '../../shared/zp-chat-embed.js';
 import { quotedSources } from '../../shared/zp-chat-sources.js';
 import { matchSetAnswer } from '../../shared/zp-chat-setanswers.js';
@@ -70,8 +72,18 @@ function defaultVectors() {
   return DEFAULT_VECTORS;
 }
 
+// t759u: the anchor vectors (probe vectors of the meaning rule), decoded once per isolate. null = none (semantic off).
+let DEFAULT_ANCHORS;
+function defaultAnchors() {
+  if (DEFAULT_ANCHORS === undefined) {
+    const bytes = bytesFromBase64(ANCHOR_VECTORS_B64);
+    DEFAULT_ANCHORS = bytes ? { vectors: unpackVectors(bytes), topical: CALIBRATION?.anchors?.topical ?? 0 } : null;
+  }
+  return DEFAULT_ANCHORS;
+}
+
 // Factory: the defaults are the real wiring. Tests inject index, limiter, limits, engines, fetchImpl, membership, and
-// (t737u) vectors (unpacked or a function returning them), calibration, embedImpl.
+// (t737u) vectors (unpacked or a function returning them), calibration, embedImpl; (t759u) anchors (or a function).
 export function createHandler({
   index = NOTES_INDEX,
   limiter = DEFAULT_LIMITER,
@@ -80,10 +92,10 @@ export function createHandler({
   fetchImpl = globalThis.fetch,
   membership = MEMBERSHIP_CHECK,
   vectors = defaultVectors,
+  anchors = defaultAnchors,
   calibration = CALIBRATION,
   embedImpl = null,
 } = {}) {
-  const minCosine = semanticFloor(calibration);
   return async function handle(request, env) {
     try {
       const access = await checkAccess(request, env, membership);
@@ -129,14 +141,30 @@ export function createHandler({
         return respond('set', shapeResponse({ ok: true, kind: 'set', reply: set.reply }));
       }
 
+      // t759u INPUT GUARD: request types the notes can never serve are refused before any embed call (no neurons spent).
+      const guard = guardReason(v.message);
+      if (guard) {
+        logCounts({ kind: 'none', guard });
+        return respond('none', shapeResponse({
+          ok: true,
+          kind: 'none',
+          reply: `${PERSONA.copy.notCovered} ${contactLine()}`,
+          contact: PERSONA.contactEmail,
+        }));
+      }
+
       // Meaning: embed the question only when everything semantic is on and present; any failure -> null -> BM25.
       let vecs = null;
       let queryVec = null;
+      let anc = null;
+      try { anc = typeof anchors === 'function' ? anchors() : anchors; } catch (_) { anc = null; }
+      const ready = anchorsBound(anc, calibration);   // t759u: the anchors must be the ones this calibration was made with
+      const minCosine = ready ? semanticFloor(calibration) : null;
       if (minCosine !== null && HYBRID.enabled && EMBED.enabled) {
         try { vecs = typeof vectors === 'function' ? vectors() : vectors; } catch (_) { vecs = null; }
         if (vecs) queryVec = await embedQuery(env, v.message, { embedImpl });
       }
-      const found = hybridSearch(index, v.message, { queryVec, vectors: vecs, minCosine });
+      const found = hybridSearch(index, v.message, { queryVec, vectors: vecs, minCosine, anchors: ready ? anc : null });
       if (!found.covered) {
         logCounts({ kind: 'none' });
         return respond('none', shapeResponse({
