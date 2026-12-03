@@ -70,11 +70,16 @@ for (const m of html.matchAll(/<(?:script|link)\b[^>]*\b(?:src|href)="([^"]+)"/g
 const inline = [...html.matchAll(/<script type="module">([\s\S]*?)<\/script>/g)].map((m) => m[1]).join('\n');
 for (const m of inline.matchAll(SPEC_RE)) if (m[1].startsWith('.')) visit(path.posix.normalize(path.posix.join('zuniga-philosophy', m[1])));
 t('the closure holds the landing page, its CSS and zp-landing.js', closure.has('zuniga-philosophy/zp-landing.css') && closure.has('zuniga-philosophy/zp-landing.js'), [...closure].length + ' files');
-t('the closure holds the apply form and what it imports (shared/zp-apply-form.js, zp-access-offer.js, zp-theme.js)', ['shared/zp-apply-form.js', 'shared/zp-access-offer.js', 'shared/zp-theme.js'].every((f) => closure.has(f)));
+// t733u MC (was: the closure holds shared/zp-access-offer.js): the apply form no longer imports the offer, so the trial sentence is not even in reach of the landing
+t('the closure holds the apply form and what it imports (shared/zp-apply-form.js, zp-theme.js) and NOT the offer module (t733u)', ['shared/zp-apply-form.js', 'shared/zp-theme.js'].every((f) => closure.has(f)) && !closure.has('shared/zp-access-offer.js'));
 for (const f of [...closure].sort()) {
   const hits = priceHits(rd(f));
   t(`${f}: no price text`, hits.length === 0, hits.join('; '));
 }
+// t733u: nothing before the email hints at a trial either (raw text, comments included)
+const TRIAL = /\b24[- ]hours?\b|test it out|\btrial\b|see if it'?s useful/i;
+for (const f of [...closure].sort()) if (/\.(m?js|css)$/.test(f)) { const m = TRIAL.exec(rd(f)); t(`${f}: no trial hint (24 hours / test it out / trial)`, !m, m ? m[0] : ''); }
+{ const m = TRIAL.exec(html); t(`${page}: no trial hint`, !m, m ? m[0] : ''); }
 {
   const hits = priceHits(html);
   t(`${page}: no price text`, hits.length === 0, hits.join('; '));
@@ -102,12 +107,14 @@ else {
   }
   const hits = samples.filter(([, s]) => priceHits(s).length);
   t('every APPLY_COPY string (labels, consent, errors, success title + body, kicker) is price-free', samples.length >= 10 && hits.length === 0, hits.map(([k]) => k).join(', ') || samples.length + ' strings');
+  const trialHits = samples.filter(([, s]) => /\b24[- ]hours?\b|test it out|\btrial\b/i.test(s));
+  t('t733u: no APPLY_COPY string (labels, consent, counter, errors, success, failure) hints at a trial', trialHits.length === 0, trialHits.map(([k]) => k).join(', '));
   t('the success message (successBody) is price-free', !!C.successBody && priceHits(C.successBody).length === 0, C.successBody);
 }
 if (OFF.__err || typeof OFF.offerLine !== 'function') t('shared/zp-access-offer.js offerLine() imports in Node', false, OFF.__err ? String(OFF.__err.message) : 'no offerLine');
 else {
   const line = OFF.offerLine();
-  t('the offer line shown in the apply form (offerLine()) is price-free and keeps the hours from ZP_OFFER.trialHours', priceHits(line).length === 0 && line.includes(`${OFF.ZP_OFFER.trialHours} hours`), line);
+  t('the offer line (offerLine(), now welcome page and email only, not the apply form) is price-free and keeps the hours from ZP_OFFER.trialHours', priceHits(line).length === 0 && line.includes(`${OFF.ZP_OFFER.trialHours} hours`), line);
   t('the offer module (zp-access-offer.js) holds the trial hours only (no price field)', !('lifetimeUsd' in OFF.ZP_OFFER) && !('monthlyUsd' in OFF.ZP_OFFER) && OFF.ZP_OFFER.trialHours === 24);
 }
 {

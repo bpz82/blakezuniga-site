@@ -332,7 +332,7 @@ t("performance.mark('zp-entrance-done') + data-zp-done=1 when the entrance finis
 // #zp-copy is static HTML: one Zuniga Mission title + 4 Times New Roman lines, nothing else, no JS, no fetch.
 // t619u MC: Blake's pt619u copy replaces the t582u strings (heading + 3 lines; t619u-zp-one-screen pins U+2019 + "2521")
 const EXPECT_TITLE = 'Most Songwriters Are Avid Readers.'; // t640u MC (Blake pt640u)
-const EXPECT_LINES = ['Gain access to Blake’s personal book notes.', '2521 highlights from almost 40 books.', 'Philosophy, biographies, and autobiographies of the musicians and philosophers who inspire Blake’s music.', 'A truly unique data set, and ever growing.'];
+const EXPECT_LINES = ['Gain access to Blake’s personal book notes.', 'Philosophy, biographies, and autobiographies of the musicians and philosophers who inspire Blake’s music.', '2521 highlights from almost 40 books.', 'A truly unique data set, and ever growing.'];
 const copyInner = copy ? copy[2] : '';
 const kids = [...copyInner.matchAll(/<(\w+)\b([^>]*)>([^<]*)<\/\1>/g)];
 const leftover = copyInner.replace(/<(\w+)\b[^>]*>[^<]*<\/\1>/g, '').replace(/\s+/g, '');

@@ -1,10 +1,12 @@
 /*
  * shared/zp-apply-form.js (t715u, Blake t715u: "make it so people can't mess up", apply form shell, preview only).
  * OWNS: the Apply for Access modal (look, fields, copy, typo guard, submit, sending / success / failure states) and its mount.
- * READS (never re-types): the offer sentence from shared/zp-access-offer.js (trial hours only, t728u: no price before the email), every
+ * READS (never re-types): every
  * colour + font from the APPLY token set of shared/zp-theme.js (t728u: the dark sheet of the 425fad4 look, scoped on the modal by themeBlock;
  * Zuniga Mission ONLY on the kicker / title / success heading, everything else 'Times New Roman'), the typo + TLD check from
- * shared/zp-email-check.js, the field rules and limits from shared/zp-apply-validate.js, and the submit label from the page's own button text.
+ * shared/zp-email-check.js, the field rules and limits (name required, paragraph minimum) from shared/zp-apply-validate.js. The modal title is the page's own button
+ * text; the gold submit button says COPY.submit (t733u: Submit Application, no longer the cover button's text). t733u: NO offer or price
+ * line anywhere in this form (the offer is first shown on the welcome page and in the email, after the email address is given).
  *
  * POP IN / OUT: ZP_APPLY.enabled (below). false => mount() adds NO listener and returns null, so the button does nothing, exactly as
  * before t715u. zuniga-philosophy/zp-landing.js has ONE mount line (import + mount(document)), caught like the gold-title mount.
@@ -16,15 +18,14 @@
  * of values). Reduced motion: no animation. Styles are injected once by this module (id zpa-style, classes prefixed zpa-).
  */
 import { checkEmail } from './zp-email-check.js';
-import { validateSubmission, VALIDATION_MESSAGES, HONEYPOT_FIELD } from './zp-apply-validate.js';
-import { offerLine } from './zp-access-offer.js';
+import { validateSubmission, VALIDATION_MESSAGES, HONEYPOT_FIELD, ZP_APPLY_LIMITS } from './zp-apply-validate.js';
 import { themeBlock } from './zp-theme.js';
 
 // THE pop-in flag and the wiring. enabled=false: the page's Apply button does nothing (no listener is added).
 export const ZP_APPLY = Object.freeze({
   enabled: true,
   endpoint: '/api/zp-apply',       // the Pages Function (functions/api/zp-apply.js)
-  buttonSelector: '.zp-apply',     // the existing Apply for Access button on the page; its text is the submit label
+  buttonSelector: '.zp-apply',     // the existing Apply for Access button on the page; its text is the modal title
   requestTimeoutMs: 15000,
 });
 
@@ -32,12 +33,16 @@ export const ZP_APPLY = Object.freeze({
 const COPY = Object.freeze({
   kicker: 'ZUNIGA PHILOSOPHY',
   phoneLabel: 'Phone',
-  consent: 'By entering your number you agree to receive texts from Blake Zuniga. Msg & data rates may apply. Reply STOP to opt out.',
+  // t733u (Blake 6:54 AM ET, final wording): covers phone AND email, sits under the gold submit button, small. NOTE: the first text we ever
+  // send MUST itself include STOP opt-out wording (e.g. "Reply STOP to opt out"); that belongs to the send path, not to this form.
+  consent: 'By entering your number and email you agree to receive occasional texts and emails from blakezuniga.com. Msg & data rates may apply.',
   emailLabel: 'Email',
-  nameLabel: 'Name (optional)',
+  nameLabel: 'Name',
   paragraphLabel: 'In a paragraph or so, describe why you think this would be useful to you.',
   didYouMean: (s) => `Did you mean ${s}?`,
   useSuggestion: (s) => `Use ${s}`,
+  submit: 'Submit Application',   // t733u: the ONE owner of the gold button label (the cover button keeps its own label in zp-fit.js)
+  count: (n, min) => `${n} / ${min}`,   // live paragraph counter (the minimum comes from ZP_APPLY_LIMITS.paragraphMin)
   close: 'Close',
   sending: 'Sending…',
   invalid: 'Please fix the highlighted fields.',
@@ -61,8 +66,7 @@ dialog.zpa-dialog::backdrop{background:var(--zp-backdrop);-webkit-backdrop-filte
 .zpa-sheet [hidden]{display:none !important;}
 .zpa-sheet button{font-family:var(--zp-font-body);}
 .zpa-kicker{margin:0 0 6px;font-family:var(--zp-font-title);font-size:13px;letter-spacing:.22em;color:var(--zp-gold-ink);}
-.zpa-title{margin:0 0 10px;padding-right:44px;font-family:var(--zp-font-title);font-weight:400;font-size:30px;line-height:1.1;color:var(--zp-form-ink);outline:none;}
-.zpa-offer{margin:0 0 18px;padding:0 0 0 12px;border-left:2px solid var(--zp-gold-fill);font-size:17px;line-height:1.45;color:var(--zp-ink-soft);}
+.zpa-title{margin:0 0 18px;padding-right:44px;font-family:var(--zp-font-title);font-weight:400;font-size:30px;line-height:1.1;color:var(--zp-form-ink);outline:none;}
 .zpa-close{position:absolute;top:6px;right:6px;width:44px;height:44px;margin:0;padding:0;border:0;border-radius:50%;background:transparent;color:var(--zp-form-ink);font-size:28px;line-height:1;cursor:pointer;}
 .zpa-field{margin:0 0 14px;}
 .zpa-field>label{display:block;margin:0 0 6px;font-size:15px;color:var(--zp-gold-ink);}
@@ -71,14 +75,15 @@ dialog.zpa-dialog::backdrop{background:var(--zp-backdrop);-webkit-backdrop-filte
 .zpa-input:focus{outline:none;border-color:var(--zp-gold-fill);box-shadow:0 0 0 3px var(--zp-focus-ring);}
 .zpa-input[aria-invalid="true"]{border-color:var(--zp-error);}
 textarea.zpa-input{min-height:112px;resize:vertical;}
-.zpa-consent{margin:8px 2px 0;font-size:13px;line-height:1.4;color:var(--zp-ink-muted);}
+.zpa-consent{margin:12px 2px 0;font-size:12px;line-height:1.4;text-align:center;color:var(--zp-ink-muted);}
+.zpa-count{margin:6px 2px 0;font-size:12px;line-height:1.3;text-align:right;color:var(--zp-ink-muted);}
 .zpa-err{margin:6px 2px 0;font-size:14px;line-height:1.35;color:var(--zp-error);}
 .zpa-err:empty,.zpa-form-err:empty{display:none;}
 .zpa-typo{margin:8px 2px 0;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;font-size:15px;color:var(--zp-hint);}
 .zpa-use{min-height:44px;padding:8px 16px;border-radius:999px;border:1px solid var(--zp-gold-fill);background:var(--zp-chip-bg);color:var(--zp-gold-ink);font:15px var(--zp-font-body);cursor:pointer;}
 .zpa-hp{position:absolute !important;left:-10000px !important;width:1px;height:1px;overflow:hidden;opacity:0;}
 .zpa-submit{display:block;width:100%;min-height:52px;margin:8px 0 0;padding:0 18px;border:0;border-radius:999px;position:relative;overflow:hidden;background:var(--zp-submit-bg);color:var(--zp-on-gold);font-family:var(--zp-font-body);font-size:18px;letter-spacing:.02em;cursor:pointer;box-shadow:var(--zp-submit-shadow);}
-.zpa-submit:disabled{opacity:.6;cursor:default;}
+.zpa-submit:disabled{opacity:.8;cursor:default;}
 .zpa-submit::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(100deg,transparent,var(--zp-submit-sheen),transparent);transform:skewX(-18deg);pointer-events:none;}
 .zpa-form-err{margin:10px 2px 0;font-size:15px;line-height:1.35;color:var(--zp-error);}
 .zpa-done h3{margin:0 0 10px;font-family:var(--zp-font-title);font-weight:400;font-size:26px;color:var(--zp-gold-ink);outline:none;}
@@ -111,7 +116,7 @@ function h(doc, tag, props, kids) {
 // The controller: builds the dialog on first open, owns the state. trigger = the page's Apply button.
 function createController(doc, trigger) {
   let dlg = null, refs = null, busy = false, prevOverflow = '';
-  const label = (trigger.textContent || '').trim();   // the submit label IS the page's button text (no second copy)
+  const label = (trigger.textContent || '').trim();   // the modal TITLE is the page's button text (no second copy); the submit button says COPY.submit
 
   const setErr = (name, msg) => {
     const f = refs.fields[name];
@@ -150,10 +155,21 @@ function createController(doc, trigger) {
     setErr('email', c.reason === 'tld' ? VALIDATION_MESSAGES.emailTld : VALIDATION_MESSAGES.email);
   };
 
+  // live paragraph counter + submit gate: every field is required, so the gold button stays disabled until validateSubmission (the same
+  // module the server runs) accepts the whole form (phone, email incl. the typo / TLD gate, name, paragraph minimum).
+  const currentBody = () => ({
+    phone: refs.fields.phone.input.value, email: refs.fields.email.input.value, name: refs.fields.name.input.value,
+    paragraph: refs.fields.paragraph.input.value, [HONEYPOT_FIELD]: refs.hp.value,
+  });
+  const refreshCount = () => { refs.count.textContent = COPY.count(refs.fields.paragraph.input.value.trim().length, ZP_APPLY_LIMITS.paragraphMin); };
+  const refreshSubmit = () => { if (!busy) refs.submit.disabled = !validateSubmission(currentBody()).ok; };
+
   const showDone = () => {
     refs.form.hidden = true;
     refs.done.hidden = false;
     refs.form.reset();
+    refreshCount();
+    refreshSubmit();
     refs.doneTitle.focus();
   };
 
@@ -182,8 +198,8 @@ function createController(doc, trigger) {
       clearTimeout(timer);
     }
     busy = false;
-    refs.submit.disabled = false;
-    refs.submit.textContent = label;
+    refs.submit.textContent = COPY.submit;
+    refreshSubmit();
     if (res && res.ok && data && data.ok === true) { showDone(); return; }
     if (res && res.status === 422 && data && data.errors) {
       for (const k of Object.keys(data.errors)) if (refs.fields[k]) setErr(k, data.errors[k]);
@@ -199,13 +215,7 @@ function createController(doc, trigger) {
     e.preventDefault();
     if (busy) return;
     clearErrs();
-    const body = {
-      phone: refs.fields.phone.input.value,
-      email: refs.fields.email.input.value,
-      name: refs.fields.name.input.value,
-      paragraph: refs.fields.paragraph.input.value,
-      [HONEYPOT_FIELD]: refs.hp.value,
-    };
+    const body = currentBody();
     // a typo or bad ending never reaches the endpoint (checked even when the honeypot is filled)
     if (body.email.trim() && !checkEmail(body.email).ok) {
       checkEmailField();
@@ -235,10 +245,9 @@ function createController(doc, trigger) {
     if (!doc.getElementById('zpa-style')) doc.head.appendChild(h(doc, 'style', { id: 'zpa-style', text: css() }));
 
     const phoneIn = h(doc, 'input', { class: 'zpa-input', id: 'zpa-phone', name: 'phone', type: 'tel', autocomplete: 'tel', inputmode: 'tel', required: true, 'aria-required': 'true', spellcheck: 'false' });
-    const consent = h(doc, 'p', { class: 'zpa-consent', id: 'zpa-phone-consent', text: COPY.consent });
-    phoneIn.setAttribute('aria-describedby', 'zpa-phone-consent zpa-phone-err');
+    phoneIn.setAttribute('aria-describedby', 'zpa-phone-err');
     const phone = { wrap: null, input: phoneIn, err: h(doc, 'p', { class: 'zpa-err', id: 'zpa-phone-err', 'aria-live': 'polite' }) };
-    phone.wrap = h(doc, 'div', { class: 'zpa-field' }, [h(doc, 'label', { for: 'zpa-phone', text: COPY.phoneLabel }), phoneIn, consent, phone.err]);
+    phone.wrap = h(doc, 'div', { class: 'zpa-field' }, [h(doc, 'label', { for: 'zpa-phone', text: COPY.phoneLabel }), phoneIn, phone.err]);
 
     const emailIn = h(doc, 'input', { class: 'zpa-input', id: 'zpa-email', name: 'email', type: 'email', autocomplete: 'email', inputmode: 'email', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', required: true, 'aria-required': 'true' });
     const typoText = h(doc, 'span', { class: 'zpa-typo-text' });
@@ -250,18 +259,23 @@ function createController(doc, trigger) {
     email.input.setAttribute('aria-describedby', 'zpa-email-err zpa-typo');
     email.wrap.insertBefore(typo, email.err);
 
-    const nameIn = h(doc, 'input', { class: 'zpa-input', id: 'zpa-name', name: 'name', type: 'text', autocomplete: 'name', spellcheck: 'false' });
+    const nameIn = h(doc, 'input', { class: 'zpa-input', id: 'zpa-name', name: 'name', type: 'text', autocomplete: 'name', spellcheck: 'false', required: true, 'aria-required': 'true' });
     const name = field('name', COPY.nameLabel, nameIn);
     const paraIn = h(doc, 'textarea', { id: 'zpa-paragraph', name: 'paragraph', rows: 4, class: 'zpa-input', required: true, 'aria-required': 'true' });
     const paragraph = field('paragraph', COPY.paragraphLabel, paraIn);
+    const count = h(doc, 'p', { class: 'zpa-count', id: 'zpa-paragraph-count' });
+    paragraph.wrap.insertBefore(count, paragraph.err);
+    paraIn.setAttribute('aria-describedby', 'zpa-paragraph-count zpa-paragraph-err');
 
     const hp = h(doc, 'input', { id: 'zpa-hp', class: 'zpa-hp', name: HONEYPOT_FIELD, type: 'text', tabindex: -1, 'aria-hidden': 'true', autocomplete: 'off' });
     const formErr = h(doc, 'p', { class: 'zpa-form-err', 'aria-live': 'polite' });
-    const submit = h(doc, 'button', { type: 'submit', class: 'zpa-submit', text: label });
+    const submit = h(doc, 'button', { type: 'submit', class: 'zpa-submit', text: COPY.submit, disabled: true });
+    const consent = h(doc, 'p', { class: 'zpa-consent', id: 'zpa-consent', text: COPY.consent });
     const form = h(doc, 'form', { class: 'zpa-form', novalidate: true, autocomplete: 'on' }, [
-      phone.wrap, email.wrap, name.wrap, paragraph.wrap, hp, formErr, submit,
+      phone.wrap, email.wrap, name.wrap, paragraph.wrap, hp, formErr, submit, consent,
     ]);
     form.addEventListener('submit', onSubmit);
+    form.addEventListener('input', () => { refreshCount(); refreshSubmit(); });
 
     const doneTitle = h(doc, 'h3', { tabindex: -1, text: COPY.successTitle });
     const done = h(doc, 'div', { class: 'zpa-done', hidden: true }, [
@@ -275,16 +289,16 @@ function createController(doc, trigger) {
       h(doc, 'button', { type: 'button', class: 'zpa-close', 'aria-label': COPY.close, text: '×', onclick: () => close() }),
       h(doc, 'p', { class: 'zpa-kicker', 'data-zp-title': true, text: COPY.kicker }),   // the brand wordmark: a title (Mission allowed)
       titleEl,
-      h(doc, 'p', { class: 'zpa-offer', id: 'zpa-offer', text: offerLine() }),
       form, done,
     ]);
 
-    dlg = h(doc, 'dialog', { class: 'zpa-dialog', 'aria-labelledby': 'zpa-title', 'aria-describedby': 'zpa-offer' }, [sheet]);
+    dlg = h(doc, 'dialog', { class: 'zpa-dialog', 'aria-labelledby': 'zpa-title' }, [sheet]);
     doc.body.appendChild(dlg);
     refs = {
-      dlg, form, done, doneTitle, submit, formErr, hp, typo, typoText, useBtn, titleEl,
+      dlg, form, done, doneTitle, submit, formErr, count, hp, typo, typoText, useBtn, titleEl,
       fields: { phone, email, name, paragraph },
     };
+    refreshCount();
     dlg.addEventListener('close', onClosed);
     dlg.addEventListener('click', (e) => { if (e.target === dlg) close(); });   // backdrop tap
     dlg.addEventListener('keydown', trapTab);
