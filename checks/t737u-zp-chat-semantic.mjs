@@ -173,7 +173,7 @@ const OFF = ["What's the weather in Paris tomorrow?", 'Who won the Super Bowl in
     const r = hybridSearch(IDX, q, opts(q));
     expect(`(b) off-topic stays uncovered with meaning on: "${q}"`, r.covered === false);
   }
-  expect('(b) hit shape is the search() shape (id, bookId, title, author, text, score)', hy.hits.every((h) => Object.keys(h).sort().join(',') === 'author,bookId,id,score,text,title'));
+  expect('(b) hit shape is the search() shape (id, bookId, title, author, text, score)', hy.hits.every((h) => Object.keys(h).sort().join(',') === 'author,bookId,clipped,id,score,text,title'));   // t780u MEASUREMENT CHANGE: + clipped (the text ends where the clip cut it)
 
   // RRF = manual reciprocal-rank fusion of the full BM25 ranking and the floored cosine ranking
   const Q = 'What does the ferry pilot say about bravery?';
@@ -187,7 +187,9 @@ const OFF = ["What's the weather in Paris tomorrow?", 'Who won the Super Bowl in
   const add = (id, r) => fused.set(id, (fused.get(id) || 0) + 1 / (HYBRID.rrfK + r + 1));
   if (bmFull.covered) bmFull.hits.slice(0, HYBRID.depth).forEach((h, r) => add(h.id, r));
   if (semOn) sem.forEach((s, r) => add(idOf(s.i), r));
-  const order = [...fused.entries()].sort((a, b) => b[1] - a[1] || IDX.passages.findIndex((p) => p.id === a[0]) - IDX.passages.findIndex((p) => p.id === b[0])).map(([id]) => id);
+  // t780u MEASUREMENT CHANGE: the manual order drops notes under RETRIEVAL.minNoteWords words, exactly as retrieval does (they are never offered)
+  const wordsOf = (id) => (IDX.passages.find((p) => p.id === id).text.match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu) || []).length;
+  const order = [...fused.entries()].filter(([id]) => wordsOf(id) >= RETRIEVAL.minNoteWords).sort((a, b) => b[1] - a[1] || IDX.passages.findIndex((p) => p.id === a[0]) - IDX.passages.findIndex((p) => p.id === b[0])).map(([id]) => id);
   const hq = hybridSearch(IDX, Q, { ...opts(Q), cfg: wide });
   expect(`(b) RRF: both rankings take part (BM25 covered ${bmFull.covered}, semantic ${semOn})`, bmFull.covered && semOn);
   expect('(b) RRF order equals the manual RRF (1/(rrfK + rank)) of both rankings', hq.hits.map((h) => h.id).join(',') === order.join(','), `${hq.hits.map((h) => h.id).join(',')} vs ${order.join(',')}`);

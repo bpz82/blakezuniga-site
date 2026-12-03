@@ -15,7 +15,9 @@
 import { ANSWER_SHAPE } from './zp-chat-persona.js';
 
 const CITE_ID = '[A-Za-z0-9._-]{1,80}';
-export const CITE_RE_SOURCE = `\\[([^\\]\\n]{1,300})\\]\\(#n:(${CITE_ID})\\)`;
+// t780u: the longest link text of a citation (one value: the extractive quotes in shared/zp-chat-sources.js are kept under it).
+export const CITE_MAX_CHARS = 300;
+export const CITE_RE_SOURCE = `\\[([^\\]\\n]{1,${CITE_MAX_CHARS}})\\]\\(#n:(${CITE_ID})\\)`;
 
 // one alternation, tried left to right: 1 cite text, 2 cite id, 3 link text, 4 bold, 5 italic, 6 code
 const INLINE_RE_SOURCE = `${CITE_RE_SOURCE}|\\[([^\\]\\n]{1,300})\\]\\([^)\\s]{0,300}\\)|\\*\\*([^*\\n]+?)\\*\\*|\\*(?=\\S)([^*\\n]+?)\\*|\`([^\`\\n]+)\``;

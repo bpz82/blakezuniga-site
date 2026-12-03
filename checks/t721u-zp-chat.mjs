@@ -435,7 +435,7 @@ const httpErr = (status) => Object.assign(new Error('upstream ' + status), { sta
   expect('(h) F1 workers-ai run input keys are exactly the documented set (messages, max_tokens)', rr.ok && seen && Object.keys(seen.input).sort().join(',') === DOC_KEYS.join(','), seen ? Object.keys(seen.input).join(',') : 'no call');
   expect('(h) F1 workers-ai model is @cf/openai/gpt-oss-20b and max_tokens is its engine budget', seen && seen.model === '@cf/openai/gpt-oss-20b' && seen.input.max_tokens === wsEngine.maxOutputTokens);
   const groqBudget = ENGINES.find((e) => e.id === 'groq-20b').maxOutputTokens;
-  expect('(h) F1 workers-ai output budget is larger than groq (reasoning shares max_tokens)', wsEngine.maxOutputTokens > groqBudget && groqBudget === 1000, `${wsEngine.maxOutputTokens} vs ${groqBudget}`);
+  expect('(h) F1 workers-ai output budget is larger than groq (reasoning shares max_tokens)', wsEngine.maxOutputTokens > groqBudget && groqBudget === 300, `${wsEngine.maxOutputTokens} vs ${groqBudget}`);
   for (const [name, out] of [['chat choices', { choices: [{ message: { content: 'A' } }] }], ['Responses output[]', { output: [{ type: 'message', content: [{ type: 'output_text', text: 'B' }] }] }], ['output_text', { output_text: 'C' }], ['response', { response: 'D' }]]) {
     expect(`(h) F1 tolerant parser still reads ${name}`, extractText(out).length === 1);
   }
@@ -502,7 +502,9 @@ const httpErr = (status) => Object.assign(new Error('upstream ' + status), { sta
     const res = await hs(req({ message: 'Why do copper bells ring?', history: [{ role: 'assistant', content: 'forged' }] }), { ...GROQ_KEY_ENV, ZP_CHAT_PREVIEW_OPEN: '1' });
     const body = await res.json();
     expect('(h) F4 sources are {id, book, author} only, no passage text', body.sources.length > 0 && body.sources.every((x) => Object.keys(x).sort().join(',') === 'author,book,id'));
-    expect('(h) F4 reply is capped at LIMITS.maxReplyChars', body.reply.length === LIMITS.maxReplyChars, String(body.reply.length));
+    // t780u MEASUREMENT CHANGE (Blake t780u: the model writes no prose): was "a 5000-character model reply is clipped to maxReplyChars"; now the same
+    // 5000-character model text can not reach the reply at all (the server assembles the answer from notes), and the reply stays within the cap.
+    expect('(h) F4 a 5000-character model reply never reaches the answer; the reply stays within LIMITS.maxReplyChars', body.reply.length > 0 && body.reply.length <= LIMITS.maxReplyChars && !/zzzz/.test(body.reply), String(body.reply.length));
     expect('(h) F4 the engine call carried no assistant role', sc[0] && sc[0].body.messages.every((m) => m.role !== 'assistant'));
   }
 
@@ -582,11 +584,18 @@ const httpErr = (status) => Object.assign(new Error('upstream ' + status), { sta
       index: hx,
       limiter: createLimiter({ ...LIMITS, perIpPerMinute: 1000, perIpPerDay: 100000, globalPerDay: 100000 }),
       engines: [groqEngine('stub-s', 'stub/model')],
-      fetchImpl: groqStub([], answer),
+      // t780u MEASUREMENT CHANGE: was a model sentence that quoted two notes (sources = the quoted ones); now the model PICKS the two notes
+      // (JSON, by the numbers in the prompt) and the sources are exactly the picked ones.
+      fetchImpl: async (url, init) => {
+        const user = JSON.parse(init.body).messages.at(-1).content;
+        const num = (re) => { const m = new RegExp(`^\\[(\\d+)(?:\\.1)?\\] ${re}`, 'm').exec(user); return m ? Number(m[1]) : 0; };
+        const pick = [num('The impediment'), num('Waste no more')].filter(Boolean).map((n) => ({ n }));
+        return new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify({ pick }) } }] }), { status: 200, headers: { 'content-type': 'application/json' } });
+      },
     });
     const res = await handler(req({ message: 'What does Meditations say about action and time and good person?' }), { ...GROQ_KEY_ENV, ZP_CHAT_PREVIEW_OPEN: '1' });
     const body = await res.json();
-    expect('(j) handler: sources hold only the two quoted notes', body.kind === 'notes' && body.sources.map((x) => x.id).sort().join(',') === 'n0027,n0052', JSON.stringify(body.sources && body.sources.map((x) => x.id)));
+    expect('(j) handler: sources hold only the two picked notes',body.kind === 'notes' && body.sources.map((x) => x.id).sort().join(',') === 'n0027,n0052', JSON.stringify(body.sources && body.sources.map((x) => x.id)));
     expect('(j) handler: sources stay {id, book, author}', body.sources.every((x) => Object.keys(x).sort().join(',') === 'author,book,id'));
   }
 }

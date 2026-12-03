@@ -70,8 +70,8 @@ export const ZP_CHAT_UI = Object.freeze({
   copyFailedLabel: 'Copy failed',
   retryLabel: 'Retry',
   refsTitle: 'Referenced highlights',
-  refsShown: 3,                                    // cards shown before "View all N" (N = every note the answer was built from)
-  viewAllLabel: 'View all {n}',
+  refsShown: 3,                                    // cards shown before "View all N books" (one card per picked book; N = the number of books)
+  viewAllLabel: 'View all {n} books',
   showFewerLabel: 'Show fewer',
   copiedMs: 1600,                                  // how long "Copied" stays on the button
   // t754u REPORT (Blake t754u): one mailto link under every answer. Subject + prompt are the copy; the limits are the tunables.
@@ -110,12 +110,23 @@ export function parseRetryAfter(v, nowMs = Date.now()) {
 }
 
 // t770u: the highlight cards of a notes answer, strings only, capped (the model was given at most RETRIEVAL.topK notes).
+// t780u: one card per picked BOOK: { id, book, author, cited, highlights: [{ id, text }] } (the contract shape). A card of the older shape
+// ({ id, book, author, text, cited }, one note per card) is read as a card with one highlight. Ids are checked, repeats dropped.
 export function shapeCards(list) {
-  const out = [], seen = new Set();
+  const out = [], seen = new Set(), seenNotes = new Set();
+  const ID = /^[A-Za-z0-9._-]{1,80}$/;
   for (const c of Array.isArray(list) ? list : []) {
-    if (!c || typeof c.id !== 'string' || !/^[A-Za-z0-9._-]{1,80}$/.test(c.id) || seen.has(c.id) || typeof c.book !== 'string' || !c.book.trim() || typeof c.text !== 'string' || !c.text.trim()) continue;
+    if (!c || typeof c.id !== 'string' || !ID.test(c.id) || seen.has(c.id) || typeof c.book !== 'string' || !c.book.trim()) continue;
+    const raw = Array.isArray(c.highlights) ? c.highlights : (typeof c.text === 'string' ? [{ id: c.id, text: c.text }] : []);
+    const highlights = [];
+    for (const h of raw) {
+      if (!h || typeof h.id !== 'string' || !ID.test(h.id) || seenNotes.has(h.id) || typeof h.text !== 'string' || !h.text.trim()) continue;
+      seenNotes.add(h.id);
+      highlights.push({ id: h.id, text: h.text.trim() });
+    }
+    if (!highlights.length) continue;
     seen.add(c.id);
-    out.push({ id: c.id, book: c.book.trim(), author: typeof c.author === 'string' ? c.author.trim() : '', text: c.text.trim(), cited: c.cited === true });
+    out.push({ id: c.id, book: c.book.trim(), author: typeof c.author === 'string' ? c.author.trim() : '', highlights, cited: c.cited === true });
     if (out.length >= 24) break;
   }
   return out;
@@ -462,8 +473,9 @@ function askPanel(doc, ctx) {
       } else { const p = make(doc, 'p', 'zpc-p'); renderRuns(b.runs, p, refs); parent.appendChild(p); }
     }
   };
-  // REFERENCED HIGHLIGHTS: one card per note the answer was built from, cited ones first. The first cfg.refsShown show, the rest
-  // wait behind "View all N". A card is a button (aria-expanded, >= 44px) that opens the highlight; a citation link opens its card.
+  // REFERENCED HIGHLIGHTS (t780u): one card per picked BOOK (title bold, author below). Tapping it opens that book's picked highlights,
+  // verbatim. The first cfg.refsShown cards show, the rest wait behind "View all N books". A card is a button (aria-expanded, >= 44px);
+  // a citation link opens the card of its book (byNote: highlight id -> card id).
   const buildRefs = (cards) => {
     const mid = `zpc-${ctx.uid}-${++msgSeq}`;
     const node = make(doc, 'section', 'zpc-refs');
@@ -471,7 +483,9 @@ function askPanel(doc, ctx) {
     node.appendChild(make(doc, 'h3', 'zpc-refs-title', cfg.refsTitle));
     const ul = make(doc, 'ul', 'zpc-cards');
     const items = new Map();
+    const byNote = new Map();
     cards.forEach((c, i) => {
+      for (const h of c.highlights) byNote.set(h.id, c.id);
       const li = make(doc, 'li', 'zpc-card' + (c.cited ? ' zpc-card--cited' : ''));
       li.setAttribute('id', `${mid}-${c.id}`);
       li.setAttribute('data-note', c.id);
@@ -486,7 +500,11 @@ function askPanel(doc, ctx) {
       const body = make(doc, 'div', 'zpc-card-body');
       body.setAttribute('id', bodyId);
       body.hidden = true;
-      body.appendChild(make(doc, 'p', 'zpc-card-text', displayText(c.text)));
+      for (const h of c.highlights) {
+        const p = make(doc, 'p', 'zpc-card-text', displayText(h.text));
+        p.setAttribute('data-highlight', h.id);
+        body.appendChild(p);
+      }
       const toggle = (open) => { body.hidden = !open; btn.setAttribute('aria-expanded', open ? 'true' : 'false'); };
       on(btn, 'click', () => toggle(body.hidden));
       li.appendChild(btn);
@@ -511,10 +529,10 @@ function askPanel(doc, ctx) {
     }
     return {
       node,
-      has: (id) => items.has(id),
-      domId: (id) => `${mid}-${id}`,
+      has: (id) => byNote.has(id),
+      domId: (id) => `${mid}-${byNote.get(id)}`,
       open(id) {
-        const it = items.get(id);
+        const it = items.get(byNote.get(id));
         if (!it) return;
         if (it.li.hidden) showAll(true);
         it.toggle(true);

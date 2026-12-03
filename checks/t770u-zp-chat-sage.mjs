@@ -187,7 +187,9 @@ expect(`(e) token math: prompt budget ${worstPrompt} + max output ${out} = ${wor
 const perMin = Math.floor(8000 / (worstPrompt + out)), perDay = Math.floor(200000 / (worstPrompt + out));
 console.log(`info token math (worst case: prompt ${worstPrompt} + output ${out} = ${worstPrompt + out}): TPM 8,000 -> ${perMin} answers/min; TPD 200,000 -> ${perDay} answers/day; RPM 30 and RPD 1,000 are not the limit`);
 expect('(e) free tier: at least 2 worst-case answers per minute and 50 per day fit the Groq TPM / TPD limits', perMin >= 2 && perDay >= 50);
-expect('(e) citations are validated in ONE place: the handler imports checkAnswer from shared/zp-chat-sources.js (no local copy of the matcher)', /checkAnswer/.test(fs.readFileSync(path.join(ROOT, 'functions/api/zp-chat.js'), 'utf8')) && !/quoteWords|lcs\(/.test(fs.readFileSync(path.join(ROOT, 'functions/api/zp-chat.js'), 'utf8')));
+// t780u MEASUREMENT CHANGE: was "the handler imports checkAnswer (the model-prose citation validator)"; now the model writes no prose, so the handler
+// imports the extractive owners (parse, resolve, assemble) from shared/zp-chat-sources.js and has no local copy of the matcher or the assembly.
+expect('(e) the answer is built in ONE place: the handler imports parseSelection / resolvePicks / assembleAnswer from shared/zp-chat-sources.js (no local copy of the matcher)', /parseSelection/.test(fs.readFileSync(path.join(ROOT, 'functions/api/zp-chat.js'), 'utf8')) && /resolvePicks/.test(fs.readFileSync(path.join(ROOT, 'functions/api/zp-chat.js'), 'utf8')) && /assembleAnswer/.test(fs.readFileSync(path.join(ROOT, 'functions/api/zp-chat.js'), 'utf8')) && !/quoteWords|lcs\(|checkAnswer|buildMessages\(/.test(fs.readFileSync(path.join(ROOT, 'functions/api/zp-chat.js'), 'utf8')));
 // The Sage reference text must be in NO shipped file: every 8-word run of the reference is searched in the tracked + untracked files (counts only).
 if (fs.existsSync(SAGE_REF)) {
   const norm = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(Boolean);
@@ -310,27 +312,31 @@ if (staged.status === 0) {
     return { res, body: await res.json(), logs };
   };
   const Q = 'What do the notes say about patience early?';
-  const shaped = (u) => fixtureAnswer(parsePromptNotes(u), { topic: 'patience' });
-  const r1 = await ask(mk(shaped), Q);
+  // t780u MEASUREMENT CHANGE (Blake t780u, extractive answers): the stub "model" now returns pick JSON (the first three book-distinct notes by prompt
+  // number), not a written answer. The rows below were: shaped-answer shape / shape header / cards per note / plain words for a bad citation /
+  // old-style prose answer; they are now: assembled answer / pick header / cards per book / dropped bad picks / prose never shown.
+  const pickJson = (u) => { const ns = parsePromptNotes(u); const seen = new Set(); const pick = []; for (const n of ns) { if (seen.has(n.book)) continue; seen.add(n.book); pick.push({ n: n.k }); if (pick.length === 3) break; } return JSON.stringify({ pick }); };
+  const r1 = await ask(mk(pickJson), Q);
   const ids1 = new Set(STAGED_INDEX.passages.map((p) => p.id));
-  expect('(d) handler: kind notes with the shaped answer; every [..](#n:..) link in the reply is a real note id', r1.body.kind === 'notes' && /\]\(#n:/.test(r1.body.reply) && [...r1.body.reply.matchAll(/\(#n:([^)]+)\)/g)].every((m) => ids1.has(m[1])), r1.body.reply.slice(0, 80));
-  expect('(d) handler: debug header says the shape is ok', r1.res.headers.get('x-zp-shape') === 'ok', String(r1.res.headers.get('x-zp-shape')));
+  expect('(d) handler: kind notes; the reply is the opening template + "From “Book”, by Author:" lines; every [..](#n:..) link is a real note id', r1.body.kind === 'notes' && /^Here is what Blake’s notes say, from 3 books\./.test(r1.body.reply) && [...r1.body.reply.matchAll(/\(#n:([^)]+)\)/g)].length === 3 && [...r1.body.reply.matchAll(/\(#n:([^)]+)\)/g)].every((m) => ids1.has(m[1])), r1.body.reply.slice(0, 80));
+  expect('(d) handler: debug header says the picks came from the model (x-zp-picks)', r1.res.headers.get('x-zp-picks') === 'model:3', String(r1.res.headers.get('x-zp-picks')));
   const cards1 = r1.body.cards || [];
-  const firstUncited = cards1.findIndex((c) => !c.cited), nCited = cards1.filter((c) => c.cited).length;
-  expect('(d) handler: cards = every note given to the model (up to 4 here), cited ones first, each {id, book, author, text, cited}', Array.isArray(cards1) && cards1.length >= 2 && cards1.length <= 4 && cards1.every((c) => Object.keys(c).sort().join(',') === 'author,book,cited,id,text') && nCited >= 2 && cards1.slice(0, nCited).every((c) => c.cited) && (firstUncited === -1 || firstUncited === nCited), JSON.stringify(cards1.map((c) => c.id + ':' + c.cited)));
-  expect('(d) handler: sources stay {id, book, author} and list the cited notes', r1.body.sources.length >= 2 && r1.body.sources.every((s) => Object.keys(s).sort().join(',') === 'author,book,id') && r1.body.sources.every((s) => cards1.some((c) => c.id === s.id && c.cited)));
-  const dirty = (u) => { const base = shaped(u); return base.replace(/\(#n:1\)/, '(#n:99)').replace(/\[([^\]]{12,60})\]\(#n:2\)/, (m, w) => `[${w} and made up extra words that no note holds](#n:2)`); };
+  expect('(d) handler: cards = one per picked BOOK, each {id, book, author, cited, highlights:[{id, text}]}; nothing of an unpicked note is sent', Array.isArray(cards1) && cards1.length === 3 && cards1.every((c) => Object.keys(c).sort().join(',') === 'author,book,cited,highlights,id' && c.cited === true && c.highlights.length === 1 && Object.keys(c.highlights[0]).sort().join(',') === 'id,text') && new Set(cards1.map((c) => c.book)).size === 3, JSON.stringify(cards1.map((c) => c.id + ':' + c.highlights.length)));
+  const sentIds = new Set(cards1.flatMap((c) => c.highlights.map((h) => h.id)));
+  expect('(d) handler: sources stay {id, book, author} and list exactly the picked notes (the same ids as the card highlights)', r1.body.sources.length === 3 && r1.body.sources.every((s) => Object.keys(s).sort().join(',') === 'author,book,id') && r1.body.sources.every((s) => sentIds.has(s.id)));
+  const dirty = (u) => { const k = parsePromptNotes(u).map((n) => n.k); return JSON.stringify({ pick: [{ n: k[0] }, { n: 99 }, { n: k[0] }, { n: k[1], s: [9] }] }); };
   const r2 = await ask(mk(dirty), Q);
-  expect('(d) handler: an unknown note number and a made-up citation text become plain words (no dead link in the reply)', r2.body.kind === 'notes' && !/#n:99/.test(r2.body.reply) && !/made up extra words that no note holds\]\(/.test(r2.body.reply) && /made up extra words that no note holds/.test(r2.body.reply));
-  expect('(d) handler: a shape miss is logged as a reason (ids only) and sent only as a debug header; the grounded text is still shown', /^miss:.*(bad-citation-id|citation-mismatch)/.test(r2.res.headers.get('x-zp-shape') || '') && r2.logs.some((l) => /"shape":"miss"/.test(l) && /shapeReasons/.test(l)) && r2.body.reply.length > 50);
-  const r3 = await ask(mk(() => 'From “Orchard Rules”, by Tomas Ilveri: patience ripens the walnut slowly, so start early in the season.'), Q);
-  expect('(d) handler: a plain old-style answer (no sections) still shows grounded text, with the quoted source', r3.body.kind === 'notes' && r3.body.reply.includes('patience ripens the walnut slowly') && r3.body.sources.some((s) => s.book === 'Orchard Rules') && (r3.res.headers.get('x-zp-shape') || '').startsWith('miss:'));
+  expect('(d) handler: an unknown note number (99), a repeat and an out-of-range sentence number are dropped; no dead link, 2 notes quoted', r2.body.kind === 'notes' && !/#n:99/.test(r2.body.reply) && r2.body.sources.length === 2 && /from 2 books\./.test(r2.body.reply), r2.body.reply.slice(0, 80));
+  expect('(d) handler: a dropped pick is logged as a count (ids only), the header names the path, no model text is shown', r2.logs.some((l) => /"dropped":2/.test(l) && /"via":"model"/.test(l)) && r2.res.headers.get('x-zp-picks') === 'model:2');
+  const PROSE = 'Marsh reeds teach quiet courage to anyone who waits and listens.';
+  const r3 = await ask(mk(() => PROSE), Q);
+  expect('(d) handler: prose from the model (not the JSON shape) is never shown; the top retrieved notes are assembled instead (fallback)', r3.body.kind === 'notes' && !r3.body.reply.includes('quiet courage') && r3.res.headers.get('x-zp-picks') === 'fallback:3' && r3.body.sources.length === 3 && r3.logs.some((l) => /"via":"fallback"/.test(l)), String(r3.res.headers.get('x-zp-picks')));
   expect('(d) handler: log lines carry counts and ids only (never the question or the reply text)', [...r1.logs, ...r2.logs, ...r3.logs].every((l) => !l.includes('patience early') && !l.includes('walnut slowly')));
   const r4 = await ask(mk(() => PERS.NOT_IN_NOTES), Q);
   expect('(d) handler: NOT_IN_NOTES still maps to kind none with the contact, no cards', r4.body.kind === 'none' && r4.body.contact === PERS.PERSONA.contactEmail && (r4.body.cards || []).length === 0);
-  const r5 = await ask(mk(shaped), 'What can you do about patience?');
+  const r5 = await ask(mk(pickJson), 'What can you do about patience?');
   expect('(d) handler: "What can you do about <topic>?" is not guard-blocked and reaches retrieval (answered or uncovered, never "meta")', !r5.logs.some((l) => /"guard":"meta"/.test(l)));
-  const r6 = await ask(mk(shaped), 'who are you');
+  const r6 = await ask(mk(pickJson), 'who are you');
   expect('(d) handler: "who are you" stays a set answer / guard (no engine call)', r6.body.kind !== 'notes');
 }
 
@@ -386,6 +392,22 @@ const UI_CARDS = [
 ];
 // ui-5 is the 3rd card in the payload; make the cited-card-behind-"View all" case real: put it 5th
 const CARDS = [UI_CARDS[0], UI_CARDS[1], UI_CARDS[3], UI_CARDS[4], UI_CARDS[2]];
+// t780u EXTRACTIVE shape (what the server sends now): the template opening + one "From “Book”, by Author: [quote](#n:id)" line per pick; ONE card per book,
+// holding that book's picked highlights. 5 picks in 4 books (The Glass River has two); the 4th book sits behind "View all 4 books".
+const BOOK_REPLY = [
+  'Here is what Blake’s notes say, from 4 books.',
+  'From “The Glass River”, by Ada Fenwick: [Copper bells ring only when the tide is honest.](#n:bk-1)',
+  'From “The Glass River”, by Ada Fenwick: [Moss grows on the north side of every stone, slowly and without noise.](#n:bk-5)',
+  'From “Orchard Rules”, by Tomas Ilveri: [Patience ripens the walnut slowly while everyone else sleeps.](#n:bk-2)',
+  'From “Bridges of Salt”: [Salt bridges hold only while the water stays calm.](#n:bk-3)',
+  'From “Lantern Hours”, by Mara Ostrand: [A lantern teaches patience because the early light is the honest light.](#n:bk-4)',
+].join('\n\n');
+const BOOK_CARDS = [
+  { id: 'glass-river', book: 'The Glass River', author: 'Ada Fenwick', cited: true, highlights: [{ id: 'bk-1', text: 'Copper bells ring only when the tide is honest. The harbor keeps its own slow clock.' }, { id: 'bk-5', text: 'Moss grows on the north side of every stone, slowly and without noise.' }] },
+  { id: 'orchard-rules', book: 'Orchard Rules', author: 'Tomas Ilveri', cited: true, highlights: [{ id: 'bk-2', text: 'Patience ripens the walnut slowly while everyone else sleeps through the long autumn.' }] },
+  { id: 'bridges-of-salt', book: 'Bridges of Salt', author: '', cited: true, highlights: [{ id: 'bk-3', text: 'Salt bridges hold only while the water stays calm. Cross them early.' }] },
+  { id: 'lantern-hours', book: 'Lantern Hours', author: 'Mara Ostrand', cited: true, highlights: [{ id: 'bk-4', text: 'A lantern teaches patience because the early light is the honest light and the late light only explains.' }] },
+];
 const XSS_REPLY = ['Opening line.', '## <img src=x onerror="document.title=\'pwned\'">', 'Body [copper bells ring only when the tide is honest](#n:ui-1) <b>x</b> <script>document.title="pwned2"</script>', '## Two', 'More.', '**The synthesis:** done.'].join('\n\n');
 
 const browser = await pwLib.chromium.launch({ executablePath: exe, headless: true });
@@ -415,6 +437,7 @@ try {
       try { body = JSON.parse(r.request().postData() || '{}'); } catch (_) { /* none */ }
       chatCalls.push(body);
       const xss = /markup/i.test(body.message || '');
+      if (/book cards/i.test(body.message || '')) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, kind: 'notes', reply: BOOK_REPLY, sources: BOOK_CARDS.flatMap((c) => c.highlights.map((h) => ({ id: h.id, book: c.book, author: c.author }))), cards: BOOK_CARDS, contact: null }) });
       return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, kind: 'notes', reply: xss ? XSS_REPLY : UI_REPLY, sources: CARDS.filter((c) => c.cited).map((c) => ({ id: c.id, book: c.book, author: c.author })), cards: CARDS, contact: null }) });
     }
     if (u.pathname === CONTRACT.SUGGEST_API.path) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, suggestions: [] }) });
@@ -457,7 +480,7 @@ try {
   expect('(f) answer renders as 3 section headings (h3) in the body face, with paragraphs: opening, 3 sections, synthesis', ui.h.join('|') === 'Start where you are|Then keep it small|Know the limit' && ui.paras === 5 && /Times New Roman/.test(ui.h3Font) && /Times New Roman/.test(ui.replyFont), JSON.stringify({ h: ui.h, paras: ui.paras, f: ui.h3Font }));
   expect('(f) no raw "##" or "**" or "](" or "#n:" is visible; *italic* is an <em>; the **lead-in** is bold', !/##|\*\*|\]\(|#n:|\*[A-Z]/.test(ui.text) && ui.em === 'The Glass River' && ui.lead === 'The synthesis:', ui.text.slice(0, 120));
   expect('(f) 3 inline citation links; the citation text is the quoted words', ui.cites === 3);
-  expect('(f) Referenced highlights: title, first 3 cards shown, "View all 5", the old From: line is not duplicated', ui.refsTitle === UI_CHAT().refsTitle && ui.cardsShown === 3 && ui.cardsAll === 5 && ui.viewAll === 'View all 5' && !ui.sourcesLine, JSON.stringify([ui.cardsShown, ui.cardsAll, ui.viewAll]));
+  expect('(f) Referenced highlights: title, first 3 cards shown, "View all 5", the old From: line is not duplicated', ui.refsTitle === UI_CHAT().refsTitle && ui.cardsShown === 3 && ui.cardsAll === 5 && ui.viewAll === 'View all 5 books' && !ui.sourcesLine, JSON.stringify([ui.cardsShown, ui.cardsAll, ui.viewAll]));
   expect('(f) card: book title bold line, author below (empty author shows only the title)', ui.noBtnText[0] === 'The Glass River|Ada Fenwick' && ui.noBtnText.includes('Bridges of Salt|'));
   expect('(f) touch targets >= 44px high: card, Copy, Retry, View all, Report', Object.values(ui.sizes).every(([w, h]) => h >= 44 && w >= 44), JSON.stringify(ui.sizes));
   expect('(f) no horizontal overflow at 390px', ui.overflow === false);
@@ -505,6 +528,32 @@ try {
   await asked('markup please');
   const x = await page.evaluate(() => { const m = [...document.querySelectorAll('.zpc-msg--lib[data-kind="notes"]')].at(-1); return { imgs: document.querySelectorAll('.zpc img, .zpc script, .zpc b').length, title: document.title, text: m.querySelector('.zpc-reply').innerText, h: [...m.querySelectorAll('h3')].map((h) => h.textContent) }; });
   expect('(f) hostile markdown: <img onerror> / <script> / <b> in headings and body are inert text; the page title is untouched', preImgs === 0 && x.imgs === 0 && !/pwned/.test(x.title) && x.text.includes('<script>') && x.h[0].startsWith('<img'), JSON.stringify({ imgs: x.imgs, title: x.title }));
+  // t780u (APPEND): per-BOOK cards for the extractive answer
+  await asked('book cards please');
+  const bk = await page.evaluate(() => {
+    const m = [...document.querySelectorAll('.zpc-msg--lib[data-kind="notes"]')].at(-1);
+    const px = (el) => { if (!el) return [0, 0]; const b = el.getBoundingClientRect(); return [Math.round(b.width), Math.round(b.height)]; };
+    return {
+      text: m.querySelector('.zpc-reply').innerText, paras: m.querySelectorAll('.zpc-reply p').length, heads: m.querySelectorAll('.zpc-reply h3, .zpc-reply h4').length, cites: m.querySelectorAll('.zpc-reply a.zpc-cite').length,
+      shown: [...m.querySelectorAll('.zpc-card')].filter((c) => !c.hidden).length, all: m.querySelectorAll('.zpc-card').length, viewAll: m.querySelector('.zpc-viewall')?.textContent,
+      btns: [...m.querySelectorAll('.zpc-card-btn')].map((b) => b.querySelector('.zpc-card-book').textContent + '|' + (b.querySelector('.zpc-card-author')?.textContent || '')),
+      glassHighlights: [...m.querySelectorAll('.zpc-card[data-note="glass-river"] .zpc-card-text')].map((p) => p.textContent), noSources: !m.querySelector('.zpc-sources'),
+      sizes: [px(m.querySelector('.zpc-card-btn')), px(m.querySelector('.zpc-viewall'))], expanded: [...m.querySelectorAll('.zpc-card-btn')].map((b) => b.getAttribute('aria-expanded')),
+    };
+  });
+  expect('(f) t780u: the extractive reply renders as plain paragraphs (opening + one per pick), no headings, 5 inline citations', bk.heads === 0 && bk.paras === 6 && bk.cites === 5 && bk.text.startsWith('Here is what Blake’s notes say, from 4 books.') && !/#n:|\]\(|\*\*/.test(bk.text), JSON.stringify({ h: bk.heads, p: bk.paras, c: bk.cites }));
+  expect('(f) t780u: ONE card per BOOK: 4 cards (not 5 notes), first 3 shown, "View all 4 books" says books; title bold line, author below, empty author shows the title only', bk.all === 4 && bk.shown === 3 && bk.viewAll === 'View all 4 books' && bk.btns.join(';') === 'The Glass River|Ada Fenwick;Orchard Rules|Tomas Ilveri;Bridges of Salt|;Lantern Hours|Mara Ostrand' && bk.noSources, JSON.stringify(bk.btns));
+  expect('(f) t780u: a book card holds that book\'s picked highlights verbatim, in order (The Glass River: 2), collapsed at first (aria-expanded false), targets >= 44px', bk.glassHighlights.length === 2 && bk.glassHighlights[1].startsWith('Moss grows on the north side') && bk.expanded.every((e) => e === 'false') && bk.sizes.every(([w, h]) => w >= 44 && h >= 44), JSON.stringify(bk.sizes));
+  await page.click('.zpc-msg--lib[data-kind="notes"]:last-of-type a.zpc-cite[data-note="bk-5"]');
+  const bk2 = await page.evaluate(() => { const m = [...document.querySelectorAll('.zpc-msg--lib[data-kind="notes"]')].at(-1); const li = m.querySelector('.zpc-card[data-note="glass-river"]'); return { exp: li.querySelector('.zpc-card-btn').getAttribute('aria-expanded'), hidden: li.querySelector('.zpc-card-body').hidden, active: document.activeElement.closest('.zpc-card')?.getAttribute('data-note'), others: [...m.querySelectorAll('.zpc-card-btn')].filter((b) => b.closest('.zpc-card').getAttribute('data-note') !== 'glass-river').map((b) => b.getAttribute('aria-expanded')) }; });
+  expect('(f) t780u: tapping the citation of the SECOND highlight of a book opens that BOOK card (aria-expanded true, both highlights visible, focus on its button); other cards stay closed', bk2.exp === 'true' && bk2.hidden === false && bk2.active === 'glass-river' && bk2.others.every((e) => e === 'false'), JSON.stringify(bk2));
+  await page.click('.zpc-msg--lib[data-kind="notes"]:last-of-type a.zpc-cite[data-note="bk-4"]');
+  const bk3 = await page.evaluate(() => { const m = [...document.querySelectorAll('.zpc-msg--lib[data-kind="notes"]')].at(-1); const li = m.querySelector('.zpc-card[data-note="lantern-hours"]'); return { hidden: li.hidden, exp: li.querySelector('.zpc-card-btn').getAttribute('aria-expanded'), shown: [...m.querySelectorAll('.zpc-card')].filter((c) => !c.hidden).length, more: m.querySelector('.zpc-viewall').textContent }; });
+  expect('(f) t780u: a citation whose book card is behind "View all 4 books" reveals all 4 cards and opens that card; the control then reads "Show fewer"', bk3.hidden === false && bk3.exp === 'true' && bk3.shown === 4 && bk3.more === UI_CHAT().showFewerLabel, JSON.stringify(bk3));
+  await page.click('.zpc-msg--lib[data-kind="notes"]:last-of-type .zpc-copy');
+  await page.waitForFunction(() => document.querySelector('.zpc-msg--lib[data-kind="notes"]:last-of-type .zpc-copy').textContent !== 'Copy');
+  const clip2 = await page.evaluate(() => navigator.clipboard.readText());
+  expect('(f) t780u: Copy gives the plain answer: opening, then "From “Book”, by Author: quote" lines; no ids, no marks', clip2.startsWith('Here is what Blake’s notes say, from 4 books.') && clip2.includes('From “Bridges of Salt”: Salt bridges hold only while the water stays calm.') && !/#n:|\]\(|bk-\d|\*\*/.test(clip2) && clip2.split('\n\n').length === 6, JSON.stringify(clip2.slice(0, 80)));
   expect('(f) the panel never wrote innerHTML / outerHTML / insertAdjacentHTML (behaviour spy on the real DOM)', innerHtmlSets === 0, `${innerHtmlSets} writes`);
   expect('(f) no foreign request, no page error', foreign.length === 0 && errors.length === 0, JSON.stringify({ foreign, errors }));
   await page.evaluate(() => { const l = document.querySelector('.zpc-list'); l.scrollTop = 0; });

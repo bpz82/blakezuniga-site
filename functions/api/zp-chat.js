@@ -25,12 +25,12 @@ import NOTES_VECTORS_B64 from '../../zp-chat-data/notes-vectors.js';
 import CALIBRATION from '../../zp-chat-data/calibration.json' with { type: 'json' };
 import ANCHOR_VECTORS_B64 from '../../zp-chat-data/anchor-vectors.js';
 import { CHAT_API, HTTP_STATUS, shapeResponse } from '../../shared/zp-chat-contract.js';
-import { PERSONA, NOT_IN_NOTES, buildMessages, contactLine, groupByBook } from '../../shared/zp-chat-persona.js';
+import { PERSONA, NOT_IN_NOTES, buildSelectionMessages, contactLine, groupByBook } from '../../shared/zp-chat-persona.js';
 import { hybridSearch, semanticFloor, anchorsBound, HYBRID } from '../../shared/zp-chat-retrieval.js';
 import { guardReason } from '../../shared/zp-chat-guard.js';
 import { EMBED, embedQuery, unpackVectors, bytesFromBase64 } from '../../shared/zp-chat-embed.js';
 import { clipMarkdown } from '../../shared/zp-chat-md.js';
-import { quotedSources, checkAnswer } from '../../shared/zp-chat-sources.js';
+import { EXTRACT, isQuotable, parseSelection, resolvePicks, fallbackPicks, absentAuthor, assembleAnswer } from '../../shared/zp-chat-sources.js';
 import { matchSetAnswer } from '../../shared/zp-chat-setanswers.js';
 import { ENGINES, runChat, forcedEngineIds, engineTrail } from '../../shared/zp-chat-engines.js';
 import { LIMITS, createLimiter, validateInput, contentLengthTooBig } from '../../shared/zp-chat-limits.js';
@@ -176,9 +176,15 @@ export function createHandler({
         }));
       }
 
-      // t770u: the notes are numbered in book-grouped order; citations (#n:K) are checked against that same order
-      const ordered = groupByBook(found.hits);
-      const messages = buildMessages({ question: v.message, passages: ordered, history: v.history, maxTurnChars: limits.maxHistoryTurnChars });
+      // t780u EXTRACTIVE: only notes that can be quoted are offered (long enough, not an excluded book, a clean sentence-bounded quote).
+      // They are numbered in book-grouped order; the model returns pick numbers only; the server writes every word of the answer.
+      const ranked = found.hits.filter(isQuotable);
+      const ordered = groupByBook(ranked);
+      if (!ordered.length) {
+        logCounts({ kind: 'none', reason: 'no-quotable' });
+        return respond('none', shapeResponse({ ok: true, kind: 'none', reply: `${PERSONA.copy.notCovered} ${contactLine()}`, contact: PERSONA.contactEmail }));
+      }
+      const messages = buildSelectionMessages({ question: v.message, passages: ordered, maxPicks: EXTRACT.maxPicks });
       const forced = forcedEngineIds(request.headers.get('x-zp-force-429'), env);
       const out = await runChat({ messages, env, engines, fetchImpl, forced });
       const engineHeader = debugOn ? { ...(out.ok ? { 'x-zp-engine': out.engine } : {}), 'x-zp-engine-trail': engineTrail(out.attempts) } : {};
@@ -202,21 +208,26 @@ export function createHandler({
         }), engineHeader);
       }
 
-      // t770u: validate every citation against the notes sent (unknown / non-matching ones become plain words), check the answer
-      // shape (a miss is logged and, in debug, sent as a header; the grounded text is still shown), then list the sources.
-      const checked = checkAnswer(out.text, ordered);
-      const cited = checked.cited.length ? checked.cited : quotedSources(checked.text, ordered);   // fallback: the old quoted-run rule
-      const citedIds = new Set(cited.map((h) => h.id));
-      const cards = [...cited, ...ordered.filter((h) => !citedIds.has(h.id))];
-      logCounts({ kind: 'notes', engine: out.engine, sources: cited.length, cards: cards.length, meaning: queryVec !== null, shape: checked.ok ? 'ok' : 'miss', words: checked.words, sections: checked.sections, merged: checked.repairs.merged, dropped: checked.repairs.dropped, scrubbed: checked.repairs.scrubbed, trimmed: checked.repairs.trimmed, linked: checked.repairs.linked, unquoted: checked.repairs.unquoted, ...(checked.ok ? {} : { shapeReasons: checked.reasons.join(',') }) });
-      const shapeHeader = debugOn ? { 'x-zp-shape': checked.ok ? 'ok' : 'miss:' + checked.reasons.join(',') } : {};
+      // t780u: the model's text is never shown. Strict JSON parse -> validated picks (unknown / repeated / short / excluded / unquotable
+      // numbers are dropped). Not the JSON shape -> the top retrieved notes (fallback, never prose). No valid pick -> not in the notes.
+      const parsed = parseSelection(out.text);
+      const via = parsed.ok ? 'model' : 'fallback';
+      const resolved = resolvePicks(parsed.ok ? parsed.picks : fallbackPicks(ranked, ordered, v.message), ordered);
+      if (!resolved.picks.length) {
+        logCounts({ kind: 'none', engine: out.engine, via, reason: parsed.ok ? 'no-valid-pick' : parsed.reason });
+        return respond('none', shapeResponse({ ok: true, kind: 'none', reply: `${PERSONA.copy.notCovered} ${contactLine()}`, contact: PERSONA.contactEmail }), engineHeader);
+      }
+      const ans = assembleAnswer(resolved.picks, absentAuthor(v.message, index));
+      const dropped = resolved.dropped.unknown + resolved.dropped.repeat + resolved.dropped.unquotable;
+      logCounts({ kind: 'notes', engine: out.engine, via, picks: resolved.picks.length, books: ans.books, words: ans.words, dropped, meaning: queryVec !== null, ...(parsed.ok ? {} : { parse: parsed.reason }) });
+      const pickHeader = debugOn ? { 'x-zp-picks': `${via}:${resolved.picks.length}` } : {};
       return respond('notes', shapeResponse({
         ok: true,
         kind: 'notes',
-        reply: clipMarkdown(checked.text, limits.maxReplyChars),
-        sources: cited.map((h) => ({ id: h.id, book: h.title, author: h.author })),
-        cards: cards.map((h) => ({ id: h.id, book: h.title, author: h.author, text: h.text, cited: citedIds.has(h.id) })),
-      }), { ...engineHeader, ...shapeHeader });
+        reply: clipMarkdown(ans.reply, limits.maxReplyChars),
+        sources: ans.cited.map((h) => ({ id: h.id, book: h.title, author: h.author })),
+        cards: ans.cards,   // one card per picked book, holding only the picked notes' text (nothing of an unpicked note leaves the server)
+      }), { ...engineHeader, ...pickHeader });
     } catch (_) {
       // Fail closed: a calm message and the contact. The error object is deliberately not inspected or shown.
       logCounts({ kind: 'error' });

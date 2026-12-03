@@ -10,6 +10,7 @@
 // calibration probes ONLY by deriveAnchorRule (tools/zp-chat-deploy-data.mjs). No anchors / no floor / foreign model ->
 // BM25 only, exactly as before. deriveMinCosine (the t737u overlap rule) is kept only for its unit rows.
 import { EMBED, cosineAll, topK, idsHash } from './zp-chat-embed.js';
+import { countWords } from './zp-chat-md.js';
 
 // BM25 tunables. k1/b: standard BM25. topK: passages handed to the model. minScore: below this the top passage
 // does not cover the question, so the notes do not answer it and no engine is called.
@@ -24,6 +25,10 @@ export const RETRIEVAL = Object.freeze({
   minTermFraction: 0.6,
   minScore: 2.0,
   maxPassageChars: 360,
+  // t780u (Blake t780u, audit: "several retrieved notes are 4-15 characters long"): a note of fewer words than this is never offered to the
+  // model and never quoted (a label or a fragment is not an answer). 327 of 2,380 notes are shorter. The coverage decision (covered) is
+  // computed before this filter, so the eval gates are unaffected; topK stays 12 (the filter runs before the cut to topK).
+  minNoteWords: 8,
   // t737u hybrid (meaning) tunables; explained at HYBRID below.
   hybrid: Object.freeze({
     enabled: true,
@@ -196,8 +201,15 @@ function hitFor(built, i, score, cfg) {
     title: book.title || p.bookId || '',
     author: book.author || '',
     text: clipPassage(p.text, cfg.maxPassageChars),
+    clipped: String(p.text ?? '').replace(/\s+/g, ' ').trim().length > cfg.maxPassageChars,   // t780u: the text ends where the clip cut it, not at a sentence
     score: Math.round(score * 1000) / 1000,
   };
+}
+
+// t780u: ranked entries [i, score] whose note holds at least cfg.minNoteWords words (the ONE place that rule lives).
+function offerable(built, ranked, cfg) {
+  const min = cfg.minNoteWords || 0;
+  return min ? ranked.filter(([i]) => countWords(built.docs[i].p.text) >= min) : ranked;
 }
 
 // Returns { covered, hits }. hits: up to topK passages with score > 0, best first, each
@@ -205,7 +217,7 @@ function hitFor(built, i, score, cfg) {
 export function search(index, query, cfg = RETRIEVAL) {
   const built = indexFor(index);
   const { ranked, covered } = rankBm25(index, query, cfg);
-  return { covered, hits: ranked.slice(0, cfg.topK).map(([i, score]) => hitFor(built, i, score, cfg)) };
+  return { covered, hits: offerable(built, ranked, cfg).slice(0, cfg.topK).map(([i, score]) => hitFor(built, i, score, cfg)) };
 }
 
 // The calibrated cosine floor, or null (semantic off): calibration must come from THIS model + dims and hold a floor in (0, 1).
@@ -305,8 +317,7 @@ export function hybridSearch(index, query, { queryVec = null, vectors = null, mi
   if (base.covered) rankBm25(index, query, cfg).ranked.slice(0, hybrid.depth).forEach(([i], r) => add(i, r));
   sem.forEach(({ i }, r) => add(i, r));
   const built = indexFor(index);
-  const hits = [...fused.entries()]
-    .sort((a, b) => b[1] - a[1] || a[0] - b[0])
+  const hits = offerable(built, [...fused.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0]), cfg)
     .slice(0, cfg.topK)
     .map(([i, score]) => hitFor(built, i, score * 1000, cfg));
   return { covered: true, hits };

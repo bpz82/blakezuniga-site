@@ -362,6 +362,9 @@ body.zpc-page > main {
   line-height: 1.45;
   color: var(--zpc-text);
 }
+.zpc-card-text + .zpc-card-text {
+  margin-top: 10px;   /* t780u: a book card holds every picked highlight of that book */
+}
 .zpc-viewall {
   -webkit-appearance: none;
   appearance: none;
