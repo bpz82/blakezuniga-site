@@ -284,7 +284,7 @@ if (NEW) {
   for (const e of ENG.ENGINES.filter((x) => x.kind === 'groq')) {
     bodies.length = 0;
     await ENG.runChat({ messages: msgs, env: { GROQ_API_KEY: 'SENTINEL-t780u' }, engines: [e], fetchImpl: groqFetch });
-    expect(`(c) engine ${e.id}: temperature 0 and a fixed seed are sent (selection is deterministic), reasoning low, max_completion_tokens = the engine's tiny budget (${e.maxOutputTokens})`, bodies.length === 1 && bodies[0].temperature === 0 && bodies[0].seed === ENG.SELECTION_SAMPLING.seed && Number.isInteger(bodies[0].seed) && bodies[0].reasoning_effort === 'low' && bodies[0].max_completion_tokens === e.maxOutputTokens && e.maxOutputTokens <= 400, JSON.stringify({ ...bodies[0], messages: undefined }));
+    expect(`(c) engine ${e.id}: temperature 0 and a fixed seed are sent (selection is deterministic), reasoning low, max_completion_tokens = the engine's tiny budget (${e.maxOutputTokens})`, bodies.length === 1 && bodies[0].temperature === 0 && bodies[0].seed === ENG.SELECTION_SAMPLING.seed && Number.isInteger(bodies[0].seed) && bodies[0].reasoning_effort === 'low' && bodies[0].max_completion_tokens === e.maxOutputTokens && e.maxOutputTokens <= 900, JSON.stringify({ ...bodies[0], messages: undefined }));
   }
   const cf = ENG.ENGINES.find((e) => e.kind === 'cloudflare');
   let cfInput = null;
@@ -650,6 +650,46 @@ else {
     fs.mkdirSync(OUT, { recursive: true });
     fs.writeFileSync(path.join(OUT, 'grounded-before-after.log'), `t780u round 2 grounded before/after ${T()} (ROOT ${path.basename(ROOT)})\n` + logLines.join('\n') + '\n');
   } catch (_) { /* log is best effort */ }
+}
+
+// ===== ROUND 3 (append-only): the output budget fits reasoning + JSON, truncated JSON fails over before the lexical fallback, path logged counts-only, prompt asks for up to 4 picks across books =====
+{
+  const g120 = ENG.ENGINES?.find((e) => e.id === 'groq-120b');
+  const promptMax = 2500;
+  expect('(r3) token budget: ENGINE_MAX_OUTPUT_TOKENS is 800 (fits reasoning(low) + 4 picks of JSON; was 300 and truncated) and Workers AI is 900, both single-owner constants', ENG.ENGINE_MAX_OUTPUT_TOKENS === 800 && ENG.WORKERS_AI_MAX_OUTPUT_TOKENS === 900 && g120 && g120.maxOutputTokens === 800);
+  expect('(r3) token math: prompt <= 2,500 + output <= 800 = <= 3,300 worst case per question; Groq free 8,000 TPM allows >= 2 per minute and 200,000 TPD >= 60 per day', promptMax + ENG.ENGINE_MAX_OUTPUT_TOKENS <= 3300 && Math.floor(8000 / (promptMax + ENG.ENGINE_MAX_OUTPUT_TOKENS)) >= 2 && Math.floor(200000 / (promptMax + ENG.ENGINE_MAX_OUTPUT_TOKENS)) >= 60);
+  const sp = PERS.selectionPrompt ? PERS.selectionPrompt(4) : '';
+  expect('(r3) selection prompt asks for up to 4 picks, from different books where several books directly answer, one or two sentences each, and still says fewer is better than a weak pick', /up to 4 picks, from different books where several books directly answer, one or two sentences each/.test(sp) && /Fewer picks is better than a weak pick/.test(sp));
+  if (HANDLER.createHandler && NEW) {
+    const bk = (id, title, author, t) => ({ id, title, author, text: t });
+    const BKS = [bk('a', 'The Glass River', 'Ada Fenwick', 'Patience is the first small habit, kept early and kept quiet. It never needs an audience at all.'), bk('b', 'Orchard Rules', 'Tomas Ilveri', 'Patience ripens the walnut slowly, so start early in the season and then wait.'), ...Array.from({ length: 40 }, (_, i) => bk(`f${i}`, `Filler Book ${i}`, `Author ${i}`, `Unrelated invented sentence number ${i} about marsh reeds and copper kettles in the fog.`))];
+    const IDX = { v: 1, books: BKS.map((b) => ({ id: b.id, title: b.title, author: b.author })), passages: BKS.map((b) => ({ id: `${b.id}-n1`, bookId: b.id, text: b.text })) };
+    const eng = (id) => ({ id, enabled: true, kind: 'groq', model: 'stub/' + id, url: 'https://stub.invalid/v1', keyName: 'GROQ_API_KEY', timeoutMs: 2000, maxOutputTokens: 800, reasoningEffort: 'low' });
+    const run = async (replies) => {
+      const calls = [];
+      const h = HANDLER.createHandler({
+        index: IDX, limiter: LIM.createLimiter({ ...LIM.LIMITS, perIpPerMinute: 100000, perIpPerDay: 100000, globalPerDay: 100000 }),
+        engines: [eng('e1'), eng('e2')],
+        fetchImpl: async (url, init) => { const m = JSON.parse(init.body).model; calls.push(m); const r = replies[m]; return new Response(JSON.stringify({ choices: [{ message: { content: r } }] }), { status: 200, headers: { 'content-type': 'application/json' } }); },
+      });
+      const logs = []; const orig = console.log; console.log = (...a) => logs.push(a.join(' '));
+      let res;
+      try { res = await h(new Request('https://zp.test/api/zp-chat', { method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': '203.0.113.10' }, body: JSON.stringify({ message: 'What do the notes say about patience early?' }) }), { GROQ_API_KEY: 'SENTINEL-t780u-r3', ZP_CHAT_PREVIEW_OPEN: '1', ZP_CHAT_DEBUG: '1' }); } finally { console.log = orig; }
+      return { calls, body: await res.json(), logs, hdr: res.headers.get('x-zp-picks'), trail: res.headers.get('x-zp-engine-trail') };
+    };
+    const truncated = '{"pick":[{"n":1,"s":[1]},{"n":2,"s":[';
+    const t1 = await run({ 'stub/e1': truncated, 'stub/e2': '{"pick":[{"n":1,"s":[1]},{"n":2,"s":[1]}]}' });
+    expect('(r3) a truncated-JSON reply from the first engine fails over to the NEXT engine (called, trail e1:malformed,e2:ok) and the answer is model-picked, not the lexical fallback', t1.calls.join() === 'stub/e1,stub/e2' && /e1:malformed/.test(t1.trail) && /e2:ok/.test(t1.trail) && /^model:/.test(t1.hdr || ''), `${t1.calls} ${t1.trail} ${t1.hdr}`);
+    const t2 = await run({ 'stub/e1': truncated, 'stub/e2': '{"pick":[{"n":1,"s":[' });
+    expect('(r3) when ALL engines return truncated JSON the lexical fallback answers (path fallback) and both engines were tried first', t2.calls.join() === 'stub/e1,stub/e2' && /^fallback:/.test(t2.hdr || '') && t2.body.kind === 'notes', `${t2.calls} ${t2.hdr} ${t2.body.kind}`);
+    const t3 = await run({ 'stub/e1': '{"pick":[{"n":1,"s":[1]}]}', 'stub/e2': 'unused' });
+    expect('(r3) a valid first reply is used at once (one call, model path)', t3.calls.join() === 'stub/e1' && /^model:1$/.test(t3.hdr || ''), `${t3.calls} ${t3.hdr}`);
+    const lg = (t1.logs.concat(t2.logs, t3.logs)).map((l) => { try { return JSON.parse(l); } catch (_) { return null; } }).filter((x) => x && x.ev === 'zp-chat');
+    const okLog = lg.filter((l) => l.kind === 'notes');
+    expect('(r3) the log line carries path (model|fallback|none) and picksBefore / picksAfter as numbers, with only counts and ids (no note text, no question)', okLog.length === 3 && okLog.every((l) => ['model', 'fallback', 'none'].includes(l.path) && Number.isInteger(l.picksBefore) && Number.isInteger(l.picksAfter) && l.picksAfter <= l.picksBefore + 3) && okLog.map((l) => l.path).join() === 'model,fallback,model' && lg.every((l) => !/Patience|walnut|Glass River/i.test(JSON.stringify(l))), JSON.stringify(okLog.map((l) => [l.path, l.picksBefore, l.picksAfter])));
+    const t4 = await run({ 'stub/e1': 'plain words only', 'stub/e2': 'unused' });
+    expect('(r3) plain non-JSON prose is not retried (unchanged behaviour): one call, fallback path', t4.calls.join() === 'stub/e1' && /^fallback:/.test(t4.hdr || ''), `${t4.calls} ${t4.hdr}`);
+  } else skip('(r3) failover / log rows', 'handler or new modules not importable');
 }
 
 console.log(failures.length ? `\nFAIL t780u-zp-chat-grounded: ${pass} passed, ${failures.length} failed` : `\nPASS t780u-zp-chat-grounded (${pass} checks)`);

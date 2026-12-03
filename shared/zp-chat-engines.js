@@ -14,12 +14,14 @@
 
 export const ENGINE_TIMEOUT_MS = 12000;
 export const groqChatUrl = 'https://api.groq.com/openai/v1/chat/completions';
-// t780u (extractive answers): the model writes NO prose, only {"pick":[{"n":3,"s":[1]}, ...]} (about 40 tokens for 4 picks), so the output
-// budget is tiny: 1000 -> 300 (the rest is gpt-oss reasoning at effort low, which shares the budget). With the <= 2,500-token prompt this is
-// <= 2,800 per question worst case (Groq free tier); the real prompt is about 1,400 tokens, so about 1,700 per question.
-export const ENGINE_MAX_OUTPUT_TOKENS = 300;
-// Workers AI gpt-oss reasoning shares max_tokens with the answer, so it gets a larger budget than Groq's (one tunable).
-export const WORKERS_AI_MAX_OUTPUT_TOKENS = 600;
+// t780u round 3 (live: 8 of 9 answers had ONE sentence; the 300-token budget was eaten by gpt-oss reasoning, the JSON was cut off, and the lexical fallback
+// answered). The JSON itself is about 60 tokens for 4 picks with sentence numbers; reasoning (effort low) is typically 150-500. Budget 300 -> 800.
+// TOKEN MATH (Groq free, gpt-oss-120b: 8,000 tokens/minute, 200,000 tokens/day): prompt <= 2,500 + output <= 800 = <= 3,300 per question worst case
+// -> 2 questions/minute and about 60 per day worst case; typical (prompt about 1,400 + about 450 used) = about 1,850 -> 4 per minute, about 108 per day.
+// The per-visitor and global rate limits (shared/zp-chat-limits.js) sit below that; the failover engines (Workers AI, groq-20b) take the overflow.
+export const ENGINE_MAX_OUTPUT_TOKENS = 800;
+// Workers AI gpt-oss reasoning shares max_tokens with the answer, so it gets a little more than Groq's (one tunable).
+export const WORKERS_AI_MAX_OUTPUT_TOKENS = 900;
 // t780u: the selection is deterministic as far as the API allows: temperature 0 and a fixed seed on every engine that accepts them
 // (the Groq chat API). The Workers AI input stays exactly the documented set (messages, max_tokens): see checks/t721u-zp-chat.mjs (h) F1.
 export const SELECTION_SAMPLING = Object.freeze({ temperature: 0, seed: 780 });
@@ -189,8 +191,11 @@ function withTimeout(engine, start) {
 
 // Returns {ok:true, kind:'answered', text, engine, attempts} or {ok:false, kind:'unavailable', attempts}.
 // attempts: [{id, outcome:'ok'|'failed'|'skipped', reason?, status?, flagged?}] (ids and reasons only).
-export async function runChat({ messages, env = {}, engines = ENGINES, fetchImpl = globalThis.fetch, forced = new Set() }) {
+// accept(text) -> boolean (optional): a reply it rejects counts as a 'malformed' failure and the NEXT engine is tried (t780u round 3: a truncated JSON reply
+// must fail over before any lexical fallback). When every engine failed and at least one returned unusable text, the result carries rejected:true.
+export async function runChat({ messages, env = {}, engines = ENGINES, fetchImpl = globalThis.fetch, forced = new Set(), accept = null }) {
   const attempts = [];
+  let rejected = false;
   for (const engine of engines) {
     if (!engine || engine.enabled !== true) continue;
     const adapter = ADAPTERS[engine.kind];
@@ -201,6 +206,7 @@ export async function runChat({ messages, env = {}, engines = ENGINES, fetchImpl
     try {
       const text = await promise;
       if (typeof text !== 'string' || !text.trim()) throw failure('malformed');
+      if (typeof accept === 'function' && !accept(text.trim())) { rejected = true; throw failure('malformed'); }
       attempts.push({ id: engine.id, outcome: 'ok' });
       return { ok: true, kind: 'answered', text: text.trim(), engine: engine.id, attempts };
     } catch (err) {
@@ -208,5 +214,5 @@ export async function runChat({ messages, env = {}, engines = ENGINES, fetchImpl
       attempts.push({ id: engine.id, outcome: 'failed', reason: c.reason, status: c.status, flagged: c.flagged, ...(c.keys ? { keys: c.keys } : {}) });
     }
   }
-  return { ok: false, kind: 'unavailable', attempts };
+  return { ok: false, kind: 'unavailable', attempts, ...(rejected ? { rejected: true } : {}) };
 }

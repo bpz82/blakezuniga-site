@@ -186,19 +186,21 @@ export function createHandler({
       }
       const messages = buildSelectionMessages({ question: v.message, passages: ordered, maxPicks: EXTRACT.maxPicks });
       const forced = forcedEngineIds(request.headers.get('x-zp-force-429'), env);
-      const out = await runChat({ messages, env, engines, fetchImpl, forced });
+      // Round 3: a reply that LOOKS like JSON but does not parse (truncated by the token budget) fails over to the next engine; only when ALL engines fail to give valid JSON
+      // (rejected) does the lexical fallback answer; when no engine answered at all it stays 'unavailable'.
+      const out = await runChat({ messages, env, engines, fetchImpl, forced, accept: (t) => !/^(\{|```)/.test(t) || parseSelection(t).ok });
       const engineHeader = debugOn ? { ...(out.ok ? { 'x-zp-engine': out.engine } : {}), 'x-zp-engine-trail': engineTrail(out.attempts) } : {};
-      if (!out.ok) {
+      if (!out.ok && !out.rejected) {
         logCounts({ kind: 'unavailable', attempts: out.attempts.map((a) => `${a.id}:${a.outcome}:${a.reason || ''}`) });
         return unavailable(engineHeader);
       }
       // A key-shaped string in the model's output is never shown: treat the engine as failed.
-      if (/gsk_[A-Za-z0-9]/.test(out.text)) {
+      if (out.ok && /gsk_[A-Za-z0-9]/.test(out.text)) {
         logCounts({ kind: 'unavailable', reason: 'key-shaped-output' });
         return unavailable(engineHeader);
       }
 
-      if (out.text === NOT_IN_NOTES) {
+      if (out.ok && out.text === NOT_IN_NOTES) {
         logCounts({ kind: 'none', engine: out.engine });
         return respond('none', shapeResponse({
           ok: true,
@@ -213,16 +215,18 @@ export function createHandler({
       // Round 2: the picks are SENTENCE numbers; the server applies the relevance gate (the question's topic stems, retrieval owner), the referent
       // rule and the length cap (shared/zp-chat-sources.js resolvePicks). A pick that fails a gate is dropped, never shown.
       const topic = topicStems(index, v.message);
-      const parsed = parseSelection(out.text);
+      const parsed = out.ok ? parseSelection(out.text) : { ok: false, reason: 'all-engines-invalid' };
       const via = parsed.ok ? 'model' : 'fallback';
-      const resolved = resolvePicks(parsed.ok ? parsed.picks : fallbackPicks(ranked, ordered, v.message, topic), ordered, { topic });
+      const engineId = out.ok ? out.engine : 'none';
+      const rawPicks = parsed.ok ? parsed.picks : fallbackPicks(ranked, ordered, v.message, topic);
+      const resolved = resolvePicks(rawPicks, ordered, { topic });
       if (!resolved.picks.length) {
-        logCounts({ kind: 'none', engine: out.engine, via, reason: parsed.ok ? 'no-valid-pick' : parsed.reason, gates: resolved.dropped });
+        logCounts({ kind: 'none', engine: engineId, via, path: 'none', picksBefore: rawPicks.length, picksAfter: 0, reason: parsed.ok ? 'no-valid-pick' : parsed.reason, gates: resolved.dropped });
         return respond('none', shapeResponse({ ok: true, kind: 'none', reply: `${PERSONA.copy.notCovered} ${contactLine()}`, contact: PERSONA.contactEmail }), engineHeader);
       }
       const ans = assembleAnswer(resolved.picks, absentAuthor(v.message, index));
       const dropped = Object.values(resolved.dropped).reduce((a, b) => a + b, 0);
-      logCounts({ kind: 'notes', engine: out.engine, via, picks: resolved.picks.length, books: ans.books, words: ans.words, dropped, gates: resolved.dropped, meaning: queryVec !== null, ...(parsed.ok ? {} : { parse: parsed.reason }) });
+      logCounts({ kind: 'notes', engine: engineId, via, path: via, picksBefore: rawPicks.length, picksAfter: resolved.picks.length, picks: resolved.picks.length, books: ans.books, words: ans.words, dropped, gates: resolved.dropped, meaning: queryVec !== null, ...(parsed.ok ? {} : { parse: parsed.reason }) });
       const pickHeader = debugOn ? { 'x-zp-picks': `${via}:${resolved.picks.length}` } : {};
       return respond('notes', shapeResponse({
         ok: true,

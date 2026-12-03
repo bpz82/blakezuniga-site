@@ -435,7 +435,7 @@ const httpErr = (status) => Object.assign(new Error('upstream ' + status), { sta
   expect('(h) F1 workers-ai run input keys are exactly the documented set (messages, max_tokens)', rr.ok && seen && Object.keys(seen.input).sort().join(',') === DOC_KEYS.join(','), seen ? Object.keys(seen.input).join(',') : 'no call');
   expect('(h) F1 workers-ai model is @cf/openai/gpt-oss-20b and max_tokens is its engine budget', seen && seen.model === '@cf/openai/gpt-oss-20b' && seen.input.max_tokens === wsEngine.maxOutputTokens);
   const groqBudget = ENGINES.find((e) => e.id === 'groq-20b').maxOutputTokens;
-  expect('(h) F1 workers-ai output budget is larger than groq (reasoning shares max_tokens)', wsEngine.maxOutputTokens > groqBudget && groqBudget === 300, `${wsEngine.maxOutputTokens} vs ${groqBudget}`);
+  expect('(h) F1 workers-ai output budget is larger than groq (reasoning shares max_tokens)', wsEngine.maxOutputTokens > groqBudget && groqBudget === 800, `${wsEngine.maxOutputTokens} vs ${groqBudget}`);
   for (const [name, out] of [['chat choices', { choices: [{ message: { content: 'A' } }] }], ['Responses output[]', { output: [{ type: 'message', content: [{ type: 'output_text', text: 'B' }] }] }], ['output_text', { output_text: 'C' }], ['response', { response: 'D' }]]) {
     expect(`(h) F1 tolerant parser still reads ${name}`, extractText(out).length === 1);
   }

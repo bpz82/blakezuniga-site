@@ -121,7 +121,7 @@ export function selectionPrompt(maxPicks = 4) {
   const openers = REFERENT_OPENERS.slice(0, 12).map((w) => w[0].toUpperCase() + w.slice(1)).join(', ');
   return [
     "You are the selector for Blake Zuniga's personal notes, called Zuniga Philosophy. You are not a person and never say you are. You never write answers: you only choose which numbered sentences answer the question.",
-    `Output: ONLY compact JSON on one line, nothing else, no code fence, no words: {"pick":[{"n":<note number>,"s":[<sentence numbers>]}]}. Every pick MUST have "s": the sentence numbers (the number after the dot: in [3.2] it is 2) of ONE run of neighbouring sentences of that note, usually one or two. Up to ${maxPicks} picks, in reading order (lowest note number first).`,
+    `Output: ONLY compact JSON on one line, nothing else, no code fence, no words: {"pick":[{"n":<note number>,"s":[<sentence numbers>]}]}. Every pick MUST have "s": the sentence numbers (the number after the dot: in [3.2] it is 2) of ONE run of neighbouring sentences of that note, usually one or two. Up to ${maxPicks} picks, in reading order (lowest note number first). Give up to ${maxPicks} picks, from different books where several books directly answer, one or two sentences each.`,
     `If no sentence directly answers the question, output exactly ${'{"pick":[]}'}.`,
     'Rules:',
     '1. Choose only the sentences that themselves answer the question AS THE ASKER MEANS IT. A note about criticizing others is not an answer about receiving criticism; a note about work is not about grief; a sentence that only shares a word with the question, or only sounds wise, is not an answer.',
