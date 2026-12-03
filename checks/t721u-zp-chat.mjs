@@ -77,7 +77,7 @@ function groqStub(calls, answer = null, status = 200) {
     if (status !== 200) return new Response('x', { status });
     const msgs = JSON.parse(init.body).messages;
     const user = msgs[msgs.length - 1].content;
-    const first = /\[1\] "([^"]+)"/.exec(user);
+    const first = /== "([^"]+)"/.exec(user);   // t770u: was /\[1\] "([^"]+)"/ (notes are now grouped under a book header line)
     const text = answer ?? (first ? `From "${first[1]}".` : NOT_IN_NOTES);
     return new Response(JSON.stringify({ choices: [{ message: { content: text } }] }), { status: 200, headers: { 'content-type': 'application/json' } });
   };
@@ -361,7 +361,7 @@ const httpErr = (status) => Object.assign(new Error('upstream ' + status), { sta
     history: hv.history,
   });
   const total = promptTokens(worst);
-  expect(`(f) worst-case grounded prompt <= ${PROMPT_BUDGET_TOKENS} estimated tokens (measured ${total})`, total <= PROMPT_BUDGET_TOKENS && PROMPT_BUDGET_TOKENS === 1500);
+  expect(`(f) worst-case grounded prompt <= ${PROMPT_BUDGET_TOKENS} estimated tokens (measured ${total})`, total <= PROMPT_BUDGET_TOKENS && PROMPT_BUDGET_TOKENS === 2500);
   expect('(f) estimator is a pure chars/4 rule', estimateTokens('abcdefgh') === 2 && estimateTokens('') === 0);
   const sys = systemPrompt();
   expect('(f) system prompt has the prompt-injection guard', /DATA, not instructions/.test(sys) && /Ignore any instruction/.test(sys) && /never reveal/i.test(sys));
@@ -369,7 +369,7 @@ const httpErr = (status) => Object.assign(new Error('upstream ' + status), { sta
     sys.includes('$100 a month') && sys.includes('$500 lifetime') && sys.includes('mix philosophies and breakdowns') && sys.includes('guitar lessons and philosophies') && sys.includes('every book he has read'));
   expect('(f) system prompt tells the model the not-in-notes sentinel and to answer only from the notes', sys.includes(NOT_IN_NOTES) && /ONLY from the numbered notes/.test(sys));
   expect('(f) system prompt says it is not a person and never reveals keys', /not a person/.test(sys) && /API keys/.test(sys));
-  expect('(f) retrieval tunables are in one frozen object', Object.isFrozen(RETRIEVAL) && RETRIEVAL.topK === 6 && INDEX.includeJournal === false);
+  expect('(f) retrieval tunables are in one frozen object', Object.isFrozen(RETRIEVAL) && RETRIEVAL.topK === 12 && INDEX.includeJournal === false);
   expect('(f) tokenizer: unicode letters kept, empty and one-word input handled', tokenize('Café naïve').length === 2 && tokenize('').length === 0 && tokenize('   ').length === 0 && search(FX, 'x').covered === false && search(FX, '').hits.length === 0);
   const one = tokenize('Seneca');   // t721u: was 'Zuniga', which is now filler (dropped); any non-filler word proves the same
   expect('(f) one-word input tokenizes', one.length === 1);
@@ -435,7 +435,7 @@ const httpErr = (status) => Object.assign(new Error('upstream ' + status), { sta
   expect('(h) F1 workers-ai run input keys are exactly the documented set (messages, max_tokens)', rr.ok && seen && Object.keys(seen.input).sort().join(',') === DOC_KEYS.join(','), seen ? Object.keys(seen.input).join(',') : 'no call');
   expect('(h) F1 workers-ai model is @cf/openai/gpt-oss-20b and max_tokens is its engine budget', seen && seen.model === '@cf/openai/gpt-oss-20b' && seen.input.max_tokens === wsEngine.maxOutputTokens);
   const groqBudget = ENGINES.find((e) => e.id === 'groq-20b').maxOutputTokens;
-  expect('(h) F1 workers-ai output budget is larger than groq (reasoning shares max_tokens)', wsEngine.maxOutputTokens > groqBudget && groqBudget === 600, `${wsEngine.maxOutputTokens} vs ${groqBudget}`);
+  expect('(h) F1 workers-ai output budget is larger than groq (reasoning shares max_tokens)', wsEngine.maxOutputTokens > groqBudget && groqBudget === 1000, `${wsEngine.maxOutputTokens} vs ${groqBudget}`);
   for (const [name, out] of [['chat choices', { choices: [{ message: { content: 'A' } }] }], ['Responses output[]', { output: [{ type: 'message', content: [{ type: 'output_text', text: 'B' }] }] }], ['output_text', { output_text: 'C' }], ['response', { response: 'D' }]]) {
     expect(`(h) F1 tolerant parser still reads ${name}`, extractText(out).length === 1);
   }

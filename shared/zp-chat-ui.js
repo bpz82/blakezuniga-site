@@ -35,6 +35,8 @@ import { CHAT_API, RESPONSE_KINDS, SUGGEST_API } from './zp-chat-contract.js';
 import { PERSONA } from './zp-chat-persona.js';
 import { LIMITS } from './zp-chat-limits.js';
 import { installTheme } from './zp-theme.js';
+import { parseMarkdown, blocksToPlain } from './zp-chat-md.js';
+import { chatTokensCss, CHAT_TOKENS_STYLE_ID } from './zp-chat-tokens.js';
 
 export const ZP_CHAT_UI = Object.freeze({
   enabled: true,                                   // THE flag: false = mount() adds nothing
@@ -62,6 +64,16 @@ export const ZP_CHAT_UI = Object.freeze({
   // t754u BETA (Blake t754u): a small label + one line under the tabs. Not a title: the body face, muted.
   betaLabel: 'Beta',
   betaLine: 'Help make it better.',
+  // t770u ANSWER ACTIONS + REFERENCED HIGHLIGHTS (Blake t769u/t770u): copy + retry under every answer; the cards of the notes behind it.
+  copyLabel: 'Copy',
+  copiedLabel: 'Copied',
+  copyFailedLabel: 'Copy failed',
+  retryLabel: 'Retry',
+  refsTitle: 'Referenced highlights',
+  refsShown: 3,                                    // cards shown before "View all N" (N = every note the answer was built from)
+  viewAllLabel: 'View all {n}',
+  showFewerLabel: 'Show fewer',
+  copiedMs: 1600,                                  // how long "Copied" stays on the button
   // t754u REPORT (Blake t754u): one mailto link under every answer. Subject + prompt are the copy; the limits are the tunables.
   // The address is PERSONA.contactEmail (read, never typed here). Body: question, answer prefix, sources line (or none), blank line, prompt.
   report: Object.freeze({
@@ -95,6 +107,18 @@ export function parseRetryAfter(v, nowMs = Date.now()) {
   if (/^\d+$/.test(s)) return Math.max(1, parseInt(s, 10));
   const t = Date.parse(s);
   return Number.isFinite(t) ? Math.max(1, Math.ceil((t - nowMs) / 1000)) : 0;
+}
+
+// t770u: the highlight cards of a notes answer, strings only, capped (the model was given at most RETRIEVAL.topK notes).
+export function shapeCards(list) {
+  const out = [], seen = new Set();
+  for (const c of Array.isArray(list) ? list : []) {
+    if (!c || typeof c.id !== 'string' || !/^[A-Za-z0-9._-]{1,80}$/.test(c.id) || seen.has(c.id) || typeof c.book !== 'string' || !c.book.trim() || typeof c.text !== 'string' || !c.text.trim()) continue;
+    seen.add(c.id);
+    out.push({ id: c.id, book: c.book.trim(), author: typeof c.author === 'string' ? c.author.trim() : '', text: c.text.trim(), cited: c.cited === true });
+    if (out.length >= 24) break;
+  }
+  return out;
 }
 
 const safeEmail = (e) => (typeof e === 'string' && EMAIL_RE.test(e) ? e : PERSONA.contactEmail);
@@ -241,7 +265,7 @@ export function reportHref(question, reply, sources, cfg = ZP_CHAT_UI) {
  * Anything that is not a well-formed contract response is 'unavailable': the calm line + the contact. Raw errors never show.
  */
 export function toViewModel(outcome, cfg = ZP_CHAT_UI, nowMs = Date.now()) {
-  const fail = () => ({ kind: 'unavailable', reply: PERSONA.copy.unavailable, sourcesLine: '', contact: PERSONA.contactEmail, retryAfterS: 0, keep: false, failed: true });
+  const fail = () => ({ kind: 'unavailable', reply: PERSONA.copy.unavailable, sourcesLine: '', cards: [], contact: PERSONA.contactEmail, retryAfterS: 0, keep: false, failed: true });
   if (!outcome || outcome.error || !outcome.body || typeof outcome.body !== 'object') return fail();
   const b = outcome.body;
   if (!RESPONSE_KINDS.includes(b.kind)) return fail();
@@ -259,6 +283,7 @@ export function toViewModel(outcome, cfg = ZP_CHAT_UI, nowMs = Date.now()) {
     kind,
     reply,
     sourcesLine: sourcesLine(b.sources, cfg),
+    cards: kind === 'notes' ? shapeCards(b.cards) : [],
     contact,
     retryAfterS,
     keep: HISTORY_KINDS.has(kind),
@@ -337,6 +362,37 @@ function make(doc, tag, cls, text) {
   return n;
 }
 
+// t770u: the answer as plain text (copy button, history): no markdown marks, no citation links, paragraphs kept, typographic quotes.
+export function answerPlain(reply) {
+  const blocks = parseMarkdown(reply);
+  if (!blocks.length) return displayText(reply);
+  return blocksToPlain(blocks).split('\n\n').map((p) => displayText(p)).join('\n\n');
+}
+const isRichReply = (reply) => /\]\(#n:|^\s{0,3}#{1,6}\s|\*\*/m.test(String(reply ?? ''));
+
+// Copy text to the clipboard: the async Clipboard API, else a hidden textarea + execCommand. Resolves true / false, never throws.
+async function copyToClipboard(doc, text) {
+  const view = doc.defaultView || globalThis;
+  try {
+    if (view.navigator && view.navigator.clipboard && typeof view.navigator.clipboard.writeText === 'function') { await view.navigator.clipboard.writeText(text); return true; }
+  } catch (_) { /* fall through */ }
+  try {
+    if (typeof doc.execCommand === 'function' && doc.body) {
+      const ta = doc.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      doc.body.appendChild(ta);
+      ta.select();
+      const ok = doc.execCommand('copy');
+      doc.body.removeChild(ta);
+      return ok === true;
+    }
+  } catch (_) { /* no clipboard */ }
+  return false;
+}
+
 let SEQ = 0;   // unique ids when more than one panel is mounted on a page
 
 // Panels per tab id. A tab renders only when enabled AND it has a panel here.
@@ -374,14 +430,121 @@ function askPanel(doc, ctx) {
   const scrollEnd = () => { list.scrollTop = list.scrollHeight; };
   const add = (node) => { list.appendChild(node); scrollEnd(); return node; };
 
+  // ---- t770u markdown view: DOM APIs only (createElement / createTextNode / textContent), never innerHTML of model text ----
+  const retryButtons = [];
+  let msgSeq = 0;
+  const trimRuns = (runs) => runs.map((r, i) => ({ ...r, t: i === 0 ? r.t.replace(/^\s+/, '') : i === runs.length - 1 ? r.t.replace(/\s+$/, '') : r.t }));
+  const renderRuns = (runs, parent, refs) => {
+    const rs = trimRuns(runs);
+    rs.forEach((r, i) => {
+      const prev = i > 0 ? rs[i - 1].t.slice(-1) : '';
+      const next = i < rs.length - 1 ? rs[i + 1].t.charAt(0) : '';
+      const t = cleanOutside(r.t, prev, next);
+      if (!t) return;
+      if (r.k === 'em') parent.appendChild(make(doc, 'em', 'zpc-em', t));
+      else if (r.k === 'b') parent.appendChild(make(doc, 'strong', 'zpc-lead', t));
+      else if (r.k === 'cite' && refs && refs.has(r.id)) {
+        const a = make(doc, 'a', 'zpc-cite', t);
+        a.setAttribute('href', '#' + refs.domId(r.id));
+        a.setAttribute('data-note', r.id);
+        on(a, 'click', (e) => { if (e && typeof e.preventDefault === 'function') e.preventDefault(); refs.open(r.id); });
+        parent.appendChild(a);
+      } else parent.appendChild(doc.createTextNode(t));
+    });
+  };
+  const renderBlocks = (blocks, parent, refs) => {
+    for (const b of blocks) {
+      if (b.type === 'h') { const h = make(doc, b.level <= 2 ? 'h3' : 'h4', 'zpc-h'); renderRuns(b.runs, h, refs); parent.appendChild(h); }
+      else if (b.type === 'ul') {
+        const ul = make(doc, 'ul', 'zpc-ul');
+        for (const it of b.items) { const li = make(doc, 'li', 'zpc-li'); renderRuns(it, li, refs); ul.appendChild(li); }
+        parent.appendChild(ul);
+      } else { const p = make(doc, 'p', 'zpc-p'); renderRuns(b.runs, p, refs); parent.appendChild(p); }
+    }
+  };
+  // REFERENCED HIGHLIGHTS: one card per note the answer was built from, cited ones first. The first cfg.refsShown show, the rest
+  // wait behind "View all N". A card is a button (aria-expanded, >= 44px) that opens the highlight; a citation link opens its card.
+  const buildRefs = (cards) => {
+    const mid = `zpc-${ctx.uid}-${++msgSeq}`;
+    const node = make(doc, 'section', 'zpc-refs');
+    node.setAttribute('aria-label', cfg.refsTitle);
+    node.appendChild(make(doc, 'h3', 'zpc-refs-title', cfg.refsTitle));
+    const ul = make(doc, 'ul', 'zpc-cards');
+    const items = new Map();
+    cards.forEach((c, i) => {
+      const li = make(doc, 'li', 'zpc-card' + (c.cited ? ' zpc-card--cited' : ''));
+      li.setAttribute('id', `${mid}-${c.id}`);
+      li.setAttribute('data-note', c.id);
+      li.hidden = i >= cfg.refsShown;
+      const bodyId = `${mid}-${c.id}-text`;
+      const btn = make(doc, 'button', 'zpc-card-btn');
+      btn.setAttribute('type', 'button');
+      btn.setAttribute('aria-expanded', 'false');
+      btn.setAttribute('aria-controls', bodyId);
+      btn.appendChild(make(doc, 'span', 'zpc-card-book', displayText(c.book)));
+      if (c.author) btn.appendChild(make(doc, 'span', 'zpc-card-author', displayText(c.author)));
+      const body = make(doc, 'div', 'zpc-card-body');
+      body.setAttribute('id', bodyId);
+      body.hidden = true;
+      body.appendChild(make(doc, 'p', 'zpc-card-text', displayText(c.text)));
+      const toggle = (open) => { body.hidden = !open; btn.setAttribute('aria-expanded', open ? 'true' : 'false'); };
+      on(btn, 'click', () => toggle(body.hidden));
+      li.appendChild(btn);
+      li.appendChild(body);
+      ul.appendChild(li);
+      items.set(c.id, { li, btn, toggle });
+    });
+    node.appendChild(ul);
+    let all = false;
+    let more = null;
+    const showAll = (v) => {
+      all = v;
+      cards.forEach((c, i) => { items.get(c.id).li.hidden = !v && i >= cfg.refsShown; });
+      if (more) { more.textContent = v ? cfg.showFewerLabel : cfg.viewAllLabel.replace('{n}', String(cards.length)); more.setAttribute('aria-expanded', v ? 'true' : 'false'); }
+    };
+    if (cards.length > cfg.refsShown) {
+      more = make(doc, 'button', 'zpc-viewall', cfg.viewAllLabel.replace('{n}', String(cards.length)));
+      more.setAttribute('type', 'button');
+      more.setAttribute('aria-expanded', 'false');
+      on(more, 'click', () => showAll(!all));
+      node.appendChild(more);
+    }
+    return {
+      node,
+      has: (id) => items.has(id),
+      domId: (id) => `${mid}-${id}`,
+      open(id) {
+        const it = items.get(id);
+        if (!it) return;
+        if (it.li.hidden) showAll(true);
+        it.toggle(true);
+        if (typeof it.li.scrollIntoView === 'function') it.li.scrollIntoView({ block: 'nearest' });
+        if (typeof it.btn.focus === 'function') it.btn.focus();
+      },
+    };
+  };
+
   // question: the user's question this reply answers. Only answers pass it (the greeting does not): the report link is added then.
   const librarian = (vm, question) => {
     const msg = make(doc, 'div', 'zpc-msg zpc-msg--lib' + (vm.failed ? ' zpc-msg--failed' : ''));
     msg.setAttribute('data-kind', vm.kind);
-    const reply = make(doc, 'p', 'zpc-reply');
-    for (const part of displayParts(vm.reply)) reply.appendChild(part.em ? make(doc, 'em', null, part.t) : doc.createTextNode(part.t));
+    const cards = vm.cards || [];
+    const refs = cards.length ? buildRefs(cards, msg) : null;
+    // t770u: a plain one-paragraph reply keeps the old <p> (text nodes only); anything with sections, bold or citations is the markdown view
+    const blocks = vm.kind === 'notes' || vm.kind === 'set' ? parseMarkdown(vm.reply) : [];
+    const plainOne = blocks.length <= 1 && (!blocks.length || (blocks[0].type === 'p' && blocks[0].runs.every((r) => r.k !== 'cite')));
+    let reply;
+    if (plainOne) {
+      reply = make(doc, 'p', 'zpc-reply');
+      for (const part of displayParts(vm.reply)) reply.appendChild(part.em ? make(doc, 'em', null, part.t) : doc.createTextNode(part.t));
+    } else {
+      reply = make(doc, 'div', 'zpc-reply zpc-md');
+      renderBlocks(blocks, reply, refs);
+    }
     msg.appendChild(reply);
-    if (vm.sourcesLine) msg.appendChild(make(doc, 'p', 'zpc-sources', displayText(vm.sourcesLine)));
+    if (!plainOne || refs) msg.className += ' zpc-msg--rich';
+    if (refs) msg.appendChild(refs.node);
+    else if (vm.sourcesLine) msg.appendChild(make(doc, 'p', 'zpc-sources', displayText(vm.sourcesLine)));
     if (vm.contact) {
       const line = make(doc, 'p', 'zpc-contact');
       const a = make(doc, 'a', 'zpc-contact-link', `${cfg.contactLabel}: ${vm.contact}`);
@@ -390,6 +553,23 @@ function askPanel(doc, ctx) {
       msg.appendChild(line);
     }
     if (question !== undefined) {
+      // t770u: Copy (the plain-text answer) and Retry (ask the same question again) under every answer
+      const actions = make(doc, 'div', 'zpc-actions');
+      const copy = make(doc, 'button', 'zpc-act zpc-copy', cfg.copyLabel);
+      copy.setAttribute('type', 'button');
+      on(copy, 'click', async () => {
+        const ok = await copyToClipboard(doc, answerPlain(vm.reply));
+        copy.textContent = ok ? cfg.copiedLabel : cfg.copyFailedLabel;
+        state.timers.push(setTimeout(() => { copy.textContent = cfg.copyLabel; }, cfg.copiedMs));
+      });
+      const retry = make(doc, 'button', 'zpc-act zpc-retry', cfg.retryLabel);
+      retry.setAttribute('type', 'button');
+      retry.disabled = state.busy;
+      on(retry, 'click', () => ask(question, false, true));
+      retryButtons.push(retry);
+      actions.appendChild(copy);
+      actions.appendChild(retry);
+      msg.appendChild(actions);
       const report = make(doc, 'a', 'zpc-report', cfg.report.label);
       report.setAttribute('href', reportHref(question, vm.reply, vm.sourcesLine, cfg));
       msg.appendChild(report);
@@ -425,10 +605,11 @@ function askPanel(doc, ctx) {
     input.disabled = busy;
     send.disabled = busy;
     for (const b of suggestButtons) b.disabled = busy;
+    for (const b of retryButtons) b.disabled = busy;
     panel.setAttribute('aria-busy', busy ? 'true' : 'false');
   };
 
-  async function ask(raw, fromInput) {
+  async function ask(raw, fromInput, isRetry = false) {
     const text = String(raw || '').trim().slice(0, LIMITS.maxMessageChars);
     if (!text || state.busy || state.gone) return;
     state.busy = true;
@@ -436,6 +617,11 @@ function askPanel(doc, ctx) {
     setBusy(true);
     if (suggest) { list.removeChild(suggest); suggest = null; }
     if (fromInput) input.value = '';
+    // t770u retry: the answer being retried leaves the history, so the model is not shown its own earlier reply to the same question
+    if (isRetry) {
+      const h = state.history;
+      if (h.length >= 2 && h[h.length - 2].role === 'user' && h[h.length - 2].content === text) state.history = h.slice(0, -2);
+    }
     user(text);
     const typing = status(cfg.typing, ' zpc-typing');
     const ctrl = new AbortController();
@@ -447,7 +633,7 @@ function askPanel(doc, ctx) {
     const vm = toViewModel(outcome, cfg);
     librarian(vm, text);
     if (vm.keep) {
-      state.history = trimHistory([...state.history, { role: 'user', content: text }, { role: 'assistant', content: vm.reply }]);
+      state.history = trimHistory([...state.history, { role: 'user', content: text }, { role: 'assistant', content: isRichReply(vm.reply) ? answerPlain(vm.reply) : vm.reply }]);
     }
     const done = () => {
       state.busy = false;
@@ -478,7 +664,14 @@ export function mount(el, opts = {}) {
   const noop = { mounted: false, unmount: () => false };
   if (!cfg.enabled || !el) return noop;
   const doc = el.ownerDocument || globalThis.document;
-  if (doc && doc.head && typeof doc.getElementById === 'function') installTheme(doc, { surface: 'chat' });   // light tokens, reuses the page's first-paint node
+  if (doc && doc.head && typeof doc.getElementById === 'function') installTheme(doc, { surface: 'chat' });
+  // t770u: the chat-only tokens (the citation link colour, shared/zp-chat-tokens.js) as one <style> text node, never an inline style
+  if (doc && doc.head && typeof doc.getElementById === 'function' && !doc.getElementById(CHAT_TOKENS_STYLE_ID)) {
+    const tk = doc.createElement('style');
+    tk.setAttribute('id', CHAT_TOKENS_STYLE_ID);
+    tk.textContent = chatTokensCss();
+    doc.head.appendChild(tk);
+  }   // light tokens, reuses the page's first-paint node
   const listeners = [];
   const on = (t, type, fn) => { t.addEventListener(type, fn); listeners.push([t, type, fn]); };
   const state = { busy: false, gone: false, asked: false, history: [], ctrl: null, suggestCtrl: null, timers: [] };

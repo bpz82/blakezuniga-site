@@ -1,7 +1,11 @@
 // shared/zp-chat-contract.js (t721u) — SINGLE OWNER of the wire format and the path of the ZP notes chat.
 // Imported by functions/api/zp-chat.js AND by the chat UI job. Change the wire here only.
 // Request JSON:  { message: string, history?: [{role:'user'|'assistant', content: string}] }
-// Response JSON (always): { ok, kind, reply, sources: [{id, book, author}], contact: null | email }
+// Response JSON (always): { ok, kind, reply, sources: [{id, book, author}], cards: [{id, book, author, text, cited}], contact: null | email }
+// t770u: reply is the SAFE MARKDOWN SUBSET (shared/zp-chat-md.js) whose only links are validated citations [words](#n:<note id>).
+//   cards = the notes the model was given for this answer (the highlights the UI shows under "Referenced highlights"), cited ones
+//   first; text is the clipped note text (<= RETRIEVAL.maxPassageChars). [] for every kind but 'notes'. The index has no separate
+//   note by Blake beside the highlight, so a card carries the highlight only.
 // contact is non-null when the notes do not cover the question ('none'), when the service is unavailable
 // ('unavailable') and when access is denied ('denied'). The UI shows a contact link whenever contact is non-null.
 // No email literal here: the email comes from shared/zp-chat-persona.js through the function.
@@ -36,13 +40,14 @@ export function shapeSuggestions(list) {
   return { ok: true, suggestions: out };
 }
 
-export function shapeResponse({ ok, kind, reply, sources = [], contact = null }) {
+export function shapeResponse({ ok, kind, reply, sources = [], cards = [], contact = null }) {
   if (!RESPONSE_KINDS.includes(kind)) throw new Error('unknown response kind');
   return {
     ok: ok === true,
     kind,
     reply: String(reply ?? ''),
     sources: sources.map((s) => ({ id: String(s.id), book: String(s.book), author: String(s.author || '') })),
+    cards: cards.map((c) => ({ id: String(c.id), book: String(c.book), author: String(c.author || ''), text: String(c.text || ''), cited: c.cited === true })),
     contact: contact ? String(contact) : null,
   };
 }

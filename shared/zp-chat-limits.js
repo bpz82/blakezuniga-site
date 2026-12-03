@@ -10,7 +10,7 @@
 export const LIMITS = Object.freeze({
   maxBodyBytes: 8192,          // request body cap (JSON), checked on Content-Length and on the decoded bytes
   maxMessageChars: 500,        // the question, after control characters are removed
-  maxReplyChars: 1200,         // the reply is clipped to this before it is returned
+  maxReplyChars: 2400,         // the reply is clipped to this before it is returned (t770u: 1200 -> 2400; a ~300-word markdown answer with citation links is ~2,000 characters)
   maxHistoryTurns: 6,         // most recent turns kept
   maxHistoryTurnChars: 400,    // each history turn is clipped to this
   maxHistoryChars: 800,        // all history together; oldest turns are dropped first

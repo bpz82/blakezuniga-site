@@ -20,7 +20,7 @@ import { EMBED, cosineAll, topK, idsHash } from './zp-chat-embed.js';
 export const RETRIEVAL = Object.freeze({
   k1: 1.2,
   b: 0.75,
-  topK: 6,
+  topK: 12,                    // t770u: 6 -> 12 notes per answer (grouped by book in the prompt); prompt budget in shared/zp-chat-persona.js
   minTermFraction: 0.6,
   minScore: 2.0,
   maxPassageChars: 360,

@@ -25,11 +25,12 @@ import NOTES_VECTORS_B64 from '../../zp-chat-data/notes-vectors.js';
 import CALIBRATION from '../../zp-chat-data/calibration.json' with { type: 'json' };
 import ANCHOR_VECTORS_B64 from '../../zp-chat-data/anchor-vectors.js';
 import { CHAT_API, HTTP_STATUS, shapeResponse } from '../../shared/zp-chat-contract.js';
-import { PERSONA, NOT_IN_NOTES, buildMessages, contactLine } from '../../shared/zp-chat-persona.js';
+import { PERSONA, NOT_IN_NOTES, buildMessages, contactLine, groupByBook } from '../../shared/zp-chat-persona.js';
 import { hybridSearch, semanticFloor, anchorsBound, HYBRID } from '../../shared/zp-chat-retrieval.js';
 import { guardReason } from '../../shared/zp-chat-guard.js';
 import { EMBED, embedQuery, unpackVectors, bytesFromBase64 } from '../../shared/zp-chat-embed.js';
-import { quotedSources } from '../../shared/zp-chat-sources.js';
+import { clipMarkdown } from '../../shared/zp-chat-md.js';
+import { quotedSources, checkAnswer } from '../../shared/zp-chat-sources.js';
 import { matchSetAnswer } from '../../shared/zp-chat-setanswers.js';
 import { ENGINES, runChat, forcedEngineIds, engineTrail } from '../../shared/zp-chat-engines.js';
 import { LIMITS, createLimiter, validateInput, contentLengthTooBig } from '../../shared/zp-chat-limits.js';
@@ -175,7 +176,9 @@ export function createHandler({
         }));
       }
 
-      const messages = buildMessages({ question: v.message, passages: found.hits, history: v.history, maxTurnChars: limits.maxHistoryTurnChars });
+      // t770u: the notes are numbered in book-grouped order; citations (#n:K) are checked against that same order
+      const ordered = groupByBook(found.hits);
+      const messages = buildMessages({ question: v.message, passages: ordered, history: v.history, maxTurnChars: limits.maxHistoryTurnChars });
       const forced = forcedEngineIds(request.headers.get('x-zp-force-429'), env);
       const out = await runChat({ messages, env, engines, fetchImpl, forced });
       const engineHeader = debugOn ? { ...(out.ok ? { 'x-zp-engine': out.engine } : {}), 'x-zp-engine-trail': engineTrail(out.attempts) } : {};
@@ -199,14 +202,21 @@ export function createHandler({
         }), engineHeader);
       }
 
-      const cited = quotedSources(out.text, found.hits);   // only the notes the reply actually quoted
-      logCounts({ kind: 'notes', engine: out.engine, sources: cited.length, meaning: queryVec !== null });
+      // t770u: validate every citation against the notes sent (unknown / non-matching ones become plain words), check the answer
+      // shape (a miss is logged and, in debug, sent as a header; the grounded text is still shown), then list the sources.
+      const checked = checkAnswer(out.text, ordered);
+      const cited = checked.cited.length ? checked.cited : quotedSources(checked.text, ordered);   // fallback: the old quoted-run rule
+      const citedIds = new Set(cited.map((h) => h.id));
+      const cards = [...cited, ...ordered.filter((h) => !citedIds.has(h.id))];
+      logCounts({ kind: 'notes', engine: out.engine, sources: cited.length, cards: cards.length, meaning: queryVec !== null, shape: checked.ok ? 'ok' : 'miss', ...(checked.ok ? {} : { shapeReasons: checked.reasons.join(',') }) });
+      const shapeHeader = debugOn ? { 'x-zp-shape': checked.ok ? 'ok' : 'miss:' + checked.reasons.join(',') } : {};
       return respond('notes', shapeResponse({
         ok: true,
         kind: 'notes',
-        reply: out.text.slice(0, limits.maxReplyChars),
+        reply: clipMarkdown(checked.text, limits.maxReplyChars),
         sources: cited.map((h) => ({ id: h.id, book: h.title, author: h.author })),
-      }), engineHeader);
+        cards: cards.map((h) => ({ id: h.id, book: h.title, author: h.author, text: h.text, cited: citedIds.has(h.id) })),
+      }), { ...engineHeader, ...shapeHeader });
     } catch (_) {
       // Fail closed: a calm message and the contact. The error object is deliberately not inspected or shown.
       logCounts({ kind: 'error' });

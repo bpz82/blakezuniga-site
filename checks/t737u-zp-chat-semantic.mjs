@@ -294,7 +294,7 @@ expect('(h) verify reports the vectors bound to the staged index', /PASS vectors
     const groq = async (url, init) => {
       const body = JSON.parse(init.body);
       prompts.push(body.messages.map((m) => m.content).join('\n'));
-      const first = /\[1\] "([^"]+)"/.exec(body.messages.at(-1).content);
+      const first = /== "([^"]+)"/.exec(body.messages.at(-1).content);   // t770u: was /\[1\] "([^"]+)"/ (notes are grouped under a book header line)
       return new Response(JSON.stringify({ choices: [{ message: { content: first ? `From the notes: "${first[1]}"` : 'NOT_IN_NOTES' } }] }), { status: 200 });
     };
     const aiCalls = [];

@@ -14,12 +14,13 @@
 
 export const ENGINE_TIMEOUT_MS = 12000;
 export const groqChatUrl = 'https://api.groq.com/openai/v1/chat/completions';
-export const ENGINE_MAX_OUTPUT_TOKENS = 600;
+// t770u: 600 -> 1000 (a ~300-word answer is ~450 tokens, plus low reasoning). With the <= 2,500-token prompt this is <= 3,500 per answer (Groq free tier).
+export const ENGINE_MAX_OUTPUT_TOKENS = 1000;
 // Workers AI gpt-oss reasoning shares max_tokens with the answer, so it gets a larger budget than Groq's (one tunable).
 export const WORKERS_AI_MAX_OUTPUT_TOKENS = 1200;
 
 // t737u (Blake t737u: "idk if the llm we put in is gonna work"): the bigger free model answers FIRST. Order = failover order;
-// this array is the ONE place the order lives (checks read it). groq-120b (gpt-oss-120b, reasoning low, 600 output tokens:
+// this array is the ONE place the order lives (checks read it). groq-120b (gpt-oss-120b, reasoning low, ENGINE_MAX_OUTPUT_TOKENS output tokens:
 // short answers) -> workers-ai (gpt-oss-20b) -> groq-20b.
 export const ENGINES = Object.freeze([
   Object.freeze({
