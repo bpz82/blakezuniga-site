@@ -1,7 +1,10 @@
 /*
  * zp-member/zp-member.js (WB-38, preview only). One small module for the three member page shells (body data-page):
  *   mock-checkout  shows the plan + price (shared/zp-pay-config.js), 'Pay (mock)' POSTs /api/zp-mock-pay then goes to the success url;
- *                  'Cancel' goes back to the landing (PATHS.cancel). The page carries the TEST MODE banner in its HTML.
+ *                  'Cancel' goes back to the payer's own pay link when the page url carries the PAY_CANCEL_PARAM param and it passes
+ *                  safeCancelPath (shared/zp-pay-config.js: only PATHS.payLink?p=<token>; t776u, like Stripe's cancel_url), else to
+ *                  PATHS.cancel (the welcome page). Anything else (other site, //host, javascript:, a second query) -> PATHS.cancel.
+ *                  The page carries the TEST MODE banner in its HTML.
  *   success        GET /api/zp-claim?session_id=... (sets the HttpOnly access cookie) -> "You're in." + a link to the notes.
  *                  After the claim attempt (success or failure) ?session_id= is stripped from the address bar / history with
  *                  history.replaceState (zp-pay5 F2), other params and the hash kept.
@@ -13,7 +16,7 @@
  * one owner of the ZP fonts + colours) runs first; it reuses the page's static <style id="zp-theme-tokens"> (same text, no rewrite) and
  * sets theme-color to the light paper. Caught: a failure never stops the page logic below.
  */
-import { PATHS, PRODUCT_NAME, planById, priceLabel } from '../shared/zp-pay-config.js';
+import { PATHS, PAY_CANCEL_PARAM, PRODUCT_NAME, planById, priceLabel, safeCancelPath } from '../shared/zp-pay-config.js';
 import { loadFont } from '../shared/assets.js';
 import { installTheme, ZP_FONT } from '../shared/zp-theme.js';
 
@@ -32,7 +35,7 @@ async function mockCheckout() {
   $('zpm-price').textContent = priceLabel(plan.id);
   show('zpm-checkout');
   const pay = $('zpm-pay'), err = $('zpm-error');
-  $('zpm-cancel').addEventListener('click', () => location.assign(PATHS.cancel));
+  $('zpm-cancel').addEventListener('click', () => location.assign(safeCancelPath(params.get(PAY_CANCEL_PARAM)))); // a valid own pay link, else PATHS.cancel
   pay.addEventListener('click', async () => {
     pay.disabled = true;
     err.textContent = '';

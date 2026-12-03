@@ -93,6 +93,14 @@ export const PATHS = Object.freeze({
   stripeCheckoutPrefix: 'https://checkout.stripe.com/', // the only off-site url a checkout may return (hosted Checkout)
 });
 
+// t776u: the ONE cancel-path validator + the mock checkout's query param that carries it (Cancel = back to the payer's own pay link).
+// Only PATHS.payLink?<PAY_LINK_PARAM>=<token> is allowed; the token is base64url + '.' only (no '/', '?', '=', '&', so no second query).
+export const PAY_CANCEL_PARAM = 'cancel';
+export const cancelPathOk = (c) => typeof c === 'string' && c.length <= 2100 && c.startsWith(PATHS.payLink + '?' + PAY_LINK_PARAM + '=')
+  && c.length > (PATHS.payLink + '?' + PAY_LINK_PARAM + '=').length && /^[A-Za-z0-9_\-.]+$/.test(c.slice((PATHS.payLink + '?' + PAY_LINK_PARAM + '=').length));
+// pure (browser + Node): the value of the PAY_CANCEL_PARAM query param -> the same-origin path Cancel may go to, else PATHS.cancel
+export const safeCancelPath = (value) => (cancelPathOk(value) ? value : PATHS.cancel);
+
 // Return URLs are built from the REQUEST URL's origin (never a client-supplied value) and only for these origins.
 export const ORIGINS = Object.freeze({
   exact: Object.freeze(['https://blakezuniga.com', 'https://www.blakezuniga.com', 'https://bz-zp-preview.pages.dev']),

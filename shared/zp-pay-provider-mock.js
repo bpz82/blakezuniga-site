@@ -1,7 +1,9 @@
 /*
  * shared/zp-pay-provider-mock.js (WB-38, preview only). The MOCK Stripe layer: same interface as shared/zp-pay-provider-stripe.js,
  * no keys, no network, no money. It refuses to run unless the pay mode (shared/zp-pay-config.js resolveMode) is 'mock'.
- *   createCheckoutSession(env, {plan, origin}) -> {id: 'cs_mock_<payload>.<sig>', url: '/zp-member/mock-checkout/?session=<id>&plan=<plan>'}
+ *   createCheckoutSession(env, {plan, origin, cancelPath?}) -> {id: 'cs_mock_<payload>.<sig>', url: '/zp-member/mock-checkout/?session=<id>&plan=<plan>'}
+ *       t776u: an optional cancelPath (validated by cancelPathOk, shared/zp-pay-config.js; invalid -> PayError 400) adds ONE query param
+ *       &<PAY_CANCEL_PARAM>=<encoded pay link>, so Cancel on the mock page returns the payer to their own pay link (like Stripe's cancel_url).
  *       a signed, stateless mock session (payload {p: plan, n: nonce, iat, paid: 0}); the plan in the url is for display only.
  *   retrieveSession(env, id) -> verifies the signature, reports the paid flag (the PAID id is a different signed id, see payEvent).
  *   payEvent(env, id, now?) -> {paidSessionId, rawBody, header}: a REAL Stripe-format checkout.session.completed event, signed with
@@ -18,7 +20,7 @@
  *   createCheckoutSession(env, {plan, origin}) (host = the origin's hostname), retrieveSession(env, id, deps, host),
  *   payEvent(env, id, now, host), verifyWebhook(raw, header, env, now, host).
  */
-import { CLIENT_REF_PREFIX, ENV_NAMES, PLANS, PATHS, TTL, isMockOnlyDevHost, originAllowed, planById, resolveMode } from './zp-pay-config.js';
+import { CLIENT_REF_PREFIX, ENV_NAMES, PAY_CANCEL_PARAM, PLANS, PATHS, TTL, cancelPathOk, isMockOnlyDevHost, originAllowed, planById, resolveMode } from './zp-pay-config.js';
 import { b64url, b64urlDecode, hex, hmacSha256, randomHex, timingSafeEqual, utf8Decode } from './zp-crypto.js';
 import { PayError, eventToMembership, sessionMatchesPlan, signedPayload, verifyStripeSignature } from './zp-pay-provider-stripe.js';
 
@@ -63,14 +65,16 @@ async function readSession(id, key) {
   return s;
 }
 
-export async function createCheckoutSession(env, { plan, origin } = {}, deps = {}) {
+export async function createCheckoutSession(env, { plan, origin, cancelPath } = {}, deps = {}) {
   assertMock(env);
   if (!planById(plan)) throw new PayError(400, 'unknown plan');
+  if (cancelPath !== undefined && !cancelPathOk(cancelPath)) throw new PayError(400, 'bad cancel path'); // t776u: same validator as Stripe
   if (!originAllowed(origin, 'mock')) throw new PayError(403, 'origin not allowed');
   const key = sessionKey(env, hostOf(origin));
   const now = deps.now || Date.now();
   const id = await signSession({ p: plan, n: randomHex(12), iat: Math.floor(now / 1000), paid: 0 }, key);
-  return { id, url: PATHS.mockCheckout + '?session=' + id + '&plan=' + plan };
+  const cancel = cancelPath === undefined ? '' : '&' + PAY_CANCEL_PARAM + '=' + encodeURIComponent(cancelPath); // t776u: Cancel returns to the pay link
+  return { id, url: PATHS.mockCheckout + '?session=' + id + '&plan=' + plan + cancel };
 }
 
 export async function retrieveSession(env, id, deps = {}, host) {

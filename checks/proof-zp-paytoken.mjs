@@ -188,7 +188,14 @@ const isInv = (r) => r.status === 403 && /by invitation/i.test(r.text) && /no-st
   t('valid MONTHLY token -> 302 to the mock checkout whose session is MONTHLY', m.status === 302 && m.loc.startsWith('/zp-member/mock-checkout/?session=cs_mock_') && mockPlan(m.loc) === 'monthly' && m.sessions === 1, `${m.status} ${m.loc.slice(0, 70)} plan ${mockPlan(m.loc)}`);
   const l = await callPay('?p=' + payL);
   t('valid LIFETIME token -> 302 to the mock checkout whose session is LIFETIME', l.status === 302 && mockPlan(l.loc) === 'lifetime' && l.sessions === 1, `plan ${mockPlan(l.loc)}`);
-  t('the redirect is no-store, Referrer-Policy no-referrer, noindex, and echoes no token', /no-store/.test(m.h.get('cache-control') || '') && m.h.get('referrer-policy') === 'no-referrer' && /noindex/.test(m.h.get('x-robots-tag') || '') && noTokenEcho(m, payM) && !m.h.get('set-cookie'));
+  // t776u MEASUREMENT CHANGE (Blake t776u; named, stricter-in-shape, not a loosening): the mock Location now carries the payer's OWN pay link
+  // in ONE cancel param so mock Cancel returns to it (same-origin, no-store, no-referrer). Old bound: the token appeared NOWHERE (body, Location, any header).
+  // New bound: the token appears ONLY as the value of that one param, which must equal exactly payTokenPath(token); with that one param removed from
+  // Location, the old bound (no token, no token head, in body / Location / every header) must hold unchanged, and the param occurs exactly once.
+  const stripCancel = (r) => { const q = r.loc.indexOf('&' + CFG.PAY_CANCEL_PARAM + '='); const h = new Headers(r.h); h.set('location', r.loc.slice(0, q < 0 ? undefined : q)); return { ...r, loc: r.loc.slice(0, q < 0 ? undefined : q), h }; };
+  const cancelOnce = (r) => r.loc.split('&' + CFG.PAY_CANCEL_PARAM + '=').length === 2 && r.loc.endsWith('&' + CFG.PAY_CANCEL_PARAM + '=' + encodeURIComponent(CFG.PATHS.payLink + '?' + CFG.PAY_LINK_PARAM + '=' + payM));
+  const hdrsNoTok = (r) => ![...r.h.entries()].filter(([k]) => k !== 'location').some(([, v]) => v.includes(payM.split('.')[0]));
+  t('the redirect is no-store, Referrer-Policy no-referrer, noindex, and echoes no token except as the ONE cancel param (= the own pay link, exactly)', /no-store/.test(m.h.get('cache-control') || '') && m.h.get('referrer-policy') === 'no-referrer' && /noindex/.test(m.h.get('x-robots-tag') || '') && cancelOnce(m) && noTokenEcho(stripCancel(m), payM) && hdrsNoTok(m) && !m.text.includes(payM.split('.')[0]) && !m.h.get('set-cookie'));
   const same = await callPay('?p=' + payM + '&plan=monthly');
   t('the same plan repeated in the URL (&plan=monthly) is fine', same.status === 302 && mockPlan(same.loc) === 'monthly');
   const sw = await callPay('?p=' + payM + '&plan=lifetime');
@@ -341,6 +348,39 @@ section('h. one value one file; nothing is sent; no new globals; the email link 
   const all = files.filter((f) => !f.startsWith('tools/')).map((f) => [f, rd(f)]);
   t('no new window.__* global in the files this job added or touched', !/window\.__/.test(src + rd('shared/zp-access-token.js') + rd('shared/zp-accept-gate.js') + rd('shared/zp-pay-config.js')));
   t('"zp-pay" endpoint path literal is typed once in code (shared/zp-pay-config.js PATHS.payLink)', all.filter(([f, s]) => /['"`]\/api\/zp-pay['"`?]/.test(s) && !/\.md$/.test(f)).map(([f]) => f).join() === 'shared/zp-pay-config.js', all.filter(([f, s]) => /\/api\/zp-pay\b(?!-)/.test(s)).map(([f]) => f).join());
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+section('i. t776u: mock-mode Cancel returns the payer to their own pay link (no dead end); open-redirect safe');
+{
+  const PARAM = CFG.PAY_CANCEL_PARAM;
+  const okPath = CFG.PATHS.payLink + '?' + (CFG.PAY_LINK_PARAM || 'p') + '=' + payM;
+  t('shared/zp-pay-config.js owns PAY_CANCEL_PARAM (a non-empty name), cancelPathOk and safeCancelPath', typeof PARAM === 'string' && PARAM.length > 0 && typeof CFG.cancelPathOk === 'function' && typeof CFG.safeCancelPath === 'function');
+  const withC = await safe(() => MOCK.createCheckoutSession({}, { plan: 'monthly', origin: DEV, cancelPath: okPath }), null);
+  const u = withC ? new URL(withC.url, DEV) : null;
+  t('(a) mock createCheckoutSession with a valid cancelPath: url = the old session+plan query PLUS one encoded cancel param (value = the pay link, round-trips)', !!u && u.pathname === CFG.PATHS.mockCheckout && u.searchParams.get('session') === withC.id && u.searchParams.get('plan') === 'monthly' && u.searchParams.get(PARAM) === okPath && [...u.searchParams.keys()].length === 3 && withC.url === CFG.PATHS.mockCheckout + '?session=' + withC.id + '&plan=monthly&' + PARAM + '=' + encodeURIComponent(okPath), withC && withC.url.slice(0, 120));
+  const none = await safe(() => MOCK.createCheckoutSession({}, { plan: 'lifetime', origin: DEV }), null);
+  t('(b) without cancelPath the url is exactly the old shape (PATHS.mockCheckout + ?session= + id + &plan= + plan), no cancel param', !!none && none.url === CFG.PATHS.mockCheckout + '?session=' + none.id + '&plan=lifetime' && !none.url.includes(String(PARAM)) && !/cancel/.test(none.url));
+  for (const bad of ['https://evil.example/', '//evil.example/api/zp-pay?p=x', '/zuniga-philosophy/welcome/?checkout=cancelled', 'javascript:alert(1)', '/api/zp-pay?p=a&plan=lifetime', '/api/zp-pay?p=a?plan=lifetime', '', 42]) {
+    const r = await safe(() => MOCK.createCheckoutSession({}, { plan: 'monthly', origin: DEV, cancelPath: bad }).then(() => 'ok'), 'threw');
+    t(`(c) mock createCheckoutSession throws on an invalid cancelPath ${JSON.stringify(bad)}`, r === 'threw');
+  }
+  const S = CFG.safeCancelPath, FALL = CFG.PATHS.cancel;
+  t('(d) helper: a valid pay path is returned as-is', typeof S === 'function' && S(okPath) === okPath);
+  for (const bad of [null, undefined, '', 'x', 'https://evil.example/', '//evil.example/', '//evil.example/api/zp-pay?p=' + payM, 'https://evil.example/api/zp-pay?p=' + payM, '/zuniga-philosophy/', CFG.PATHS.cancel, '/zuniga-philosophy/welcome/', 'javascript:alert(1)', '/api/zp-pay', '/api/zp-pay?p=', okPath + '&plan=lifetime', okPath + '?plan=lifetime', '/api/zp-pay?p=' + payM + '/../x', '\\\\evil.example', okPath + '\n', 'a'.repeat(5000), 7, {}]) {
+    t(`(d) helper: ${JSON.stringify(bad) === undefined ? 'undefined' : JSON.stringify(bad).slice(0, 60)} -> PATHS.cancel`, typeof S === 'function' && S(bad) === FALL);
+  }
+  t('(d) the validator has ONE copy: the Stripe and mock providers import cancelPathOk from the config, neither defines it', /cancelPathOk/.test(rd('shared/zp-pay-provider-stripe.js')) && /cancelPathOk/.test(rd('shared/zp-pay-provider-mock.js')) && !/(const|function)\s+cancelPathOk\b/.test(rd('shared/zp-pay-provider-stripe.js')) && !/(const|function)\s+cancelPathOk\b/.test(rd('shared/zp-pay-provider-mock.js')));
+  const mem = rd('zp-member/zp-member.js');
+  t('zp-member.js Cancel uses the helper (safeCancelPath of the PAY_CANCEL_PARAM value), no raw location.assign of the param, no window global', /safeCancelPath\s*\(/.test(mem) && /PAY_CANCEL_PARAM/.test(mem) && !/location\.assign\(\s*params\.get/.test(mem) && !/window\.__/.test(mem));
+  // (e) the Stripe cancel_url cases are asserted in section e above (unchanged). End to end in mock mode:
+  const r = await safe(() => PAYFN.onRequestGet({ request: new Request(DEV + '/api/zp-pay?p=' + payM), env: { ZP_TOKEN_SECRET: SECRET } }), null);
+  const loc = r && r.headers.get('location');
+  const lu = loc ? new URL(loc, DEV) : null;
+  t('(e) mock /api/zp-pay?p=<token> -> 302 to the mock checkout whose cancel param is that same pay link', !!r && r.status === 302 && !!lu && lu.pathname === CFG.PATHS.mockCheckout && lu.searchParams.get(PARAM) === okPath && S(lu.searchParams.get(PARAM)) === okPath, loc && loc.slice(0, 80));
+  const post = await safe(() => CHECKOUT.onRequestPost({ request: new Request(DEV + '/api/zp-checkout', { method: 'POST', headers: { 'content-type': 'application/json', cookie: 'zp_accepted=' + access }, body: JSON.stringify({ plan: 'monthly' }) }), env: { ZP_TOKEN_SECRET: SECRET } }), null);
+  const pj = post ? await safe(() => post.json(), {}) : {};
+  t('(e) mock POST /api/zp-checkout (acceptance cookie) still returns a url with NO cancel param (Cancel -> PATHS.cancel)', !!post && post.status === 200 && typeof pj.url === 'string' && !pj.url.includes(String(PARAM)) && pj.url.startsWith(CFG.PATHS.mockCheckout + '?session='), pj.url && pj.url.slice(0, 60));
 }
 
 globalThis.fetch = REAL_FETCH;

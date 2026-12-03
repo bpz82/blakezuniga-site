@@ -45,7 +45,7 @@ export const ZP_MAIL = Object.freeze({
   envTokenSecretName: 'ZP_TOKEN_SECRET',       // the Pages secret that signs access tokens (never in code)
   assetsBindingName: 'ASSETS',                 // the Pages binding that serves the static email template (same site, no outside call)
   templatePath: '/emails/zp-24h-access',       // the clean URL of emails/zp-24h-access.html on the site
-  linkOrigin: 'https://t640u-look.bz-zp-preview.pages.dev',   // the ONE link origin (preview). Unverified: confirm before any send.
+  linkOrigin: 'https://zp.bz-zp-preview.pages.dev',   // the ONE link origin: the PREVIEW origin (zp alias), still preview-only (t776u). The real domain is decided at launch.
   welcomePath: '/zuniga-philosophy/welcome/',  // the welcome page the email links to (the ONE copy: the invite list derives its href from it)
   tokenParam: 't',                             // the query parameter that carries the signed token on the welcome page
   maxSendsPerCall: 40,                         // Workers Free allows 50 subrequests per request: 40 sends + the template fetch, with room to spare

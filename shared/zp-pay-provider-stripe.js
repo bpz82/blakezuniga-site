@@ -29,7 +29,7 @@
  * v1 allowed), |now - t| <= TTL.webhookToleranceS (300 s), constant-time compare, THEN JSON.parse. The secret is the whole
  * whsec_... string as UTF-8 (Stripe's documented key). The mock provider uses THESE functions.
  */
-import { CLIENT_REF_PREFIX, ENV_NAMES, PAY, PAY_LINK_PARAM, PATHS, TTL, originAllowed, planById, resolveMode } from './zp-pay-config.js';
+import { CLIENT_REF_PREFIX, ENV_NAMES, PAY, PATHS, TTL, cancelPathOk, originAllowed, planById, resolveMode } from './zp-pay-config.js';
 import { concat, hexDecode, hmacSha256, randomHex, timingSafeEqual, utf8, utf8Decode } from './zp-crypto.js';
 
 export const STRIPE_API = 'https://api.stripe.com/v1';
@@ -120,7 +120,7 @@ async function stripeJson(res) {
 }
 
 // t775u: cancelPath (optional) returns the payer to their own pay link (retry, not a dead page). Only PATHS.payLink?<param>=<token> is allowed.
-const cancelPathOk = (c) => typeof c === 'string' && c.length <= 2100 && c.startsWith(PATHS.payLink + '?' + PAY_LINK_PARAM + '=') && /^[A-Za-z0-9_\-./?=]+$/.test(c);
+// (the validator, cancelPathOk, is owned by shared/zp-pay-config.js since t776u)
 
 export async function createCheckoutSession(env, { plan, origin, email, cancelPath } = {}, deps = {}) {
   assertStripe(env);

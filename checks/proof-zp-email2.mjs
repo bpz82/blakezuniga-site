@@ -39,7 +39,10 @@ const PAPER = '#f8f5ee', INK = '#1d1a16';
 const ACCESS = 'https://zp.example.test/zuniga-philosophy/welcome/?t=PLACEHOLDER-TOKEN-NOT-VALID';
 const PAY_M = 'https://zp.example.test/api/zp-pay?p=PLACEHOLDER-PAY-MONTHLY-NOT-VALID.' + 'A'.repeat(43);   // t775u: the two pay buttons' own signed per-plan links (placeholders here)
 const PAY_L = 'https://zp.example.test/api/zp-pay?p=PLACEHOLDER-PAY-LIFETIME-NOT-VALID.' + 'B'.repeat(43);
-const MAIL_SHA = 'dfe85b8a3493efc629a18fc4fea3df6a7528d3396226009b32c45fa44d4861b3';   // shared/zp-mail.js, byte-identical (sending stays off, linkOrigin untouched)
+// t776u MEASUREMENT CHANGE (stricter pin + positive row; Blake t776u): the pin is recomputed after the ONE allowed edit (ZP_MAIL.linkOrigin -> the zp preview origin).
+// Old bound: sha 'dfe85b8a3493efc629a18fc4fea3df6a7528d3396226009b32c45fa44d4861b3' (linkOrigin untouched, https://t640u-look.bz-zp-preview.pages.dev). Any OTHER edit still fails the pin.
+const MAIL_SHA = '8147c8ce46d347780c161785e9af609c166abe8d108ed79eb68627f35bd0614c';   // shared/zp-mail.js: sending off; only linkOrigin changed (t776u)
+const LINK_ORIGIN = 'https://zp.bz-zp-preview.pages.dev';
 
 let fails = 0, count = 0;
 process.on('uncaughtException', (e) => { console.log(`FAIL proof crashed: ${e && e.message ? e.message : e}`); console.log('\nFAIL proof-zp-email2: crashed'); process.exit(1); });
@@ -259,7 +262,8 @@ section('11. sending stays OFF; renderer is pure; no window.__ globals');
 {
   const sha = crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, 'shared/zp-mail.js'))).digest('hex');
   t('ZP_MAIL.sending is still false', !MAIL.__err && MAIL.ZP_MAIL && MAIL.ZP_MAIL.sending === false);
-  t('shared/zp-mail.js is byte-identical (sha256 pinned: sending off, linkOrigin untouched)', sha === MAIL_SHA, sha);
+  t('ZP_MAIL.linkOrigin === the zp preview origin exactly (t776u), and no t640u-look host remains in shared/zp-mail.js', !MAIL.__err && MAIL.ZP_MAIL.linkOrigin === LINK_ORIGIN && !/t640u-look/.test(rd('shared/zp-mail.js')), MAIL.ZP_MAIL && MAIL.ZP_MAIL.linkOrigin);
+  t('shared/zp-mail.js matches its sha256 pin (t776u: sending off; the only change from the old pin is ZP_MAIL.linkOrigin)', sha === MAIL_SHA, sha);
   const r = rd(RENDER);
   t('the renderer sends nothing and imports no node:fs / DOM / network (no node: import, document, window, fetch, XMLHttpRequest, sendMail, deliverEmail, process)', !/from\s+'node:|require\(|\bdocument\b|\bwindow\b|\bfetch\s*\(|XMLHttpRequest|sendMail|deliverEmail|api\.resend|Authorization|\bprocess\./.test(r));
   t('the preview and the template send nothing (no sendMail / deliverEmail / provider URL / Authorization)', [PREVIEW, TEMPLATE].every((f) => !/sendMail|deliverEmail|api\.resend|Authorization/.test(rd(f))));
