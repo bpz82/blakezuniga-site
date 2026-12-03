@@ -247,7 +247,15 @@ if (wOk) {
     /createGoldScene\(/.test(jsc) && /if \(!scene\) return;/.test(jsc));
   t('e: reduced motion keeps a still frame (the scene handles it; no loop)', /reduced/.test(jsc) && /scene\.start\(\)/.test(jsc));
   t('e: no window.__ globals', !/window\.__/.test(h));
-  t('e: the access token line calls the API once (GET) and maps 200 / 401 only', /\/api\/zp-access\?t=/.test(jsc) && /r\.status === 200/.test(jsc) && /r\.status === 401/.test(jsc) && (jsc.match(/fetch\(/g) || []).length === 1);
+  // MEASUREMENT CHANGE (Blake Job 4, commit 9c10e0e; see checks/REGISTRY.md). Old bound: the one fetch URL had to contain "/api/zp-access?t="
+  // (the token in the page URL). New, as strict: the one fetch is GET (no method / body option) to exactly '/api/zp-access' with NO query string,
+  // credentials 'same-origin' (the zp_accepted cookie carries the proof), and the page reads no token from location; 200 / 401 only.
+  const apiFetch = jsc.match(/fetch\(\s*'\/api\/zp-access'\s*,\s*\{([^}]*)\}\s*\)/);
+  t('e: the access line calls /api/zp-access once (GET, same-origin cookie, no ?t=, no token from location) and maps 200 / 401 only',
+    !!apiFetch && /credentials:\s*'same-origin'/.test(apiFetch[1]) && !/\bmethod\s*:|\bbody\s*:/.test(apiFetch[1])
+    && (jsc.match(/fetch\(/g) || []).length === 1 && (jsc.match(/\/api\/zp-access/g) || []).length === 1
+    && !/zp-access\?/.test(jsc) && !/location\.(search|href|hash)|URLSearchParams|searchParams|[?&]t=/.test(jsc)
+    && /r\.status === 200/.test(jsc) && /r\.status === 401/.test(jsc) && !/r\.status\s*(?:===|!==|==|!=|<|>|<=|>=)\s*(?!200\b|401\b)\d{3}/.test(jsc));
   t('e: the importmap three line equals the home page line (one owner of the URL is index.html; this is the copy the report names)',
     (() => {
       const m = (s) => (/<script type="importmap">([\s\S]*?)<\/script>/.exec(s) || [])[1] || '';
