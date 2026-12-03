@@ -35,6 +35,10 @@ export const SIGNATURE = Object.freeze({
 });
 export const SIGNATURE_HEIGHT = Math.round((SIGNATURE.natural.height * SIGNATURE.width) / SIGNATURE.natural.width);   // 54
 
+// The sender's subject line (t760u, Blake): THE ONE COPY. Email 1 has one subject, no variants. Future sends import these.
+export const SUBJECT = 'Zuniga Philosophy';
+export function subject() { return SUBJECT; }
+
 // The token values for one applicant. applicant: { name }. opts: { heroUrl?, signatureUrl? } (the sender passes absolute https
 // URLs; the preview uses the relative paths below, from emails/).
 export function applicationReceivedValues(applicant, opts = {}) {

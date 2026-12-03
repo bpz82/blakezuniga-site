@@ -275,5 +275,22 @@ section('11. the one copy: each sentence is typed in one file only');
   t('body sentence 3 is typed once (the template)', count(BODY_3) === 1);
 }
 
+// ---------------------------------------------------------------- 12. the sender subject (t760u)
+section('12. the sender subject: exactly "Zuniga Philosophy", one owner (the Email 1 renderer)');
+{
+  const R = await imp(RENDER);
+  const D = await imp('emails/zp-24h-access.render.mjs');
+  const SUBJ = 'Zuniga Philosophy';
+  t('the renderer exports SUBJECT and a zero-arg subject()', !R.__err && typeof R.SUBJECT === 'string' && typeof R.subject === 'function' && R.subject.length === 0);
+  t('SUBJECT is exactly "Zuniga Philosophy" (no period, no other words)', !R.__err && R.SUBJECT === SUBJ);
+  t('subject() returns SUBJECT', !R.__err && typeof R.subject === 'function' && R.subject() === SUBJ);
+  const quoted = (s) => (s.match(/(['"`])Zuniga Philosophy\1/g) || []).length;
+  const files = ['emails/zp-application-received.html', PREVIEW, 'shared/zp-mail.js', 'shared/zp-deliver.js', 'emails/zp-24h-access.render.mjs'];
+  t('the string is typed once as a literal in the Email 1 renderer', quoted(rd(RENDER)) === 1);
+  t('the string is not typed as a literal in the template, the preview, zp-mail.js, zp-deliver.js or the 24h renderer', files.every((f) => quoted(rd(f)) === 0));
+  t('the template and the preview carry no subject (no "subject" word)', ['emails/zp-application-received.html', PREVIEW].every((f) => !/subject/i.test(rd(f))));
+  t('the 24h subjects are unchanged (access "Your N-hour access is ready", invite "Blake invited you to the notes")', !D.__err && typeof D.subjectFor === 'function' && /^Your \d+-hour access is ready$/.test(D.subjectFor('access')) && D.subjectFor('invite') === 'Blake invited you to the notes');
+}
+
 console.log(`\n${fails ? 'FAIL' : 'PASS'} proof-zp-email1: ${count - fails}/${count} checks passed`);
 process.exit(fails ? 1 : 0);
