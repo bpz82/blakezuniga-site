@@ -208,7 +208,7 @@ export function createHandler({
       const cited = checked.cited.length ? checked.cited : quotedSources(checked.text, ordered);   // fallback: the old quoted-run rule
       const citedIds = new Set(cited.map((h) => h.id));
       const cards = [...cited, ...ordered.filter((h) => !citedIds.has(h.id))];
-      logCounts({ kind: 'notes', engine: out.engine, sources: cited.length, cards: cards.length, meaning: queryVec !== null, shape: checked.ok ? 'ok' : 'miss', words: checked.words, sections: checked.sections, merged: checked.repairs.merged, dropped: checked.repairs.dropped, scrubbed: checked.repairs.scrubbed, trimmed: checked.repairs.trimmed, ...(checked.ok ? {} : { shapeReasons: checked.reasons.join(',') }) });
+      logCounts({ kind: 'notes', engine: out.engine, sources: cited.length, cards: cards.length, meaning: queryVec !== null, shape: checked.ok ? 'ok' : 'miss', words: checked.words, sections: checked.sections, merged: checked.repairs.merged, dropped: checked.repairs.dropped, scrubbed: checked.repairs.scrubbed, trimmed: checked.repairs.trimmed, linked: checked.repairs.linked, unquoted: checked.repairs.unquoted, ...(checked.ok ? {} : { shapeReasons: checked.reasons.join(',') }) });
       const shapeHeader = debugOn ? { 'x-zp-shape': checked.ok ? 'ok' : 'miss:' + checked.reasons.join(',') } : {};
       return respond('notes', shapeResponse({
         ok: true,

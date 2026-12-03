@@ -38,7 +38,7 @@ export const PROMPT_BUDGET_TOKENS = 2500;
 // t770u ANSWER SHAPE (Blake t769u "the answers are choppy", t770u "more brief than Sage"): the ONE owner of the numbers the prompt
 // states and the shape validator (shared/zp-chat-md.js validateShape) enforces. Words are counted on the plain text.
 export const ANSWER_SHAPE = Object.freeze({
-  minWords: 120, maxWords: 350,          // whole answer (the prompt asks for about 200 to 300)
+  minWords: 120, maxWords: 350,          // whole answer (the prompt asks for about 200 to 260, never more than 300)
   openingMaxSentences: 3,                // the opening paragraph, no heading
   minSections: 2, maxSections: 4,        // "## heading" + one paragraph each
   sectionMaxWords: 90,                   // one short paragraph

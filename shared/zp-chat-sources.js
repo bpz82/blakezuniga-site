@@ -4,7 +4,8 @@
 // normalized words. If nothing is quoted (a paraphrase), the first hit whose book title appears in the reply is the
 // only source; otherwise there are none. This module returns hit objects only; the function decides what leaves the server
 // (sources: {id, book, author}; t770u cards add the clipped note text, see shared/zp-chat-contract.js).
-import { countWords, markdownToPlain, parseMarkdown, validateShape } from './zp-chat-md.js';
+import { clipMarkdown, countWords, markdownToPlain, parseMarkdown, validateShape } from './zp-chat-md.js';
+import { LIMITS } from './zp-chat-limits.js';
 import { ANSWER_SHAPE } from './zp-chat-persona.js';
 
 // minRunWords: words in a row the reply must share with a passage (~5). minPassageWords: a passage shorter than
@@ -145,7 +146,19 @@ export function citationMatches(linkText, noteText, cfg = CITE, shape = ANSWER_S
 //   5 TRIM     checkAnswer only: over ANSWER_SHAPE.trimWords -> whole sections are dropped from the end (opening, first sections and
 //              the synthesis stay); never a mid-sentence or mid-link cut.
 // ------------------------------------------------------------------------------------------------------------------------------------
-export const REPAIR = Object.freeze({ dropWords: 20, repeatWords: 5, dumpWords: 21, bareMinWords: 4 });
+// t770u fix2 (live b20acc6): 6 LINKQUOTE a curly-quoted span that validates against exactly one sent note becomes a link to it; a quote directly
+//   before a link is merged into it (or dropped when it is not in the note); 7 STRAY no lone ( ) [ ] or empty () is left where a link was
+//   removed, and an edited paragraph ends with sentence punctuation. The input is capped at LIMITS.maxRepairChars first (one owner).
+// REPAIR is the ONE OWNER of every repair number.
+export const REPAIR = Object.freeze({
+  dropWords: ANSWER_SHAPE.promptCiteMaxWords,   // a failed citation longer than this is removed (derived: what the prompt allows)
+  repeatWords: 5, dumpWords: 21, bareMinWords: 4,
+  linkMaxChars: 280,        // a link text longer than this is "too long" (never a valid citation)
+  keepLinkChars: 400,       // a whole [..](#n:..) longer than this is removed by the sanitizer
+  scanChars: 400,           // how far back a quote / bare words are searched for before a link
+  repeatCovered: 0.6,       // a quoted line is a repeat when this share of it is covered by earlier quotes / links
+  quoteKeepTotalWords: 25,  // a verified quote longer than this keeps only its linked first sentence
+});
 
 const TOKEN_RE = /[\p{L}\p{N}]+(?:['’ʼ`´][\p{L}\p{N}]+)*/gu;
 const norm1 = (t) => quoteWords(t).filter((w) => w !== BREAK).join('');
@@ -185,27 +198,45 @@ function runsAgainst(words, sources, minLen) {
   return out;
 }
 
-// Step 1. prefix: the text before the link. Returns { prefix, text } (text = the new link text) or null.
-function mergeDuplicate(prefix, linkText, note, shape) {
+// A verified quote as link text. x validates against the note (whatever its length); longer than promptCiteMaxWords: its first sentence
+// (<= that many words) is the link, and the rest stays as plain words only when the whole quote is <= REPAIR.quoteKeepTotalWords.
+// -> { text, after } or null. Stray double quote marks are stripped from the promoted text.
+const stripQ = (t) => String(t).replace(/[“”"\[\]()]/g, '').replace(/\s+/g, ' ').trim();
+function linkableQuote(x0, note, shape) {
+  const x = stripQ(x0), n = realWords(x).length;
+  if (n < shape.citeMinWords) return null;
+  if (!citationMatches(x, note, CITE, { ...shape, citeMaxWords: 1e6 }).ok) return null;
+  if (n <= shape.promptCiteMaxWords) return { text: x, after: '' };
+  const sents = x.split(/(?<=[.!?])\s+/);
+  const first = sents[0], fn = realWords(first).length;
+  if (sents.length > 1 && fn >= shape.citeMinWords && fn <= shape.promptCiteMaxWords) return { text: first, after: n <= REPAIR.quoteKeepTotalWords ? sents.slice(1).join(' ') : '' };
+  if (n <= shape.citeMaxWords) return { text: x, after: '' };
+  return null;
+}
+
+// Step 1. prefix: the text before the link. Returns { prefix, text, after? } (text = the new link text) or null.
+function mergeDuplicate(prefix, linkText, note, shape, titles = new Set()) {
   const lw = realWords(linkText);
-  const overlaps = (cand) => { const cw = realWords(cand); return cw.length >= 3 && lcs(cw, lw) >= Math.min(cw.length, lw.length) * 0.85; };
-  const tail = /[”"’*)\s]*$/.exec(prefix)[0];
+  const tail = /[”"’*)\s,;:—–-]*$/.exec(prefix)[0];
   if (/[”"’]/.test(tail)) {                       // a quoted line right before the link
     const closer = [...tail].reverse().find((c) => '”"’'.includes(c));   // the OUTER closing mark decides the opening mark
     const closeAt = prefix.length - tail.length + tail.lastIndexOf(closer);   // the outer closing mark itself
     const open = prefix.lastIndexOf(closer === '”' ? '“' : closer === '"' ? '"' : '‘', closeAt - 1);
-    if (open >= 0 && closeAt - open <= 400) {
+    if (open >= 0 && closeAt - open <= REPAIR.scanChars) {
       const x = prefix.slice(open + 1, closeAt).trim();
-      if (x && overlaps(x) && citationMatches(x, note, CITE, shape).ok) {
-        let from = open;
-        if (tail.includes('*') && prefix[from - 1] === '*') from--;
-        return { prefix: prefix.slice(0, from), text: x };
-      }
+      let from = open;
+      if (tail.includes('*') && prefix[from - 1] === '*') from--;
+      // the quote validates against THIS note: it becomes the link text, whatever the link text said (one of them stays, never both)
+      const lq = x ? linkableQuote(x, note, shape) : null;
+      if (lq) return { prefix: prefix.slice(0, from), text: lq.text, after: lq.after };
+      // the quote is not from this note but the link is: keep the link, drop the unverified quote (never a book title)
+      const xw = realWords(x);
+      if (xw.length >= shape.citeMinWords && !titles.has(xw.join(' ')) && citationMatches(linkText, note, CITE, shape).ok) return { prefix: prefix.slice(0, from), text: linkText, unquoted: true };
     }
     return null;
   }
   if (lw.length <= shape.promptCiteMaxWords) return null;   // unquoted words: only when the link is a whole note
-  const start = Math.max(0, prefix.length - 400);
+  const start = Math.max(0, prefix.length - REPAIR.scanChars);
   const toks = tokensOf(prefix.slice(start));
   if (!toks.length || !/^[\s,;:—–-]*$/.test(prefix.slice(start + toks[toks.length - 1].b))) return null;
   const hay = (words) => ` ${words.join(' ')} `;
@@ -234,7 +265,7 @@ function dropRepeatedQuotes(line) {
     const words = tokensOf(line.slice(r.a, r.b)).map((t) => t.w);
     if (!r.link && words.length >= REPAIR.repeatWords) {
       const covered = runsAgainst(words, earlier, REPAIR.repeatWords).reduce((n, [lo, hi]) => n + hi - lo, 0);
-      if (covered >= words.length * 0.6) { cut.push(r); removed += words.length; continue; }
+      if (covered >= words.length * REPAIR.repeatCovered) { cut.push(r); removed += words.length; continue; }
     }
     earlier.push(words);
   }
@@ -288,8 +319,9 @@ function scrubPlain(text, noteWordLists) {
 // issues:[{kind:'unknown-id'|'too-short'|'too-long'|'no-match'}], total, repairs:{merged, dropped, scrubbed} } (counts only).
 export function resolveCitations(rawText, hits, cfg = CITE, shape = ANSWER_SHAPE) {
   const list = Array.isArray(hits) ? hits : [];
-  const cited = [], issues = [], repairs = { merged: 0, dropped: 0, scrubbed: 0 };
-  const raw = String(rawText ?? '');
+  const issues = [], repairs = { merged: 0, dropped: 0, scrubbed: 0, linked: 0, unquoted: 0 };
+  const raw = clipMarkdown(String(rawText ?? '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, ''), LIMITS.maxRepairChars);   // bounded work (one owner: shared/zp-chat-limits.js)
+  const titles = titleSet(list);
   let total = 0, out = '', at = 0, m;
   const re = new RegExp(WIDE_CITE_SOURCE, 'g');
   while ((m = re.exec(raw))) {
@@ -305,16 +337,16 @@ export function resolveCitations(rawText, hits, cfg = CITE, shape = ANSWER_SHAPE
       if (realWords(words).length > REPAIR.dropWords) { repairs.dropped++; out = prefix; } else out = prefix + words;
       continue;
     }
-    const merged = mergeDuplicate(prefix, words, hit.text, shape);
-    if (merged) { prefix = merged.prefix; words = merged.text; repairs.merged++; }
-    const v = words.length > 280 ? { ok: false, reason: 'too-long' } : citationMatches(words, hit.text, cfg, shape);
+    const merged = mergeDuplicate(prefix, words, hit.text, shape, titles);
+    let after = '';
+    if (merged) { prefix = merged.prefix; words = merged.text; after = merged.after ? ` ${merged.after}` : ''; if (merged.unquoted) repairs.unquoted++; else repairs.merged++; }
+    const v = words.length > REPAIR.linkMaxChars ? { ok: false, reason: 'too-long' } : citationMatches(words, hit.text, cfg, shape);
     if (!v.ok) {
       issues.push({ kind: v.reason });
       if (realWords(words).length > REPAIR.dropWords) { repairs.dropped++; out = prefix; } else out = prefix + words;
       continue;
     }
-    if (!cited.includes(hit)) cited.push(hit);
-    out = prefix + `[${words}](#n:${hit.id})`;
+    out = prefix + `[${words}](#n:${hit.id})${after}`;
   }
   let text = out + raw.slice(at);
   // step 3: nothing of a citation but a validated link may remain (a leftover is removed, whatever its length)
@@ -322,12 +354,88 @@ export function resolveCitations(rawText, hits, cfg = CITE, shape = ANSWER_SHAPE
   const keep = [];
   text = text.replace(/\[[^\]\n]*\]\(#n:[^)\n]*\)?/g, (w) => {
     const id = /\]\(#n:([^)]*)\)$/.exec(w);
-    if (id && ids.has(id[1]) && w.length <= 400) { keep.push(w); return `\u0001${keep.length - 1}\u0001`; }
+    if (id && ids.has(id[1]) && w.length <= REPAIR.keepLinkChars) { keep.push(w); return `\u0001${keep.length - 1}\u0001`; }
     return '';
   }).replace(/\]\(#n:[^)\n]*\)?/g, '').replace(/#n:\S*/g, '').replace(/\u0001(\d+)\u0001/g, (_, i) => keep[+i]);
-  const sc = scrubPlain(text, list.map((h) => realWords(h.text)));
+  const lq = linkQuotes(text, list, shape, titles);   // step 6
+  repairs.linked = lq.linked;
+  const sc = scrubPlain(lq.text, list.map((h) => realWords(h.text)));
   repairs.scrubbed = sc.removed;
-  return { text: sc.text, cited, issues, total, repairs };
+  text = cleanStray(sc.text);   // step 7
+  const byId = new Map(list.map((h) => [h.id, h])), cited = [];
+  for (const c of text.matchAll(/\]\(#n:([^)\n]*)\)/g)) { const h = byId.get(c[1]); if (h && !cited.includes(h)) cited.push(h); }
+  return { text, cited, issues, total, repairs };
+}
+
+const titleSet = (list) => new Set(list.map((h) => realWords(h && h.title).join(' ')).filter(Boolean));
+const LINK_RE_G = '\\[[^\\]\\n]*\\]\\(#n:[^)\\n]*\\)';
+
+// Step 6. A curly-quoted span of 3+ words that validates against exactly one sent note (or, when several match, the one whose title is
+// named in the same sentence) becomes a link to that note: server-side, the words are the note's own, never invented. A book title in
+// quotation marks and a quote that repeats words of a link already in the paragraph are left alone (the scrub handles repeats).
+function linkQuotes(text, list, shape, titles) {
+  let linked = 0;
+  const out = String(text).split('\n').map((line) => {
+    if (!line.trim() || /^\s*#{1,6}\s/.test(line)) return line;
+    const linkWords = [...line.matchAll(new RegExp(`\\[([^\\]\\n]*)\\]\\(#n:[^)\\n]*\\)`, 'g'))].map((x) => realWords(x[1]));
+    return line.replace(new RegExp(`${LINK_RE_G}|“([^”\\n]*)”|"([^"\\n]*)"`, 'g'), (mt, q1, q2, idx) => {
+      const q = q1 !== undefined ? q1 : q2;
+      if (q === undefined) return mt;
+      const qw = realWords(q);
+      if (qw.length < shape.citeMinWords || titles.has(qw.join(' '))) return mt;
+      const covered = runsAgainst(qw, linkWords, Math.min(qw.length, REPAIR.repeatWords)).reduce((n, [lo, hi]) => n + hi - lo, 0);
+      if (covered >= qw.length * REPAIR.repeatCovered) return mt;
+      let cands = list.filter((h) => linkableQuote(q, h.text, shape));
+      if (cands.length > 1) {
+        const before = line.slice(0, idx), tail = line.slice(idx + mt.length);
+        const s0 = Math.max(before.lastIndexOf('. '), before.lastIndexOf('! '), before.lastIndexOf('? ')) + 1;
+        const e = tail.search(/[.!?](\s|$)/);
+        const sentence = quoteWords(line.slice(s0, idx + mt.length + (e < 0 ? tail.length : e)));
+        cands = cands.filter((h) => titleInReply(sentence, h.title));
+      }
+      if (cands.length !== 1) return mt;
+      const lq = linkableQuote(q, cands[0].text, shape);
+      linked++;
+      linkWords.push(realWords(lq.text));
+      return `[${lq.text}](#n:${cands[0].id})${lq.after ? ` ${lq.after}` : ''}`;
+    });
+  });
+  return { text: out.join('\n'), linked };
+}
+
+// Step 7. Outside the validated links: no unmatched ( ) [ ] and no empty "()" / "[]" (a removed link leaves these); a lone "(" before a capital
+// that starts a new sentence reads as a sentence break. A paragraph whose last word is a letter / number / link gets a full stop.
+const STARTERS = /^(By|The|This|That|These|Those|It|In|On|When|If|As|He|His|She|Blake|With|So|Thus|Instead|But|And|Yet|For|Because|Here|There|Each|Every|One|We|You|They)$/;
+function cleanStray(text) {
+  return String(text).split('\n').map((line) => {
+    if (!line.trim() || /^\s*#{1,6}\s/.test(line) || /^\s*([-*+]|\d+[.)])\s/.test(line)) return line;
+    const keep = [];
+    let s = line.replace(new RegExp(LINK_RE_G, 'g'), (w) => { keep.push(w); return '\u0001'; });
+    const was = s;
+    for (let prev = ''; prev !== s;) { prev = s; s = s.replace(/\(\s*\)/g, '(').replace(/\[\s*\]/g, ''); }
+    const stack = [], del = new Set();
+    for (let i = 0; i < s.length; i++) {
+      const c = s[i];
+      if (c === '(' || c === '[') stack.push(i);
+      else if (c === ')' || c === ']') { const top = stack.length ? stack[stack.length - 1] : -1; if (top >= 0 && s[top] === (c === ')' ? '(' : '[')) stack.pop(); else del.add(i); }
+    }
+    for (const i of stack) del.add(i);
+    if (del.size) {
+      let res = '';
+      for (let i = 0; i < s.length; i++) {
+        if (!del.has(i)) { res += s[i]; continue; }
+        const next = /^\s*(\p{L}+)/u.exec(s.slice(i + 1));
+        if (s[i] === '(' && next && STARTERS.test(next[1]) && /[\p{Ll}\p{N}]\s*$/u.test(res)) res = res.replace(/\s+$/, '') + '. ';
+      }
+      s = res;
+    }
+    if (s !== was) s = s.replace(/[ \t]{2,}/g, ' ').replace(/ +([.,;:!?])/g, '$1').replace(/([.!?])[,;]+/g, '$1');
+    if (s !== was || /[\p{L}\p{N}\u0001]\s*$/u.test(s)) {
+      const t = s.replace(/\s+$/, '');
+      if (/[\p{L}\p{N}\u0001]$/u.test(t) && t.replace(/\u0001/g, ' x ').split(/\s+/).length >= 4) s = t + '.';
+    }
+    return s.replace(/\u0001/g, () => keep.shift());
+  }).join('\n');
 }
 
 // Step 5. Drop whole sections from the end until the plain text is at most max words (never below minSections sections).
@@ -352,7 +460,7 @@ export function trimSections(text, max, shape = ANSWER_SHAPE) {
 // reasons: the shape reasons (shared/zp-chat-md.js) plus 'bad-citation-id', 'citation-mismatch' (words not in that note) and
 // 'citation-length'. ok is true only when every citation was valid AND the shape passes.
 export function checkAnswer(rawText, hits, shape = ANSWER_SHAPE) {
-  const r = resolveCitations(rawText, hits, CITE, shape);
+  const r = resolveCitations(rawText, hits, CITE, shape);   // (caps its input at LIMITS.maxRepairChars)
   const t = shape.trimWords ? trimSections(r.text, shape.trimWords, shape) : { text: r.text, dropped: 0 };
   const s = validateShape(parseMarkdown(t.text), shape);
   const reasons = [...s.reasons];

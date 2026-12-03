@@ -651,5 +651,154 @@ try {
   }
 }
 
+// (h) t770u fix2 (live b20acc6): (1) a lone "(" left where a link was removed, (2) a quote directly beside a link with DIFFERENT link text, (3) a curly
+// quote that is near-verbatim in a sent note but not linked. Neutral invented notes only. Plus the one-owner thresholds and the input cap.
+{
+  const NA = 'Patience is the first small habit, kept early and kept quiet, and the whole day follows from it, because a calm start leaves room for every slower and wiser choice later on.';
+  const NB = 'A lantern teaches patience, because the early light is the honest light.';
+  const NC = 'Marsh reeds bend in every wind and still stand when the water goes down again.';
+  const ND = 'Rise before the noise does. The quiet hours belong to the one who is already awake, and they are never given back once they are spent.';
+  const NE = 'Start now, without waiting for the mood to arrive or the weather to clear. Small steps count as real work when done daily.';
+  const NF = 'Marsh reeds bend in every wind, which is why the old farmers planted them by the gate.';
+  const hitsH = [
+    { id: 'h-1', title: 'The Glass River', text: NA }, { id: 'h-2', title: 'Orchard Rules', text: NB }, { id: 'h-3', title: 'Bridges of Salt', text: NC },
+    { id: 'h-4', title: 'Night Ledger', text: ND }, { id: 'h-5', title: 'Small Doors', text: NE }, { id: 'h-6', title: 'Gate Posts', text: NF },
+  ];
+  const wrapH = (...paras) => ['Blake’s notes treat patience as a way to start.', ...paras.map((p, i) => `## Part ${i + 1}\n${p}`), '**The synthesis:** start early and stay calm.'].join('\n\n');
+  const R = (p) => SRC.resolveCitations(wrapH(p), hitsH);
+  const occ = (hay, needle) => hay.toLowerCase().split(needle.toLowerCase()).length - 1;
+  const LONGB = 'Courage is a quiet habit that grows when you face small fears every single morning before breakfast and keep doing so all year without any fuss or praise from anyone around you';
+  const lone = (t) => { const s = t.replace(/\[[^\]\n]*\]\(#n:[^)\n]*\)/g, ' '); return /\(\s*\)|\[\s*\]/.test(s) || (s.match(/\(/g) || []).length !== (s.match(/\)/g) || []).length || /[\[\]]/.test(s); };
+
+  // 1 stray bracket
+  const s1 = R(`Blake writes that this is a practical mental guard ([${LONGB}](#n:1)) By actively keeping the start calm, the day follows.`);
+  expect('(h) a removed long citation inside parentheses leaves no "(" ")" or "()", and a new sentence starts cleanly', !lone(s1.text) && !/guard\s*\(/.test(s1.text) && /guard\. By actively keeping the start calm, the day follows\./.test(s1.text) && !s1.text.includes('breakfast'), s1.text.slice(0, 200));
+  const s1b = R(`Blake writes that this is a practical mental guard ( [${LONGB}](#n:9) By actively keeping the start calm, the day follows.`);
+  expect('(h) an unknown-number long link after a lone "(" leaves no bracket and the sentence ends with a full stop', !lone(s1b.text) && /\.$/.test(s1b.text.split('\n').find((l) => /guard/.test(l))), s1b.text.slice(0, 200));
+  const s1c = R(`The habit keeps the day calm [${LONGB}](#n:1) and so (the early hours matter) the day goes well`);
+  expect('(h) a removed link inside prose leaves no stray bracket; a balanced "(…)" stays; the paragraph ends with a full stop', !lone(s1c.text) && s1c.text.includes('(the early hours matter)') && /well\.$/.test(s1c.text.split('\n').find((l) => /habit keeps/.test(l))), s1c.text.slice(0, 200));
+  const s1d = R('A calm start [patience is the first small habit](#n:1) (as the note says) holds, ] and [ more.');
+  expect('(h) a valid link and a balanced parenthesis survive; a lone "]" and "[" are removed', !lone(s1d.text) && s1d.text.includes('[patience is the first small habit](#n:h-1) (as the note says)') && s1d.cited.length === 1, s1d.text.slice(0, 200));
+
+  // 2 quote + a different link text of the same note
+  const A = 'patience is the first small habit', B = 'a calm start leaves room for every slower and wiser choice later on';
+  const q1 = R(`Blake offers a remark that “${A}” [${B}](#n:1), linking the start to the day.`);
+  expect('(h) a verified quote directly before a link with DIFFERENT text of the same note: the quote becomes the link text, the other text is dropped, no doubled quote', q1.text.includes(`[${A}](#n:h-1)`) && !q1.text.includes('wiser choice') && !/[“”]/.test(q1.text) && q1.repairs.merged === 1 && q1.cited.length === 1, q1.text.slice(0, 200));
+  const q2 = R(`Blake offers a remark that “${A}”, [${B}](#n:1) linking the start to the day.`);
+  expect('(h) the same with a comma between the quote and the link', q2.text.includes(`[${A}](#n:h-1)`) && !q2.text.includes('wiser choice') && !/[“”]/.test(q2.text), q2.text.slice(0, 200));
+  const q3 = R(`Blake offers a remark that “something about unrelated marsh gardens” [${B}](#n:1), linking the start to the day.`);
+  expect('(h) a quote that does NOT validate beside a valid link: the link stays, the unverified quote is dropped (exactly one stays)', q3.text.includes(`[${B}](#n:h-1)`) && !q3.text.includes('marsh gardens') && !/[“”]/.test(q3.text) && q3.repairs.unquoted === 1 && q3.repairs.merged === 0, q3.text.slice(0, 200));
+  const q4 = R(`In “The Glass River” [${A}](#n:1), Blake finds the start of the day.`);
+  expect('(h) a book title in quotation marks beside a link is NOT dropped', q4.text.includes('“The Glass River”') && q4.text.includes(`[${A}](#n:h-1)`), q4.text.slice(0, 200));
+  const q5 = R(`Blake offers a remark that “${A}” [${NB}](#n:2), linking the start to the day.`);
+  expect('(h) a quote of note 1 beside a link to note 2 is unverified for that link: it is dropped, the note 2 link stays (exactly one stays)', !q5.text.includes(A) && !/[“”]/.test(q5.text) && q5.text.includes('(#n:h-2)') && q5.repairs.unquoted === 1, q5.text.slice(0, 220));
+
+  // 3 unlinked woven quotes
+  const u1 = R('Blake writes that “patience is the first small habit” and that the day follows from it.');
+  expect('(h) a curly quote that is near-verbatim in exactly one sent note becomes a link to it (no quotation marks left, words unchanged)', u1.text.includes('[patience is the first small habit](#n:h-1) and that the day follows') && !/[“”]/.test(u1.text) && u1.repairs.linked === 1 && u1.cited.length === 1, u1.text.slice(0, 200));
+  const u2 = R('Blake writes that “a lantern teaches patience, because the early light is the honest light” which is calm.');
+  expect('(h) a quote that is a near-verbatim run (one word changed) links to its note', u2.text.includes('(#n:h-2)') && !/[“”]/.test(u2.text), u2.text.slice(0, 200));
+  const u3 = R('Blake writes that “marsh reeds bend in every wind” and that is the point.');
+  expect('(h) a quote found in TWO sent notes and no book named stays unlinked (never guessed)', !u3.text.includes('(#n:') && u3.repairs.linked === 0, u3.text.slice(0, 200));
+  const u4 = R('In “Gate Posts”, Blake writes that “marsh reeds bend in every wind” and that is the point.');
+  expect('(h) the same quote with one book named in the sentence links to THAT book’s note (and the title in quotes is not linked)', u4.text.includes('[marsh reeds bend in every wind](#n:h-6)') && u4.text.includes('“Gate Posts”') && u4.repairs.linked === 1, u4.text.slice(0, 200));
+  const u5 = R('Blake writes “not a line from any note at all” and moves on.');
+  expect('(h) a quote that is in no note is left as written (never invented, never linked)', u5.text.includes('“not a line from any note at all”') && !u5.text.includes('(#n:'), u5.text.slice(0, 200));
+  const u6 = R('Blake writes that “rise before the noise does. The quiet hours belong to the one who is already awake, and they are never given back once they are spent.” and stops.');
+  expect('(h) a verified quote of more than 25 words: its first sentence is the link, the rest is not dumped as plain text', u6.text.includes('[rise before the noise does.](#n:h-4)') && !u6.text.includes('never given back') && !/[“”]/.test(u6.text), u6.text.slice(0, 200));
+  const u7 = R('Blake writes that “start now, without waiting for the mood to arrive or the weather to clear. Small steps count as real work when done daily.” and stops.');
+  expect('(h) a verified quote of 25 words or fewer: the first sentence is the link, the rest stays as plain words, quotation marks gone', u7.text.includes('[start now, without waiting for the mood to arrive or the weather to clear.](#n:h-5) Small steps count as real work when done daily') && !/[“”]/.test(u7.text), u7.text.slice(0, 200));
+  const u8 = R(`Blake says [${A}](#n:1) is the idea, and that “${A}” matters.`);
+  expect('(h) a quote that repeats a link already in the paragraph is not linked a second time (one link, the words once)', occ(MD.markdownToPlain(u8.text), A) === 1 && (u8.text.match(/\(#n:/g) || []).length === 1, u8.text.slice(0, 200));
+  const full = SRC.checkAnswer(wrapH('Blake writes that “patience is the first small habit” and the start is calm.', 'A lantern note says “the early light is the honest light” which keeps it honest.'), hitsH);
+  expect('(h) quote-only sections now carry citations: checkAnswer passes the section-no-citation rule and lists both notes as cited', full.cited.length === 2 && !full.reasons.includes('section-no-citation'), full.reasons.join(',') + ' ' + full.cited.length);
+
+  // reviewer should-fix items
+  const keepOut = SRC.resolveCitations(wrapH('Blake notes that [patience is the first small habit](#n:1), which starts the day.'), hitsH);
+  expect('(h) a correctly written answer is untouched by steps 6 and 7 (no linked, no unquoted, no merged)', keepOut.repairs.linked === 0 && keepOut.repairs.unquoted === 0 && keepOut.repairs.merged === 0 && keepOut.text.includes('Blake notes that [patience is the first small habit](#n:h-1), which starts the day.'), JSON.stringify(keepOut.repairs));
+  const promoted = SRC.resolveCitations(wrapH(`Blake notes “a lantern teaches patience, ‘because the early light is the honest light’ ”[${NB}](#n:2) here.`), hitsH);
+  expect('(h) no stray quote mark is left inside promoted link text', !/\[[^\]]*[“”"][^\]]*\]\(#n:/.test(promoted.text) && promoted.text.includes('(#n:h-2)'), promoted.text.slice(0, 200));
+  const huge = '[ '.repeat(40000);
+  const t0 = Date.now();
+  SRC.checkAnswer(huge, hitsH);
+  const ms = Date.now() - t0;
+  expect(`(h) bracket-heavy input is capped before the repair (80,000 chars in ${ms} ms, under 2 s; the cap is LIMITS.maxRepairChars)`, ms < 2000 && LIM.LIMITS.maxRepairChars >= LIM.LIMITS.maxReplyChars, String(ms));
+  expect('(h) one owner: REPAIR holds linkMaxChars / keepLinkChars / scanChars / repeatCovered; dropWords is derived from promptCiteMaxWords', SRC.REPAIR.linkMaxChars === 280 && SRC.REPAIR.keepLinkChars === 400 && SRC.REPAIR.scanChars === 400 && SRC.REPAIR.repeatCovered === 0.6 && SRC.REPAIR.dropWords === PERS.ANSWER_SHAPE.promptCiteMaxWords);
+  const srcText = fs.readFileSync(path.join(ROOT, 'shared/zp-chat-sources.js'), 'utf8');
+  expect('(h) the 280 / 0.85 / 0.6 literals are gone from the repair code (only REPAIR holds them); the stale "200 to 300" comment is fixed', !/length > 280|> 400|\* 0\.85|\* 0\.6\b|0\.6\)/.test(srcText.replace(/^.*REPAIR = Object[\s\S]*?\}\);/m, '')) && !/about 200 to 300\)/.test(fs.readFileSync(path.join(ROOT, 'shared/zp-chat-persona.js'), 'utf8')));
+}
+
+// (h2) PRIVATE replay of the live b20acc6 replies (Groq gpt-oss-120b on the deployed fix1) through the fix2 repair. SKIPs when the log or the index is
+// absent. Counts only, never note text.
+{
+  const LIVE = process.env.T770U_LIVE_LOG2 || '/workspace/website/module-system-notes/build-t640u/live-zpchat-sage-b20acc6.log';
+  const idxFile = path.join(DATA_DIR, 'notes-index.json');
+  if (!fs.existsSync(LIVE) || !fs.existsSync(idxFile)) skip('(h2) live replay b20acc6', `absent: ${[LIVE, idxFile].filter((f) => !fs.existsSync(f)).map((f) => path.basename(f)).join(', ')}`);
+  else {
+    const index = JSON.parse(fs.readFileSync(idxFile, 'utf8'));
+    const items = fs.readFileSync(LIVE, 'utf8').split(/\n(?=\{)/).map((p) => JSON.parse(p)).filter((j) => j.kind === 'notes' && typeof j.reply === 'string');
+    const words = (t) => SRC.quoteWords(t).filter((w) => w !== '\u0000');
+    const passages = index.passages.map((p) => ({ id: p.id, text: p.text, title: p.title, w: words(p.text) }));
+    const tot = { lone: 0, adjacent: 0, unlinkedVerified: 0, quoteTwice: 0, fragments: 0, over300: 0, noEnd: 0, linked: 0, unquoted: 0, merged: 0, dropped: 0, cited: 0 };
+    for (const j of items) {
+      const rw = words(j.reply);
+      const grams = new Set();
+      for (let i = 0; i + 6 <= rw.length; i++) grams.add(rw.slice(i, i + 6).join(' '));
+      const idsIn = [...j.reply.matchAll(/\]\(#n:([^)]*)\)/g)].map((m) => m[1]);
+      const hits = passages.filter((p) => idsIn.includes(p.id) || p.w.some((_, i) => i + 6 <= p.w.length && grams.has(p.w.slice(i, i + 6).join(' ')))).map((p) => ({ id: p.id, text: p.text, title: p.title }));
+      const reply = j.reply.replace(/\]\(#n:([^)]*)\)/g, (w, id) => { const k = hits.findIndex((h) => h.id === id); return k >= 0 ? `](#n:${k + 1})` : w; });
+      const r = SRC.checkAnswer(reply, hits);
+      const t = r.text;
+      const noLinks = t.replace(/\[[^\]\n]*\]\(#n:[^)\n]*\)/g, ' ');
+      if (/\(\s*\)|\[\s*\]/.test(noLinks) || (noLinks.match(/\(/g) || []).length !== (noLinks.match(/\)/g) || []).length || /[\[\]]/.test(noLinks)) tot.lone++;
+      if (/[”"]\s*[,;:.]?\s*\[[^\]\n]*\]\(#n:/.test(t) || /\]\(#n:[^)\n]*\)\s*[,;:.]?\s*[“"]/.test(t)) tot.adjacent++;
+      for (const q of t.matchAll(/“([^”\n]*)”/g)) { const n = words(q[1]).length; if (n >= 3 && n <= 20 && hits.some((h) => SRC.citationMatches(q[1], h.text).ok)) { tot.unlinkedVerified++; break; } }
+      const spans = [];
+      let pos = 0;
+      for (const m of t.matchAll(/\[([^\]\n]*)\]\([^)\n]*\)|“[^”\n]*”|"[^"\n]*"/g)) { spans.push(words(t.slice(pos, m.index))); spans.push(words(m[1] !== undefined ? m[1] : m[0])); pos = m.index + m[0].length; }
+      spans.push(words(t.slice(pos)));
+      let twice = 0;
+      for (const h of hits) {
+        const hw = words(h.text), hk = new Set();
+        for (let i = 0; i + 6 <= hw.length; i++) hk.add(hw.slice(i, i + 6).join(' '));
+        const where = new Map();
+        spans.forEach((sw, si) => { for (let i = 0; i + 6 <= sw.length; i++) { const k = sw.slice(i, i + 6).join(' '); if (hk.has(k)) { if (!where.has(k)) where.set(k, new Set()); where.get(k).add(si); } } });
+        if ([...where.values()].some((s) => s.size > 1)) twice++;
+      }
+      if (twice) tot.quoteTwice++;
+      const ids = new Set(hits.map((h) => h.id));
+      const links = [...t.matchAll(/\[[^\]\n]*\]\(#n:([^)\n]*)\)/g)];
+      if ((t.match(/#n:/g) || []).length !== links.length || links.some((m) => !ids.has(m[1]))) tot.fragments++;
+      if (r.words > 300) tot.over300++;
+      if (t.split('\n').some((l) => l.trim() && !/^\s*#{1,6}\s/.test(l) && /[\p{L}\p{N}]\s*$/u.test(l))) tot.noEnd++;
+      tot.linked += r.repairs.linked; tot.unquoted += r.repairs.unquoted; tot.merged += r.repairs.merged; tot.dropped += r.repairs.dropped; tot.cited += r.cited.length;
+    }
+    console.log(`info (h2) replayed ${items.length} b20acc6 replies: linked ${tot.linked}, unquoted ${tot.unquoted}, merged ${tot.merged}, dropped ${tot.dropped}, citations kept ${tot.cited}; replies with a lone bracket ${tot.lone}, a quote beside a link ${tot.adjacent}, an unlinked verified quote ${tot.unlinkedVerified}, a quote twice ${tot.quoteTwice}, a fragment ${tot.fragments}, over 300 words ${tot.over300}, a paragraph without end punctuation ${tot.noEnd}`);
+    expect(`(h2) real b20acc6 replies (${items.length}): no lone ( ) [ ] and no empty ()`, items.length >= 5 && tot.lone === 0, String(tot.lone));
+    expect('(h2) real b20acc6 replies: no quote directly adjacent to a link', tot.adjacent === 0, String(tot.adjacent));
+    expect('(h2) real b20acc6 replies: every verified 3-20 word quote is linked', tot.unlinkedVerified === 0, String(tot.unlinkedVerified));
+    expect('(h2) real b20acc6 replies: no quote appears twice', tot.quoteTwice === 0, String(tot.quoteTwice));
+    expect('(h2) real b20acc6 replies: no "](#n:" fragment, every link is a retrieved note', tot.fragments === 0, String(tot.fragments));
+    expect('(h2) real b20acc6 replies: at most 300 words each', tot.over300 === 0, String(tot.over300));
+    expect('(h2) real b20acc6 replies: every paragraph ends with sentence punctuation (or a link / quote)', tot.noEnd === 0, String(tot.noEnd));
+    expect('(h2) the fix2 repair fired on the real replies (linked + unquoted + merged > 0)', tot.linked + tot.unquoted + tot.merged > 0);
+  }
+}
+
+// ------------------------------------------------------------------------------------------------ (i) fix3: bracket/paren quotes, control characters
+{
+  const hits3 = [{ id: 'i-1', text: 'The quiet river carries every small stone toward the distant sea, and nothing is hurried.' }];
+  const bad = (t) => /\(#n:|#n:/.test(t.replace(/\[[^\]\n]*\]\(#n:i-1\)/g, '')) || /[\[\]]/.test(t.replace(/\[[^\]\n]*\]\(#n:i-1\)/g, ''));
+  for (const q of ['the quiet river carries every small stone] toward the distant sea', 'the quiet [river carries every small stone toward the distant sea', 'the quiet river (carries every small stone toward the distant sea']) {
+    const r = SRC.resolveCitations(`He said “${q}” and more here.`, hits3);
+    const linkText = [...r.text.matchAll(/\[([^\n]*?)\]\(#n:i-1\)/g)].map((m) => m[1]).join('|');
+    expect(`(i) a quote with a bracket or paren makes no fragment, no stray bracket, no bracket in link text: ${q.slice(0, 30)}`, !bad(r.text) && !/[\[\]()]/.test(linkText), r.text.length + ' chars');
+  }
+  const ctl = SRC.resolveCitations('Opening line here. \u0001 and \u0000 and \u0007 text [the quiet river carries every small stone](#n:1) done.', hits3.map((h) => ({ ...h })));
+  expect('(i) control characters in a reply never print "undefined" and are removed', !/undefined/.test(ctl.text) && !/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/.test(ctl.text), ctl.text.slice(0, 80));
+  const ctl2 = SRC.resolveCitations('Start \u0001 [the quiet river carries every small stone](#n:1) \u00010\u0001 end.', hits3);
+  expect('(i) a forged placeholder \\u0001 0 \\u0001 does not print undefined', !/undefined/.test(ctl2.text), ctl2.text.slice(0, 80));
+}
+
 function UI_CHAT() { return UI.ZP_CHAT_UI; }
 finish();
