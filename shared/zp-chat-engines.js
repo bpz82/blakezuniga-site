@@ -14,12 +14,18 @@
 
 export const ENGINE_TIMEOUT_MS = 12000;
 export const groqChatUrl = 'https://api.groq.com/openai/v1/chat/completions';
-export const ENGINE_MAX_OUTPUT_TOKENS = 600;
+// t780u (extractive answers): the model writes NO prose, only {"pick":[{"n":3,"s":[1]}, ...]} (about 40 tokens for 4 picks), so the output
+// budget is tiny: 1000 -> 300 (the rest is gpt-oss reasoning at effort low, which shares the budget). With the <= 2,500-token prompt this is
+// <= 2,800 per question worst case (Groq free tier); the real prompt is about 1,400 tokens, so about 1,700 per question.
+export const ENGINE_MAX_OUTPUT_TOKENS = 300;
 // Workers AI gpt-oss reasoning shares max_tokens with the answer, so it gets a larger budget than Groq's (one tunable).
-export const WORKERS_AI_MAX_OUTPUT_TOKENS = 1200;
+export const WORKERS_AI_MAX_OUTPUT_TOKENS = 600;
+// t780u: the selection is deterministic as far as the API allows: temperature 0 and a fixed seed on every engine that accepts them
+// (the Groq chat API). The Workers AI input stays exactly the documented set (messages, max_tokens): see checks/t721u-zp-chat.mjs (h) F1.
+export const SELECTION_SAMPLING = Object.freeze({ temperature: 0, seed: 780 });
 
 // t737u (Blake t737u: "idk if the llm we put in is gonna work"): the bigger free model answers FIRST. Order = failover order;
-// this array is the ONE place the order lives (checks read it). groq-120b (gpt-oss-120b, reasoning low, 600 output tokens:
+// this array is the ONE place the order lives (checks read it). groq-120b (gpt-oss-120b, reasoning low, ENGINE_MAX_OUTPUT_TOKENS output tokens:
 // short answers) -> workers-ai (gpt-oss-20b) -> groq-20b.
 export const ENGINES = Object.freeze([
   Object.freeze({
@@ -122,6 +128,7 @@ const ADAPTERS = Object.freeze({
           messages,
           max_completion_tokens: engine.maxOutputTokens,
           reasoning_effort: engine.reasoningEffort,
+          ...SELECTION_SAMPLING,
         }),
         signal,
       });

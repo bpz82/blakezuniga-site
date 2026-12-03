@@ -10,8 +10,9 @@
 export const LIMITS = Object.freeze({
   maxBodyBytes: 8192,          // request body cap (JSON), checked on Content-Length and on the decoded bytes
   maxMessageChars: 500,        // the question, after control characters are removed
-  maxReplyChars: 1200,         // the reply is clipped to this before it is returned
-  maxHistoryTurns: 6,         // most recent turns kept
+  maxReplyChars: 2400,         // the reply is clipped to this before it is returned (t770u: 1200 -> 2400; a ~300-word markdown answer with citation links is ~2,000 characters)
+  maxRepairChars: 6000,        // t770u fix2: the model reply is clipped to this BEFORE the citation repair (bounds its cost on bracket-heavy input). Above any real reply (Groq max_tokens 1000 is ~4,500 characters) so a long raw reply is repaired, then clipped to maxReplyChars
+  maxHistoryTurns: 6,        // most recent turns kept
   maxHistoryTurnChars: 400,    // each history turn is clipped to this
   maxHistoryChars: 800,        // all history together; oldest turns are dropped first
   perIpPerMinute: 6,

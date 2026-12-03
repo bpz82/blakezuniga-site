@@ -413,7 +413,7 @@ const lastLib = (el) => byClass(el, 'zpc-msg--lib').at(-1);
     // the same generated first-paint token node (tools/zp-theme-css.mjs from the theme; proof-zp-light section 7 / proof-zp-light-pay assert
     // each equals themeCss() for its surface). They are pinned to the SAME exact line shape, one per named file; any other copy still FAILS.
     [{ f: 'shared/zp-theme.js', re: /^const GOLD = '#ffc04d';$/ }, { f: 'zp-chat/index.html', re: /^<style id="zp-theme-tokens">:root\{/ }]
-      .concat(['zuniga-philosophy/index.html', 'zuniga-philosophy/welcome/index.html', 'zp-member/mock-checkout/index.html', 'zp-member/notes/index.html', 'zp-member/success/index.html', 'emails/zp-24h-access-preview.html', 'emails/zp-application-received-preview.html']
+      .concat(['zuniga-philosophy/index.html', 'zuniga-philosophy/welcome/index.html', 'zp-member/mock-checkout/index.html', 'zp-member/notes/index.html', 'zp-member/success/index.html', 'emails/zp-24h-access-preview.html', 'emails/zp-application-received-preview.html', 'emails/zp-approved-preview.html']
         .map((f) => ({ f, re: /^<style id="zp-theme-tokens">(?:@font-face\{[^}]*\}\n?)?:root\{/ }))
       .concat([{ f: 'zuniga-philosophy/welcome/index.html', re: /^:root\{--zp-font-title:/ }])));  // the welcome node puts @font-face on its first line and :root{ on the next
   const gt = fs.readFileSync(path.join(ROOT, 'shared/gold-title.js'), 'utf8');
@@ -433,7 +433,7 @@ const lastLib = (el) => byClass(el, 'zpc-msg--lib').at(-1);
   expect('(h) panel: no HTML sinks (innerHTML / outerHTML / insertAdjacentHTML / document.write / eval)', !/innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(|new Function/.test(code));
   expect('(h) no window.__ name and no new global in the page or the panel', !/window\.__|globalThis\.__/.test(code + html));
   expect('(h) no secret / engine detail in client code (GROQ, gsk_, engine, workers-ai)', !/GROQ|gsk_|workers-ai|zp-chat-engines|x-zp-/i.test(code + html));
-  expect('(h) panel imports only the contract, persona, limits and the theme (t727u: theme replaces site-gold)', [...code.matchAll(/from\s+'([^']+)'/g)].map((m) => m[1]).sort().join(',') === ['./zp-chat-contract.js', './zp-chat-limits.js', './zp-chat-persona.js', './zp-theme.js'].join(','));
+  expect('(h) panel imports only the contract, persona, limits, the markdown subset and the chat tokens (t770u) and the theme (t727u: theme replaces site-gold)', [...code.matchAll(/from\s+'([^']+)'/g)].map((m) => m[1]).sort().join(',') === ['./zp-chat-contract.js', './zp-chat-limits.js', './zp-chat-md.js', './zp-chat-persona.js', './zp-chat-tokens.js', './zp-theme.js'].join(','));
   expect('(h) css: @font-face Zuniga Mission from assets/fonts/ZunigaMission-Regular-v3.woff2', /font-family:\s*'Zuniga Mission';\s*src:\s*url\('\.\.\/assets\/fonts\/ZunigaMission-Regular-v3\.woff2'\)/.test(css));
   // t727u: reading and UI text are the theme's body face; only the title (.zpc-title) takes the theme's title face
   expect('(h) css: reading + UI text use the theme body stack; only .zpc-title uses the title stack', /--zpc-read:\s*var\(--zp-font-body\);/.test(css) && /--zpc-ui:\s*var\(--zp-font-body\);/.test(css) && /\.zpc-title\s*\{[^}]*font-family:\s*var\(--zp-font-title\)/.test(css));

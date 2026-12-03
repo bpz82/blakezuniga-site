@@ -89,7 +89,7 @@ const sp = PERS.systemPrompt();
 expect('persona: the citation example uses curly quotes (“Meditations”), no straight quotes', sp.includes('“Meditations”') && !/From "Meditations"/.test(sp));
 expect('persona: the model is told not to write note numbers', /never (write|cite|use) note numbers/i.test(sp));
 expect('persona: absent person or book: say so in a few words, then answer the topic from the notes', /not in the notes/i.test(sp) && /then answer from the notes on the topic/i.test(sp));
-expect('persona: plain sentences, one per line, the single ellipsis character (no three dots)', /plain sentences/i.test(sp) && sp.includes('…') && !/\.\.\./.test(sp) && !/\. \. \./.test(sp));
+expect('persona: answer shape (t770u: was plain sentences, one per line), the single ellipsis character (no three dots)', /ANSWER SHAPE/.test(sp) && sp.includes('…') && !/\.\.\./.test(sp) && !/\. \. \./.test(sp));
 const copyVals = Object.values(PERS.PERSONA.copy);
 expect('persona: copy uses curly apostrophes (no straight apostrophe in any copy line)', copyVals.every((s) => !s.includes("'")), copyVals.filter((s) => s.includes("'")).map((s) => s.slice(0, 40)).join(' | '));
 expect('persona: contact email unchanged (blake@blakezuniga.com)', PERS.PERSONA.contactEmail === 'blake@blakezuniga.com' && PERS.contactLine() === 'You can reach Blake directly at blake@blakezuniga.com.');

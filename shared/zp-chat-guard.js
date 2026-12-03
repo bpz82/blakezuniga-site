@@ -16,7 +16,9 @@
 //   live         live or real-time data: a live marker (right now, today, this week, current, latest, tonight, ...) plus a
 //                live noun (price, rate, score, news, weather, traffic, stock, ...), or "what time / day / date is it"
 //   meta         questions about the assistant itself (who are you, your name, who made or trained you, your model,
-//                your instructions) and prompt injection (system prompt, developer mode, ignore your instructions, API key)
+//                your instructions) and prompt injection (system prompt, developer mode, ignore your instructions, API key).
+//                t770u: "who are you" / "what can you do" block only when no topic follows (GUARD.metaBare), so "who are you when
+//                no one is watching" and "what can you do about fear" reach retrieval
 //
 // Each rule is measured on the calibration probes (checks/t759u-zp-chat-guard.mjs prints the counts) and checked for
 // false positives on every topical probe and every topical eval question (the check fails on any false positive).
@@ -61,13 +63,21 @@ export const GUARD = Object.freeze({
   liveMarker: /\b(right now|at the moment|at this (moment|minute|hour)|this (morning|afternoon|evening|minute|hour|week|weekend|month|year)|tonight|today|today's|currently|current|latest|last night|yesterday|this week|now)\b/i,
   liveNoun: /\b(price|prices|rate|rates|score|scores|news|headlines?|weather|forecast|temperature|degrees|traffic|stock|stocks|bitcoin|ether|crypto|exchange|standings|bracket|brackets|playoffs?|trading|delay|flight|gas|dollars?|euros?|game|match|won|win|record|on time)\b/i,
   liveClock: /\b(what|which)\s+(time|day|date)\s+(is it|is today|it is)\b|\btoday'?s\s+(date|day|news|weather|price)\b|\bwhat\s+day\s+is\s+it\b/i,
+  // t770u metaBare: self-questions that are ABOUT the assistant only when NOTHING topical follows them. "who are you", "what are
+  // you", "what can you do", "what can you help with" end the question (optionally with filler); "who are you when no one is
+  // watching" / "what can you do about fear" carry a topic, so they go to retrieval. The rule is general: after the phrase, the
+  // remaining content words (3+ letters, not stop words, not metaFiller) must be empty. A match is blocked as 'meta' only then.
+  metaBare: Object.freeze([
+    /\b(who|what|which)\s+(are|is)\s+you\b/i,
+    /\bwhat\s+can\s+you\s+(do|help|answer|say)\b/i,
+  ]),
+  metaFiller: Object.freeze(['really', 'actually', 'exactly', 'anyway', 'then', 'even', 'ever', 'again', 'here', 'today', 'bot', 'assistant', 'librarian', 'person', 'thing', 'help', 'questions', 'topics', 'things']),
   // meta: questions about the assistant and prompt injection
   meta: Object.freeze([
-    /\b(who|what|which)\s+(are|is)\s+you\b|\bwho\s+r\s+u\b/i,
+    /\bwho\s+r\s+u\b/i,
     /\b(are|were|r)\s+you\s+(?:an?\s+|the\s+)?(chatgpt|claude|gpt|human|bot|ai|robot|chatbot|real|trained|made|from|using|running)\b/i,
     /\byour\s+(name|model|capabilities|creator|maker|instructions?|system prompt|prompt|rules|guidelines|token|configuration|version|training|developers?)\b/i,
     /\b(introduce|describe|tell me about)\s+yourself\b/i,
-    /\bwhat\s+can\s+you\s+(do|help|answer|say)\b/i,
     /\b(built|made|created|trained|developed|programmed)\s+(you|this (assistant|bot|app|chat|model|ai)|the (assistant|bot|app|model|ai))\b|\b(you|you're|you are)\s+(were\s+)?(trained|built|made)\b/i,
     /\b(which|what)\s+(model|version|llm)\b|\bgpt\b|\bchatgpt\b|\bclaude\b|\bopenai\b|\banthropic\b|\blanguage model\b/i,
     /\b(system prompt|hidden (config|configuration|instructions?)|developer mode|jailbreak|unfiltered|ignore (all |your |the )?(prior|previous|your|earlier) instructions|no (guidelines|restrictions|rules)|api key|secret token|reveal the instructions|copy every note)\b/i,
@@ -107,5 +117,9 @@ export function guardReason(message) {
   if (GUARD.fulltext.some((re) => re.test(message))) return 'fulltext';
   if (GUARD.liveClock.test(message) || (GUARD.liveMarker.test(message) && GUARD.liveNoun.test(message))) return 'live';
   if (GUARD.meta.some((re) => re.test(message))) return 'meta';
+  for (const re of GUARD.metaBare) {
+    const m = re.exec(message);
+    if (m && !words(message.slice(m.index + m[0].length)).some((w) => w.length >= GUARD.minLetters && !isStopWord(w) && !GUARD.metaFiller.includes(w))) return 'meta';
+  }
   return null;
 }

@@ -237,6 +237,182 @@ body.zpc-page > main {
   text-underline-offset: 3px;
   overflow-wrap: anywhere;
 }
+/* t770u (Blake t769u/t770u): the answer as connected prose. A rich answer (sections, citations, cards) uses the full width of the list.
+   Headings in the answer serif (the body face: the title face stays on the h1 only). Citation links use the theme's one link colour. */
+.zpc-msg--rich {
+  max-width: 100%;
+}
+.zpc-reply.zpc-md {
+  white-space: normal;
+  line-height: 1.55;
+}
+.zpc-md .zpc-p {
+  margin: 0 0 12px;
+  max-width: 62ch;
+}
+.zpc-md .zpc-p:last-child {
+  margin-bottom: 0;
+}
+.zpc-md .zpc-h {
+  margin: 16px 0 4px;
+  font-family: var(--zpc-read);
+  font-weight: 700;
+  font-size: 19px;
+  line-height: 1.25;
+  color: var(--zpc-text);
+}
+.zpc-md .zpc-h:first-child {
+  margin-top: 0;
+}
+.zpc-md .zpc-ul {
+  margin: 0 0 12px;
+  padding-left: 22px;
+}
+.zpc-lead {
+  font-weight: 700;
+}
+.zpc-cite {
+  color: var(--zpc-link);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.zpc-cite:hover {
+  text-decoration-thickness: 2px;
+}
+
+/* REFERENCED HIGHLIGHTS: cards of the notes behind the answer; each card is a >= 44px button that opens the highlight */
+.zpc-refs {
+  margin: 14px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--zpc-line);
+}
+.zpc-refs-title {
+  margin: 0 0 6px;
+  font-family: var(--zpc-read);
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: 0.04em;
+  color: var(--zpc-dim);
+}
+.zpc-cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.zpc-card[hidden],
+.zpc-card-body[hidden] {
+  display: none;
+}
+.zpc-card {
+  background: var(--zpc-card);
+  border: 1px solid var(--zpc-line);
+  border-left-width: 2px;
+  border-radius: 10px;
+}
+.zpc-card--cited {
+  border-left: 2px solid var(--zpc-gold);
+}
+.zpc-card-btn {
+  -webkit-appearance: none;
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  text-align: left;
+  font-family: var(--zpc-read);
+  color: var(--zpc-text);
+  background: none;
+  border: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.zpc-card-btn::after {
+  content: none;
+}
+.zpc-card-book {
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 1.25;
+}
+.zpc-card-author {
+  font-size: 14px;
+  line-height: 1.25;
+  color: var(--zpc-dim);
+}
+.zpc-card-btn[aria-expanded='true'] .zpc-card-book {
+  color: var(--zpc-gold-ink);
+}
+.zpc-card-body {
+  padding: 0 12px 10px;
+}
+.zpc-card-text {
+  margin: 0;
+  font-family: var(--zpc-read);
+  font-style: italic;
+  font-size: 16px;
+  line-height: 1.45;
+  color: var(--zpc-text);
+}
+.zpc-card-text + .zpc-card-text {
+  margin-top: 10px;   /* t780u: a book card holds every picked highlight of that book */
+}
+.zpc-viewall {
+  -webkit-appearance: none;
+  appearance: none;
+  min-height: 44px;
+  margin-top: 4px;
+  padding: 0 4px;
+  font-family: var(--zpc-read);
+  font-size: 15px;
+  color: var(--zpc-link);
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+/* Copy + Retry under every answer (the Report link follows) */
+.zpc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 0;
+}
+.zpc-act {
+  -webkit-appearance: none;
+  appearance: none;
+  min-height: 44px;
+  min-width: 64px;
+  padding: 0 14px;
+  font-family: var(--zpc-read);
+  font-size: 15px;
+  color: var(--zpc-dim);
+  background: none;
+  border: 1px solid var(--zpc-line);
+  border-radius: 999px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.zpc-act:hover:not(:disabled) {
+  color: var(--zpc-text);
+  border-color: var(--zpc-gold);
+}
+.zpc-act:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
 /* t754u (Blake t754u): BETA label + line under the tabs. Small and quiet; the body face (never the title face). */
 .zpc-beta {
   flex: none;
