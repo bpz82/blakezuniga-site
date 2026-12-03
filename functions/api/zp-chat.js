@@ -1,0 +1,171 @@
+// functions/api/zp-chat.js (t721u) — Cloudflare Pages Function: POST /api/zp-chat (ZP notes chat backend).
+// THIN WIRING ONLY. The logic lives in shared/: gate -> rate limit -> validate -> set answer -> retrieval ->
+// engine failover -> shaped response. Wire format and path: shared/zp-chat-contract.js.
+//
+// NOTES INDEX (the deploy stage supplies it; the notes text is never a static file):
+//   The import below bundles ../../zp-chat-data/notes-index.json. That file is built from the private books file by
+//   tools/build-zp-notes-index.mjs and is written only into the deploy staging dir (tools/stage-zp-chat-preview.sh
+//   <out> <books.clean.json>) as <out>/zp-chat-data/notes-index.json, beside <out>/functions and <out>/shared.
+//   It is gitignored in the repo (zp-chat-data/) and must never be placed under the site/ directory.
+//
+// Secrets: GROQ_API_KEY is read from env at request time, inside shared/zp-chat-engines.js, only.
+// Env switches (set in the Pages dashboard for a preview only, never in code): ZP_CHAT_PREVIEW_OPEN='1' opens the
+// gate; ZP_CHAT_DEBUG='1' enables the X-ZP-Engine and X-ZP-Engine-Trail headers and the x-zp-force-429 test hook.
+// Logging: counts and ids only. Never the question text, never a key, never a stack trace.
+import NOTES_INDEX from '../../zp-chat-data/notes-index.json' with { type: 'json' };
+import { CHAT_API, HTTP_STATUS, shapeResponse } from '../../shared/zp-chat-contract.js';
+import { PERSONA, NOT_IN_NOTES, buildMessages, contactLine } from '../../shared/zp-chat-persona.js';
+import { search } from '../../shared/zp-chat-retrieval.js';
+import { matchSetAnswer } from '../../shared/zp-chat-setanswers.js';
+import { ENGINES, runChat, forcedEngineIds, engineTrail } from '../../shared/zp-chat-engines.js';
+import { LIMITS, createLimiter, validateInput, contentLengthTooBig } from '../../shared/zp-chat-limits.js';
+import { checkAccess, MEMBERSHIP_CHECK } from '../../shared/zp-chat-gate.js';
+
+const SECURITY_HEADERS = Object.freeze({
+  'content-type': 'application/json; charset=utf-8',
+  'cache-control': 'no-store',
+  'x-content-type-options': 'nosniff',
+});
+
+const DEFAULT_LIMITER = createLimiter(LIMITS);
+
+// Only counts and ids. The message text, history and env values never reach a log line.
+function logCounts(fields) {
+  try { console.log(JSON.stringify({ ev: 'zp-chat', ...fields })); } catch (_) { /* logging never breaks a reply */ }
+}
+
+function respond(kind, body, extra = {}, status = HTTP_STATUS[kind] ?? 500) {
+  const headers = { ...SECURITY_HEADERS, ...extra };
+  return new Response(JSON.stringify(body), { status, headers });
+}
+
+function unavailable(extra) {
+  return respond('unavailable', shapeResponse({
+    ok: false,
+    kind: 'unavailable',
+    reply: `${PERSONA.copy.unavailable} ${contactLine()}`,
+    contact: PERSONA.contactEmail,
+  }), extra);
+}
+
+// Factory: the defaults are the real wiring. Tests inject index, limiter, limits, engines, fetchImpl, membership.
+export function createHandler({
+  index = NOTES_INDEX,
+  limiter = DEFAULT_LIMITER,
+  limits = LIMITS,
+  engines = ENGINES,
+  fetchImpl = globalThis.fetch,
+  membership = MEMBERSHIP_CHECK,
+} = {}) {
+  return async function handle(request, env) {
+    try {
+      const access = await checkAccess(request, env, membership);
+      if (!access.allowed) {
+        logCounts({ kind: 'denied' });
+        return respond('denied', shapeResponse({
+          ok: false,
+          kind: 'denied',
+          reply: `${PERSONA.copy.denied} ${contactLine()}`,
+          contact: PERSONA.contactEmail,
+        }));
+      }
+
+      const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+      const rl = limiter.check(ip);
+      if (!rl.allowed) {
+        logCounts({ kind: 'rate', reason: rl.reason });
+        return respond('rate', shapeResponse({ ok: false, kind: 'rate', reply: PERSONA.copy.rate }), {
+          'retry-after': String(rl.retryAfterSec),
+        });
+      }
+
+      // Cap check on the declared length BEFORE the body is read; validateInput still enforces it on the read text.
+      if (contentLengthTooBig(request.headers.get('content-length'), limits)) {
+        logCounts({ kind: 'invalid', reason: 'body-size' });
+        return respond('invalid', shapeResponse({ ok: false, kind: 'invalid', reply: PERSONA.copy.invalid }));
+      }
+      const raw = await request.text();
+      const v = validateInput({
+        raw,
+        contentType: request.headers.get('content-type'),
+        contentLength: request.headers.get('content-length'),
+      }, limits);
+      if (!v.ok) {
+        logCounts({ kind: 'invalid', reason: v.reason });
+        return respond('invalid', shapeResponse({ ok: false, kind: 'invalid', reply: PERSONA.copy.invalid }));
+      }
+
+      const debugOn = env && env.ZP_CHAT_DEBUG === '1';
+      const set = matchSetAnswer(v.message, { index });
+      if (set) {
+        logCounts({ kind: 'set', id: set.id });
+        return respond('set', shapeResponse({ ok: true, kind: 'set', reply: set.reply }));
+      }
+
+      const found = search(index, v.message);
+      if (!found.covered) {
+        logCounts({ kind: 'none' });
+        return respond('none', shapeResponse({
+          ok: true,
+          kind: 'none',
+          reply: `${PERSONA.copy.notCovered} ${contactLine()}`,
+          contact: PERSONA.contactEmail,
+        }));
+      }
+
+      const messages = buildMessages({ question: v.message, passages: found.hits, history: v.history, maxTurnChars: limits.maxHistoryTurnChars });
+      const forced = forcedEngineIds(request.headers.get('x-zp-force-429'), env);
+      const out = await runChat({ messages, env, engines, fetchImpl, forced });
+      const engineHeader = debugOn ? { ...(out.ok ? { 'x-zp-engine': out.engine } : {}), 'x-zp-engine-trail': engineTrail(out.attempts) } : {};
+      if (!out.ok) {
+        logCounts({ kind: 'unavailable', attempts: out.attempts.map((a) => `${a.id}:${a.outcome}:${a.reason || ''}`) });
+        return unavailable(engineHeader);
+      }
+      // A key-shaped string in the model's output is never shown: treat the engine as failed.
+      if (/gsk_[A-Za-z0-9]/.test(out.text)) {
+        logCounts({ kind: 'unavailable', reason: 'key-shaped-output' });
+        return unavailable(engineHeader);
+      }
+
+      if (out.text === NOT_IN_NOTES) {
+        logCounts({ kind: 'none', engine: out.engine });
+        return respond('none', shapeResponse({
+          ok: true,
+          kind: 'none',
+          reply: `${PERSONA.copy.notCovered} ${contactLine()}`,
+          contact: PERSONA.contactEmail,
+        }), engineHeader);
+      }
+
+      logCounts({ kind: 'notes', engine: out.engine, sources: found.hits.length });
+      return respond('notes', shapeResponse({
+        ok: true,
+        kind: 'notes',
+        reply: out.text.slice(0, limits.maxReplyChars),
+        sources: found.hits.map((h) => ({ id: h.id, book: h.title, author: h.author })),
+      }), engineHeader);
+    } catch (_) {
+      // Fail closed: a calm message and the contact. The error object is deliberately not inspected or shown.
+      logCounts({ kind: 'error' });
+      return unavailable({});
+    }
+  };
+}
+
+const HANDLE = createHandler();
+
+export async function onRequestPost(context) {
+  return HANDLE(context.request, context.env);
+}
+
+function methodNotAllowed() {
+  return respond('invalid', shapeResponse({ ok: false, kind: 'invalid', reply: PERSONA.copy.methodNotAllowed }), { allow: CHAT_API.method }, 405);
+}
+
+export const onRequest = methodNotAllowed;
+export const onRequestGet = methodNotAllowed;
+export const onRequestPut = methodNotAllowed;
+export const onRequestPatch = methodNotAllowed;
+export const onRequestDelete = methodNotAllowed;
+export const onRequestHead = methodNotAllowed;
+export const onRequestOptions = methodNotAllowed;

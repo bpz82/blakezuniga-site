@@ -1,0 +1,45 @@
+{
+  "source": "FAKE fixture for checks/t721u-zp-chat.mjs. Every sentence is invented. Never real notes.",
+  "books": [
+    {
+      "id": "fixture-river",
+      "title": "The Glass River",
+      "author": "Ada Fenwick",
+      "toc_page": 1,
+      "heading_as_written": "The Glass River by Ada Fenwick",
+      "blurb": "A short invented book about rivers that keep their own clocks.",
+      "notes": [
+        { "id": "fixture-river-blurb", "text": "A short invented book about rivers that keep their own clocks.", "kind": "note", "role": "blurb" },
+        { "id": "fx-river-1", "text": "The lantern keeps a quiet promise to the marsh every evening.", "kind": "quote" },
+        { "id": "fx-river-2", "text": "Copper bells ring only when the tide is honest.", "kind": "quote" }
+      ],
+      "images": 0
+    },
+    {
+      "id": "fixture-orchard",
+      "title": "Orchard Rules",
+      "author": "Tomas Ilveri",
+      "toc_page": 2,
+      "heading_as_written": "Orchard Rules by Tomas Ilveri",
+      "blurb": null,
+      "notes": [
+        { "id": "fx-orchard-1", "text": "Prune the pear trees before the frost arrives, never after.", "kind": "quote" },
+        { "id": "fx-orchard-2", "text": "Patience ripens the walnut slowly while everyone else sleeps.", "kind": "quote" },
+        { "id": "fx-orchard-journal", "text": "Journal aside: the zebra crossing kept me awake.", "kind": "note", "session": "1/2/2026" }
+      ],
+      "images": 0
+    },
+    {
+      "id": "fixture-bridge",
+      "title": "Bridges of Salt",
+      "author": "",
+      "toc_page": 3,
+      "heading_as_written": "Bridges of Salt",
+      "blurb": null,
+      "notes": [
+        { "id": "fx-bridge-1", "text": "Salt bridges hold only while the water stays calm.", "kind": "quote" }
+      ],
+      "images": 0
+    }
+  ]
+}
