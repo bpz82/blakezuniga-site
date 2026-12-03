@@ -5,17 +5,23 @@
      the poster only. The importmap is the same three line as zuniga-philosophy/index.html. -->
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
-<style>@font-face{font-family:'Zuniga Mission';src:url('../../assets/fonts/ZunigaMission-Regular-v3.woff2') format('woff2')}
-html,body{margin:0;min-height:100%;background:var(--zp-dark);color:var(--zp-cream)}
-body{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:24px;box-sizing:border-box;font-family:'Times New Roman',Times,serif;text-align:center}
+<!-- t727u (Blake: light mode, only titles in the Mission font): every font + colour is a var(--zp-*) from shared/zp-theme.js; the module
+     below installs the one token style (and the title @font-face, family name from the theme) before the scene starts. -->
+<style id="zp-theme-tokens">@font-face{font-family:'Zuniga Mission';src:url('../../assets/fonts/ZunigaMission-Regular-v3.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap;}
+:root{--zp-font-title:'Zuniga Mission', 'Times New Roman', Times, serif;--zp-font-body:'Times New Roman', Times, serif;--zp-paper:#f8f5ee;--zp-paper-raised:#ffffff;--zp-ink:#1d1a16;--zp-ink-strong:#1d1a16;--zp-form-ink:#1d1a16;--zp-ink-soft:#3f3930;--zp-ink-muted:#665d50;--zp-rule:#e3dccb;--zp-gold-fill:#ffc04d;--zp-gold-ink:#7a5810;--zp-error:#a3281b;--zp-hint:#3f3930;--zp-on-gold:#1d1a16;--zp-shadow:#3b2a17;--zp-sheet:#ffffff;--zp-sheet-ring:#e3dccb;--zp-sheet-shadow:0 24px 70px rgba(59,42,23,.22);--zp-sheet-glow:linear-gradient(90deg,transparent,#ffc04d,transparent);--zp-backdrop:rgba(29,26,22,.32);--zp-backdrop-blur:blur(6px);--zp-input-bg:#f8f5ee;--zp-input-border:#e3dccb;--zp-focus-ring:rgba(255,192,77,0.28);--zp-chip-bg:rgba(255,192,77,0.16);--zp-submit-bg:#ffc04d;--zp-submit-shadow:0 8px 22px rgba(255,192,77,0.3), inset 0 -2px 0 rgba(59,42,23,.14);--zp-submit-sheen:rgba(255,255,255,.55);--zp-pill-bg:#ffc04d;--zp-pill-border:#ffc04d;--zp-pill-hover-bg:#ffc04d;--zp-pill-hover-border:#7a5810;--zp-pill-shadow:0 6px 18px rgba(59,42,23,.16);--zp-vignette:radial-gradient(ellipse farthest-corner at 50% 50%, transparent 55%, rgba(59,42,23,.16) 100%);--zp-grain-opacity:0.18;--zp-stage-pool:radial-gradient(ellipse 60% 30% at 50% 92%, rgba(59,42,23,.16) 0%, transparent 70%), #f8f5ee;--zp-shadow-soft:rgba(59,42,23,0.16);--zp-shadow-strong:rgba(59,42,23,0.3);--zp-highlight:rgba(255,255,255,0.18);color-scheme:light;}
+:where(html){background:var(--zp-paper);color:var(--zp-ink);font-family:var(--zp-font-body);}
+</style>
+<style>
+html,body{margin:0;min-height:100%;background:var(--zp-paper);color:var(--zp-ink)}
+body{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:24px;box-sizing:border-box;font-family:var(--zp-font-body);text-align:center}
 main{width:100%}
 .stage{position:relative;width:100%}
 .stage canvas,.stage img{position:absolute;inset:0;width:100%;height:100%;display:block}
 .stage img{object-fit:contain}
 [hidden]{display:none!important}
-h1{margin:22px 0 12px;font-family:'Zuniga Mission','Times New Roman',serif;font-weight:400;font-size:34px;color:var(--zp-cream)}
-p{margin:0 auto 12px;max-width:30em;line-height:1.5;color:#c9c3b4}
-.token{min-height:1.5em;font-size:15px}
+h1{margin:22px 0 12px;font-family:var(--zp-font-title);font-weight:400;font-size:34px;color:var(--zp-ink)}
+p{margin:0 auto 12px;max-width:30em;line-height:1.5;color:var(--zp-ink-soft)}
+.token{min-height:1.5em;font-size:15px;color:var(--zp-ink-muted)}
 </style></head>
 <body><main>
 <div class="stage">
@@ -30,15 +36,16 @@ p{margin:0 auto 12px;max-width:30em;line-height:1.5;color:#c9c3b4}
 <script type="module">
 import * as THREE from 'three';
 import { createGoldScene, GOLD_SCENE } from '../../shared/gold-title-scene.js';
-import { ZP_OFFER, offerLine } from '../../shared/zp-access-offer.js';
+import { priceOfferLine } from '../../shared/zp-access-prices.js';   // t728u: the welcome page is after the email, so it keeps the prices
+import { installTheme, ZP_THEME } from '../../shared/zp-theme.js';
 import { ZP_HERO } from '../../shared/zp-hero.js';
 import { PAD_TITLE } from '../zp-fit.js';
 import { padSpec } from '../zp-entrance.js';
 
-const root = document.documentElement;
-root.style.setProperty('--zp-dark', ZP_OFFER.dark);     // the one dark and cream come from the offer module
-root.style.setProperty('--zp-cream', ZP_OFFER.cream);
-document.getElementById('offer').textContent = offerLine();
+// t729u: the same relative font url the static token node was generated with (tools/zp-theme-css.mjs --font-url), so installTheme reuses the node
+const FONT_URL = '../../' + ZP_THEME.font.titleFile;
+installTheme(document, { surface: 'welcome', fontUrl: FONT_URL });   // t728u: the light surface's token style
+document.getElementById('offer').textContent = priceOfferLine();
 const poster = document.getElementById('poster');
 poster.src = '../../' + ZP_HERO.poster;                  // the GIF's first frame (the still fallback)
 const stage = document.querySelector('.stage');

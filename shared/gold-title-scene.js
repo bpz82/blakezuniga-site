@@ -1,11 +1,11 @@
 /*
  * shared/gold-title-scene.js (t718u, Blake: the animated gold title for the email hero and the 3D welcome page). ONE owner of the
- * title SCENE: a minimal THREE scene on a dark stage that mounts the EXISTING gold title (shared/gold-title.js, reused as is).
+ * title SCENE: a minimal THREE scene on a light paper stage (t727u; was a dark stage) that mounts the EXISTING gold title (shared/gold-title.js, reused as is).
  *   - The gold LOOK (colour, metal, clearcoat, bevel, environment, sweep) stays in shared/gold-title.js (GOLD_TITLE).
  *   - The WORDS and LAYOUT stay in zuniga-philosophy/zp-fit.js (PAD_TITLE). This file does not import the page; the page passes
  *     them in: opts.layout = PAD_TITLE, opts.sheet = padSpec() ({ width, height } in inches). Nothing here copies the title words.
  *   - The scene's own numbers live in GOLD_SCENE below (enable flag, stage colour, camera fit, sway, loop, still time).
- *   - The frame size lives in shared/zp-hero.js (ZP_HERO); the stage colour in shared/zp-access-offer.js (ZP_OFFER.dark).
+ *   - The frame size lives in shared/zp-hero.js (ZP_HERO); the stage colour in shared/zp-theme.js (themeFor('welcome').color.paper, t728u).
  *
  * createGoldScene(THREE, canvas, opts) -> Promise<{ renderAt(tS), start(), stop(), dispose() } | null>
  *   renderAt(tS): renders ONE frame for time tS (seconds). A pure function of tS: the sway and the gleam come from tS only
@@ -19,19 +19,26 @@
  *   (font or WebGL error): the page then keeps the poster too.
  * POP OUT: GOLD_SCENE.enabled = false here (the welcome page shows the poster image only; the email is unaffected: it is a GIF).
  */
-import { ZP_OFFER } from './zp-access-offer.js';
+import { themeFor, hexToInt } from './zp-theme.js';
+const WELCOME = themeFor('welcome');   // t728u: the gold scene is the welcome / email paper (light surface)
 import { ZP_HERO } from './zp-hero.js';
 import { mount, unmount, sweepYaw, GOLD_TITLE } from './gold-title.js';
 
 export const GOLD_SCENE = Object.freeze({
   enabled: true,                       // THE flag (pop out = false)
-  background: ZP_OFFER.dark,           // the dark stage (one value: zp-access-offer.js)
+  background: WELCOME.color.paper,    // t727u: the light paper stage (one value: zp-theme.js), so the GIF sits on the email paper
   width: ZP_HERO.width,                // the frame in CSS px (one value: zp-hero.js)
   height: ZP_HERO.height,
   fovDeg: 30,                          // vertical field of view
   fill: 1,                             // the title block fills this share of the frame on its limiting axis (the box includes the contact shadow)
   toneMapping: 'ACESFilmicToneMapping',   // the scene's own output curve (a gold on a dark stage needs more light than the page's default)
-  exposure: 1.7,
+  exposure: 2.3,                       // t727u: 1.7 -> 2.3 on the light paper stage (the clear colour is not tone mapped: the paper stays exact)
+  // t727u light stage (scene side only; the gold LOOK stays in gold-title.js): a soft front key + sky fill so the metal reads bright
+  // gold against light paper instead of a dark-studio brown, and a lighter contact shadow (a grey halo on paper at the look's 0.7)
+  keyIntensity: 1.0,                   // directional light from above-front (casts the gold's highlights onto the faces)
+  keyDir: [0.35, 0.8, 1],              // its direction (towards the origin)
+  fillIntensity: 0.35,                 // hemisphere fill (paper-coloured sky / ground)
+  shadowOpacity: 0.2,                  // the title's contact shadow opacity on the paper stage (the look's own texture alpha x this)
   swayYawDeg: 12,                      // the turn: +-12 degrees about the vertical axis (reads 3D)
   swayPitchDeg: 4,                     // a slight nod: +-4 degrees about the horizontal axis, at twice the turn's rate
   loopSeconds: GOLD_TITLE.sweepPeriodS,   // ONE full period: the sway and the gleam both repeat every loopSeconds, so frame 0 == frame N
@@ -75,7 +82,11 @@ export async function createGoldScene(THREE, canvas, opts = {}) {
   const handle = await mount(THREE, pad, { layout: opts.layout, renderer, reduced, clock: () => t });
   if (!handle) throw new Error('gold scene: the gold title did not mount');
   // the pad's entrance fade drives these materials' opacity on the landing page (they mount at 0); this scene has no fade: full opacity
-  for (const m of pad.mats) m.opacity = 1;
+  // for the gold, GOLD_SCENE.shadowOpacity for the contact shadow (t727u: light paper)
+  for (const m of pad.mats) m.opacity = m === handle.mat ? 1 : GOLD_SCENE.shadowOpacity;
+  const key = new THREE.DirectionalLight(hexToInt(WELCOME.color.paperRaised), GOLD_SCENE.keyIntensity);
+  key.position.set(...GOLD_SCENE.keyDir);
+  scene.add(key, new THREE.HemisphereLight(hexToInt(WELCOME.color.paperRaised), hexToInt(WELCOME.color.paper), GOLD_SCENE.fillIntensity));
 
   // frame the title: centre its box on the origin, then the distance that fits the block in the frame
   const box = new THREE.Box3().setFromObject(pad.group);

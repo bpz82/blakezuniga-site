@@ -14,6 +14,14 @@
 // (e) the welcome page: module script, noindex, poster fallback from ZP_HERO, offerLine() (not retyped), no window globals,
 //     the scene's null (flag off) path shows the poster only.
 // (f) the shared hero owner (zp-hero.js) and the capture tool's constants come from one place (no retyped 600 / 338 outside it).
+// t727u MEASUREMENT CHANGE (Blake t727u, Dec 3 2026 3:45 AM ET: "It's supposed to be light mode"): the GIF is re-captured on the light
+// paper stage (GOLD_SCENE.background = ZP_THEME.color.paper). On paper the whole-frame mean luminance is dominated by the constant
+// background, so the t718u "frame 0 >= 0.97 x the brightest frame" row is measured on the GOLD only (pixels that differ from the
+// frame's corner background by > 40 in any channel): same 0.97 bar, a stricter (title-only) measure. Added (tightening): the GIF
+// background equals ZP_THEME.color.paper within 4 per channel (no slab in the light email), and the frame-0 gold's mean colour has
+// contrast >= 3:1 against that paper (large graphics bar). Row (d) 'stage colour from zp-access-offer.js' becomes 'from zp-theme.js'
+// and the scene may hold NO hex literal at all (was: no #0b0b0e). Every other row unchanged.
+// Fail-before / pass-after: .t727u-notes/logs (lead moves them to module-system-notes/build-t640u/).
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -105,8 +113,17 @@ for a, b in zip(frames, frames[1:]):
 seam = round(sum(ImageStat.Stat(ImageChops.difference(frames[-1], frames[0])).mean) / 3, 4)
 p = Image.open(poster)
 lums = [round(ImageStat.Stat(f.convert('L')).mean[0], 3) for f in frames]
+def goldmask(f):
+    d = f.load(); w, h = f.size; bg = d[2, 2]; s = [0, 0, 0]; n = 0; L = 0.0
+    for y in range(0, h, 2):
+        for x in range(0, w, 2):
+            p = d[x, y]
+            if max(abs(p[i] - bg[i]) for i in range(3)) > 40:
+                s = [s[i] + p[i] for i in range(3)]; n += 1; L += 0.299 * p[0] + 0.587 * p[1] + 0.114 * p[2]
+    return {'bg': list(bg), 'n': n, 'mean': [round(v / max(n, 1), 2) for v in s], 'lum': round(L / max(n, 1), 3)}
+gm = [goldmask(f) for f in frames]
 print(json.dumps({'size': list(frames[0].size), 'n': len(frames), 'first': stats(frames[0]), 'poster': stats(p),
-                  'poster_size': list(p.size), 'steps': steps, 'seam': seam, 'lums': lums,
+                  'poster_size': list(p.size), 'steps': steps, 'seam': seam, 'lums': lums, 'gold': gm,
                   'poster_vs_first': round(sum(ImageStat.Stat(ImageChops.difference(p.convert('RGB'), frames[0])).mean) / 3, 4)}))
 `;
 
@@ -140,9 +157,20 @@ if (gifOk) {
       t('a: poster is not blank and shows gold', st.poster.lum >= 20 && st.poster.gold >= 0.02, `lum ${st.poster.lum} gold ${st.poster.gold}`);
       t('a: poster is the GIF first frame (mean difference <= 6 of 255)', st.poster_vs_first <= 6, 'diff ' + st.poster_vs_first);
       // t718u look fix: the still Outlook and the poster show (frame 0) is the best frame, not a middling one
-      const peak = Math.max(...st.lums), peakI = st.lums.indexOf(peak);
-      t('a: frame 0 brightness >= 0.97 x the brightest frame (the still is at peak)', st.lums[0] >= 0.97 * peak,
-        `frame 0 ${st.lums[0]} vs peak ${peak} at frame ${peakI} (ratio ${(st.lums[0] / peak).toFixed(3)})`);
+      // t727u MC: measured on the gold pixels only (the paper background is constant and would swamp a whole-frame mean)
+      const gl = st.gold.map((g) => g.lum), peak = Math.max(...gl), peakI = gl.indexOf(peak);
+      t("a: frame 0 GOLD brightness >= 0.97 x the brightest frame's gold (the still is at peak; t727u MC: gold mask)", st.gold[0].n > 1000 && gl[0] >= 0.97 * peak,
+        `frame 0 gold ${gl[0]} vs peak ${peak} at frame ${peakI} (ratio ${(gl[0] / peak).toFixed(3)}), ${st.gold[0].n} gold px`);
+      // t727u (new, tightening): the GIF sits on the light email paper, and the gold reads against it
+      let TH = null;
+      try { TH = await import(pathToFileURL(path.join(ROOT, 'shared/zp-theme.js')).href); } catch (_) { TH = null; }
+      const paper = TH && TH.themeFor ? TH.themeFor('welcome').color.paper : null;   // t728u: the welcome (light) surface
+      const pn = paper ? parseInt(paper.slice(1), 16) : 0, prgb = [(pn >> 16) & 255, (pn >> 8) & 255, pn & 255];
+      t('a: t727u: the GIF background is ZP_THEME.color.paper (within 4 per channel) in every frame (light, no dark slab in the email)',
+        !!paper && st.gold.every((g) => g.bg.every((v, i) => Math.abs(v - prgb[i]) <= 4)), paper ? `paper ${paper}, frame 0 corner ${st.gold[0].bg.join(',')}` : 'no shared/zp-theme.js');
+      const toHex = (c) => '#' + c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
+      const cr = paper ? TH.contrast(toHex(st.gold[0].mean), paper) : 0;
+      t('a: t727u: frame 0 gold mean colour contrast >= 3:1 against the paper (large graphics)', cr >= 3, `gold ${toHex(st.gold[0].mean)} vs ${paper}: ${cr.toFixed(2)}:1`);
       const maxStep = Math.max(...st.steps), minStep = Math.min(...st.steps);
       t('b: the frames move (biggest step > 0.5 of 255)', maxStep > 0.5, 'steps ' + minStep + '..' + maxStep);
       t('b: the loop closes (last-to-first step <= the biggest normal step)', st.seam <= maxStep, `seam ${st.seam} <= ${maxStep}`);
@@ -194,8 +222,9 @@ if (sceneOk) {
     !/ZUNIGA|PHILOSOPHY|0xffc04d|metalness|roughness|clearcoat|PAD_TITLE|mainWidthFrac|mainBaselineIn|subScale/i.test(src));
   t('d: no page import (zp-fit / zp-entrance / zp-landing) in the shared scene', !/from '\.\.\/zuniga-philosophy/.test(src) && !/zp-fit|zp-entrance|zp-landing/.test(src));
   t('d: no window globals and no new mesh in the scene', !/\bwindow\s*\./.test(src) && !/new\s+THREE\.(Mesh|[A-Za-z]*Geometry)\s*\(/.test(src));
-  t('d: the scene takes its frame size from zp-hero.js and its stage colour from zp-access-offer.js (no second copy)',
-    /from '\.\/zp-hero\.js'/.test(src) && /from '\.\/zp-access-offer\.js'/.test(src) && !/#0b0b0e|600|338/.test(src.replace(/ZP_HERO\.(width|height)/g, '')));
+  // t727u MC: the stage colour moved to shared/zp-theme.js (ZP_THEME.color.paper); no hex literal at all in the scene (was: no #0b0b0e)
+  t('d: the scene takes its frame size from zp-hero.js and its stage colour from zp-theme.js (ZP_THEME.color.paper; no hex literal, no second copy)',
+    /from '\.\/zp-hero\.js'/.test(src) && /from '\.\/zp-theme\.js'/.test(src) && /background:\s*WELCOME\.color\.paper\b/.test(src) && /const WELCOME = themeFor\('welcome'\)/.test(src) && !/#[0-9a-f]{3,8}\b|0x[0-9a-f]{6}|600|338/i.test(src.replace(/ZP_HERO\.(width|height)/g, '')));
   const goldSrc = code(rd('shared/gold-title.js'));
   t('d: gold-title.js default clock is still real time since mount (the landing page unchanged)',
     /const clock = opts\.clock \|\| \(\(\) => \(performance\.now\(\) - t0\) \/ 1000\);/.test(goldSrc));
@@ -213,7 +242,7 @@ if (wOk) {
   t('e: one module script (the page code)', (h.match(/<script type="module">/g) || []).length === 1);
   t('e: noindex', /<meta name="robots" content="noindex">/.test(h));
   t('e: poster fallback img (id poster) whose src is set from ZP_HERO.poster', /id="poster"/.test(h) && /poster\.src\s*=\s*'\.\.\/\.\.\/' \+ ZP_HERO\.poster/.test(jsc));
-  t('e: offer text from offerLine() (not retyped)', /offerLine\(\)/.test(jsc) && !/Test it out for/.test(h));
+  t('e: welcome offer text from priceOfferLine() in zp-access-prices.js (after the email; not retyped)', /priceOfferLine\(\)/.test(jsc) && !/Test it out for/.test(h));
   t('e: the live scene via createGoldScene, GOLD_SCENE flag honoured (null = poster only)',
     /createGoldScene\(/.test(jsc) && /if \(!scene\) return;/.test(jsc));
   t('e: reduced motion keeps a still frame (the scene handles it; no loop)', /reduced/.test(jsc) && /scene\.start\(\)/.test(jsc));

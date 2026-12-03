@@ -13,6 +13,11 @@ import { loadPadFont, printPadTitle } from './zp-font.js';
 import { canvasSize } from '../shared/skin.js';
 import { hasTouchPoints } from '../shared/device.js';
 import NOTEBOOK_SKIN from './notebook.skin.js';
+import { installTheme, themeFor } from '../shared/zp-theme.js';
+
+// t728u (Blake: the cover is black as at 425fad4): the ONE theme token style for the landing (dark surface, shared/zp-theme.js) before
+// anything else draws. Caught: without it the page still works (the CSS falls back to the browser defaults), it is never a reason to lose the 3D pad.
+try { installTheme(document, { surface: 'landing' }); } catch (e) { console.warn('[zp] theme tokens unavailable:', e && e.message ? e.message : e); }
 
 // t715u apply form (shared/zp-apply-form.js): the one mount call. Wires the page's Apply for Access button to the modal. A failed import
 // leaves the button doing nothing (as before). Pop out = ZP_APPLY.enabled = false in that file (mount then adds no listener).
@@ -197,11 +202,7 @@ function buildBlob(THREE) {
   cx.translate(128, 32);
   cx.scale(1, 0.25);
   const grd = cx.createRadialGradient(0, 0, 0, 0, 0, 128);
-  grd.addColorStop(0, 'rgba(0,0,0,0.92)');
-  grd.addColorStop(0.42, 'rgba(0,0,0,0.7)');
-  grd.addColorStop(0.62, 'rgba(70,40,30,0.28)');
-  grd.addColorStop(0.8, 'rgba(120,70,50,0.12)');
-  grd.addColorStop(1, 'rgba(120,70,50,0)');
+  for (const [stop, colour] of themeFor('landing').blob) grd.addColorStop(stop, colour);   // t728u: the ramp lives in shared/zp-theme.js
   cx.fillStyle = grd;
   cx.fillRect(-128, -128, 256, 256);
   const tex = new THREE.CanvasTexture(cv);

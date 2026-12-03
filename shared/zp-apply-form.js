@@ -1,8 +1,10 @@
 /*
  * shared/zp-apply-form.js (t715u, Blake t715u: "make it so people can't mess up", apply form shell, preview only).
  * OWNS: the Apply for Access modal (look, fields, copy, typo guard, submit, sending / success / failure states) and its mount.
- * READS (never re-types): the offer sentence from shared/zp-access-offer.js, the typo + TLD check from shared/zp-email-check.js,
- * the field rules and limits from shared/zp-apply-validate.js, and the submit label from the page's own button text.
+ * READS (never re-types): the offer sentence from shared/zp-access-offer.js (trial hours only, t728u: no price before the email), every
+ * colour + font from the APPLY token set of shared/zp-theme.js (t728u: the dark sheet of the 425fad4 look, scoped on the modal by themeBlock;
+ * Zuniga Mission ONLY on the kicker / title / success heading, everything else 'Times New Roman'), the typo + TLD check from
+ * shared/zp-email-check.js, the field rules and limits from shared/zp-apply-validate.js, and the submit label from the page's own button text.
  *
  * POP IN / OUT: ZP_APPLY.enabled (below). false => mount() adds NO listener and returns null, so the button does nothing, exactly as
  * before t715u. zuniga-philosophy/zp-landing.js has ONE mount line (import + mount(document)), caught like the gold-title mount.
@@ -15,7 +17,8 @@
  */
 import { checkEmail } from './zp-email-check.js';
 import { validateSubmission, VALIDATION_MESSAGES, HONEYPOT_FIELD } from './zp-apply-validate.js';
-import { offerLine, ZP_OFFER, hexToRgba } from './zp-access-offer.js';
+import { offerLine } from './zp-access-offer.js';
+import { themeBlock } from './zp-theme.js';
 
 // THE pop-in flag and the wiring. enabled=false: the page's Apply button does nothing (no listener is added).
 export const ZP_APPLY = Object.freeze({
@@ -44,48 +47,42 @@ const COPY = Object.freeze({
   done: 'Close',
 });
 
-// Brand colours. The gold is the ONE brand gold (shared/zp-access-offer.js brandGold).
-const THEME = Object.freeze({
-  gold: ZP_OFFER.brandGold,
-  text: ZP_OFFER.cream,
-  soft: '#e9e4d6',
-  muted: '#b9b3a4',
-  error: '#ffb3a3',
-  ink: '#1a1205',
-});
-
+// Colours + fonts (t728u): the APPLY surface of shared/zp-theme.js (the dark token set: black sheet, gold accents, cream text, Times for
+// everything except the titles). themeBlock() scopes those variables on the modal's own <dialog>, so the sheet never depends on the page's
+// tokens. The CSS below says only var(--zp-*): no colour or font literal lives in this file.
 function css() {
-  const g = THEME.gold;
-  const ga = (a) => hexToRgba(g, a);   // translucent gold, derived from the one brand gold
   return `
-dialog.zpa-dialog{position:fixed;inset:0;box-sizing:border-box;width:100%;height:100%;max-width:100%;max-height:100%;margin:0;border:0;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:transparent;color:${THEME.text};}
+${themeBlock('dialog.zpa-dialog', 'apply')}
+dialog.zpa-dialog{position:fixed;inset:0;box-sizing:border-box;width:100%;height:100%;max-width:100%;max-height:100%;margin:0;border:0;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:transparent;color:var(--zp-form-ink);font-family:var(--zp-font-body);}
 dialog.zpa-dialog[open]{display:flex;align-items:center;justify-content:center;}
-dialog.zpa-dialog::backdrop{background:rgba(5,5,7,.8);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);}
-.zpa-sheet{position:relative;box-sizing:border-box;width:min(100%,480px);max-height:100%;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:26px 22px 22px;border-radius:22px;background:linear-gradient(180deg,rgba(26,26,33,.95),rgba(10,10,13,.97));box-shadow:inset 0 0 0 1px ${ga(.26)},0 30px 90px rgba(0,0,0,.7);font-family:'Times New Roman',Times,serif;}
-.zpa-sheet::before{content:"";position:absolute;left:12%;right:12%;top:0;height:1px;background:linear-gradient(90deg,transparent,${g},transparent);}
+dialog.zpa-dialog::backdrop{background:var(--zp-backdrop);-webkit-backdrop-filter:var(--zp-backdrop-blur);backdrop-filter:var(--zp-backdrop-blur);}
+.zpa-sheet{position:relative;box-sizing:border-box;width:min(100%,480px);max-height:100%;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:26px 22px 22px;border-radius:22px;background:var(--zp-sheet);box-shadow:inset 0 0 0 1px var(--zp-sheet-ring),var(--zp-sheet-shadow);font-family:var(--zp-font-body);color:var(--zp-form-ink);}
+.zpa-sheet::before{content:"";position:absolute;left:12%;right:12%;top:0;height:1px;background:var(--zp-sheet-glow);}
 .zpa-sheet [hidden]{display:none !important;}
-.zpa-kicker{margin:0 0 6px;font-family:'Zuniga Mission','Times New Roman',serif;font-size:13px;letter-spacing:.22em;color:${g};}
-.zpa-title{margin:0 0 10px;padding-right:44px;font-family:'Zuniga Mission','Times New Roman',serif;font-weight:400;font-size:30px;line-height:1.1;color:${THEME.text};outline:none;}
-.zpa-offer{margin:0 0 18px;padding:0 0 0 12px;border-left:2px solid ${g};font-size:17px;line-height:1.45;color:${THEME.soft};}
-.zpa-close{position:absolute;top:6px;right:6px;width:44px;height:44px;margin:0;padding:0;border:0;border-radius:50%;background:transparent;color:${THEME.text};font-size:28px;line-height:1;cursor:pointer;}
+.zpa-sheet button{font-family:var(--zp-font-body);}
+.zpa-kicker{margin:0 0 6px;font-family:var(--zp-font-title);font-size:13px;letter-spacing:.22em;color:var(--zp-gold-ink);}
+.zpa-title{margin:0 0 10px;padding-right:44px;font-family:var(--zp-font-title);font-weight:400;font-size:30px;line-height:1.1;color:var(--zp-form-ink);outline:none;}
+.zpa-offer{margin:0 0 18px;padding:0 0 0 12px;border-left:2px solid var(--zp-gold-fill);font-size:17px;line-height:1.45;color:var(--zp-ink-soft);}
+.zpa-close{position:absolute;top:6px;right:6px;width:44px;height:44px;margin:0;padding:0;border:0;border-radius:50%;background:transparent;color:var(--zp-form-ink);font-size:28px;line-height:1;cursor:pointer;}
 .zpa-field{margin:0 0 14px;}
-.zpa-field>label{display:block;margin:0 0 6px;font-size:15px;color:${g};}
-.zpa-input{display:block;box-sizing:border-box;width:100%;min-height:48px;margin:0;padding:12px 14px;border-radius:12px;border:1px solid ${ga(.3)};background:rgba(255,255,255,.05);color:${THEME.text};font:16px/1.3 'Times New Roman',Times,serif;-webkit-appearance:none;appearance:none;}
-.zpa-input:focus{outline:none;border-color:${g};box-shadow:0 0 0 3px ${ga(.2)};}
-.zpa-input[aria-invalid="true"]{border-color:${THEME.error};}
+.zpa-field>label{display:block;margin:0 0 6px;font-size:15px;color:var(--zp-gold-ink);}
+.zpa-input{display:block;box-sizing:border-box;width:100%;min-height:48px;margin:0;padding:12px 14px;border-radius:12px;border:1px solid var(--zp-input-border);background:var(--zp-input-bg);color:var(--zp-form-ink);font:16px/1.3 var(--zp-font-body);-webkit-appearance:none;appearance:none;}
+.zpa-input::placeholder{color:var(--zp-ink-muted);font-family:var(--zp-font-body);}
+.zpa-input:focus{outline:none;border-color:var(--zp-gold-fill);box-shadow:0 0 0 3px var(--zp-focus-ring);}
+.zpa-input[aria-invalid="true"]{border-color:var(--zp-error);}
 textarea.zpa-input{min-height:112px;resize:vertical;}
-.zpa-consent{margin:8px 2px 0;font-size:13px;line-height:1.4;color:${THEME.muted};}
-.zpa-err{margin:6px 2px 0;font-size:14px;line-height:1.35;color:${THEME.error};}
+.zpa-consent{margin:8px 2px 0;font-size:13px;line-height:1.4;color:var(--zp-ink-muted);}
+.zpa-err{margin:6px 2px 0;font-size:14px;line-height:1.35;color:var(--zp-error);}
 .zpa-err:empty,.zpa-form-err:empty{display:none;}
-.zpa-typo{margin:8px 2px 0;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;font-size:15px;color:${g};}
-.zpa-use{min-height:44px;padding:8px 16px;border-radius:999px;border:1px solid ${g};background:${ga(.12)};color:${g};font:15px 'Zuniga Mission','Times New Roman',serif;cursor:pointer;}
+.zpa-typo{margin:8px 2px 0;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;font-size:15px;color:var(--zp-hint);}
+.zpa-use{min-height:44px;padding:8px 16px;border-radius:999px;border:1px solid var(--zp-gold-fill);background:var(--zp-chip-bg);color:var(--zp-gold-ink);font:15px var(--zp-font-body);cursor:pointer;}
 .zpa-hp{position:absolute !important;left:-10000px !important;width:1px;height:1px;overflow:hidden;opacity:0;}
-.zpa-submit{display:block;width:100%;min-height:52px;margin:8px 0 0;padding:0 18px;border:0;border-radius:999px;position:relative;overflow:hidden;background:linear-gradient(135deg,#fff1bd 0%,${g} 45%,#9c6d1c 100%);color:${THEME.ink};font-family:'Zuniga Mission','Times New Roman',serif;font-size:18px;letter-spacing:.02em;cursor:pointer;box-shadow:0 10px 26px ${ga(.22)};}
+.zpa-submit{display:block;width:100%;min-height:52px;margin:8px 0 0;padding:0 18px;border:0;border-radius:999px;position:relative;overflow:hidden;background:var(--zp-submit-bg);color:var(--zp-on-gold);font-family:var(--zp-font-body);font-size:18px;letter-spacing:.02em;cursor:pointer;box-shadow:var(--zp-submit-shadow);}
 .zpa-submit:disabled{opacity:.6;cursor:default;}
-.zpa-submit::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.6),transparent);transform:skewX(-18deg);pointer-events:none;}
-.zpa-form-err{margin:10px 2px 0;font-size:15px;line-height:1.35;color:${THEME.error};}
-.zpa-done h3{margin:0 0 10px;font-family:'Zuniga Mission','Times New Roman',serif;font-weight:400;font-size:26px;color:${g};outline:none;}
-.zpa-done p{margin:0 0 18px;font-size:17px;line-height:1.5;color:${THEME.soft};}
+.zpa-submit::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(100deg,transparent,var(--zp-submit-sheen),transparent);transform:skewX(-18deg);pointer-events:none;}
+.zpa-form-err{margin:10px 2px 0;font-size:15px;line-height:1.35;color:var(--zp-error);}
+.zpa-done h3{margin:0 0 10px;font-family:var(--zp-font-title);font-weight:400;font-size:26px;color:var(--zp-gold-ink);outline:none;}
+.zpa-done p{margin:0 0 18px;font-size:17px;line-height:1.5;color:var(--zp-ink-soft);}
 .zpa-done .zpa-submit{display:inline-block;width:auto;min-width:50%;}
 @media (prefers-reduced-motion: no-preference){
   .zpa-sheet{animation:zpa-in .28s ease-out both;}
@@ -276,7 +273,7 @@ function createController(doc, trigger) {
     const titleEl = h(doc, 'h2', { class: 'zpa-title', id: 'zpa-title', tabindex: -1, text: label });
     const sheet = h(doc, 'div', { class: 'zpa-sheet' }, [
       h(doc, 'button', { type: 'button', class: 'zpa-close', 'aria-label': COPY.close, text: '×', onclick: () => close() }),
-      h(doc, 'p', { class: 'zpa-kicker', text: COPY.kicker }),
+      h(doc, 'p', { class: 'zpa-kicker', 'data-zp-title': true, text: COPY.kicker }),   // the brand wordmark: a title (Mission allowed)
       titleEl,
       h(doc, 'p', { class: 'zpa-offer', id: 'zpa-offer', text: offerLine() }),
       form, done,
@@ -347,4 +344,4 @@ export function mount(doc = globalThis.document) {
 
 // exported for the proof only (copy and theme are read-only; nothing else from this module is a copy)
 export const APPLY_COPY = COPY;
-export const APPLY_THEME = THEME;
+export const APPLY_THEME = Object.freeze({ surface: 'apply' });   // the token set this modal reads (shared/zp-theme.js)
