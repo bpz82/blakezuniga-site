@@ -342,11 +342,17 @@ t('the personal copy frame "You said you want" is written once (shared/zp-email-
 t('the placeholder token text is written once (shared/zp-invite-list.js)', codeFiles.reduce((n, f) => n + countOf(rd(f), "'INVITE-TOKEN-PLACEHOLDER'"), 0) === 1);
 t('the brand gold hex is still not copied into the new files (it comes from ZP_OFFER)', !/ffc04d/i.test(rd(PERS)) && !/ffc04d/i.test(rd(LIST)) && !/ffc04d/i.test(rd(INVITE_FN)) && !/ffc04d/i.test(rd(CLI)) && [PERS, LIST, INVITE_FN, CLI].every((f) => !/255, ?192, ?77/.test(rd(f))));
 // COMBINED MC (old bound: every file of shared/functions/tools/emails): functions/_lib/zp-pay-wire.js (the pay branch) holds its own HTTP
-// status-text map (403: 'forbidden', ...) for the pay routes, which is not the apply gate copy. That ONE file is named out of this count;
-// every other file still counts, so a second typed copy of the apply gate copy anywhere else still fails.
+// status-text map (403: 'forbidden', ...) for the pay routes, which is not the apply gate copy. t769u TIGHTENED (Blake: never loosen): the
+// file is NO LONGER named out of the count. Every file, that one included, is counted; the ONE allowance is that functions/_lib/zp-pay-wire.js
+// may hold 'forbidden' (its status-text map entry) in addition to the one copy in functions/api/zp-apply.js. A second typed copy of any
+// other gate phrase ('not wired', 'method not allowed', 'send JSON', 'request too large', 'could not read that request', the generic
+// failure) in that file, or of any phrase anywhere else, still fails.
 const PAY_STATUS_TEXT_FILE = 'functions/_lib/zp-pay-wire.js';
-const quoted = (s) => codeFiles.filter((f) => f !== PAY_STATUS_TEXT_FILE).reduce((n, f) => n + countOf(strip(rd(f)), "'" + s + "'") + countOf(strip(rd(f)), '"' + s + '"'), 0);
-t("gate copy ('not wired', 'method not allowed', 'forbidden', 'send JSON', 'request too large', 'could not read that request', the generic failure) is typed once in the code (functions/api/zp-apply.js COPY)", ['not wired', 'method not allowed', 'forbidden', 'send JSON', 'request too large', 'could not read that request', 'Something went wrong. Please try again.'].every((s) => quoted(s) === 1) && countOf(strip(rd(APPLY_FN)), 'export const COPY') === 1 && /\.\.\.GATE_COPY/.test(rd(INVITE_FN)));
+const quoted = (s) => codeFiles.reduce((n, f) => n + countOf(strip(rd(f)), "'" + s + "'") + countOf(strip(rd(f)), '"' + s + '"'), 0);
+const quotedIn = (s, file) => countOf(strip(rd(file)), "'" + s + "'") + countOf(strip(rd(file)), '"' + s + '"');
+const GATE_PHRASES = ['not wired', 'method not allowed', 'forbidden', 'send JSON', 'request too large', 'could not read that request', 'Something went wrong. Please try again.'];
+const PAY_WIRE_ALLOWED = new Set(['forbidden']);
+t("gate copy ('not wired', 'method not allowed', 'forbidden', 'send JSON', 'request too large', 'could not read that request', the generic failure) is typed once in the code (functions/api/zp-apply.js COPY); zp-pay-wire.js (counted) may add only the 'forbidden' status-text entry", GATE_PHRASES.every((s) => quoted(s) === 1 + (PAY_WIRE_ALLOWED.has(s) ? quotedIn(s, PAY_STATUS_TEXT_FILE) : 0)) && GATE_PHRASES.filter((s) => !PAY_WIRE_ALLOWED.has(s)).every((s) => quotedIn(s, PAY_STATUS_TEXT_FILE) === 0) && quotedIn('forbidden', PAY_STATUS_TEXT_FILE) <= 1 && countOf(strip(rd(APPLY_FN)), 'export const COPY') === 1 && /\.\.\.GATE_COPY/.test(rd(INVITE_FN)));
 t("list copy ('send a list of emails', 'too many emails in one call') is typed once (shared/zp-invite-list.js LIST_COPY); the endpoint and the CLI import it", ['send a list of emails', 'too many emails in one call'].every((s) => codeFiles.reduce((n, f) => n + countOf(strip(rd(f)), s), 0) === 1) && /LIST_COPY/.test(rd(INVITE_FN)) && /LIST_COPY/.test(rd(CLI)) && countOf(strip(rd(LIST)), 'export const LIST_COPY') === 1);
 t('the invite endpoint names the token env only as a constant (no token value anywhere)', !/ZP_ADMIN_TOKEN\s*[:=]\s*['"][^'"]+['"]/.test(rd(INVITE_FN)));
 t('constant-time compare present, and the token is never compared with === ', /crypto\.subtle\.digest\(\s*'SHA-256'/.test(rd(INVITE_FN)) && /diff \|= a\[i\] \^ b\[i\]/.test(rd(INVITE_FN)) && !/(token|given|expected|secret)\s*===|===\s*(token|given|expected|secret)\b/.test(strip(rd(INVITE_FN))));

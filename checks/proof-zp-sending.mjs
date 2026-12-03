@@ -504,11 +504,15 @@ async function main() {
   for (const d of ['shared', 'functions', 'tools', 'emails', 'zuniga-philosophy']) walk(d);
   const NEW_MAIL = ['shared/zp-mail.js', 'shared/zp-access-token.js', 'shared/zp-deliver.js', 'functions/api/zp-access.js', 'functions/api/zp-apply.js', 'functions/api/zp-invite.js', 'tools/zp-invite.mjs', 'emails/zp-24h-access.render.mjs'];
   const codeOf = (f) => strip(rd(f));
-  // COMBINED MC (old bound: every file of shared / functions / tools / emails / zuniga-philosophy): three Stripe pay-branch files NAME the
-  // key prefixes (sk_test_ / rk_test_ / whsec_) to refuse live keys and to describe the webhook secret; none holds a key value. They are
-  // named out of THIS row only; checks/proof-zp-pay.mjs has its own "no secret-shaped strings" rows for them. Every other file still counts.
+  // COMBINED MC (old bound: every file of shared / functions / tools / emails / zuniga-philosophy), t769u TIGHTENED (Blake: never loosen):
+  // three Stripe pay-branch files NAME the key prefixes (sk_test_ / rk_test_ / whsec_) to refuse live keys and to describe the webhook
+  // secret; none holds a key value. They are no longer named out and get NO weaker regex: ONLY an allowed prefix mention (the prefix followed
+  // by a non-alphanumeric character, i.e. used as a name) is stripped from those three files, and the ORIGINAL regex runs on the rest; every
+  // other file is scanned unchanged. A prefix followed by value characters (sk_test_AbC123.., whsec_AbC123..) is not stripped and fails.
   const PAY_PREFIX_FILES = new Set(['shared/zp-pay-config.js', 'shared/zp-pay-provider-stripe.js', 'tools/zp-stripe-e2e.mjs']);
-  t('no key-looking literal in code (re_ + 16 or more, sk_, whsec_)', codeFiles.filter((f) => !PAY_PREFIX_FILES.has(f)).every((f) => !/re_[A-Za-z0-9]{16,}|\bsk_[A-Za-z0-9]{8,}|whsec_/.test(rd(f))) && codeFiles.filter((f) => PAY_PREFIX_FILES.has(f)).every((f) => !/re_[A-Za-z0-9]{16,}|\bsk_[A-Za-z0-9]{8,}\b|\bwhsec_[A-Za-z0-9]{8,}/.test(rd(f))), codeFiles.filter((f) => !PAY_PREFIX_FILES.has(f) && /re_[A-Za-z0-9]{16,}|\bsk_[A-Za-z0-9]{8,}|whsec_/.test(rd(f))).join(', '));
+  const KEY_SHAPED = /re_[A-Za-z0-9]{16,}|\bsk_[A-Za-z0-9]{8,}|whsec_|\b[sr]k_(?:test|live)_[A-Za-z0-9]/;
+  const keyScanText = (f) => (PAY_PREFIX_FILES.has(f) ? rd(f).replace(/\b(?:sk_test_|rk_test_|whsec_)(?![A-Za-z0-9])/g, '') : rd(f));
+  t('no key-looking literal in code (re_ + 16 or more, sk_, whsec_)', codeFiles.every((f) => !KEY_SHAPED.test(keyScanText(f))), codeFiles.filter((f) => KEY_SHAPED.test(keyScanText(f))).join(', '));
   t("no literal bearer token ('Bearer ' + a literal) in code", codeFiles.every((f) => !/Bearer [A-Za-z0-9_-]{8,}/.test(rd(f))));
   // the CLI (tools/) prints its own table by design; the server-side files never log
   const SERVER = NEW_MAIL.filter((f) => !f.startsWith('tools/'));
@@ -520,8 +524,25 @@ async function main() {
   const serverFiles = codeFiles.filter((f) => f.startsWith('functions/') || f.startsWith('tools/') || /^emails\/[^/]+\.mjs$/.test(f) || /^shared\/zp-(mail|deliver|access-token|invite-list|apply-validate|email-check|email-personalize|access-offer)\.js$/.test(f));
   // COMBINED MC (old bound: shared/zp-mail.js is the only file with a global fetch( on the server): tools/zp-stripe-e2e.mjs (the pay branch's
   // Stripe TEST-mode dev tool, never staged, not a mail call) is the one named addition. Any other file with a global fetch( still fails.
+  // t769u TIGHTENED (Blake: never loosen): the named file is now also pinned by the two rows below the fetch row (its fetch( targets only
+  // args.base / api.stripe.com; it is never staged), so the exemption is bounded by what the file may call and where it may ship.
   const FETCH_FILES = serverFiles.filter((f) => /(?<![.\w$])fetch\s*\(/.test(codeOf(f)));
   t('a global fetch( call appears on the server only in shared/zp-mail.js (the one provider call) and, named, tools/zp-stripe-e2e.mjs (Stripe test dev tool)', FETCH_FILES.join(',') === 'shared/zp-mail.js,tools/zp-stripe-e2e.mjs' || FETCH_FILES.join(',') === 'tools/zp-stripe-e2e.mjs,shared/zp-mail.js', FETCH_FILES.join(','));
+  // t769u: every fetch( in the one named extra file targets only args.base (the --base https://<host> it validates) or api.stripe.com.
+  const E2E = 'tools/zp-stripe-e2e.mjs';
+  const allCodeFilesAny = (d) => { const out = []; const w = (x) => { let ents = []; try { ents = fs.readdirSync(rel(x), { withFileTypes: true }); } catch (_) { return; } for (const e of ents) { const r = x + '/' + e.name; if (e.isDirectory()) { if (e.name !== 'node_modules' && !e.name.startsWith('.')) w(r); } else out.push(r); } }; w(d); return out; };
+  const e2eSrc = codeOf(E2E);
+  const e2eFetchArgs = [...e2eSrc.matchAll(/(?<![.\w$])fetch\s*\(\s*([^,)]*)/g)].map((m) => m[1].trim());
+  t('tools/zp-stripe-e2e.mjs: every fetch( targets only args.base or https://api.stripe.com/ (no other host), and has at least one', e2eFetchArgs.length >= 1 && e2eFetchArgs.every((a) => /^args\.base\s*\+/.test(a) || /^['"`]https:\/\/api\.stripe\.com\//.test(a)), e2eFetchArgs.join(' | '));
+  // t769u: the file is never staged. The stage script skips tools/* from site/, copies only functions/, shared/, emails/ (no tools/ copy), and
+  // the verifier requires site/tools absent; and no copy of the file sits in functions/, shared/, emails/ or the served roots.
+  const stageSh = rd('tools/stage-zp-chat-preview.sh'), stageVerify = rd('tools/stage-zp-chat-verify.mjs');
+  const stageCase = stageSh.split('\n').find((l) => /\.git\|\.git\/\*/.test(l) && /continue/.test(l)) || '';
+  t('stage script: the site/ copy skips tools/* (and functions/*); functions come only from functions/, plus shared/ and emails/; nothing copies tools/', /\|tools\/\*\|/.test(stageCase) && /\|functions\/\*\|/.test(stageCase) && /find "\$REPO\/functions" -type f/.test(stageSh) && /cp -R "\$REPO\/shared"/.test(stageSh) && /cp -R "\$REPO\/emails"/.test(stageSh) && !/cp[^\n]*\$REPO\/tools/.test(stageSh), stageCase.trim());
+  t("stage verify: requires site/tools (and site/functions) to be absent from the staged tree, so zp-stripe-e2e.mjs cannot be served", /'site\/functions', 'site\/tools'/.test(stageVerify) && /not under site\//.test(stageVerify));
+  const e2eCopies = [];
+  for (const d of ['functions', 'shared', 'emails', 'zuniga-philosophy', 'zp-member', 'zp-chat']) for (const f of allCodeFilesAny(d)) if (/zp-stripe-e2e/.test(f)) e2eCopies.push(f);
+  t('tools/zp-stripe-e2e.mjs exists only under tools/ (no copy in functions/, shared/, emails/ or a served page folder, so no staged tree can carry it)', exists(E2E) && e2eCopies.length === 0, e2eCopies.join(', '));
   t("'.fetch(' is used only for the ASSETS binding in shared/zp-deliver.js (same-site template, no outside call)", codeFiles.filter((f) => /\.fetch\s*\(/.test(codeOf(f))).join(',') === 'shared/zp-deliver.js' && countOf(codeOf('shared/zp-deliver.js'), 'binding.fetch(') === 1);
   t('the provider URL appears once in code (api.resend.com, shared/zp-mail.js)', codeFiles.reduce((n, f) => n + countOf(codeOf(f), 'api.resend.com'), 0) === 1);
   t('no DNS or domain API call in code (no DoH, no Cloudflare API, no registrar)', codeFiles.every((f) => !/dns-query|dns\.google|cloudflare-dns|api\.cloudflare\.com|cloudflare\.com\/client|registrar|godaddy|namecheap/i.test(codeOf(f))));

@@ -487,10 +487,12 @@ ok('(5) TTL: trial 24 h, webhook tolerance 300 s, clock skew 60 s', !C.__err && 
 const liveFiles = staticFiles.concat(fs.existsSync(path.join(root, 'functions')) ? (function list(d, r, out = []) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) list(p, r + '/' + e.name, out); else out.push(r + '/' + e.name); } return out; })(path.join(root, 'functions'), 'functions') : []).filter((f) => /\.(js|mjs|html|css|json)$/.test(f));
 const oldHits = liveFiles.filter((f) => /\$25\b|\$150\b|\$1,000|\$1000\b|25\/week|150\/month/.test(fs.readFileSync(path.join(root, f), 'utf8')));
 ok('(5) the old prices ($25/week, $150/month, $1,000 lifetime) appear in no live file', oldHits.length === 0, oldHits.join(' '));
-// COMBINED MC (old bound: no other ZP file holds 10000 / 50000): shared/zp-chat-embed.js (the chat branch) has freeNeuronsPerDay: 10000, a
-// Workers AI neuron allowance, not an amount. That ONE file is named out; the price owner proof checks/proof-zp-price-owner.mjs also
-// scans for an amount literal (amountCents / unit_amount) everywhere.
-const amountHits = liveFiles.filter((f) => f !== 'shared/zp-pay-config.js' && f !== 'shared/zp-chat-embed.js' && /\b(10000|50000)\b/.test(fs.readFileSync(path.join(root, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')) && /zp-|zuniga/.test(f));
+// COMBINED MC (old bound: no other ZP file holds 10000 / 50000), t769u TIGHTENED (Blake: never loosen): shared/zp-chat-embed.js (the chat
+// branch) has freeNeuronsPerDay: 10000, a Workers AI neuron allowance, not an amount. The file is NO LONGER skipped: it stays in the scan and
+// ONLY that one property (freeNeuronsPerDay\s*:\s*10000) is stripped, so a second 10000 / 50000 anywhere else in it still fails. The price
+// owner proof checks/proof-zp-price-owner.mjs also scans for an amount literal (amountCents / unit_amount) everywhere.
+const NEURON_ALLOWANCE = /freeNeuronsPerDay\s*:\s*10000\b/g;
+const amountHits = liveFiles.filter((f) => f !== 'shared/zp-pay-config.js' && /\b(10000|50000)\b/.test(fs.readFileSync(path.join(root, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(f === 'shared/zp-chat-embed.js' ? NEURON_ALLOWANCE : /(?!)/g, '')) && /zp-|zuniga/.test(f));
 ok('(5) 10000 / 50000 appear in code ONLY in shared/zp-pay-config.js (among ZP files)', !C.__err && amountHits.length === 0, amountHits.join(' '));
 
 // =====================================================================================================================
@@ -870,7 +872,7 @@ try {
   // ONE owner of the dev-host test (no duplicate host logic)
   const hostUsers = [];
   for (const dir of ['shared', 'functions']) {
-    (function walkH(d, rel) { if (!fs.existsSync(d)) return; for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name), r = rel + '/' + e.name; if (e.isDirectory()) walkH(p, r); else if (/zp-|functions/.test(r) && /\.js$/.test(r) && r !== 'shared/zp-email-check.js' /* COMBINED MC: its 'localhost' is a reserved-TLD list entry, not a host test */) { const src = fs.readFileSync(p, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, ''); if (/mockOnlyDev|'localhost'|'127\.0\.0\.1'/.test(src)) hostUsers.push(r); } } })(path.join(root, dir), dir);
+    (function walkH(d, rel) { if (!fs.existsSync(d)) return; for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name), r = rel + '/' + e.name; if (e.isDirectory()) walkH(p, r); else if (/zp-|functions/.test(r) && /\.js$/.test(r)) { /* COMBINED MC, t769u TIGHTENED: shared/zp-email-check.js stays in the scan; ONLY its RESERVED_TLDS array literal ('localhost' is a reserved-TLD list entry, not a host test) is stripped below, so mockOnlyDev or a host test anywhere else in it still fails */ const src = fs.readFileSync(p, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '').replace(r === 'shared/zp-email-check.js' ? /const RESERVED_TLDS\s*=\s*Object\.freeze\(\[[^\]]*\]\)/ : /(?!)/, ''); if (/mockOnlyDev|'localhost'|'127\.0\.0\.1'/.test(src)) hostUsers.push(r); } } })(path.join(root, dir), dir);
   }
   ok('(10 F1b) ORIGINS.mockOnlyDev / the localhost literals are read only in shared/zp-pay-config.js (one host test, isMockOnlyDevHost)', hostUsers.length === 1 && hostUsers[0] === 'shared/zp-pay-config.js', hostUsers.join(' '));
 
