@@ -4,7 +4,7 @@
 // normalized words. If nothing is quoted (a paraphrase), the first hit whose book title appears in the reply is the
 // only source; otherwise there are none. This module returns hit objects only; the function decides what leaves the server
 // (sources: {id, book, author}; t770u cards add the clipped note text, see shared/zp-chat-contract.js).
-import { CITE_RE_SOURCE, parseMarkdown, validateShape } from './zp-chat-md.js';
+import { countWords, markdownToPlain, parseMarkdown, validateShape } from './zp-chat-md.js';
 import { ANSWER_SHAPE } from './zp-chat-persona.js';
 
 // minRunWords: words in a row the reply must share with a passage (~5). minPassageWords: a passage shorter than
@@ -132,35 +132,234 @@ export function citationMatches(linkText, noteText, cfg = CITE, shape = ANSWER_S
   return { ok: true, reason: null };
 }
 
-// hits: the notes in PROMPT ORDER (groupByBook(found.hits)). Returns { text, cited:[hit...] (distinct, first use first),
-// issues:[{kind:'unknown-id'|'too-short'|'too-long'|'no-match'}], total }.
-export function resolveCitations(rawText, hits, cfg = CITE) {
-  const list = Array.isArray(hits) ? hits : [];
-  const cited = [], issues = [];
-  let total = 0;
-  const text = String(rawText ?? '').replace(new RegExp(CITE_RE_SOURCE, 'g'), (whole, words, key) => {
-    total++;
-    const k = /^\d{1,3}$/.test(key) ? parseInt(key, 10) : 0;
-    const hit = k >= 1 && k <= list.length ? list[k - 1] : null;
-    if (!hit) { issues.push({ kind: 'unknown-id' }); return words; }
-    const m = citationMatches(words, hit.text, cfg);
-    if (!m.ok) { issues.push({ kind: m.reason }); return words; }
-    if (!cited.includes(hit)) cited.push(hit);
-    return `[${words}](#n:${hit.id})`;
+// ------------------------------------------------------------------------------------------------------------------------------------
+// t770u FIX 1 (live evidence, d8cf25f): the model wrote the quote in the sentence AND appended a link whose text was the WHOLE note;
+// a failed long citation became plain words (a whole note dumped into prose); a raw "](#n:7)" reached the client. Server repair, in order:
+//   1 MERGE    "“X”[long or same words](#n:K)" / "X[...](#n:K)": the words just before the link (a quoted line, or an exact run of the note)
+//              become the link text, the appended copy is dropped (only when X validates against note K and overlaps the link text).
+//   2 DROP     a citation that fails validation: link text of more than REPAIR.dropWords words is removed entirely (never dump a note
+//              into prose); short text stays as plain words. An unknown number never leaves a link or a fragment.
+//   3 SANITIZE no "](#n:", "[...](#n:...)" or bare "#n:" fragment survives, whatever its length.
+//   4 SCRUB    plain text (outside links and quotes) that repeats words already quoted in the paragraph (REPAIR.repeatWords+) or copies
+//              REPAIR.dumpWords+ words of a note is removed.
+//   5 TRIM     checkAnswer only: over ANSWER_SHAPE.trimWords -> whole sections are dropped from the end (opening, first sections and
+//              the synthesis stay); never a mid-sentence or mid-link cut.
+// ------------------------------------------------------------------------------------------------------------------------------------
+export const REPAIR = Object.freeze({ dropWords: 20, repeatWords: 5, dumpWords: 21, bareMinWords: 4 });
+
+const TOKEN_RE = /[\p{L}\p{N}]+(?:['’ʼ`´][\p{L}\p{N}]+)*/gu;
+const norm1 = (t) => quoteWords(t).filter((w) => w !== BREAK).join('');
+function tokensOf(text) {   // [{w: normalized word, a: start, b: end}]
+  const out = [];
+  for (const m of String(text).matchAll(TOKEN_RE)) { const w = norm1(m[0]); if (w) out.push({ w, a: m.index, b: m.index + m[0].length }); }
+  return out;
+}
+const realWords = (t) => quoteWords(t).filter((w) => w !== BREAK);
+const WIDE_CITE_SOURCE = '\\[([^\\]\\n]*)\\]\\(#n:([^)\\s\\n]{0,80})\\)';
+
+// Maximal runs of `words` (indexes [a, b)) of length >= minLen that equal a contiguous run of one source word array.
+function runsAgainst(words, sources, minLen) {
+  const n = Math.min(minLen, 5), out = [];
+  const maps = sources.map((src) => {
+    const m = new Map();
+    for (let i = 0; i + n <= src.length; i++) {
+      const k = src.slice(i, i + n).join(' ');
+      if (!m.has(k)) m.set(k, []);
+      m.get(k).push(i);
+    }
+    return { src, m };
   });
-  return { text, cited, issues, total };
+  let i = 0;
+  while (i + n <= words.length) {
+    let best = 0;
+    const key = words.slice(i, i + n).join(' ');
+    for (const { src, m } of maps) {
+      for (const p of m.get(key) || []) {
+        let l = n;
+        while (i + l < words.length && p + l < src.length && words[i + l] === src[p + l]) l++;
+        if (l > best) best = l;
+      }
+    }
+    if (best >= minLen) { out.push([i, i + best]); i += best; } else i++;
+  }
+  return out;
 }
 
-// One call for the function and for the proofs. -> { ok, reasons, text (validated markdown), cited, words, sections }
+// Step 1. prefix: the text before the link. Returns { prefix, text } (text = the new link text) or null.
+function mergeDuplicate(prefix, linkText, note, shape) {
+  const lw = realWords(linkText);
+  const overlaps = (cand) => { const cw = realWords(cand); return cw.length >= 3 && lcs(cw, lw) >= Math.min(cw.length, lw.length) * 0.85; };
+  const tail = /[”"’*)\s]*$/.exec(prefix)[0];
+  if (/[”"’]/.test(tail)) {                       // a quoted line right before the link
+    const closer = [...tail].reverse().find((c) => '”"’'.includes(c));   // the OUTER closing mark decides the opening mark
+    const closeAt = prefix.length - tail.length + tail.lastIndexOf(closer);   // the outer closing mark itself
+    const open = prefix.lastIndexOf(closer === '”' ? '“' : closer === '"' ? '"' : '‘', closeAt - 1);
+    if (open >= 0 && closeAt - open <= 400) {
+      const x = prefix.slice(open + 1, closeAt).trim();
+      if (x && overlaps(x) && citationMatches(x, note, CITE, shape).ok) {
+        let from = open;
+        if (tail.includes('*') && prefix[from - 1] === '*') from--;
+        return { prefix: prefix.slice(0, from), text: x };
+      }
+    }
+    return null;
+  }
+  if (lw.length <= shape.promptCiteMaxWords) return null;   // unquoted words: only when the link is a whole note
+  const start = Math.max(0, prefix.length - 400);
+  const toks = tokensOf(prefix.slice(start));
+  if (!toks.length || !/^[\s,;:—–-]*$/.test(prefix.slice(start + toks[toks.length - 1].b))) return null;
+  const hay = (words) => ` ${words.join(' ')} `;
+  const inLink = hay(lw), inNote = hay(realWords(note));
+  for (let len = Math.min(shape.citeMaxWords, toks.length); len >= REPAIR.bareMinWords; len--) {
+    const cand = toks.slice(-len);
+    const needle = ` ${cand.map((t) => t.w).join(' ')} `;
+    if (!inLink.includes(needle) || !inNote.includes(needle)) continue;
+    const a = start + cand[0].a, b = start + cand[cand.length - 1].b;
+    return { prefix: prefix.slice(0, a), text: prefix.slice(a, b) };
+  }
+  return null;
+}
+
+// Step 4a. A quoted line (“…” or "…") whose words are mostly a run already quoted or linked earlier in the same paragraph is removed
+// whole (the model repeated its own quote). Links are never removed. Returns { line, removed }.
+function dropRepeatedQuotes(line) {
+  const ranges = [];
+  for (const re of [/\[[^\]\n]*\]\([^)\n]*\)/g, /“[^”\n]*”/g, /"[^"\n]*"/g]) for (const m of line.matchAll(re)) ranges.push({ a: m.index, b: m.index + m[0].length, link: m[0][0] === '[' });
+  ranges.sort((x, y) => x.a - y.a);
+  const earlier = [], cut = [];
+  let last = -1, removed = 0;
+  for (const r of ranges) {
+    if (r.a < last) continue;   // nested inside a range already seen
+    last = r.b;
+    const words = tokensOf(line.slice(r.a, r.b)).map((t) => t.w);
+    if (!r.link && words.length >= REPAIR.repeatWords) {
+      const covered = runsAgainst(words, earlier, REPAIR.repeatWords).reduce((n, [lo, hi]) => n + hi - lo, 0);
+      if (covered >= words.length * 0.6) { cut.push(r); removed += words.length; continue; }
+    }
+    earlier.push(words);
+  }
+  let res = '', at = 0;
+  for (const r of cut) { res += line.slice(at, r.a); at = r.b; }
+  return { line: cut.length ? res + line.slice(at) : line, removed };
+}
+
+// Step 4b. Remove plain words that repeat what the paragraph already quoted, or that copy a note.
+function scrubPlain(text, noteWordLists) {
+  let removed = 0;
+  const out = String(text).split('\n').map((line0) => {
+    if (!line0.trim() || /^\s*#{1,6}\s/.test(line0)) return line0;
+    const dq = dropRepeatedQuotes(line0);
+    const line = dq.line;
+    removed += dq.removed;
+    const prot = [];
+    for (const re of [/\[[^\]\n]*\]\([^)\n]*\)/g, /“[^”\n]*”/g, /"[^"\n]*"/g]) for (const m of line.matchAll(re)) prot.push([m.index, m.index + m[0].length]);
+    const inProt = (a) => prot.some(([x, y]) => a >= x && a < y);
+    const toks = tokensOf(line).map((t) => ({ ...t, p: inProt(t.a) }));
+    const protWords = [];
+    let cur = null;
+    for (const t of toks) { if (t.p) { if (!cur) protWords.push(cur = []); cur.push(t.w); } else cur = null; }
+    const drop = new Set();
+    for (let g = 0; g < toks.length;) {
+      if (toks[g].p) { g++; continue; }
+      let e = g;
+      while (e < toks.length && !toks[e].p) e++;
+      const words = toks.slice(g, e).map((t) => t.w);
+      for (const [lo, hi] of [...runsAgainst(words, protWords, REPAIR.repeatWords), ...runsAgainst(words, noteWordLists, REPAIR.dumpWords)]) for (let k = lo; k < hi; k++) drop.add(g + k);
+      g = e;
+    }
+    if (!drop.size) return dq.removed ? line.replace(/[ \t]{2,}/g, ' ').replace(/ +([.,;:!?])/g, '$1').replace(/([.!?])[.,;]+/g, '$1').replace(/^(\s*)[.,;:]\s*/, '$1') : line;
+    let res = '', at = 0;
+    const idx = [...drop].sort((x, y) => x - y);
+    for (let k = 0; k < idx.length;) {
+      let j = k;
+      while (j + 1 < idx.length && idx[j + 1] === idx[j] + 1) j++;
+      res += line.slice(at, toks[idx[k]].a);
+      at = toks[idx[j]].b;
+      removed += j - k + 1;
+      k = j + 1;
+    }
+    res += line.slice(at);
+    return res.replace(/[ \t]{2,}/g, ' ').replace(/ +([.,;:!?])/g, '$1').replace(/([.!?])[.,;]+/g, '$1').replace(/^(\s*)[.,;:]\s*/, '$1');
+  });
+  return { text: out.join('\n'), removed };
+}
+
+// hits: the notes in PROMPT ORDER (groupByBook(found.hits)). Returns { text, cited:[hit...] (distinct, first use first),
+// issues:[{kind:'unknown-id'|'too-short'|'too-long'|'no-match'}], total, repairs:{merged, dropped, scrubbed} } (counts only).
+export function resolveCitations(rawText, hits, cfg = CITE, shape = ANSWER_SHAPE) {
+  const list = Array.isArray(hits) ? hits : [];
+  const cited = [], issues = [], repairs = { merged: 0, dropped: 0, scrubbed: 0 };
+  const raw = String(rawText ?? '');
+  let total = 0, out = '', at = 0, m;
+  const re = new RegExp(WIDE_CITE_SOURCE, 'g');
+  while ((m = re.exec(raw))) {
+    total++;
+    let prefix = out + raw.slice(at, m.index);
+    at = m.index + m[0].length;
+    let words = m[1];
+    const key = m[2];
+    const k = /^\d{1,3}$/.test(key) ? parseInt(key, 10) : 0;
+    const hit = k >= 1 && k <= list.length ? list[k - 1] : null;
+    if (!hit) {
+      issues.push({ kind: 'unknown-id' });
+      if (realWords(words).length > REPAIR.dropWords) { repairs.dropped++; out = prefix; } else out = prefix + words;
+      continue;
+    }
+    const merged = mergeDuplicate(prefix, words, hit.text, shape);
+    if (merged) { prefix = merged.prefix; words = merged.text; repairs.merged++; }
+    const v = words.length > 280 ? { ok: false, reason: 'too-long' } : citationMatches(words, hit.text, cfg, shape);
+    if (!v.ok) {
+      issues.push({ kind: v.reason });
+      if (realWords(words).length > REPAIR.dropWords) { repairs.dropped++; out = prefix; } else out = prefix + words;
+      continue;
+    }
+    if (!cited.includes(hit)) cited.push(hit);
+    out = prefix + `[${words}](#n:${hit.id})`;
+  }
+  let text = out + raw.slice(at);
+  // step 3: nothing of a citation but a validated link may remain (a leftover is removed, whatever its length)
+  const ids = new Set(list.map((h) => h.id));
+  const keep = [];
+  text = text.replace(/\[[^\]\n]*\]\(#n:[^)\n]*\)?/g, (w) => {
+    const id = /\]\(#n:([^)]*)\)$/.exec(w);
+    if (id && ids.has(id[1]) && w.length <= 400) { keep.push(w); return `\u0001${keep.length - 1}\u0001`; }
+    return '';
+  }).replace(/\]\(#n:[^)\n]*\)?/g, '').replace(/#n:\S*/g, '').replace(/\u0001(\d+)\u0001/g, (_, i) => keep[+i]);
+  const sc = scrubPlain(text, list.map((h) => realWords(h.text)));
+  repairs.scrubbed = sc.removed;
+  return { text: sc.text, cited, issues, total, repairs };
+}
+
+// Step 5. Drop whole sections from the end until the plain text is at most max words (never below minSections sections).
+// The opening, the first sections and the closing synthesis paragraph stay.
+export function trimSections(text, max, shape = ANSWER_SHAPE) {
+  const headIdx = (ls) => ls.map((l, i) => (/^\s*#{1,6}\s/.test(l) ? i : -1)).filter((i) => i >= 0);
+  let cur = String(text), dropped = 0;
+  for (;;) {
+    if (countWords(markdownToPlain(cur)) <= max) break;
+    const lines = cur.split('\n');
+    const heads = headIdx(lines);
+    if (heads.length <= shape.minSections) break;
+    const tailParas = lines.slice(heads[heads.length - 1]).join('\n').split(/\n{2,}/);
+    if (tailParas.length < 2) break;   // no separate synthesis paragraph: nothing safe to keep
+    cur = lines.slice(0, heads[heads.length - 1]).join('\n').replace(/\s+$/, '') + '\n\n' + tailParas[tailParas.length - 1].trim();
+    dropped++;
+  }
+  return { text: cur, dropped };
+}
+
+// One call for the function and for the proofs. -> { ok, reasons, text (validated markdown), cited, words, sections, repairs }
 // reasons: the shape reasons (shared/zp-chat-md.js) plus 'bad-citation-id', 'citation-mismatch' (words not in that note) and
 // 'citation-length'. ok is true only when every citation was valid AND the shape passes.
 export function checkAnswer(rawText, hits, shape = ANSWER_SHAPE) {
-  const r = resolveCitations(rawText, hits);
-  const s = validateShape(parseMarkdown(r.text), shape);
+  const r = resolveCitations(rawText, hits, CITE, shape);
+  const t = shape.trimWords ? trimSections(r.text, shape.trimWords, shape) : { text: r.text, dropped: 0 };
+  const s = validateShape(parseMarkdown(t.text), shape);
   const reasons = [...s.reasons];
   for (const i of r.issues) {
     const name = i.kind === 'unknown-id' ? 'bad-citation-id' : i.kind === 'no-match' ? 'citation-mismatch' : 'citation-length';
     if (!reasons.includes(name)) reasons.push(name);
   }
-  return { ok: reasons.length === 0, reasons, text: r.text, cited: r.cited, words: s.words, sections: s.sections };
+  const cited = t.dropped ? r.cited.filter((h) => t.text.includes(`(#n:${h.id})`)) : r.cited;
+  return { ok: reasons.length === 0, reasons, text: t.text, cited, words: s.words, sections: s.sections, repairs: { ...r.repairs, trimmed: t.dropped } };
 }

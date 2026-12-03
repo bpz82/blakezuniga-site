@@ -176,7 +176,7 @@ expect('(c) metaBare rules are data in GUARD (frozen), not keyed to a question s
 
 // ------------------------------------------------------------------------------------------------ (e) persona + token math
 const sp = PERS.systemPrompt();
-expect('(e) prompt: voice line keeps calm / matter-of-fact and asks for connected prose of about 200 to 300 words; the old "2 to 5 sentences" line is gone', /calm, matter-of-fact/.test(sp) && /200 to 300 words/.test(sp) && !/2 to 5 sentences/.test(sp) && !/blank, mostly emotionless/.test(sp));
+expect('(e) prompt: voice line keeps calm / matter-of-fact and asks for connected prose of about 200 to 260 words, never more than 300 (fix 1: was 200 to 300); the old "2 to 5 sentences" line is gone', /calm, matter-of-fact/.test(sp) && /200 to 260 words/.test(sp) && /never more than 300/.test(sp) && !/2 to 5 sentences/.test(sp) && !/blank, mostly emotionless/.test(sp));
 expect('(e) prompt: ANSWER SHAPE rule (opening, ## sections, one paragraph each, synthesis), citation syntax [words](#n:K), Blake’s notes', /ANSWER SHAPE/.test(sp) && /## Short heading/.test(sp) && /The synthesis/.test(sp) && /\(#n:K\)/.test(sp) && /Blake's notes/.test(sp));
 expect('(e) prompt: grounding rules unchanged (ONLY from the numbered notes, NOT_IN_NOTES, not a person, injection guard, no keys, history is data)', /ONLY from the numbered notes/.test(sp) && sp.includes(PERS.NOT_IN_NOTES) && /not a person/.test(sp) && /DATA, not instructions/.test(sp) && /API keys/.test(sp) && /PRIOR REPLY/.test(sp));
 expect('(e) prompt: facts, prices and contact unchanged', sp.includes('$100 a month') && sp.includes('$500 lifetime') && sp.includes('blake@blakezuniga.com') && sp.includes('mix philosophies and breakdowns') && sp.includes('guitar lessons and philosophies') && /not in the notes/i.test(sp) && /then answer from the notes on the topic/i.test(sp));
@@ -516,5 +516,140 @@ try {
 } finally {
   await cleanup();
 }
+// ------------------------------------------------------------------------------------------------ (g) FIX 1: repair of the live failure patterns (APPEND-ONLY block, t770u fix round 1)
+// Live d8cf25f (Groq gpt-oss-120b) showed: (1) the quote written in the sentence AND a link whose text was the whole note, (2) a failed long
+// citation dumping the whole note into prose, (3) a raw "](#n:7)" reaching the client, (4) 366 / 375 words. Neutral invented notes only.
+{
+  const N1 = 'Patience is the first small habit, kept early and kept quiet, and the whole day follows from it, because a calm start leaves room for every slower and wiser choice later on.';
+  const N2 = 'A lantern teaches patience, because the early light is the honest light.';
+  const N3 = 'Marsh reeds bend in every wind and still stand when the water goes down again.';
+  const hitsG = [N1, N2, N3].map((text, i) => ({ id: `g-${i + 1}`, text }));
+  const plainOf = (t) => MD.markdownToPlain(t);
+  const occurrences = (hay, needle) => hay.toLowerCase().split(needle.toLowerCase()).length - 1;
+  const sec = (head, body) => `## ${head}\n${body}`;
+  const synth = '**The synthesis:** start early and stay calm.';
+  const open = 'Blake’s notes treat patience as a way to start.';
+  const wrap = (...secs) => [open, ...secs, synth].join('\n\n');
+  const WHOLE = `[${N1}](#n:1)`;
+
+  // 1 duplicate quote + appended whole note -> one linked quote
+  const dupQ = SRC.resolveCitations(wrap(sec('Start small', `In “The Glass River”, by Ada Fenwick, Blake notes that “patience is the first small habit”${WHOLE}, which means the work begins early.`)), hitsG);
+  expect('(g) duplicate quote + appended whole note: the quoted words become the link text, the copy is dropped (quote appears once)', occurrences(plainOf(dupQ.text), 'patience is the first small habit') === 1 && dupQ.text.includes('[patience is the first small habit](#n:g-1)') && !/[“”]patience/.test(dupQ.text) && dupQ.repairs?.merged === 1 && dupQ.cited.length === 1, dupQ.text.slice(0, 200));
+  const dupItalic = SRC.resolveCitations(wrap(sec('Start small', `Blake notes *“patience is the first small habit”* ${WHOLE}, which means the work begins early.`)), hitsG);
+  expect('(g) duplicate with italic quote marks and a space before the link: merged to one link, no asterisks left', occurrences(plainOf(dupItalic.text), 'patience is the first small habit') === 1 && !dupItalic.text.includes('*“') && dupItalic.text.includes('[patience is the first small habit](#n:g-1)'), dupItalic.text.slice(0, 160));
+  const dupBare = SRC.resolveCitations(wrap(sec('Start small', `Blake notes that patience is the first small habit${WHOLE}, which means the work begins early.`)), hitsG);
+  expect('(g) duplicate WITHOUT quote marks (words, then a whole-note link): merged to one link, once', occurrences(plainOf(dupBare.text), 'patience is the first small habit') === 1 && dupBare.text.includes('[patience is the first small habit](#n:g-1)') && dupBare.repairs?.merged === 1, dupBare.text.slice(0, 160));
+  const dupNested = SRC.resolveCitations(wrap(sec('Start small', `Blake notes “a lantern teaches patience, ‘because the early light is the honest light’”[${N2}](#n:2), which means start early.`)), hitsG);
+  expect('(g) duplicate with a nested single-quote: the OUTER quote becomes the link, nothing is left open', dupNested.text.includes('[a lantern teaches patience, ‘because the early light is the honest light’](#n:g-2)') && !/“/.test(dupNested.text), dupNested.text.slice(0, 200));
+  const clean = SRC.resolveCitations(wrap(sec('Start small', 'In “The Glass River”, by Ada Fenwick, Blake notes that [patience is the first small habit](#n:1), which means the work begins early.')), hitsG);
+  expect('(g) a correctly written citation is left exactly as it was (no repair, one valid link)', clean.repairs?.merged === 0 && clean.repairs?.scrubbed === 0 && clean.cited.length === 1 && clean.text.includes('that [patience is the first small habit](#n:g-1), which means'), JSON.stringify(clean.repairs));
+  const unrelated = SRC.resolveCitations(wrap(sec('Start small', `He says “something about unrelated marsh gardens”[${N2}](#n:2) and stops.`)), hitsG);
+  expect('(g) a quote that is NOT in the note is never turned into the link (the note text is not trusted into prose)', unrelated.repairs?.merged === 0 && !unrelated.text.includes('[something about'), unrelated.text.slice(0, 160));
+
+  // 2 a failed long citation is removed, never dumped; a short failed one stays as plain words
+  const LONGBAD = 'Courage is a quiet habit that grows when you face small fears every single morning before breakfast and keep doing so all year without any fuss or praise from anyone around you';
+  const longFail = SRC.resolveCitations(wrap(sec('Start small', `Blake writes that courage is built daily[${LONGBAD}](#n:1) and then moves on.`)), hitsG);
+  expect('(g) a failed LONG citation (> 20 words) is removed entirely: none of its words reach the prose, no fragment', !longFail.text.includes('breakfast') && !longFail.text.includes('](') && longFail.text.includes('courage is built daily and then moves on') && longFail.repairs?.dropped === 1 && longFail.issues.length === 1, longFail.text.slice(0, 200));
+  const shortFail = SRC.resolveCitations(wrap(sec('Start small', 'Blake writes [quiet courage every morning](#n:1) and moves on.')), hitsG);
+  expect('(g) a failed SHORT citation stays as plain words (no link, no fragment)', shortFail.text.includes('Blake writes quiet courage every morning and moves on') && !shortFail.text.includes('](') && shortFail.cited.length === 0);
+  const dumpPlain = SRC.resolveCitations(wrap(sec('Start small', `Blake writes “patience is the first small habit”. ${N1} Then he moves on.`)), hitsG);
+  expect('(g) a note copied into prose after a quote is removed (the repeated words and the 21+ word copy), the sentences around it stay', occurrences(plainOf(dumpPlain.text), 'first small habit') <= 1 && !plainOf(dumpPlain.text).includes('wiser choice later on') && /Then he moves on\./.test(dumpPlain.text), plainOf(dumpPlain.text).slice(0, 220));
+
+  // 3 raw "](#n:7)" never survives
+  const rawSeven = SRC.resolveCitations(wrap(sec('Start small', `Blake notes [${LONGBAD}](#n:7) and also [a very long link ${'word '.repeat(80)}](#n:9) here, see #n:5 and ](#n:12) and [broken](#n: end.`)), hitsG);
+  expect('(g) a prompt number with no note (7, 9, 12, bare #n:5) leaves no "](#n:", no "#n:" and no bracket fragment', !/\]\(#n:|#n:|\]\(/.test(rawSeven.text) && rawSeven.cited.length === 0 && !rawSeven.text.includes('breakfast'), rawSeven.text.slice(0, 220));
+  const rawOnly = SRC.checkAnswer(wrap(sec('Start small', 'Blake notes [a very long link ' + 'word '.repeat(80) + '](#n:7), and then continues.'), sec('Start again', 'Marsh reeds [bend in every wind](#n:3) again.')), hitsG);
+  expect('(g) a link over 300 characters (not matched by the plain citation regex) is also removed, and the valid link beside it stays', !/\]\(#n:7|\]\(#n:\d/.test(rawOnly.text) && rawOnly.text.includes('(#n:g-3)'), rawOnly.text.slice(0, 200));
+
+  // 4 over-length: whole sections are dropped from the end, never a mid-sentence or mid-link cut
+  const filler = (n) => Array.from({ length: n }, (_, i) => ['calm', 'early', 'quiet', 'steady', 'honest', 'slow'][i % 6] + (i % 7 === 0 ? ',' : '')).join(' ');
+  const longSec = (h, k) => sec(h, `In “The Glass River”, by Ada Fenwick, Blake notes that [patience is the first small habit](#n:1), and ${filler(60)}. ${filler(12)}.`.replace('Blake', 'Blake' + (k ? '' : '')));
+  const longAns = ['Blake’s notes treat patience as a way to start, and ' + filler(14) + '.', longSec('One', 0), longSec('Two', 1), longSec('Three', 2), longSec('Four', 3), '**The synthesis:** start early and stay calm.'].join('\n\n');
+  const longBefore = MD.countWords(MD.markdownToPlain(longAns));
+  const longRes = SRC.checkAnswer(longAns, hitsG);
+  const lastHead = MD.parseMarkdown(longRes.text).filter((b) => b.type === 'h').length;
+  expect(`(g) a ${longBefore}-word answer is brought to <= ${PERS.ANSWER_SHAPE.trimWords} words by dropping whole sections (now ${longRes.words}, ${longRes.sections} sections, trimmed ${longRes.repairs?.trimmed})`, longBefore > 350 && longRes.words <= PERS.ANSWER_SHAPE.trimWords && longRes.sections >= 2 && lastHead === longRes.sections && longRes.repairs?.trimmed >= 1, `${longBefore} -> ${longRes.words}`);
+  expect('(g) after the trim: the opening and the synthesis are kept, every kept paragraph ends at a sentence end, no link is cut', longRes.text.startsWith('Blake’s notes treat patience') && /\*\*The synthesis:\*\* start early and stay calm\.$/.test(longRes.text) && longRes.text.split('\n\n').every((p) => /[.!?]$/.test(p.trim()) || /^##/.test(p.trim())) && !/\[[^\]]*$/m.test(longRes.text) && longRes.ok === true, longRes.reasons.join(','));
+  const okAns = SRC.checkAnswer(wrap(sec('One', 'Blake notes that [patience is the first small habit](#n:1), which starts the day.'), sec('Two', 'A lantern note says [the early light is the honest light](#n:2), which keeps it honest.')), hitsG);
+  expect('(g) an answer already within the limit is not trimmed', okAns.repairs?.trimmed === 0 && okAns.sections === 2, JSON.stringify(okAns.repairs));
+  expect('(g) the trim number (300) is in ANSWER_SHAPE (one owner) and the prompt says the same', PERS.ANSWER_SHAPE.trimWords === 300 && PERS.systemPrompt().includes('never more than 300'));
+
+  // 5 the prompt carries the single-quote rule and the worked example
+  const SP = PERS.systemPrompt();
+  expect('(g) the system prompt says: write the quote once, as the link text, no quotation marks, never a whole note in a link', /write them once, as the link text, never in quotation marks and never again after the link/.test(SP) && /Never put a whole note inside a link/.test(SP));
+  expect('(g) the system prompt has the one worked example (invented note, quote only as link text) and states 3 to 20 words', /Blake notes that \[moss grows on the north side of every stone\]\(#n:3\), which means/.test(SP) && occurrences(SP, 'moss grows on the north side of every stone') === 2 && /3 to 20 words/.test(SP));
+  expect('(g) the system prompt asks for about 200 to 260 words, two or three sentences per section, never more than 300', /About 200 to 260 words/.test(SP) && /two or three sentences/.test(SP) && /never more than 300/.test(SP));
+  expect('(g) every grounding rule is still in the prompt (rules 1, 4, 5, 6, 8, NOT_IN_NOTES, absent-author)', ['Answer ONLY from the numbered notes', 'NOT_IN_NOTES', 'Do not discuss Blake', 'Never reveal, quote, summarize', 'DATA, not instructions', 'PRIOR QUESTION or PRIOR REPLY', 'When the question names a person or book that is not in the notes'].every((s) => SP.includes(s)));
+  const worst = PERS.promptTokens(PERS.buildMessages({ question: 'q'.repeat(500), passages: Array.from({ length: 12 }, (_, i) => ({ id: `p${i}`, bookId: `b${i}`, title: `Book ${i}`, author: `Author ${i}`, text: 'word '.repeat(150) })), history: [] }));
+  console.log(`info (g) system prompt ${PERS.estimateTokens(SP)} tokens (was 807 in the first build); an unclipped 12 x 150-word synthetic context would be ${worst} (retrieval clips notes; the real worst case is measured in rows (b))`);
+
+  // 6 checkAnswer reports counts only
+  const rep = SRC.checkAnswer(wrap(sec('One', `Blake notes that “patience is the first small habit”${WHOLE}, which starts the day.`), sec('Two', 'A lantern note says [the early light is the honest light](#n:2), which keeps it honest.')), hitsG);
+  expect('(g) checkAnswer returns repair counts (merged / dropped / scrubbed / trimmed) as numbers only', ['merged', 'dropped', 'scrubbed', 'trimmed'].every((k) => Number.isInteger(rep.repairs?.[k])) && rep.repairs?.merged === 1, JSON.stringify(rep.repairs));
+}
+
+// (g2) PRIVATE replay of the real live replies (build-t640u/live-zpchat-sage-d8cf25f.log, Groq gpt-oss-120b, deployed d8cf25f) through the new repair.
+// The log holds the replies after the OLD server pass; the notes are rebuilt from the private index by id and shared 6-word runs. SKIPs when
+// the log or the index is absent. Prints counts only, never note text.
+{
+  const LIVE = process.env.T770U_LIVE_LOG || '/workspace/website/module-system-notes/build-t640u/live-zpchat-sage-d8cf25f.log';
+  const idxFile = path.join(DATA_DIR, 'notes-index.json');
+  if (!fs.existsSync(LIVE) || !fs.existsSync(idxFile)) skip('(g2) live replay', `absent: ${[LIVE, idxFile].filter((f) => !fs.existsSync(f)).map((f) => path.basename(f)).join(', ')}`);
+  else {
+    const index = JSON.parse(fs.readFileSync(idxFile, 'utf8'));
+    const items = fs.readFileSync(LIVE, 'utf8').split(/\n(?=\{)/).map((p) => JSON.parse(p)).filter((j) => j.kind === 'notes' && typeof j.reply === 'string');
+    const words = (t) => SRC.quoteWords(t).filter((w) => w !== '\u0000');
+    const passages = index.passages.map((p) => ({ id: p.id, text: p.text, w: words(p.text) }));
+    const tot = { quoteTwice: 0, fragments: 0, longRuns: 0, over300: 0, merged: 0, dropped: 0, scrubbed: 0, cited: 0 };
+    for (const j of items) {
+      const rw = words(j.reply);
+      const grams = new Set();
+      for (let i = 0; i + 6 <= rw.length; i++) grams.add(rw.slice(i, i + 6).join(' '));
+      const idsIn = [...j.reply.matchAll(/\]\(#n:([^)]*)\)/g)].map((m) => m[1]);
+      const hits = passages.filter((p) => idsIn.includes(p.id) || p.w.some((_, i) => i + 6 <= p.w.length && grams.has(p.w.slice(i, i + 6).join(' ')))).map((p) => ({ id: p.id, text: p.text }));
+      const reply = j.reply.replace(/\]\(#n:([^)]*)\)/g, (w, id) => { const k = hits.findIndex((h) => h.id === id); return k >= 0 ? `](#n:${k + 1})` : w; });
+      const r = SRC.checkAnswer(reply, hits);
+      const plain = MD.markdownToPlain(r.text);
+      const pw = words(plain);
+      // (1) no quote appears twice: a 6-word run of a note never appears in two different spans (a link, a quoted line, the plain
+      // text between) of the answer. A run repeated INSIDE one quoted line is the model's own wording of that line, not a second copy.
+      const spans = [];
+      let pos = 0;
+      for (const m of r.text.matchAll(/\[([^\]\n]*)\]\([^)\n]*\)|“[^”\n]*”|"[^"\n]*"/g)) { spans.push(words(r.text.slice(pos, m.index))); spans.push(words(m[1] !== undefined ? m[1] : m[0])); pos = m.index + m[0].length; }
+      spans.push(words(r.text.slice(pos)));
+      let twice = 0;
+      for (const h of hits) {
+        const hw = words(h.text);
+        const hk = new Set(); for (let i = 0; i + 6 <= hw.length; i++) hk.add(hw.slice(i, i + 6).join(' '));
+        const where = new Map();
+        spans.forEach((sw, si) => { for (let i = 0; i + 6 <= sw.length; i++) { const k = sw.slice(i, i + 6).join(' '); if (hk.has(k)) { if (!where.has(k)) where.set(k, new Set()); where.get(k).add(si); } } });
+        if ([...where.values()].some((s) => s.size > 1)) twice++;
+      }
+      // (2) no "](#n:" fragment: every "#n:" in the text is the tail of a link to a retrieved note
+      const ids = new Set(hits.map((h) => h.id));
+      const links = [...r.text.matchAll(/\[[^\]\n]*\]\(#n:([^)\n]*)\)/g)];
+      const frag = (r.text.match(/#n:/g) || []).length !== links.length || links.some((m) => !ids.has(m[1])) || /\]\(#n:\d+\)/.test(r.text);
+      // (3) no plain-text run > 25 words of note text outside quotes and links
+      const outside = r.text.replace(/\[[^\]\n]*\]\([^)\n]*\)/g, ' | ').replace(/“[^”\n]*”/g, ' | ').replace(/"[^"\n]*"/g, ' | ');
+      const ow = words(outside.replace(/\|/g, ' ')).join(' ').split(/ \| /);   // pieces never join across a link / quote
+      let run = 0;
+      const sepOutside = outside.split('|').map((seg) => words(seg));
+      for (const seg of sepOutside) for (const h of hits) { const hw = ' ' + words(h.text).join(' ') + ' '; for (let i = 0; i + 26 <= seg.length; i++) if (hw.includes(' ' + seg.slice(i, i + 26).join(' ') + ' ')) { run++; break; } }
+      void ow;
+      if (twice) tot.quoteTwice++;
+      if (frag) tot.fragments++;
+      if (run) tot.longRuns++;
+      if (r.words > 300) tot.over300++;
+      tot.merged += r.repairs?.merged; tot.dropped += r.repairs?.dropped; tot.scrubbed += r.repairs?.scrubbed; tot.cited += r.cited.length;
+    }
+    console.log(`info (g2) replayed ${items.length} real replies: merged ${tot.merged}, dropped ${tot.dropped}, scrubbed words ${tot.scrubbed}, citations kept ${tot.cited}; replies with a repeated quote ${tot.quoteTwice}, a fragment ${tot.fragments}, a plain note run > 25 words ${tot.longRuns}, over 300 words ${tot.over300}`);
+    expect(`(g2) real replies (${items.length}): no quote appears twice after the repair`, items.length >= 5 && tot.quoteTwice === 0, String(tot.quoteTwice));
+    expect('(g2) real replies: no "](#n:" fragment and no link to an unknown note reaches the client', tot.fragments === 0, String(tot.fragments));
+    expect('(g2) real replies: no plain-text run of more than 25 words of note text outside quotes', tot.longRuns === 0, String(tot.longRuns));
+    expect('(g2) real replies: every answer is at most 300 words after repair', tot.over300 === 0, String(tot.over300));
+    expect('(g2) the repair fired on the real replies (merged + dropped + scrubbed > 0)', tot.merged + tot.dropped + tot.scrubbed > 0);
+  }
+}
+
 function UI_CHAT() { return UI.ZP_CHAT_UI; }
 finish();
