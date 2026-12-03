@@ -1,0 +1,350 @@
+/*
+ * shared/zp-apply-form.js (t715u, Blake t715u: "make it so people can't mess up", apply form shell, preview only).
+ * OWNS: the Apply for Access modal (look, fields, copy, typo guard, submit, sending / success / failure states) and its mount.
+ * READS (never re-types): the offer sentence from shared/zp-access-offer.js, the typo + TLD check from shared/zp-email-check.js,
+ * the field rules and limits from shared/zp-apply-validate.js, and the submit label from the page's own button text.
+ *
+ * POP IN / OUT: ZP_APPLY.enabled (below). false => mount() adds NO listener and returns null, so the button does nothing, exactly as
+ * before t715u. zuniga-philosophy/zp-landing.js has ONE mount line (import + mount(document)), caught like the gold-title mount.
+ *
+ * Behaviour: <dialog> (native focus trap, Esc, backdrop tap closes, focus returns to the button), body scroll locked while open,
+ * safe-area insets, 16px+ inputs (no iOS zoom), 44px+ targets. Email: checked on blur; a known typo shows "Did you mean ...?" with a
+ * one-tap fix and blocks submit (there is no skip option for a typo or a bad ending). Submit is blocked client-side and the server
+ * refuses the same typos (functions/api/zp-apply.js). Nothing is stored (no localStorage), nothing is logged (no console output
+ * of values). Reduced motion: no animation. Styles are injected once by this module (id zpa-style, classes prefixed zpa-).
+ */
+import { checkEmail } from './zp-email-check.js';
+import { validateSubmission, VALIDATION_MESSAGES, HONEYPOT_FIELD } from './zp-apply-validate.js';
+import { offerLine, ZP_OFFER, hexToRgba } from './zp-access-offer.js';
+
+// THE pop-in flag and the wiring. enabled=false: the page's Apply button does nothing (no listener is added).
+export const ZP_APPLY = Object.freeze({
+  enabled: true,
+  endpoint: '/api/zp-apply',       // the Pages Function (functions/api/zp-apply.js)
+  buttonSelector: '.zp-apply',     // the existing Apply for Access button on the page; its text is the submit label
+  requestTimeoutMs: 15000,
+});
+
+// Every label and message the modal shows, in one frozen object (the email and the function have their own copy).
+const COPY = Object.freeze({
+  kicker: 'ZUNIGA PHILOSOPHY',
+  phoneLabel: 'Phone',
+  consent: 'By entering your number you agree to receive texts from Blake Zuniga. Msg & data rates may apply. Reply STOP to opt out.',
+  emailLabel: 'Email',
+  nameLabel: 'Name (optional)',
+  paragraphLabel: 'In a paragraph or so, describe why you think this would be useful to you.',
+  didYouMean: (s) => `Did you mean ${s}?`,
+  useSuggestion: (s) => `Use ${s}`,
+  close: 'Close',
+  sending: 'Sending…',
+  invalid: 'Please fix the highlighted fields.',
+  failure: "Couldn't send that right now, please try again.",
+  successTitle: "You're in the queue",
+  successBody: 'Thanks. We have your request and will be in touch. We will text you soon.',
+  done: 'Close',
+});
+
+// Brand colours. The gold is the ONE brand gold (shared/zp-access-offer.js brandGold).
+const THEME = Object.freeze({
+  gold: ZP_OFFER.brandGold,
+  text: ZP_OFFER.cream,
+  soft: '#e9e4d6',
+  muted: '#b9b3a4',
+  error: '#ffb3a3',
+  ink: '#1a1205',
+});
+
+function css() {
+  const g = THEME.gold;
+  const ga = (a) => hexToRgba(g, a);   // translucent gold, derived from the one brand gold
+  return `
+dialog.zpa-dialog{position:fixed;inset:0;box-sizing:border-box;width:100%;height:100%;max-width:100%;max-height:100%;margin:0;border:0;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:transparent;color:${THEME.text};}
+dialog.zpa-dialog[open]{display:flex;align-items:center;justify-content:center;}
+dialog.zpa-dialog::backdrop{background:rgba(5,5,7,.8);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);}
+.zpa-sheet{position:relative;box-sizing:border-box;width:min(100%,480px);max-height:100%;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:26px 22px 22px;border-radius:22px;background:linear-gradient(180deg,rgba(26,26,33,.95),rgba(10,10,13,.97));box-shadow:inset 0 0 0 1px ${ga(.26)},0 30px 90px rgba(0,0,0,.7);font-family:'Times New Roman',Times,serif;}
+.zpa-sheet::before{content:"";position:absolute;left:12%;right:12%;top:0;height:1px;background:linear-gradient(90deg,transparent,${g},transparent);}
+.zpa-sheet [hidden]{display:none !important;}
+.zpa-kicker{margin:0 0 6px;font-family:'Zuniga Mission','Times New Roman',serif;font-size:13px;letter-spacing:.22em;color:${g};}
+.zpa-title{margin:0 0 10px;padding-right:44px;font-family:'Zuniga Mission','Times New Roman',serif;font-weight:400;font-size:30px;line-height:1.1;color:${THEME.text};outline:none;}
+.zpa-offer{margin:0 0 18px;padding:0 0 0 12px;border-left:2px solid ${g};font-size:17px;line-height:1.45;color:${THEME.soft};}
+.zpa-close{position:absolute;top:6px;right:6px;width:44px;height:44px;margin:0;padding:0;border:0;border-radius:50%;background:transparent;color:${THEME.text};font-size:28px;line-height:1;cursor:pointer;}
+.zpa-field{margin:0 0 14px;}
+.zpa-field>label{display:block;margin:0 0 6px;font-size:15px;color:${g};}
+.zpa-input{display:block;box-sizing:border-box;width:100%;min-height:48px;margin:0;padding:12px 14px;border-radius:12px;border:1px solid ${ga(.3)};background:rgba(255,255,255,.05);color:${THEME.text};font:16px/1.3 'Times New Roman',Times,serif;-webkit-appearance:none;appearance:none;}
+.zpa-input:focus{outline:none;border-color:${g};box-shadow:0 0 0 3px ${ga(.2)};}
+.zpa-input[aria-invalid="true"]{border-color:${THEME.error};}
+textarea.zpa-input{min-height:112px;resize:vertical;}
+.zpa-consent{margin:8px 2px 0;font-size:13px;line-height:1.4;color:${THEME.muted};}
+.zpa-err{margin:6px 2px 0;font-size:14px;line-height:1.35;color:${THEME.error};}
+.zpa-err:empty,.zpa-form-err:empty{display:none;}
+.zpa-typo{margin:8px 2px 0;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;font-size:15px;color:${g};}
+.zpa-use{min-height:44px;padding:8px 16px;border-radius:999px;border:1px solid ${g};background:${ga(.12)};color:${g};font:15px 'Zuniga Mission','Times New Roman',serif;cursor:pointer;}
+.zpa-hp{position:absolute !important;left:-10000px !important;width:1px;height:1px;overflow:hidden;opacity:0;}
+.zpa-submit{display:block;width:100%;min-height:52px;margin:8px 0 0;padding:0 18px;border:0;border-radius:999px;position:relative;overflow:hidden;background:linear-gradient(135deg,#fff1bd 0%,${g} 45%,#9c6d1c 100%);color:${THEME.ink};font-family:'Zuniga Mission','Times New Roman',serif;font-size:18px;letter-spacing:.02em;cursor:pointer;box-shadow:0 10px 26px ${ga(.22)};}
+.zpa-submit:disabled{opacity:.6;cursor:default;}
+.zpa-submit::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.6),transparent);transform:skewX(-18deg);pointer-events:none;}
+.zpa-form-err{margin:10px 2px 0;font-size:15px;line-height:1.35;color:${THEME.error};}
+.zpa-done h3{margin:0 0 10px;font-family:'Zuniga Mission','Times New Roman',serif;font-weight:400;font-size:26px;color:${g};outline:none;}
+.zpa-done p{margin:0 0 18px;font-size:17px;line-height:1.5;color:${THEME.soft};}
+.zpa-done .zpa-submit{display:inline-block;width:auto;min-width:50%;}
+@media (prefers-reduced-motion: no-preference){
+  .zpa-sheet{animation:zpa-in .28s ease-out both;}
+  .zpa-submit::after{animation:zpa-sheen 3.6s ease-in-out infinite;}
+}
+@keyframes zpa-in{from{opacity:0;transform:translateY(14px) scale(.985);}to{opacity:1;transform:none;}}
+@keyframes zpa-sheen{0%{left:-60%;}55%,100%{left:120%;}}
+`;
+}
+
+// small DOM helper: props { class, text, on<event>, attribute: value (true = boolean attribute, false/null = omitted) }
+function h(doc, tag, props, kids) {
+  const n = doc.createElement(tag);
+  for (const k of Object.keys(props || {})) {
+    const v = props[k];
+    if (k === 'class') n.className = v;
+    else if (k === 'text') n.textContent = v;
+    else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+    else if (v === true) n.setAttribute(k, '');
+    else if (v !== false && v !== null && v !== undefined) n.setAttribute(k, String(v));
+  }
+  for (const c of kids || []) n.appendChild(c);
+  return n;
+}
+
+// The controller: builds the dialog on first open, owns the state. trigger = the page's Apply button.
+function createController(doc, trigger) {
+  let dlg = null, refs = null, busy = false, prevOverflow = '';
+  const label = (trigger.textContent || '').trim();   // the submit label IS the page's button text (no second copy)
+
+  const setErr = (name, msg) => {
+    const f = refs.fields[name];
+    if (!f) return;
+    f.err.textContent = msg || '';
+    if (f.input) f.input.setAttribute('aria-invalid', msg ? 'true' : 'false');
+  };
+  const clearErrs = () => { for (const k of Object.keys(refs.fields)) setErr(k, ''); refs.formErr.textContent = ''; };
+  const clearInvalidNote = () => { if (refs.formErr.textContent === COPY.invalid) refs.formErr.textContent = ''; };   // the form-level note goes once the fix is taken or the field changes
+  const hideNotice = () => { refs.typo.hidden = true; refs.typoText.textContent = ''; refs.useBtn.textContent = ''; refs.useBtn.onclick = null; };
+  const showNotice = (suggestion) => {
+    refs.typoText.textContent = COPY.didYouMean(suggestion);
+    refs.useBtn.textContent = COPY.useSuggestion(suggestion);
+    refs.useBtn.onclick = () => {           // one tap: the field takes the suggestion, the notice clears
+      refs.fields.email.input.value = suggestion;
+      hideNotice();
+      setErr('email', '');
+      clearInvalidNote();
+      refs.fields.email.input.focus();
+    };
+    refs.typo.hidden = false;
+  };
+  const focusFirst = (names) => {
+    const first = names.find((n) => refs.fields[n] && refs.fields[n].err.textContent);
+    if (first) refs.fields[first].input.focus();
+  };
+
+  // on blur: the email is checked as soon as the person leaves the field
+  const checkEmailField = () => {
+    const raw = refs.fields.email.input.value;
+    if (!raw.trim()) { setErr('email', ''); hideNotice(); return; }
+    const c = checkEmail(raw);
+    if (c.ok) { setErr('email', ''); hideNotice(); return; }
+    if (c.reason === 'typo') { setErr('email', VALIDATION_MESSAGES.emailTypo); showNotice(c.suggestion); return; }
+    hideNotice();
+    setErr('email', c.reason === 'tld' ? VALIDATION_MESSAGES.emailTld : VALIDATION_MESSAGES.email);
+  };
+
+  const showDone = () => {
+    refs.form.hidden = true;
+    refs.done.hidden = false;
+    refs.form.reset();
+    refs.doneTitle.focus();
+  };
+
+  const send = async (body) => {
+    busy = true;
+    refs.submit.disabled = true;
+    refs.submit.textContent = COPY.sending;
+    refs.formErr.textContent = '';
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), ZP_APPLY.requestTimeoutMs);
+    let res = null, data = null;
+    try {
+      res = await fetch(ZP_APPLY.endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify(body),
+        credentials: 'same-origin',
+        cache: 'no-store',
+        redirect: 'error',
+        signal: ctl.signal,
+      });
+      data = await res.json().catch(() => null);
+    } catch (_) {
+      res = null;                       // network error or timeout: the friendly failure below (no detail is shown or logged)
+    } finally {
+      clearTimeout(timer);
+    }
+    busy = false;
+    refs.submit.disabled = false;
+    refs.submit.textContent = label;
+    if (res && res.ok && data && data.ok === true) { showDone(); return; }
+    if (res && res.status === 422 && data && data.errors) {
+      for (const k of Object.keys(data.errors)) if (refs.fields[k]) setErr(k, data.errors[k]);
+      if (data.field === 'email' && data.suggestion) showNotice(data.suggestion);
+      refs.formErr.textContent = COPY.invalid;
+      focusFirst(['phone', 'email', 'name', 'paragraph']);
+      return;
+    }
+    refs.formErr.textContent = COPY.failure;   // the typed values stay in the fields
+  };
+
+  const onSubmit = (e) => {
+    e.preventDefault();
+    if (busy) return;
+    clearErrs();
+    const body = {
+      phone: refs.fields.phone.input.value,
+      email: refs.fields.email.input.value,
+      name: refs.fields.name.input.value,
+      paragraph: refs.fields.paragraph.input.value,
+      [HONEYPOT_FIELD]: refs.hp.value,
+    };
+    // a typo or bad ending never reaches the endpoint (checked even when the honeypot is filled)
+    if (body.email.trim() && !checkEmail(body.email).ok) {
+      checkEmailField();
+      refs.formErr.textContent = COPY.invalid;
+      refs.fields.email.input.focus();
+      return;
+    }
+    const v = validateSubmission(body);
+    if (!v.ok && !v.bot) {
+      for (const k of Object.keys(v.errors)) if (refs.fields[k]) setErr(k, v.errors[k]);
+      if (v.suggestion) showNotice(v.suggestion.value);
+      refs.formErr.textContent = COPY.invalid;
+      focusFirst(['phone', 'email', 'name', 'paragraph']);
+      return;
+    }
+    send(body);
+  };
+
+  // one labelled field with its own polite error line
+  const field = (name, labelText, input) => {
+    const err = h(doc, 'p', { class: 'zpa-err', id: 'zpa-' + name + '-err', 'aria-live': 'polite' });
+    input.setAttribute('aria-describedby', 'zpa-' + name + '-err');
+    return { wrap: h(doc, 'div', { class: 'zpa-field' }, [h(doc, 'label', { for: input.id, text: labelText }), input, err]), input, err };
+  };
+
+  function build() {
+    if (!doc.getElementById('zpa-style')) doc.head.appendChild(h(doc, 'style', { id: 'zpa-style', text: css() }));
+
+    const phoneIn = h(doc, 'input', { class: 'zpa-input', id: 'zpa-phone', name: 'phone', type: 'tel', autocomplete: 'tel', inputmode: 'tel', required: true, 'aria-required': 'true', spellcheck: 'false' });
+    const consent = h(doc, 'p', { class: 'zpa-consent', id: 'zpa-phone-consent', text: COPY.consent });
+    phoneIn.setAttribute('aria-describedby', 'zpa-phone-consent zpa-phone-err');
+    const phone = { wrap: null, input: phoneIn, err: h(doc, 'p', { class: 'zpa-err', id: 'zpa-phone-err', 'aria-live': 'polite' }) };
+    phone.wrap = h(doc, 'div', { class: 'zpa-field' }, [h(doc, 'label', { for: 'zpa-phone', text: COPY.phoneLabel }), phoneIn, consent, phone.err]);
+
+    const emailIn = h(doc, 'input', { class: 'zpa-input', id: 'zpa-email', name: 'email', type: 'email', autocomplete: 'email', inputmode: 'email', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', required: true, 'aria-required': 'true' });
+    const typoText = h(doc, 'span', { class: 'zpa-typo-text' });
+    const useBtn = h(doc, 'button', { type: 'button', class: 'zpa-use' });
+    const typo = h(doc, 'div', { class: 'zpa-typo', id: 'zpa-typo', 'aria-live': 'polite', hidden: true }, [typoText, useBtn]);
+    emailIn.addEventListener('blur', checkEmailField);
+    emailIn.addEventListener('input', clearInvalidNote);
+    const email = field('email', COPY.emailLabel, emailIn);
+    email.input.setAttribute('aria-describedby', 'zpa-email-err zpa-typo');
+    email.wrap.insertBefore(typo, email.err);
+
+    const nameIn = h(doc, 'input', { class: 'zpa-input', id: 'zpa-name', name: 'name', type: 'text', autocomplete: 'name', spellcheck: 'false' });
+    const name = field('name', COPY.nameLabel, nameIn);
+    const paraIn = h(doc, 'textarea', { id: 'zpa-paragraph', name: 'paragraph', rows: 4, class: 'zpa-input', required: true, 'aria-required': 'true' });
+    const paragraph = field('paragraph', COPY.paragraphLabel, paraIn);
+
+    const hp = h(doc, 'input', { id: 'zpa-hp', class: 'zpa-hp', name: HONEYPOT_FIELD, type: 'text', tabindex: -1, 'aria-hidden': 'true', autocomplete: 'off' });
+    const formErr = h(doc, 'p', { class: 'zpa-form-err', 'aria-live': 'polite' });
+    const submit = h(doc, 'button', { type: 'submit', class: 'zpa-submit', text: label });
+    const form = h(doc, 'form', { class: 'zpa-form', novalidate: true, autocomplete: 'on' }, [
+      phone.wrap, email.wrap, name.wrap, paragraph.wrap, hp, formErr, submit,
+    ]);
+    form.addEventListener('submit', onSubmit);
+
+    const doneTitle = h(doc, 'h3', { tabindex: -1, text: COPY.successTitle });
+    const done = h(doc, 'div', { class: 'zpa-done', hidden: true }, [
+      doneTitle,
+      h(doc, 'p', { text: COPY.successBody }),
+      h(doc, 'button', { type: 'button', class: 'zpa-submit', text: COPY.done, onclick: () => close() }),
+    ]);
+
+    const titleEl = h(doc, 'h2', { class: 'zpa-title', id: 'zpa-title', tabindex: -1, text: label });
+    const sheet = h(doc, 'div', { class: 'zpa-sheet' }, [
+      h(doc, 'button', { type: 'button', class: 'zpa-close', 'aria-label': COPY.close, text: '×', onclick: () => close() }),
+      h(doc, 'p', { class: 'zpa-kicker', text: COPY.kicker }),
+      titleEl,
+      h(doc, 'p', { class: 'zpa-offer', id: 'zpa-offer', text: offerLine() }),
+      form, done,
+    ]);
+
+    dlg = h(doc, 'dialog', { class: 'zpa-dialog', 'aria-labelledby': 'zpa-title', 'aria-describedby': 'zpa-offer' }, [sheet]);
+    doc.body.appendChild(dlg);
+    refs = {
+      dlg, form, done, doneTitle, submit, formErr, hp, typo, typoText, useBtn, titleEl,
+      fields: { phone, email, name, paragraph },
+    };
+    dlg.addEventListener('close', onClosed);
+    dlg.addEventListener('click', (e) => { if (e.target === dlg) close(); });   // backdrop tap
+    dlg.addEventListener('keydown', trapTab);
+  }
+
+  // Tab stays inside the dialog (the native modal does this; this keeps it true on every browser)
+  function trapTab(e) {
+    if (e.key !== 'Tab') return;
+    const items = [...dlg.querySelectorAll('button, input, textarea')].filter((n) => !n.disabled && n.tabIndex !== -1 && !n.closest('[hidden]'));
+    if (!items.length) return;
+    const first = items[0], last = items[items.length - 1];
+    const at = doc.activeElement;
+    if (e.shiftKey && (at === first || !dlg.contains(at))) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && at === last) { e.preventDefault(); first.focus(); }
+  }
+
+  function onClosed() {
+    doc.body.style.overflow = prevOverflow;
+    trigger.focus();
+  }
+
+  function open(e) {
+    if (e && e.preventDefault) e.preventDefault();
+    if (!dlg) build();
+    if (dlg.open) return;
+    prevOverflow = doc.body.style.overflow;
+    doc.body.style.overflow = 'hidden';                // scroll lock while the sheet is up
+    if (typeof dlg.showModal === 'function') dlg.showModal();
+    else dlg.setAttribute('open', '');                 // very old browsers: visible, no native modal
+    refs.titleEl.focus();                              // focus the heading (not a field: no keyboard pops up on open)
+  }
+
+  function close() {
+    if (!dlg) return;
+    if (typeof dlg.close === 'function' && dlg.open) dlg.close();
+    else if (dlg.hasAttribute('open')) { dlg.removeAttribute('open'); onClosed(); }
+  }
+
+  return { open, close };
+}
+
+// mount(doc) -> { trigger, open, close, unmount } | null. null = disabled (ZP_APPLY.enabled false) or no button on the page.
+// Adds ONE click listener to the page's button, and nothing else until the first click.
+export function mount(doc = globalThis.document) {
+  if (!ZP_APPLY.enabled) return null;
+  const trigger = doc && doc.querySelector(ZP_APPLY.buttonSelector);
+  if (!trigger) return null;
+  const ctl = createController(doc, trigger);
+  trigger.addEventListener('click', ctl.open);
+  return {
+    trigger,
+    open: ctl.open,
+    close: ctl.close,
+    unmount() { trigger.removeEventListener('click', ctl.open); ctl.close(); },
+  };
+}
+
+// exported for the proof only (copy and theme are read-only; nothing else from this module is a copy)
+export const APPLY_COPY = COPY;
+export const APPLY_THEME = THEME;

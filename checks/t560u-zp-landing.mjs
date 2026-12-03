@@ -272,7 +272,9 @@ t('no imports / src / href of home modules (harness, widgets, widget-ids, chrome
 // old inline `(navigator.maxTouchPoints || 0) > 0`; device.js imports nothing). No other specifier added; every other row unchanged.
 // t704u MC (tight): + exactly '../shared/gold-title.js' (zp-landing.js dynamic-imports the gold title insert and calls mount once).
 // The addons (FontLoader, TextGeometry) stay in shared/gold-title.js and are NOT allowed in any zuniga-philosophy/ file. No other specifier added.
-const ALLOWED = new Set(['./zp-entrance.js', './zp-scene.js', './zp-fit.js', './zp-font.js', './zp-orbit.js', 'three', './notebook.skin.js', '../shared/stage.js', '../shared/skin.js', '../shared/orbit.js', '../shared/assets.js', '../shared/device.js', '../shared/gold-title.js']); // t640u MC: + the ZP orbit module (dynamic import)
+// t715u MC (tight): + exactly '../shared/zp-apply-form.js' (zp-landing.js dynamic-imports the apply form and calls mount(document) once).
+// No other specifier added; the form's own imports live in shared/, outside this whitelist's scope.
+const ALLOWED = new Set(['./zp-entrance.js', './zp-scene.js', './zp-fit.js', './zp-font.js', './zp-orbit.js', 'three', './notebook.skin.js', '../shared/stage.js', '../shared/skin.js', '../shared/orbit.js', '../shared/assets.js', '../shared/device.js', '../shared/gold-title.js', '../shared/zp-apply-form.js']); // t640u MC: + the ZP orbit module (dynamic import)
 const jsSpecs = [land, sceneJs, rd(ZP + '/zp-entrance.js'), fitSrc, fontJs, rd(ZP + '/zp-orbit.js'), rd(ZP + '/notebook.skin.js')].map(strip).flatMap((s) => [...s.matchAll(/(?:\bimport\s*\(\s*|\bfrom\s+|^\s*import\s+)['"]([^'"]+)['"]/gm)].map((m) => m[1]));
 const badSpecs = jsSpecs.filter((s) => !ALLOWED.has(s));
 t('t619u MC: JS imports only zp-*.js + three (no addons)', jsSpecs.includes('three') && jsSpecs.includes('./zp-fit.js') && badSpecs.length === 0, badSpecs.join(' '));

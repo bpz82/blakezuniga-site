@@ -14,6 +14,10 @@ import { canvasSize } from '../shared/skin.js';
 import { hasTouchPoints } from '../shared/device.js';
 import NOTEBOOK_SKIN from './notebook.skin.js';
 
+// t715u apply form (shared/zp-apply-form.js): the one mount call. Wires the page's Apply for Access button to the modal. A failed import
+// leaves the button doing nothing (as before). Pop out = ZP_APPLY.enabled = false in that file (mount then adds no listener).
+import('../shared/zp-apply-form.js').then((A) => A.mount(document)).catch((e) => console.warn('[zp] apply form unavailable:', e && e.message ? e.message : e));
+
 const LOAD_TIMEOUT_MS = 12000;
 const FONT_WAIT_MS = 2500; // first frame waits this long for the title font
 
