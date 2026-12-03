@@ -27,7 +27,8 @@ const TEMPLATE = 'emails/zp-application-received.html';
 const RENDER = 'emails/zp-application-received.render.mjs';
 const PREVIEW = 'emails/zp-application-received-preview.html';
 const SIG = 'assets/email/blake-signature.png';
-const GIF = 'assets/email/zp-gold-title.gif';
+const GIF = 'assets/email/zp-application-received-title.gif';   // t751u: Email 1's own compressed title
+const GIF_MAX_BYTES = 150 * 1024;
 
 const BODY_1 = 'Thank you so much for your interest in Zuniga Philosophy.';
 const BODY_2 = 'Blake reviews every applicant personally, if he has any questions you might get a call, text, or email.';
@@ -51,7 +52,7 @@ t('the template exists (emails/zp-application-received.html)', exists(TEMPLATE))
 t('the renderer exists (emails/zp-application-received.render.mjs)', exists(RENDER));
 t('the preview exists at the clean path (emails/zp-application-received-preview.html -> /emails/zp-application-received-preview)', exists(PREVIEW));
 t('the signature PNG exists (assets/email/blake-signature.png)', exists(SIG));
-t('the gold title GIF (reused, not recaptured) exists (assets/email/zp-gold-title.gif)', exists(GIF));
+t('the compressed gold title GIF exists (assets/email/zp-application-received-title.gif)', exists(GIF));
 t('the 24h template, its renderer and its preview are kept (email 2 needs them later)', ['emails/zp-24h-access.html', 'emails/zp-24h-access.render.mjs', 'emails/zp-24h-access-preview.html'].every(exists));
 t('the original signature JPG and the notes folder are NOT in the repo', !exists('assets/email/blake-signature-original.jpg') && !exists('zp-email1-notes') && !exists('module-system-notes') && !(exists('assets/email') && fs.readdirSync(path.join(ROOT, 'assets/email')).some((f) => /signature-gmail|blake-signature-original/.test(f))));
 
@@ -59,7 +60,6 @@ t('the original signature JPG and the notes folder are NOT in the repo', !exists
 section('2. the renderer fills every token and fails closed');
 const RN = await imp(RENDER);
 const TH = await imp('shared/zp-theme.js');
-const HERO = await imp('shared/zp-hero.js');
 const PERS = await imp('shared/zp-email-personalize.js');
 const ACC = await imp('emails/zp-24h-access.render.mjs');
 const MAIL = await imp('shared/zp-mail.js');
@@ -128,23 +128,25 @@ section('5. the gold title GIF: present, small-to-medium, not full-bleed (same a
 const gifBuf = rb(GIF);
 if (gifBuf) {
   const gw = gifBuf.readUInt16LE(6), gh = gifBuf.readUInt16LE(8);
-  t('the asset is a GIF (GIF89a) at the hero geometry (600 x 338, the reused gold-title asset)', gifBuf.slice(0, 3).toString() === 'GIF' && gw === HERO_W(HERO) && gh === HERO_H(HERO), `${gw}x${gh}`);
+  const nat = RN.HERO && RN.HERO.natural ? RN.HERO.natural : {};
+  t('the asset is a GIF at the renderer\'s native geometry (RN.HERO.natural, 400 x 225)', gifBuf.slice(0, 3).toString() === 'GIF' && gw === nat.width && gh === nat.height && gw === 400 && gh === 225, `${gw}x${gh}`);
+  t('the GIF is within the size cap (<= 150 KB; the original was ~1 MB)', gifBuf.length <= GIF_MAX_BYTES, `${gifBuf.length} bytes`);
+  t('the renderer points Email 1 at the new file (RN.HERO.path)', !!RN.HERO && RN.HERO.path === GIF);
+  t('the original assets/email/zp-gold-title.gif is not what Email 1 uses', !/zp-gold-title\.gif/.test(html) && !/zp-hero\.js/.test(rd(RENDER)));
 } else t('the GIF asset is readable', false);
 {
   const img = [...html.matchAll(/<img\b([^>]*)>/gi)].map((m) => m[1]);
-  const hero = img.find((a) => /zp-gold-title\.gif/.test(a));
+  const hero = img.find((a) => /zp-application-received-title\.gif/.test(a));
   const attr = (a, k) => { const m = new RegExp('\\b' + k + '="([^"]*)"').exec(a); return m ? m[1] : null; };
   t('the GIF is in the email (img src = the gold title GIF)', !!hero);
   const w = hero ? Number(attr(hero, 'width')) : 0, h = hero ? Number(attr(hero, 'height')) : 0;
   t('the GIF is small-to-medium: 240 to 320 px wide (the brief: ~240-320 px)', w >= 240 && w <= 320, `${w} px`);
-  t('the GIF keeps the 16:9 ratio of the asset (height = width x 338/600)', h === Math.round((w * 338) / 600), `${w} x ${h}`);
+  t('the GIF keeps the ratio of the file (height = width x 225/400)', h === Math.round((w * 225) / 400), `${w} x ${h}`);
   t('the GIF is not full-bleed (well under the 600 px column)', w > 0 && w < 600);
   t('the GIF alt text is set', !!hero && /ZUNIGA PHILOSOPHY in gold/.test(attr(hero, 'alt') || ''));
-  t('the GIF is NOT a link (nothing to click; no new destination)', !/<a\b[^>]*>\s*<img\b[^>]*zp-gold-title/.test(html));
-  t('the GIF size comes from the renderer, the hero geometry is not retyped in the template (img tags only)', !/<img\b[^>]*(width="600"|height="338")/.test(tpl) && /HERO_WIDTH/.test(rd(RENDER)) && /ZP_HERO/.test(rd(RENDER)));
+  t('the GIF is NOT a link (nothing to click; no new destination)', !/<a\b[^>]*>\s*<img\b[^>]*zp-application-received-title/.test(html));
+  t('the GIF size comes from the renderer, the hero geometry is not retyped in the template (img tags only)', !/<img\b[^>]*(width="400"|height="225")/.test(tpl) && /HERO_WIDTH/.test(rd(RENDER)) && /natural:/.test(rd(RENDER)));
 }
-function HERO_W(H) { return H && H.ZP_HERO ? H.ZP_HERO.width : -1; }
-function HERO_H(H) { return H && H.ZP_HERO ? H.ZP_HERO.height : -1; }
 
 // ---------------------------------------------------------------- 6. the signature
 section('6. the signature: Blake’s PNG, transparent, black ink, shown at half size');
