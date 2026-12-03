@@ -245,6 +245,8 @@ async function start3D(reduced) {
     pad.group.position.set(0, padY, 0);
     pad.group.rotation.set(pad.spec.pose.tiltX, pad.spec.pose.tiltY, pad.spec.pose.tiltZ);
     scene.add(pad.group);
+    // t704u gold title (shared/gold-title.js): the one mount call. Pop out = GOLD_TITLE.enabled = false there, or delete this line.
+    import('../shared/gold-title.js').then((G) => G.mount(THREE, pad)).catch((e) => console.warn('[zp] gold title unavailable, the pad stays plain:', e && e.message ? e.message : e));
 
     const padBlob = buildBlob(THREE);
     padBlob.scale.set(pad.W * 1.3, pad.W * 0.42, 1);

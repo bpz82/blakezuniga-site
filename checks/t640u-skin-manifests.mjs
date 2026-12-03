@@ -67,8 +67,8 @@ const SNAP = {
   panelFit: { file: 'photo-tv/photo-tv.js', text: "    let px = 120; g.font = px + 'px ' + family;\n    const tw = g.measureText(NEON_TEXT).width || 1; px = Math.min(104, Math.floor(px * SIGN_TEXT_W / tw));" },
 };
 const BUDGET_PINS = { guitar: { phoneTotalBytes: null, phoneTexMB: 40 }, amp: { phoneTotalBytes: 400000, phoneTexMB: 16 }, 'photo-panel': { phoneTotalBytes: 0, phoneTexMB: null },
-  notebook: { phoneTotalBytes: 0, phoneTexMB: 8 } };   // t640u step 12 MEASUREMENT CHANGE: + the ZP notebook (no image files; pinned to its manifest)
-const BASES = { guitar: 'assets/', amp: 'amp13/assets/', 'photo-panel': 'photo-tv/', notebook: '' };   // t640u step 12 MC: + notebook (code-drawn: no base)
+  notebook: { phoneTotalBytes: 0, phoneTexMB: 8 }, 'gold-title': { phoneTotalBytes: 0, phoneTexMB: 0 } };   // t640u step 12 MEASUREMENT CHANGE: + the ZP notebook (no image files; pinned to its manifest); t704u MC: + gold-title (no files, no textures)
+const BASES = { guitar: 'assets/', amp: 'amp13/assets/', 'photo-panel': 'photo-tv/', notebook: '', 'gold-title': '' };   // t640u step 12 MC: + notebook (code-drawn: no base); t704u MC: + gold-title
 
 const objOf = (text) => text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1);
 function snapshotTables() {
@@ -109,7 +109,7 @@ export async function runCheck(root, log = console.log) {
   ok(!!K && fns.every((f) => typeof K[f] === 'function'), `(0) shared/skin.js exports ${fns.join(', ')}`);
   let MODELS = null;
   try { MODELS = (await imp('shared/models.js')).MODELS; } catch (e) { log('     shared/models.js: ' + e.message); }
-  ok(Array.isArray(MODELS) && MODELS.length === 4, '(0) shared/models.js MODELS has the 4 models (t640u step 12 MEASUREMENT CHANGE: 3 -> 4, + the ZP notebook)');
+  ok(Array.isArray(MODELS) && MODELS.length === 5, '(0) shared/models.js MODELS has the 5 models (t640u step 12 MEASUREMENT CHANGE: 3 -> 4, + the ZP notebook; t704u MC: 4 -> 5, + gold-title)');
   const M = {};
   for (const m of MODELS || []) {
     let man = null;
@@ -119,7 +119,7 @@ export async function runCheck(root, log = console.log) {
     if (shape) M[m.id] = { file: m.skin, man };
   }
   for (const [id, b] of Object.entries(BASES)) if (M[id]) ok(M[id].man.base === b, `(0) ${M[id].file} base is '${b}' (got '${M[id].man.base}')`);
-  if (!K || !fns.every((f) => typeof K[f] === 'function') || Object.keys(M).length !== 4) {   // t640u step 12 MC: 3 -> 4
+  if (!K || !fns.every((f) => typeof K[f] === 'function') || Object.keys(M).length !== 5) {   // t640u step 12 MC: 3 -> 4; t704u MC: 4 -> 5
   log(`FAILED (${fails})`); return fails; }
 
   // (1b) resolved per tier == snapshot
