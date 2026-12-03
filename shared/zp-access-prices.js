@@ -3,13 +3,17 @@
  * price sentences. Readers: emails/zp-24h-access.render.mjs (the email's price line) and zuniga-philosophy/welcome/index.html (after the
  * email, its offer line). The landing page, the apply form and the server answers the applicant reads never import this file
  * (proof-zp-no-price.mjs walks the landing page's import closure and asserts it holds no price text).
+ * The amounts come from shared/zp-pay-config.js (PLANS), the one owner of every price (proof-zp-price-owner.mjs).
  * The trial length still comes from shared/zp-access-offer.js (ZP_OFFER.trialHours).
  */
 import { ZP_OFFER } from './zp-access-offer.js';
+import { PLANS } from './zp-pay-config.js';
 
+// Combined preview: the amounts have ONE owner, shared/zp-pay-config.js PLANS (amountCents). The names below are views of it (US dollars),
+// kept so every caller of ZP_PRICE / pricingLine / priceOfferLine works unchanged. No price literal lives in this file.
 export const ZP_PRICE = Object.freeze({
-  lifetimeUsd: 500,      // US dollars
-  monthlyUsd: 100,       // US dollars
+  lifetimeUsd: PLANS.lifetime.amountCents / 100,
+  monthlyUsd: PLANS.monthly.amountCents / 100,
 });
 
 // The email's price strip (one line).

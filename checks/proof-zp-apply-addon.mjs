@@ -341,7 +341,11 @@ t("the welcome path is typed once ('/zuniga-philosophy/welcome/' in zp-mail.js Z
 t('the personal copy frame "You said you want" is written once (shared/zp-email-personalize.js)', codeFiles.reduce((n, f) => n + countOf(rd(f), 'You said you want'), 0) === 1);
 t('the placeholder token text is written once (shared/zp-invite-list.js)', codeFiles.reduce((n, f) => n + countOf(rd(f), "'INVITE-TOKEN-PLACEHOLDER'"), 0) === 1);
 t('the brand gold hex is still not copied into the new files (it comes from ZP_OFFER)', !/ffc04d/i.test(rd(PERS)) && !/ffc04d/i.test(rd(LIST)) && !/ffc04d/i.test(rd(INVITE_FN)) && !/ffc04d/i.test(rd(CLI)) && [PERS, LIST, INVITE_FN, CLI].every((f) => !/255, ?192, ?77/.test(rd(f))));
-const quoted = (s) => codeFiles.reduce((n, f) => n + countOf(strip(rd(f)), "'" + s + "'") + countOf(strip(rd(f)), '"' + s + '"'), 0);
+// COMBINED MC (old bound: every file of shared/functions/tools/emails): functions/_lib/zp-pay-wire.js (the pay branch) holds its own HTTP
+// status-text map (403: 'forbidden', ...) for the pay routes, which is not the apply gate copy. That ONE file is named out of this count;
+// every other file still counts, so a second typed copy of the apply gate copy anywhere else still fails.
+const PAY_STATUS_TEXT_FILE = 'functions/_lib/zp-pay-wire.js';
+const quoted = (s) => codeFiles.filter((f) => f !== PAY_STATUS_TEXT_FILE).reduce((n, f) => n + countOf(strip(rd(f)), "'" + s + "'") + countOf(strip(rd(f)), '"' + s + '"'), 0);
 t("gate copy ('not wired', 'method not allowed', 'forbidden', 'send JSON', 'request too large', 'could not read that request', the generic failure) is typed once in the code (functions/api/zp-apply.js COPY)", ['not wired', 'method not allowed', 'forbidden', 'send JSON', 'request too large', 'could not read that request', 'Something went wrong. Please try again.'].every((s) => quoted(s) === 1) && countOf(strip(rd(APPLY_FN)), 'export const COPY') === 1 && /\.\.\.GATE_COPY/.test(rd(INVITE_FN)));
 t("list copy ('send a list of emails', 'too many emails in one call') is typed once (shared/zp-invite-list.js LIST_COPY); the endpoint and the CLI import it", ['send a list of emails', 'too many emails in one call'].every((s) => codeFiles.reduce((n, f) => n + countOf(strip(rd(f)), s), 0) === 1) && /LIST_COPY/.test(rd(INVITE_FN)) && /LIST_COPY/.test(rd(CLI)) && countOf(strip(rd(LIST)), 'export const LIST_COPY') === 1);
 t('the invite endpoint names the token env only as a constant (no token value anywhere)', !/ZP_ADMIN_TOKEN\s*[:=]\s*['"][^'"]+['"]/.test(rd(INVITE_FN)));

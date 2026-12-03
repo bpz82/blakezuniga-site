@@ -1,0 +1,5 @@
+# ZP notes chat (t721u): the notes index is private paid content. Built locally / in the deploy stage only.
+zp-chat-data/
+# t759u: build reports (check-question text, run numbers). Ignored so tools/stage-zp-chat-preview.sh (which copies untracked,
+# not-ignored files into site/) never publishes them.
+build-t640u/

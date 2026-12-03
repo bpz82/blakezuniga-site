@@ -198,7 +198,7 @@ const EXPECT = [
   ['h2', 'zp-copy-title', 'Most Songwriters Are Avid Readers.'],
   ['p', 'zp-copy-line', 'Gain access to Blake’s personal book notes.'],
   ['p', 'zp-copy-line', 'Philosophy, biographies, and autobiographies of the musicians and philosophers who inspire Blake’s music.'],
-  ['p', 'zp-copy-line', '2521 highlights from almost 40 books.'],
+  ['p', 'zp-copy-line', '2346 highlights from almost 40 books.'],
   ['p', 'zp-copy-line', 'A truly unique data set, and ever growing.'],
 ];
 const copy = /<section id="zp-copy"[^>]*>([\s\S]*?)<\/section>/.exec(page);
@@ -208,7 +208,7 @@ EXPECT.forEach(([tag, cls, text], i) => {
   const k = kids[i];
   t(`copy ${i + 1}: <${tag} class="${cls}"> is exactly ${JSON.stringify(text)}`, !!k && k[1] === tag && new RegExp(`class="${cls}"`).test(k[2]) && k[3] === text, JSON.stringify(k && k[3]));
 });
-t('apostrophes are U+2019 (no straight \' or &rsquo; in the copy), "2521" has no comma', !!copy && !/'|&rsquo;|&#8217;/.test(copy[1]) && (copy[1].match(/’/g) || []).length === 2 && /\b2521\b/.test(copy[1]) && !/2,521/.test(page));
+t('apostrophes are U+2019 (no straight \' or &rsquo; in the copy), "2346" has no comma (t768u Blake 2521->2346)',!!copy && !/'|&rsquo;|&#8217;/.test(copy[1]) && (copy[1].match(/’/g) || []).length === 2 && /\b2346\b/.test(copy[1]) && !/2,346/.test(page));
 if (!FIT.__err && FIT.COPY_TITLE) t('zp-fit.js measures the same strings the page shows', FIT.COPY_TITLE === EXPECT[0][2] && JSON.stringify(FIT.COPY_LINES) === JSON.stringify(EXPECT.slice(1).map((e) => e[2])));
 const btns = [...page.matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/g)];
 const btn = btns.find((m) => /class="zp-apply"/.test(m[1]));

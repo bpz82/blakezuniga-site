@@ -107,7 +107,10 @@ if (!OF.__err && typeof OF.offerLine === 'function') {
   t('t728u MC: ZP_OFFER frozen with trialHours 24 only (no price field, no colour; the prices live in shared/zp-access-prices.js ZP_PRICE)', Object.isFrozen(OF.ZP_OFFER) && OF.ZP_OFFER.trialHours === 24 && !('lifetimeUsd' in OF.ZP_OFFER) && !('monthlyUsd' in OF.ZP_OFFER) && !('brandGold' in OF.ZP_OFFER) && !('cream' in OF.ZP_OFFER) && !('dark' in OF.ZP_OFFER) && !OF.hexToRgba && !TH0.__err && TH0.themeFor('landing').color.goldFill === '#ffc04d');
   { const PR = await imp('shared/zp-access-prices.js'); t('pricingLine() (zp-access-prices.js, t728u MC) carries the 500 and 100', !PR.__err && PR.pricingLine() === 'Lifetime membership $500 · Monthly $100', PR.__err ? String(PR.__err.message) : PR.pricingLine()); }
   const gt = rd('shared/gold-title.js');
-  const gm = /color:\s*0x([0-9a-fA-F]{6})\b/.exec(gt);
+  // COMBINED MC (old bound: GOLD_TITLE.color typed as `color: 0x......` in shared/gold-title.js): the chat branch moved that one value to
+  // shared/site-gold.js (SITE_GOLD) and gold-title.js reads it (`color: SITE_GOLD`); the row now follows the import to the value and
+  // still equals the theme's goldFill. A typed colour in gold-title.js is still accepted, so nothing is looser.
+  const gm = /color:\s*0x([0-9a-fA-F]{6})\b/.exec(gt) || (/\bcolor:\s*SITE_GOLD\b/.test(gt) ? /\bSITE_GOLD\s*=\s*0x([0-9a-fA-F]{6})\b/.exec(rd('shared/site-gold.js')) : null);
   t('t727u MC: the landing (dark) theme goldFill equals GOLD_TITLE.color in shared/gold-title.js (one gold, parity proof)', !!gm && !TH0.__err && '#' + gm[1].toLowerCase() === TH0.themeFor('landing').color.goldFill, gm ? '#' + gm[1] : 'no color');
 }
 {
@@ -413,7 +416,7 @@ section('8. t733u: Blake 6:51-6:54 AM ET');
   t('t733u: the cover copy order lives in zp-fit.js COPY_LINES and index.html matches it, in order (no third copy)', await (async () => {
     const Z = await imp('zuniga-philosophy/zp-fit.js'); if (Z.__err) return false;
     const htmlLines = [...rd('zuniga-philosophy/index.html').matchAll(/<p class="zp-copy-line">([^<]*)<\/p>/g)].map((m) => m[1]);
-    return JSON.stringify(htmlLines) === JSON.stringify(Z.COPY_LINES) && Z.COPY_LINES[1].startsWith('Philosophy, biographies') && Z.COPY_LINES[2].startsWith('2521 highlights') && Z.APPLY_LABEL === 'Apply for Access';
+    return JSON.stringify(htmlLines) === JSON.stringify(Z.COPY_LINES) && Z.COPY_LINES[1].startsWith('Philosophy, biographies') && Z.COPY_LINES[2] === '2346 highlights from almost 40 books.' && Z.APPLY_LABEL === 'Apply for Access';
   })());
 }
 

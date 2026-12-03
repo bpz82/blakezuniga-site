@@ -1,0 +1,45 @@
+{
+  "source": "FAKE fixture for checks/t737u-zp-chat-semantic.mjs. Every sentence, title and author is invented. Never real notes. No passage uses the words love, grief or courage: only their meaning (see zp-chat-embed-stub.mjs concepts).",
+  "books": [
+    {
+      "id": "fx-lantern-season",
+      "title": "Lantern Season",
+      "author": "Mira Okonkwo-Hale",
+      "notes": [
+        { "id": "fx-ls-blurb", "text": "An invented book about lamplighters on a northern street.", "kind": "note", "role": "blurb" },
+        { "id": "fx-ls-1", "text": "Affection deepens when two neighbors tend one lantern together each winter.", "kind": "quote", "session": "2026-01-01" },
+        { "id": "fx-ls-2", "text": "Devotion is quiet; it shows up early and stays after the candles burn low.", "kind": "quote", "session": "2026-01-01" },
+        { "id": "fx-ls-3", "text": "We cherish what we carry, and we carry what we cherish.", "kind": "quote", "session": "2026-01-01" },
+        { "id": "fx-ls-4", "text": "A fond heart keeps the porch lamp lit for travelers it has never met.", "kind": "quote", "session": "2026-01-01" },
+        { "id": "fx-ls-5", "text": "The lamplighter counted wicks, not seasons.", "kind": "quote", "session": "2026-01-01" },
+        { "id": "fx-ls-journal", "text": "Invented journal aside that must stay out of the index.", "kind": "note", "session": "2026-01-02" }
+      ]
+    },
+    {
+      "id": "fx-stone-orchard",
+      "title": "Stone Orchard",
+      "author": "Tobias Wren",
+      "notes": [
+        { "id": "fx-so-blurb", "text": "An invented book about an orchard behind a dry stone wall.", "kind": "note", "role": "blurb" },
+        { "id": "fx-so-1", "text": "Sorrow settles in the orchard like frost, and the pears ripen anyway.", "kind": "quote", "session": "2026-01-03" },
+        { "id": "fx-so-2", "text": "Mourning is a long walk you take with someone who is no longer beside you.", "kind": "quote", "session": "2026-01-03" },
+        { "id": "fx-so-3", "text": "The bereaved gardener kept planting rows he would never harvest.", "kind": "quote", "session": "2026-01-03" },
+        { "id": "fx-so-4", "text": "After the loss, the stones along the wall seemed heavier to lift.", "kind": "quote", "session": "2026-01-03" },
+        { "id": "fx-so-5", "text": "Prune in late autumn so the branches have room.", "kind": "quote", "session": "2026-01-03" }
+      ]
+    },
+    {
+      "id": "fx-copper-ferry",
+      "title": "The Copper Ferry",
+      "author": "Ines Varga",
+      "notes": [
+        { "id": "fx-cf-blurb", "text": "An invented book about a ferry crew on a wide brown river.", "kind": "note", "role": "blurb" },
+        { "id": "fx-cf-1", "text": "Bravery is pulling the rope when the river is loud.", "kind": "quote", "session": "2026-01-04" },
+        { "id": "fx-cf-2", "text": "The fearless pilot still checked every knot twice.", "kind": "quote", "session": "2026-01-04" },
+        { "id": "fx-cf-3", "text": "Valor on a ferry looks like patience at the rail.", "kind": "quote", "session": "2026-01-04" },
+        { "id": "fx-cf-4", "text": "Copper fittings turn green, and the ferry keeps crossing.", "kind": "quote", "session": "2026-01-04" },
+        { "id": "fx-cf-5", "text": "A brave crossing begins with a plain decision on the dock.", "kind": "quote", "session": "2026-01-04" }
+      ]
+    }
+  ]
+}

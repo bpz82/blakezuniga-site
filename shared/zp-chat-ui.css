@@ -1,0 +1,407 @@
+/* shared/zp-chat-ui.css (t721u; t727u light look, Blake t727u/t728u). ONE file for the look of the ZP notes chat panel (shared/zp-chat-ui.js).
+   NO colour literal and NO font stack literal here. Every colour is var(--zp-*) and every font is var(--zp-font-title) / var(--zp-font-body):
+   the ONE theme, shared/zp-theme.js. zp-chat/index.html carries its tokens in <style id="zp-theme-tokens"> (tools/zp-theme-css.mjs), and
+   shared/zp-chat-ui.js calls installTheme(document, { surface: 'chat' }) (light paper, ink text, theme-color).
+   Typography (Blake, hard rule): ONLY the page title (the h1) uses the title face. Everything else is the body face (Times New Roman):
+   messages, the composer and its placeholder, buttons and chips, citations and source lines, status and error text, disclaimers, nav.
+   Look: paper background, dark ink, a very faint paper grain, no vignette, no dark overlay. Gold: fills and rules use gold-fill; gold TEXT
+   uses gold-ink (>= 4.5:1 on paper).
+   Phones: 100svh (the iOS toolbar does not resize the page), safe-area padding, 16px inputs (no iOS zoom), 44px tap targets,
+   only the message list scrolls. prefers-reduced-motion: no grain motion, no typing pulse, no smooth scroll. */
+
+/* the title face file: the one @font-face of the chat page (the family name is the theme's title family) */
+@font-face {
+  font-family: 'Zuniga Mission';
+  src: url('../assets/fonts/ZunigaMission-Regular-v3.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+html,
+body.zpc-page {
+  margin: 0;
+  height: 100%;
+  background: var(--zp-paper);
+  color: var(--zp-ink);
+  font-family: var(--zp-font-body);
+  overflow: hidden;            /* the page never scrolls; the message list does */
+  overscroll-behavior: none;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+body.zpc-page > main {
+  height: 100vh;
+  height: 100svh;
+}
+
+.zpc {
+  /* local names for the theme's tokens: aliases only, no value of their own */
+  --zpc-ui: var(--zp-font-body);
+  --zpc-read: var(--zp-font-body);
+  --zpc-text: var(--zp-ink);
+  --zpc-dim: var(--zp-ink-muted);
+  --zpc-line: var(--zp-rule);
+  --zpc-card: var(--zp-paper-raised);
+  --zpc-gold: var(--zp-gold-fill);
+  --zpc-gold-ink: var(--zp-gold-ink);
+  --zpc-pad: 16px;
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: max(10px, env(safe-area-inset-top)) max(var(--zpc-pad), env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(var(--zpc-pad), env(safe-area-inset-left));
+  overflow: hidden;            /* clips the grain overlay (inset -64px) */
+  color: var(--zpc-text);
+  font-family: var(--zpc-ui);
+  -webkit-tap-highlight-color: transparent;
+}
+.zpc *,
+.zpc *::before,
+.zpc *::after {
+  box-sizing: border-box;
+}
+
+/* a very faint paper grain over everything, never catching a tap (no vignette) */
+.zpc::after {
+  content: '';
+  position: absolute;
+  inset: -64px;
+  pointer-events: none;
+  z-index: 5;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1.6 -.3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  mix-blend-mode: multiply;
+  opacity: var(--zp-grain-opacity);
+  animation: zpc-grain 0.86s steps(1) infinite;
+}
+@keyframes zpc-grain {
+  0% { transform: translate(0, 0); }
+  17% { transform: translate(-23px, 11px); }
+  33% { transform: translate(17px, -29px); }
+  50% { transform: translate(-41px, -7px); }
+  67% { transform: translate(29px, 37px); }
+  83% { transform: translate(-11px, -43px); }
+  100% { transform: translate(0, 0); }
+}
+
+/* header: Back, title, tabs */
+.zpc-head {
+  flex: none;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+}
+.zpc-back {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 6px;
+  font-family: var(--zpc-ui);
+  font-size: 16px;
+  color: var(--zpc-dim);
+  text-decoration: none;
+}
+.zpc-back::before {
+  content: '\2039';
+  margin-right: 6px;
+  font-size: 1.3em;
+  line-height: 1;
+}
+.zpc-back:hover {
+  color: var(--zpc-text);
+}
+/* the ONLY title in the Zuniga Mission face: the page heading (h1) */
+.zpc-title {
+  margin: 0;
+  padding: 0 56px;
+  font-family: var(--zp-font-title);
+  font-weight: 400;
+  font-size: clamp(22px, 6.2vw, 34px);
+  line-height: 1.1;
+  text-align: center;
+  color: var(--zpc-gold-ink);
+}
+.zpc-tabs {
+  flex: none;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin: 6px 0 8px;
+  border-bottom: 1px solid var(--zpc-line);
+}
+.zpc-tab {
+  -webkit-appearance: none;
+  appearance: none;
+  min-height: 44px;
+  padding: 0 14px;
+  margin-bottom: -1px;
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  font-family: var(--zpc-ui);
+  font-size: 17px;
+  letter-spacing: 0.04em;
+  color: var(--zpc-dim);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.zpc-tab[aria-selected='true'] {
+  color: var(--zpc-text);
+  border-bottom-color: var(--zpc-gold);
+}
+
+/* panel: the list scrolls, the form stays */
+.zpc-panel {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.zpc-panel[hidden] {
+  display: none;
+}
+.zpc-list {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 8px 2px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  scroll-behavior: smooth;
+}
+.zpc-msg {
+  max-width: 88%;
+  padding: 10px 14px;
+  border-radius: 14px;
+  overflow-wrap: anywhere;
+}
+.zpc-msg--user {
+  align-self: flex-end;
+  font-family: var(--zpc-ui);
+  font-size: 17px;
+  line-height: 1.3;
+  color: var(--zpc-text);
+  background: var(--zp-chip-bg);
+  border: 1px solid var(--zpc-line);
+  border-bottom-right-radius: 4px;
+  white-space: pre-wrap;
+}
+.zpc-msg--lib {
+  align-self: flex-start;
+  background: var(--zpc-card);
+  border: 1px solid var(--zpc-line);
+  border-left: 2px solid var(--zpc-gold);
+  border-bottom-left-radius: 4px;
+}
+.zpc-reply {
+  margin: 0;
+  font-family: var(--zpc-read);
+  font-size: 18px;
+  line-height: 1.4;
+  color: var(--zpc-text);
+  white-space: pre-wrap;
+}
+.zpc-sources {
+  margin: 8px 0 0;
+  font-family: var(--zpc-read);
+  font-style: italic;
+  font-size: 15px;
+  line-height: 1.3;
+  color: var(--zpc-dim);
+}
+.zpc-contact {
+  margin: 6px 0 0;
+}
+.zpc-contact-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-family: var(--zpc-ui);
+  font-size: 16px;
+  color: var(--zpc-gold-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+}
+/* t754u (Blake t754u): BETA label + line under the tabs. Small and quiet; the body face (never the title face). */
+.zpc-beta {
+  flex: none;
+  margin: 0 0 6px;
+  text-align: center;
+  font-family: var(--zpc-read);
+  font-size: 14px;
+  line-height: 1.3;
+  color: var(--zpc-dim);
+}
+.zpc-beta-tag {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 0 7px;
+  font-family: var(--zpc-read);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: var(--zpc-gold-ink);
+  border: 1px solid var(--zpc-line);
+  border-radius: 999px;
+}
+/* t754u: "Report a problem", one under every answer (after the From: line). Muted, a 44 px tap target, the focus ring above. */
+.zpc-report {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0 4px;
+  margin-top: 2px;
+  font-family: var(--zpc-read);
+  font-size: 15px;
+  color: var(--zpc-dim);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+}
+.zpc-status {
+  margin: 0;
+  align-self: flex-start;
+  font-family: var(--zpc-ui);
+  font-size: 15px;
+  color: var(--zpc-dim);
+}
+.zpc-typing::after {
+  content: ' \2026';
+  animation: zpc-pulse 1.6s ease-in-out infinite;
+}
+@keyframes zpc-pulse {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
+}
+
+.zpc-suggest {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.zpc-suggestion {
+  -webkit-appearance: none;
+  appearance: none;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 8px 16px;
+  text-align: left;
+  font-family: var(--zpc-ui);
+  font-size: 16px;
+  line-height: 1.2;
+  color: var(--zpc-text);
+  background: var(--zpc-card);
+  border: 1px solid var(--zpc-line);
+  border-radius: 999px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.zpc-suggestion:hover:not(:disabled) {
+  border-color: var(--zpc-gold);
+}
+
+.zpc-form {
+  flex: none;
+  display: flex;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--zpc-line);
+}
+.zpc-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 14px;
+  font-family: var(--zpc-ui);
+  font-size: 16px;             /* >= 16px: iOS does not zoom on focus */
+  color: var(--zpc-text);
+  background: var(--zpc-card);
+  border: 1px solid var(--zpc-line);
+  border-radius: 999px;
+  outline: none;
+}
+.zpc-input::placeholder {
+  font-family: var(--zpc-ui);
+  color: var(--zpc-dim);
+}
+.zpc-send {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: none;
+  min-height: 44px;
+  min-width: 64px;
+  padding: 0 20px;
+  font-family: var(--zpc-ui);
+  font-size: 17px;
+  letter-spacing: 0.06em;
+  color: var(--zp-on-gold);
+  background: var(--zp-submit-bg);
+  border: 1px solid var(--zpc-gold);
+  border-radius: 999px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.zpc-send:hover:not(:disabled) {
+  box-shadow: 0 0 0 3px var(--zp-focus-ring);
+}
+.zpc-input:disabled,
+.zpc-send:disabled,
+.zpc-suggestion:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.zpc a:focus-visible,
+.zpc button:focus-visible,
+.zpc-input:focus-visible,
+.zpc-list:focus-visible {
+  outline: 2px solid var(--zpc-gold-ink);
+  outline-offset: 2px;
+}
+
+.zpc-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (min-width: 700px) {
+  .zpc {
+    --zpc-pad: 24px;
+  }
+  .zpc-input {
+    font-size: 17px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zpc::after,
+  .zpc-typing::after {
+    animation: none;
+  }
+  .zpc-list {
+    scroll-behavior: auto;
+  }
+}

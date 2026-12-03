@@ -1,0 +1,550 @@
+/*
+ * shared/zp-chat-ui.js (t721u, preview only) — the ZP notes chat PANEL: "Ask the Notes".
+ * Owner of: ZP_CHAT_UI (enabled flag, tabs list, every UI copy string, client timeout, retry wait cap, suggestion fetch timeout,
+ * t754u: the BETA label + line, the report copy + limits), the reply PUNCTUATION (displayParts / displayText, display only, t754u),
+ * the "Report a problem" mailto builder (reportHref, t754u: subject + body, encoded; no endpoint, no storage, no fetch),
+ * the reply -> view-model rule (toViewModel), the client history trim (trimHistory), the request (request) and mount/unmount.
+ * READ, never retyped here:
+ *   endpoint path + method ............ shared/zp-chat-contract.js CHAT_API
+ *   suggested questions ............... FETCHED from shared/zp-chat-contract.js SUGGEST_API on every mount (t737u, Blake t738u:
+ *                                       generated from the notes, random per visit). None is typed here; on failure/empty: none shown.
+ *   response kinds .................... shared/zp-chat-contract.js RESPONSE_KINDS
+ *   contact email, greeting, calm lines shared/zp-chat-persona.js PERSONA (contactEmail, copy.greeting/unavailable/rate/denied/...)
+ *   max message length, history turns, reply clip ... shared/zp-chat-limits.js LIMITS
+ *   theme (tokens, light paper, theme-color) .. shared/zp-theme.js installTheme(doc, { surface: 'chat' }), called in mount()
+ * Look: shared/zp-chat-ui.css (var(--zp-*) only: no colour or font literal there). Typography (Blake t727u, hard rule): only the
+ * page title (the h1) is the title face; everything else, librarian replies and sources included, is the body face.
+ *
+ * Model output is untrusted: every reply, source and contact is set with textContent / setAttribute, never as HTML.
+ *
+ * mount(el, opts) -> { unmount(), mounted }   (pattern of shared/gold-title.js: one flag, one mount, one unmount)
+ *   opts.header (default true): the title "Zuniga Philosophy", the Back link and the tab bar. false = the panel only (for a
+ *            host page that already shows its own title, e.g. the ZP landing later).
+ *   opts.fetch: fetch implementation (tests); default globalThis.fetch. opts.config: a ZP_CHAT_UI-shaped object (tests).
+ *   unmount() aborts the request in flight, clears timers, removes every listener it added and empties el.
+ *
+ * POP IN / OUT
+ *   - the whole panel: ZP_CHAT_UI.enabled = false -> mount() adds nothing and returns { mounted:false, unmount() } (a no-op).
+ *     Or delete the one mount line in zp-chat/index.html.
+ *   - a tab: set its enabled:false in ZP_CHAT_UI.tabs -> it is not rendered. A tab id needs a panel in PANELS below
+ *     (today only 'ask'); an id with no panel is not rendered either. A Notes reader tab pops in as one tabs row + one PANELS entry.
+ * ENTRY HOOK (the page is reachable at /zp-chat/ only): to link from the landing, add one anchor in
+ * zuniga-philosophy/index.html (owned by the landing job). Nothing is registered in widget-ids.js.
+ */
+import { CHAT_API, RESPONSE_KINDS, SUGGEST_API } from './zp-chat-contract.js';
+import { PERSONA } from './zp-chat-persona.js';
+import { LIMITS } from './zp-chat-limits.js';
+import { installTheme } from './zp-theme.js';
+
+export const ZP_CHAT_UI = Object.freeze({
+  enabled: true,                                   // THE flag: false = mount() adds nothing
+  tabs: Object.freeze([
+    Object.freeze({ id: 'ask', label: 'Ask the Notes', enabled: true }),
+  ]),
+  // chrome copy
+  title: 'Zuniga Philosophy',
+  backLabel: 'Back',
+  backHref: '../zuniga-philosophy/',               // relative to the page (zp-chat/index.html), same tab
+  tabsLabel: 'Zuniga Philosophy sections',
+  listLabel: 'Conversation with the librarian',
+  inputLabel: 'Your question',
+  placeholder: 'Ask a question about the notes',
+  sendLabel: 'Ask',
+  typing: 'The librarian is looking through the notes',
+  suggestLabel: 'Examples',
+  contactLabel: 'Contact Blake',                   // the mailto line reads: Contact Blake: <PERSONA.contactEmail>
+  sourcesPrefix: 'From: ',
+  retryIn: 'You can ask again in {s} seconds.',    // {s} = the Retry-After seconds (when <= maxRetryWaitS)
+  retryLater: 'You can ask again in a little while.',
+  suggestTimeoutMs: 8000,                          // the suggestions request gives up after this (then no suggestions)
+  timeoutMs: 30000,                                // client timeout per question (AbortController)
+  maxRetryWaitS: 60,                               // longest the input stays disabled after a 429
+  // t754u BETA (Blake t754u): a small label + one line under the tabs. Not a title: the body face, muted.
+  betaLabel: 'Beta',
+  betaLine: 'Help make it better.',
+  // t754u REPORT (Blake t754u): one mailto link under every answer. Subject + prompt are the copy; the limits are the tunables.
+  // The address is PERSONA.contactEmail (read, never typed here). Body: question, answer prefix, sources line (or none), blank line, prompt.
+  report: Object.freeze({
+    label: 'Report a problem',
+    subject: 'Zuniga Philosophy chat report',
+    prompt: 'Describe what went wrong.',
+    answerChars: 300,                              // the answer's first words, cut at a word boundary with an ellipsis
+    questionChars: 200,                            // the question, same rule (only when the href would be too long)
+    maxHref: 1800,                                 // the whole mailto: href stays under this (shorter parts when needed)
+  }),
+});
+
+// Kinds whose reply always carries the contact line (contract: contact is non-null for these).
+const CONTACT_KINDS = new Set(['none', 'denied', 'unavailable']);
+// Kinds that are real answers and go into the history sent with the next question.
+const HISTORY_KINDS = new Set(['set', 'notes', 'none']);
+const EMAIL_RE = /^[^\s@<>"'()\\]+@[^\s@<>"'()\\]+\.[A-Za-z]{2,}$/;
+
+// The last `max` turns (default LIMITS.maxHistoryTurns), only {role:'user'|'assistant', content:string}.
+export function trimHistory(history, max = LIMITS.maxHistoryTurns) {
+  const ok = (Array.isArray(history) ? history : [])
+    .filter((t) => t && (t.role === 'user' || t.role === 'assistant') && typeof t.content === 'string')
+    .map((t) => ({ role: t.role, content: t.content }));
+  return max > 0 ? ok.slice(-max) : [];
+}
+
+// Retry-After: delta seconds or an HTTP date. Returns whole seconds >= 1, or 0 when absent / unreadable.
+export function parseRetryAfter(v, nowMs = Date.now()) {
+  if (v === null || v === undefined || v === '') return 0;
+  const s = String(v).trim();
+  if (/^\d+$/.test(s)) return Math.max(1, parseInt(s, 10));
+  const t = Date.parse(s);
+  return Number.isFinite(t) ? Math.max(1, Math.ceil((t - nowMs) / 1000)) : 0;
+}
+
+const safeEmail = (e) => (typeof e === 'string' && EMAIL_RE.test(e) ? e : PERSONA.contactEmail);
+
+// The sources line: "From: Book, Author; Book2, Author2" (each book once), or '' when there are none.
+export function sourcesLine(sources, cfg = ZP_CHAT_UI) {
+  if (!Array.isArray(sources)) return '';
+  const seen = new Set(), parts = [];
+  for (const s of sources) {
+    if (!s || typeof s.book !== 'string' || !s.book.trim()) continue;
+    const book = s.book.trim(), author = typeof s.author === 'string' ? s.author.trim() : '';
+    const key = book + '\u0000' + author;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    parts.push(author ? `${book}, ${author}` : book);
+  }
+  return parts.length ? cfg.sourcesPrefix + parts.join('; ') : '';
+}
+
+// ------------------------------------------------ reply punctuation (DISPLAY only, t754u) -----------------------------------------
+// The stored reply (history, view model, the sent history) is never changed; these rules only shape what is drawn and mailed.
+// A curly-quoted note text (the curly double-quote span) passes through BYTE FOR BYTE: nothing inside it is touched.
+// Outside those spans:
+//   straight " and ' -> curly by position (an opening mark follows a space, ( [ { or the start; a closing mark follows a
+//     non-space and comes before a space, punctuation or the end). An apostrophe between two letters -> the curly apostrophe.
+//     A quote inside markup (onerror="...") is never at such a boundary, so it stays as it is.
+//   " ... " (three dots) -> the single ellipsis character with one space each side kept; runs of spaces -> one space;
+//     spaces before a newline are dropped (the markdown hard break).
+//   "(note 2)" and "[2]" numbered tags are dropped (the model's own note numbers, not for the reader).
+//   *Title* -> an italic segment (the EM path: <em>, text only); **bold** -> plain text.
+const LQ = '“', RQ = '”', ELLIPSIS = '…';
+const VERBATIM_RE = /“[^”]*”/g;
+const OPEN_AFTER = /[\s([{—–\-\/]/;
+const CLOSE_BEFORE = /[\s.,;:!?)\]}]/;
+const TAG_RE = /[ \t]*\((?:note|notes|source|sources)[ \t]*\d+\)|[ \t]*\[\d{1,3}\]/gi;
+const EM_RE = /\*(?=\S)([^*\n]+?)\*/g;
+const EM_ON = '', EM_OFF = '';   // private-use markers for the italic runs; never in a reply, removed below
+
+function smartQuotes(s, prev, next) {
+  const full = prev + s + next;
+  return full.replace(/["']/g, (ch, off) => {
+    const b = off > 0 ? full.charAt(off - 1) : '';
+    const a = full.charAt(off + 1);
+    if (ch === '"') {
+      if ((b === '' || OPEN_AFTER.test(b)) && a !== '' && !/\s/.test(a)) return LQ;
+      if (b !== '' && !/\s/.test(b) && (a === '' || CLOSE_BEFORE.test(a))) return RQ;
+      return ch;
+    }
+    if (/[A-Za-z]/.test(b) && /[A-Za-z]/.test(a)) return '’';
+    if ((b === '' || OPEN_AFTER.test(b)) && /[A-Za-z0-9]/.test(a)) return '‘';
+    if (/[A-Za-z0-9.,!?]/.test(b) && (a === '' || CLOSE_BEFORE.test(a))) return '’';
+    return ch;
+  }).slice(prev.length, full.length - next.length);
+}
+
+function cleanOutside(raw, prev, next) {
+  let s = raw.replace(TAG_RE, '').replace(/\*\*(?=\S)([^*\n]+?)\*\*/g, '$1');
+  s = s.replace(EM_RE, EM_ON + '$1' + EM_OFF);
+  s = smartQuotes(s, prev, next);
+  s = s.replace(/([ \t])\.{3}([ \t]?)/g, (m, l, r) => ' ' + ELLIPSIS + (r ? ' ' : ''));   // only the spaced " ... " (the brief's rule)
+  return s.replace(/[ \t]+\n/g, '\n').replace(/[ \t]{2,}/g, ' ');
+}
+
+// -> [{ t: text, em: boolean }], the parts to draw in order (text nodes, and <em> for em:true). Pure.
+export function displayParts(reply) {
+  const src = String(reply ?? '').replace(/[]/g, '');   // the private-use markers are ours: never read from model text
+  const re = new RegExp(VERBATIM_RE.source, 'g');
+  let joined = '', last = 0, m;
+  while ((m = re.exec(src))) {
+    const before = src.slice(last, m.index);
+    joined += cleanOutside(before, last > 0 ? src.charAt(last - 1) : '', m[0].charAt(0));
+    joined += m[0];
+    last = m.index + m[0].length;
+  }
+  joined += cleanOutside(src.slice(last), last > 0 ? src.charAt(last - 1) : '', '');
+  joined = joined.replace(/^\s+|\s+$/g, '');
+  const parts = [];
+  let em = false;
+  for (const chunk of joined.split(/([])/)) {
+    if (chunk === EM_ON) { em = true; continue; }
+    if (chunk === EM_OFF) { em = false; continue; }
+    if (!chunk) continue;
+    const prevPart = parts[parts.length - 1];
+    if (prevPart && prevPart.em === em) prevPart.t += chunk;
+    else parts.push({ t: chunk, em });
+  }
+  return parts;
+}
+
+export function displayText(reply) {
+  return displayParts(reply).map((p) => p.t).join('');
+}
+
+// The answer / question as plain text for the report: markdown marks removed, one line. Cut at a word boundary:
+// at most max characters, then one ellipsis when cut. hard: a question with no space at all is cut by character instead.
+export function clipAtWord(text, max, { hard = false } = {}) {
+  const flat = String(text ?? '').replace(/\s+/g, ' ').trim();
+  if (flat.length <= max) return flat;
+  const head = flat.slice(0, max + 1);
+  const sp = head.lastIndexOf(' ');
+  if (sp > 0) return head.slice(0, sp) + ELLIPSIS;
+  return (hard ? Array.from(flat).slice(0, max).join('') : '') + ELLIPSIS;
+}
+
+export function plainReply(reply) {
+  return displayText(reply)
+    .replace(/`+/g, '')
+    .replace(/^[ \t]*#{1,6}[ \t]+/gm, '')
+    .replace(/^[ \t]*>[ \t]?/gm, '')
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1');
+}
+
+// The "Report a problem" href: mailto:<PERSONA.contactEmail>?subject=<exact>&body=<question / answer prefix / sources or none / blank / prompt>.
+// Every part is encodeURIComponent'd (and ' ( ) * ! too), so the href is printable ASCII with no raw < > " ' or space.
+// When the whole href would be over cfg.report.maxHref, the question, answer and sources are shortened (word boundary) in steps.
+export function reportHref(question, reply, sources, cfg = ZP_CHAT_UI) {
+  const R = cfg.report;
+  const q0 = String(question ?? '').trim();
+  const a0 = clipAtWord(plainReply(reply), R.answerChars);
+  const s0 = displayText(String(sources ?? '').trim()) || 'none';
+  // a lone surrogate (from model text or a pasted question) would make encodeURIComponent throw: it becomes U+FFFD first
+  const enc = (s) => encodeURIComponent(String(s).replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, '�'))
+    .replace(/['()*!]/g, (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase());
+  const build = (q, a, s) => `mailto:${PERSONA.contactEmail}?subject=${enc(R.subject)}&body=${enc(`${q}\n${a}\n${s}\n\n${R.prompt}`)}`;
+  const steps = [
+    [q0, a0, s0],
+    [clipAtWord(q0, R.questionChars, { hard: true }), a0, clipAtWord(s0, R.questionChars)],
+    [clipAtWord(q0, 100, { hard: true }), clipAtWord(a0, 150), clipAtWord(s0, 100)],
+    [clipAtWord(q0, 40, { hard: true }), clipAtWord(a0, 40), clipAtWord(s0, 40)],
+    [clipAtWord(q0, 20, { hard: true }), '', clipAtWord(s0, 20)],
+  ];
+  let href = '';
+  for (const [q, a, s] of steps) {
+    href = build(q, a, s);
+    if (href.length <= R.maxHref) break;
+  }
+  return href;
+}
+
+/*
+ * The one rule from a request outcome to what the panel shows. outcome is what request() returns:
+ *   { status, body, retryAfter }  (body = parsed JSON)   or   { error: 'network'|'timeout'|'json'|'aborted' }
+ * -> { kind, reply, sourcesLine, contact (email|null), retryAfterS, keep (goes into history), failed }
+ * Anything that is not a well-formed contract response is 'unavailable': the calm line + the contact. Raw errors never show.
+ */
+export function toViewModel(outcome, cfg = ZP_CHAT_UI, nowMs = Date.now()) {
+  const fail = () => ({ kind: 'unavailable', reply: PERSONA.copy.unavailable, sourcesLine: '', contact: PERSONA.contactEmail, retryAfterS: 0, keep: false, failed: true });
+  if (!outcome || outcome.error || !outcome.body || typeof outcome.body !== 'object') return fail();
+  const b = outcome.body;
+  if (!RESPONSE_KINDS.includes(b.kind)) return fail();
+  const kind = b.kind;
+  const fallback = { rate: PERSONA.copy.rate, denied: PERSONA.copy.denied, invalid: PERSONA.copy.invalid, unavailable: PERSONA.copy.unavailable, none: PERSONA.copy.notCovered };
+  let reply = typeof b.reply === 'string' ? b.reply.trim() : '';
+  if (!reply) {
+    if (!fallback[kind]) return fail();             // an empty answer is not an answer
+    reply = fallback[kind];
+  }
+  reply = reply.slice(0, LIMITS.maxReplyChars);
+  const contact = b.contact ? safeEmail(b.contact) : (CONTACT_KINDS.has(kind) ? PERSONA.contactEmail : null);
+  const retryAfterS = kind === 'rate' ? parseRetryAfter(outcome.retryAfter, nowMs) : 0;
+  return {
+    kind,
+    reply,
+    sourcesLine: sourcesLine(b.sources, cfg),
+    contact,
+    retryAfterS,
+    keep: HISTORY_KINDS.has(kind),
+    failed: kind === 'unavailable',
+  };
+}
+
+// One question to the backend. Never throws. Returns { status, body, retryAfter } or { error }.
+export async function request(message, history, { fetchImpl = globalThis.fetch, timeoutMs = ZP_CHAT_UI.timeoutMs, signal } = {}) {
+  if (typeof fetchImpl !== 'function') return { error: 'network' };
+  const ctrl = new AbortController();
+  let timedOut = false;
+  const timer = setTimeout(() => { timedOut = true; ctrl.abort(); }, timeoutMs);
+  const onAbort = () => ctrl.abort();
+  if (signal) { if (signal.aborted) ctrl.abort(); else signal.addEventListener('abort', onAbort); }
+  try {
+    const res = await fetchImpl(CHAT_API.path, {
+      method: CHAT_API.method,
+      headers: { 'content-type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify({ message, history: trimHistory(history) }),
+      signal: ctrl.signal,
+      credentials: 'same-origin',
+    });
+    const text = await res.text();
+    let body;
+    try { body = JSON.parse(text); } catch (_) { return { error: 'json' }; }
+    const retryAfter = res.headers && typeof res.headers.get === 'function' ? res.headers.get('retry-after') : null;
+    return { status: res.status, body, retryAfter };
+  } catch (_) {
+    return { error: timedOut ? 'timeout' : (ctrl.signal.aborted ? 'aborted' : 'network') };
+  } finally {
+    clearTimeout(timer);
+    if (signal) signal.removeEventListener('abort', onAbort);
+  }
+}
+
+// The suggested questions for this visit, from the suggest endpoint (contract SUGGEST_API). Never throws.
+// Returns [] on any failure, a non-contract body, or an empty list; otherwise the distinct non-empty questions, in order.
+export async function fetchSuggestions({ fetchImpl = globalThis.fetch, timeoutMs = ZP_CHAT_UI.suggestTimeoutMs, signal } = {}) {
+  if (typeof fetchImpl !== 'function') return [];
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  const onAbort = () => ctrl.abort();
+  if (signal) { if (signal.aborted) ctrl.abort(); else signal.addEventListener('abort', onAbort); }
+  try {
+    const res = await fetchImpl(SUGGEST_API.path, {
+      method: SUGGEST_API.method,
+      headers: { accept: 'application/json' },
+      signal: ctrl.signal,
+      credentials: 'same-origin',
+    });
+    if (!res || res.status !== 200) return [];
+    const body = JSON.parse(await res.text());
+    if (!body || body.ok !== true || !Array.isArray(body.suggestions)) return [];
+    const seen = new Set(), out = [];
+    for (const s of body.suggestions) {
+      const q = s && typeof s.q === 'string' ? s.q.trim() : '';
+      if (!q || q.length > LIMITS.maxMessageChars || seen.has(q)) continue;
+      seen.add(q);
+      out.push(q);
+    }
+    return out;
+  } catch (_) {
+    return [];
+  } finally {
+    clearTimeout(timer);
+    if (signal) signal.removeEventListener('abort', onAbort);
+  }
+}
+
+// ---------------------------------------------------------------- DOM ----------------------------------------------------------
+function make(doc, tag, cls, text) {
+  const n = doc.createElement(tag);
+  if (cls) n.className = cls;
+  if (text !== undefined) n.textContent = text;   // text only, always
+  return n;
+}
+
+let SEQ = 0;   // unique ids when more than one panel is mounted on a page
+
+// Panels per tab id. A tab renders only when enabled AND it has a panel here.
+const PANELS = Object.freeze({ ask: askPanel });
+
+function askPanel(doc, ctx) {
+  const { cfg, on, state } = ctx;
+  const panel = make(doc, 'div', 'zpc-panel');
+  const list = make(doc, 'div', 'zpc-list');
+  list.setAttribute('role', 'log');
+  list.setAttribute('aria-live', 'polite');
+  list.setAttribute('aria-relevant', 'additions');
+  list.setAttribute('aria-label', cfg.listLabel);
+  list.setAttribute('tabindex', '0');
+
+  const form = make(doc, 'form', 'zpc-form');
+  form.setAttribute('novalidate', '');
+  const inputId = 'zpc-input-' + ctx.uid;
+  const label = make(doc, 'label', 'zpc-visually-hidden', cfg.inputLabel);
+  label.setAttribute('for', inputId);
+  const input = make(doc, 'input', 'zpc-input');
+  input.setAttribute('id', inputId);
+  input.setAttribute('type', 'text');
+  input.setAttribute('name', 'message');
+  input.setAttribute('autocomplete', 'off');
+  input.setAttribute('enterkeyhint', 'send');
+  input.setAttribute('maxlength', String(LIMITS.maxMessageChars));
+  input.setAttribute('placeholder', cfg.placeholder);
+  const send = make(doc, 'button', 'zpc-send', cfg.sendLabel);
+  send.setAttribute('type', 'submit');
+  form.appendChild(label);
+  form.appendChild(input);
+  form.appendChild(send);
+
+  const scrollEnd = () => { list.scrollTop = list.scrollHeight; };
+  const add = (node) => { list.appendChild(node); scrollEnd(); return node; };
+
+  // question: the user's question this reply answers. Only answers pass it (the greeting does not): the report link is added then.
+  const librarian = (vm, question) => {
+    const msg = make(doc, 'div', 'zpc-msg zpc-msg--lib' + (vm.failed ? ' zpc-msg--failed' : ''));
+    msg.setAttribute('data-kind', vm.kind);
+    const reply = make(doc, 'p', 'zpc-reply');
+    for (const part of displayParts(vm.reply)) reply.appendChild(part.em ? make(doc, 'em', null, part.t) : doc.createTextNode(part.t));
+    msg.appendChild(reply);
+    if (vm.sourcesLine) msg.appendChild(make(doc, 'p', 'zpc-sources', displayText(vm.sourcesLine)));
+    if (vm.contact) {
+      const line = make(doc, 'p', 'zpc-contact');
+      const a = make(doc, 'a', 'zpc-contact-link', `${cfg.contactLabel}: ${vm.contact}`);
+      a.setAttribute('href', 'mailto:' + vm.contact);
+      line.appendChild(a);
+      msg.appendChild(line);
+    }
+    if (question !== undefined) {
+      const report = make(doc, 'a', 'zpc-report', cfg.report.label);
+      report.setAttribute('href', reportHref(question, vm.reply, vm.sourcesLine, cfg));
+      msg.appendChild(report);
+    }
+    return add(msg);
+  };
+  const user = (text) => add(make(doc, 'div', 'zpc-msg zpc-msg--user', text));
+  const status = (text, extra = '') => add(make(doc, 'p', 'zpc-status' + extra, text));
+
+  // opening line; then this visit's suggestions, fetched (never typed). Shown only if they arrive before the first question.
+  librarian({ kind: 'set', reply: PERSONA.copy.greeting, sourcesLine: '', contact: null, failed: false });
+  let suggest = null;
+  const suggestButtons = [];
+  const sctrl = new AbortController();
+  state.suggestCtrl = sctrl;
+  ctx.api.suggestionsReady = fetchSuggestions({ fetchImpl: ctx.fetchImpl, timeoutMs: cfg.suggestTimeoutMs, signal: sctrl.signal }).then((qs) => {
+    if (state.gone || state.asked || !qs.length) return;
+    suggest = make(doc, 'div', 'zpc-suggest');
+    suggest.setAttribute('role', 'group');
+    suggest.setAttribute('aria-label', cfg.suggestLabel);
+    for (const q of qs) {
+      const b = make(doc, 'button', 'zpc-suggestion', q);   // textContent only
+      b.setAttribute('type', 'button');
+      b.disabled = state.busy;
+      on(b, 'click', () => ask(q, false));
+      suggest.appendChild(b);
+      suggestButtons.push(b);
+    }
+    add(suggest);
+  });
+
+  const setBusy = (busy) => {
+    input.disabled = busy;
+    send.disabled = busy;
+    for (const b of suggestButtons) b.disabled = busy;
+    panel.setAttribute('aria-busy', busy ? 'true' : 'false');
+  };
+
+  async function ask(raw, fromInput) {
+    const text = String(raw || '').trim().slice(0, LIMITS.maxMessageChars);
+    if (!text || state.busy || state.gone) return;
+    state.busy = true;
+    state.asked = true;
+    setBusy(true);
+    if (suggest) { list.removeChild(suggest); suggest = null; }
+    if (fromInput) input.value = '';
+    user(text);
+    const typing = status(cfg.typing, ' zpc-typing');
+    const ctrl = new AbortController();
+    state.ctrl = ctrl;
+    const outcome = await request(text, state.history, { fetchImpl: ctx.fetchImpl, timeoutMs: cfg.timeoutMs, signal: ctrl.signal });
+    if (state.gone) return;                          // unmounted while waiting: nothing is drawn
+    state.ctrl = null;
+    if (typing.parentNode) typing.parentNode.removeChild(typing);
+    const vm = toViewModel(outcome, cfg);
+    librarian(vm, text);
+    if (vm.keep) {
+      state.history = trimHistory([...state.history, { role: 'user', content: text }, { role: 'assistant', content: vm.reply }]);
+    }
+    const done = () => {
+      state.busy = false;
+      if (state.gone) return;
+      setBusy(false);
+      if (fromInput && typeof input.focus === 'function') input.focus();
+    };
+    if (vm.retryAfterS > 0) {
+      const wait = Math.min(vm.retryAfterS, cfg.maxRetryWaitS);
+      status(vm.retryAfterS <= cfg.maxRetryWaitS ? cfg.retryIn.replace('{s}', String(vm.retryAfterS)) : cfg.retryLater);
+      state.timers.push(setTimeout(done, wait * 1000));
+    } else {
+      done();
+    }
+  }
+
+  on(form, 'submit', (e) => { if (e && typeof e.preventDefault === 'function') e.preventDefault(); ask(input.value, true); });
+  on(input, 'keydown', (e) => { if (e && e.key === 'Escape' && typeof input.blur === 'function') input.blur(); });
+
+  panel.appendChild(list);
+  panel.appendChild(form);
+  ctx.api.ask = (q) => ask(q, false);
+  return panel;
+}
+
+export function mount(el, opts = {}) {
+  const cfg = opts.config || ZP_CHAT_UI;
+  const noop = { mounted: false, unmount: () => false };
+  if (!cfg.enabled || !el) return noop;
+  const doc = el.ownerDocument || globalThis.document;
+  if (doc && doc.head && typeof doc.getElementById === 'function') installTheme(doc, { surface: 'chat' });   // light tokens, reuses the page's first-paint node
+  const listeners = [];
+  const on = (t, type, fn) => { t.addEventListener(type, fn); listeners.push([t, type, fn]); };
+  const state = { busy: false, gone: false, asked: false, history: [], ctrl: null, suggestCtrl: null, timers: [] };
+  const api = {};
+  const ctx = { cfg, on, state, api, fetchImpl: opts.fetch || globalThis.fetch, uid: ++SEQ };
+
+  const tabs = cfg.tabs.filter((t) => t && t.enabled && PANELS[t.id]);
+  const root = make(doc, 'div', 'zpc');
+
+  if (opts.header !== false) {
+    const head = make(doc, 'header', 'zpc-head');
+    const back = make(doc, 'a', 'zpc-back', cfg.backLabel);
+    back.setAttribute('href', cfg.backHref);
+    head.appendChild(back);
+    head.appendChild(make(doc, 'h1', 'zpc-title', cfg.title));
+    root.appendChild(head);
+  }
+  const bar = make(doc, 'div', 'zpc-tabs');
+  bar.setAttribute('role', 'tablist');
+  bar.setAttribute('aria-label', cfg.tabsLabel);
+  if (opts.header === false) bar.hidden = true;
+  root.appendChild(bar);
+  // t754u: the BETA label and line, under the tabs and above the panel (a small paragraph; the body face, not a title)
+  const beta = make(doc, 'p', 'zpc-beta');
+  beta.appendChild(make(doc, 'span', 'zpc-beta-tag', cfg.betaLabel));
+  beta.appendChild(make(doc, 'span', 'zpc-beta-line', cfg.betaLine));
+  root.appendChild(beta);
+
+  const tabEls = [];
+  const select = (i) => {
+    tabEls.forEach(({ tab, panel }, k) => {
+      tab.setAttribute('aria-selected', k === i ? 'true' : 'false');
+      tab.setAttribute('tabindex', k === i ? '0' : '-1');
+      panel.hidden = k !== i;
+    });
+  };
+  tabs.forEach((t, i) => {
+    const tab = make(doc, 'button', 'zpc-tab', t.label);
+    tab.setAttribute('type', 'button');
+    tab.setAttribute('role', 'tab');
+    tab.setAttribute('id', `zpc-tab-${t.id}-${ctx.uid}`);
+    const panel = PANELS[t.id](doc, ctx);
+    panel.setAttribute('role', 'tabpanel');
+    panel.setAttribute('aria-labelledby', tab.getAttribute('id'));
+    on(tab, 'click', () => select(i));
+    bar.appendChild(tab);
+    root.appendChild(panel);
+    tabEls.push({ tab, panel });
+  });
+  select(0);
+  el.appendChild(root);
+
+  return {
+    mounted: true,
+    ask: (q) => (api.ask ? api.ask(q) : undefined),   // tests / host pages: same path as a tapped suggestion
+    suggestionsReady: api.suggestionsReady || Promise.resolve(),   // settles when this visit's suggestions are drawn (or not)
+    unmount() {
+      if (state.gone) return false;
+      state.gone = true;
+      if (state.ctrl) state.ctrl.abort();
+      if (state.suggestCtrl) state.suggestCtrl.abort();
+      for (const t of state.timers) clearTimeout(t);
+      for (const [t, type, fn] of listeners) t.removeEventListener(type, fn);
+      listeners.length = 0;
+      while (el.firstChild) el.removeChild(el.firstChild);
+      return true;
+    },
+  };
+}

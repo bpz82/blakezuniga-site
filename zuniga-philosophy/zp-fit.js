@@ -47,7 +47,7 @@ export const COPY_TITLE = 'Most Songwriters Are Avid Readers.';
 export const COPY_LINES = [
   'Gain access to Blake’s personal book notes.',
   'Philosophy, biographies, and autobiographies of the musicians and philosophers who inspire Blake’s music.',
-  '2521 highlights from almost 40 books.',
+  '2346 highlights from almost 40 books.',
   // t697u/t698u (Blake, Dec 2 2026): closing line was 'The source material.'
   'A truly unique data set, and ever growing.',
 ];

@@ -330,9 +330,9 @@ t("performance.mark('zp-entrance-done') + data-zp-done=1 when the entrance finis
 // ---------------- 10. t582u MEASUREMENT CHANGE (Blake chose the final copy, pt580u-pt582u) ----------------
 // Replaces the t564u copy-option assertions (3 options, plans, Join buttons, fact markers, switcher, zp-copy.js, "Copy goes here" only).
 // #zp-copy is static HTML: one Zuniga Mission title + 4 Times New Roman lines, nothing else, no JS, no fetch.
-// t619u MC: Blake's pt619u copy replaces the t582u strings (heading + 3 lines; t619u-zp-one-screen pins U+2019 + "2521")
+// t619u MC: Blake's pt619u copy replaces the t582u strings (heading + 3 lines; t619u-zp-one-screen pins U+2019 + "2346"; t768u Blake 2521->2346)
 const EXPECT_TITLE = 'Most Songwriters Are Avid Readers.'; // t640u MC (Blake pt640u)
-const EXPECT_LINES = ['Gain access to Blake’s personal book notes.', 'Philosophy, biographies, and autobiographies of the musicians and philosophers who inspire Blake’s music.', '2521 highlights from almost 40 books.', 'A truly unique data set, and ever growing.'];
+const EXPECT_LINES = ['Gain access to Blake’s personal book notes.', 'Philosophy, biographies, and autobiographies of the musicians and philosophers who inspire Blake’s music.', '2346 highlights from almost 40 books.', 'A truly unique data set, and ever growing.'];
 const copyInner = copy ? copy[2] : '';
 const kids = [...copyInner.matchAll(/<(\w+)\b([^>]*)>([^<]*)<\/\1>/g)];
 const leftover = copyInner.replace(/<(\w+)\b[^>]*>[^<]*<\/\1>/g, '').replace(/\s+/g, '');

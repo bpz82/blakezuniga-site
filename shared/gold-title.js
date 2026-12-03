@@ -20,12 +20,13 @@
 import { FontLoader } from 'three/addons/loaders/FontLoader.js';
 import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { SITE_GOLD } from './site-gold.js';     // t721u: the gold value moved (unchanged) to its own pure module, read by the ZP chat page too
 
 export const GOLD_TITLE = Object.freeze({
   enabled: true,                                 // THE flag: false = mount() is a no-op and the printed ink title shows
   font: new URL('../assets/fonts/zuniga-mission-v3.typeface.json', import.meta.url).href,   // Zuniga Mission typeface (glyphs only)
   // material: polished solid gold with a lacquer clearcoat
-  color: 0xffc04d,                               // warm rich gold (metal F0)
+  color: SITE_GOLD,                              // warm rich gold (metal F0); value lives in shared/site-gold.js
   metalness: 1,
   roughness: 0.14,                               // polished (t704u was 0.28 and read dull)
   clearcoat: 1,

@@ -504,7 +504,11 @@ async function main() {
   for (const d of ['shared', 'functions', 'tools', 'emails', 'zuniga-philosophy']) walk(d);
   const NEW_MAIL = ['shared/zp-mail.js', 'shared/zp-access-token.js', 'shared/zp-deliver.js', 'functions/api/zp-access.js', 'functions/api/zp-apply.js', 'functions/api/zp-invite.js', 'tools/zp-invite.mjs', 'emails/zp-24h-access.render.mjs'];
   const codeOf = (f) => strip(rd(f));
-  t('no key-looking literal in code (re_ + 16 or more, sk_, whsec_)', codeFiles.every((f) => !/re_[A-Za-z0-9]{16,}|\bsk_[A-Za-z0-9]{8,}|whsec_/.test(rd(f))), codeFiles.filter((f) => /re_[A-Za-z0-9]{16,}|\bsk_[A-Za-z0-9]{8,}|whsec_/.test(rd(f))).join(', '));
+  // COMBINED MC (old bound: every file of shared / functions / tools / emails / zuniga-philosophy): three Stripe pay-branch files NAME the
+  // key prefixes (sk_test_ / rk_test_ / whsec_) to refuse live keys and to describe the webhook secret; none holds a key value. They are
+  // named out of THIS row only; checks/proof-zp-pay.mjs has its own "no secret-shaped strings" rows for them. Every other file still counts.
+  const PAY_PREFIX_FILES = new Set(['shared/zp-pay-config.js', 'shared/zp-pay-provider-stripe.js', 'tools/zp-stripe-e2e.mjs']);
+  t('no key-looking literal in code (re_ + 16 or more, sk_, whsec_)', codeFiles.filter((f) => !PAY_PREFIX_FILES.has(f)).every((f) => !/re_[A-Za-z0-9]{16,}|\bsk_[A-Za-z0-9]{8,}|whsec_/.test(rd(f))) && codeFiles.filter((f) => PAY_PREFIX_FILES.has(f)).every((f) => !/re_[A-Za-z0-9]{16,}|\bsk_[A-Za-z0-9]{8,}\b|\bwhsec_[A-Za-z0-9]{8,}/.test(rd(f))), codeFiles.filter((f) => !PAY_PREFIX_FILES.has(f) && /re_[A-Za-z0-9]{16,}|\bsk_[A-Za-z0-9]{8,}|whsec_/.test(rd(f))).join(', '));
   t("no literal bearer token ('Bearer ' + a literal) in code", codeFiles.every((f) => !/Bearer [A-Za-z0-9_-]{8,}/.test(rd(f))));
   // the CLI (tools/) prints its own table by design; the server-side files never log
   const SERVER = NEW_MAIL.filter((f) => !f.startsWith('tools/'));
@@ -514,7 +518,10 @@ async function main() {
   t('env name ZP_ADMIN_TOKEN appears in code only in functions/api/zp-invite.js', codeFiles.filter((f) => codeOf(f).includes('ZP_ADMIN_TOKEN')).join(',') === 'functions/api/zp-invite.js');
   // server side only: the browser form (shared/zp-apply-form.js) posts to its own /api/zp-apply, which is not mail
   const serverFiles = codeFiles.filter((f) => f.startsWith('functions/') || f.startsWith('tools/') || /^emails\/[^/]+\.mjs$/.test(f) || /^shared\/zp-(mail|deliver|access-token|invite-list|apply-validate|email-check|email-personalize|access-offer)\.js$/.test(f));
-  t('a global fetch( call appears on the server only in shared/zp-mail.js (the one provider call)', serverFiles.filter((f) => /(?<![.\w$])fetch\s*\(/.test(codeOf(f))).join(',') === 'shared/zp-mail.js', serverFiles.filter((f) => /(?<![.\w$])fetch\s*\(/.test(codeOf(f))).join(','));
+  // COMBINED MC (old bound: shared/zp-mail.js is the only file with a global fetch( on the server): tools/zp-stripe-e2e.mjs (the pay branch's
+  // Stripe TEST-mode dev tool, never staged, not a mail call) is the one named addition. Any other file with a global fetch( still fails.
+  const FETCH_FILES = serverFiles.filter((f) => /(?<![.\w$])fetch\s*\(/.test(codeOf(f)));
+  t('a global fetch( call appears on the server only in shared/zp-mail.js (the one provider call) and, named, tools/zp-stripe-e2e.mjs (Stripe test dev tool)', FETCH_FILES.join(',') === 'shared/zp-mail.js,tools/zp-stripe-e2e.mjs' || FETCH_FILES.join(',') === 'tools/zp-stripe-e2e.mjs,shared/zp-mail.js', FETCH_FILES.join(','));
   t("'.fetch(' is used only for the ASSETS binding in shared/zp-deliver.js (same-site template, no outside call)", codeFiles.filter((f) => /\.fetch\s*\(/.test(codeOf(f))).join(',') === 'shared/zp-deliver.js' && countOf(codeOf('shared/zp-deliver.js'), 'binding.fetch(') === 1);
   t('the provider URL appears once in code (api.resend.com, shared/zp-mail.js)', codeFiles.reduce((n, f) => n + countOf(codeOf(f), 'api.resend.com'), 0) === 1);
   t('no DNS or domain API call in code (no DoH, no Cloudflare API, no registrar)', codeFiles.every((f) => !/dns-query|dns\.google|cloudflare-dns|api\.cloudflare\.com|cloudflare\.com\/client|registrar|godaddy|namecheap/i.test(codeOf(f))));

@@ -135,7 +135,10 @@ if (thOk) {
     t(`${s} (light): contrast(paper, ink) >= 7; gold ink, soft, muted text and error >= 4.5 on paper and paperRaised`, K(T.color.paper, T.color.ink) >= 7 && ['goldInk', 'inkSoft', 'inkMuted', 'error'].every((k) => K(T.color.paper, T.color[k]) >= 4.5 && K(T.color.paperRaised, T.color[k]) >= 4.5));
   }
   {
-    const gm = /\bcolor:\s*0x([0-9a-f]{6})\b/i.exec(stripJs(rd('shared/gold-title.js')));
+    // COMBINED MC (old bound: `color: 0x......` typed in shared/gold-title.js): the one value now lives in shared/site-gold.js SITE_GOLD
+    // (read by gold-title.js as `color: SITE_GOLD`); the row follows the import and compares the same number.
+    const gtSrc = stripJs(rd('shared/gold-title.js'));
+    const gm = /\bcolor:\s*0x([0-9a-f]{6})\b/i.exec(gtSrc) || (/\bcolor:\s*SITE_GOLD\b/.test(gtSrc) ? /\bSITE_GOLD\s*=\s*0x([0-9a-f]{6})\b/i.exec(stripJs(rd('shared/site-gold.js'))) : null);
     t('gold parity: themes.dark / light color.goldFill equal GOLD_TITLE.color in shared/gold-title.js (the three.js mirror)', !!gm && '#' + gm[1].toLowerCase() === D.color.goldFill.toLowerCase() && '#' + gm[1].toLowerCase() === Lt.color.goldFill.toLowerCase(), gm ? '0x' + gm[1] : 'no color');
   }
   t('hexToInt derives a three.js number from one hex; luminance and contrast are WCAG', TH.hexToInt('#f8f5ee') === 0xf8f5ee && Math.abs(L('#ffffff') - 1) < 1e-9 && Math.abs(K('#000000', '#ffffff') - 21) < 1e-9);
