@@ -137,7 +137,8 @@ if (!PZ.__err && typeof PZ.personalFields === 'function' && !RN.__err && !LS.__e
   t('both variants: no <script, no <form, no JS event attributes', [A, I].every((h) => !/<script|<form/i.test(h) && !/\son[a-z]+\s*=/i.test(h)));
   t('both variants: every <table> is role="presentation" and no flex / grid', [A, I].every((h) => (h.match(/<table\b[^>]*>/gi) || []).every((x) => /role="presentation"/.test(x)) && !/\b(flex|grid)\b/i.test(h)));
   t('the variant copy lives in VARIANTS only (the invite preheader is not in the template)', !/invite preheader/.test(TPL) && VARIANTS.invite.preheader.length > 0);
-  const emailHtml = fs.readdirSync(rel('emails')).filter((f) => /\.html$/.test(f) && !/preview/.test(f));
+  // t718u MEASUREMENT CHANGE: the gold-title capture page (emails/gold-title-capture.html, a dev tool page, not an email) is named out
+  const emailHtml = fs.readdirSync(rel('emails')).filter((f) => /\.html$/.test(f) && !/preview/.test(f) && f !== 'gold-title-capture.html');
   t('ONE email layout: exactly one emails/*.html template (zp-24h-access.html)', emailHtml.length === 1 && emailHtml[0] === 'zp-24h-access.html', emailHtml.join(', '));
   t('invite and access both come from that one template (same branding: gold rule and dark panels)', [A, I].every((h) => /#0b0b0e/.test(h) && /#121217/.test(h) && /#ffc04d/i.test(h)));
   t('invite preview works through the renderer with the placeholder token only', I.includes('INVITE-TOKEN-PLACEHOLDER') && !/https?:\/\/[^"]*[?&]t=(?!INVITE-TOKEN-PLACEHOLDER)/.test(I));

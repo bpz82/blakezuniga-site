@@ -38,7 +38,9 @@ const PNGS = ['hero.png', 'photo-1.png', 'photo-2.png', 'photo-3.png'].map((f) =
 section('0. files');
 for (const f of [...SHARED_NEW, FN, EMAIL, RENDER, PREVIEW, WELCOME, ...PNGS]) t(`file ${f} exists`, exists(f));
 const welcomeBytes = exists(WELCOME) ? fs.statSync(rel(WELCOME)).size : 0;
-t('welcome stub is tiny (< 1.2 KB) and noindex', welcomeBytes > 0 && welcomeBytes < 1.2 * 1024 && /noindex/.test(rd(WELCOME)), `${welcomeBytes} B`);
+// t718u MEASUREMENT CHANGE (Blake: the 3D welcome page is the email hero's link target): the welcome page is no longer a stub.
+// Was: welcomeBytes < 1.2 KB. Now: < 12 KB (the live scene + poster fallback). Still noindex.
+t('welcome page is noindex and under 12 KB (t718u MC: was the < 1.2 KB stub)', welcomeBytes > 0 && welcomeBytes < 12 * 1024 && /noindex/.test(rd(WELCOME)), `${welcomeBytes} B`);
 
 // ---------------------------------------------------------------- 1. email typo guard (pure)
 section('1. checkEmail (typo / TLD / shape)');
@@ -301,7 +303,8 @@ t('template: no JavaScript event handler attributes', !/\son[a-z]+\s*=/i.test(TP
   const tables = TPL.match(/<table\b[^>]*>/gi) || [];
   t('template: every <table> is role="presentation"', tables.length >= 7 && tables.every((x) => /role="presentation"/.test(x)), `${tables.length} tables`);
   const imgs = TPL.match(/<img\b[^>]*>/gi) || [];
-  t('template: every <img> has alt, width, height and display:block (hero + 3 photos)', imgs.length >= 4 &&imgs.every((x) => /\salt="[^"]*"/.test(x) && /\swidth="\d+"/.test(x) && /\sheight="\d+"/.test(x) && /display:\s*block/.test(x)), `${imgs.length} images`);
+  // t718u MEASUREMENT CHANGE: the hero's width / height are the {{hero_width}} / {{hero_height}} tokens (zp-hero.js); photos stay numeric
+  t('template: every <img> has alt, width, height and display:block (hero + 3 photos)', imgs.length >= 4 && imgs.every((x) => /\salt="[^"]*"/.test(x) && /\swidth="(\d+|\{\{hero_width\}\})"/.test(x) && /\sheight="(\d+|\{\{hero_height\}\})"/.test(x) && /display:\s*block/.test(x)), `${imgs.length} images`);
   t('template: hero image is wrapped in a link to {{welcome_url}}', /<a href="\{\{welcome_url\}\}"[^>]*>\s*<img[^>]*src="\{\{img_hero\}\}"/.test(TPL));
   t('template: the access button links to {{access_url}} and is a bulletproof cell (bgcolor)', /href="\{\{access_url\}\}"/.test(TPL) && /bgcolor="\{\{brand_gold\}\}"/.test(TPL));
   t('template: preheader is hidden (display:none) and uses {{preheader}}', /display:\s*none[^>]*>\{\{preheader\}\}/.test(TPL));
@@ -323,8 +326,9 @@ if (!RN.__err && typeof RN.renderAccessEmail === 'function') {
   t('SAMPLE render leaves no {{ token', !/\{\{|\}\}/.test(out));
   t('the sample render carries offer.pricingLine() output', !!OF2 && out.includes(OF2.pricingLine()), OF2 ? OF2.pricingLine() : 'no offer');
   t('the sample render carries the trial hours from the offer (Valid for 24 hours; the heading reads Your 24 hours start now)', !!OF2 && out.includes(`Valid for ${OF2.ZP_OFFER.trialHours} hours`) && out.includes(`Your ${OF2.ZP_OFFER.trialHours} hours start now`));
-  t('the sample render names the placeholder images', ['hero.png', 'photo-1.png', 'photo-2.png', 'photo-3.png'].every((n) => out.includes(n)));
-  t('the sample render links the hero to the welcome page', /href="\.\.\/zuniga-philosophy\/welcome\/"[^>]*>\s*<img[^>]*hero\.png/.test(out));
+  // t718u MEASUREMENT CHANGE: the hero is the animated gold GIF (was the hero.png placeholder); the photos are still placeholders
+  t('the sample render names the images (hero GIF + 3 photo placeholders)', ['zp-gold-title.gif', 'photo-1.png', 'photo-2.png', 'photo-3.png'].every((n) => out.includes(n)));
+  t('the sample render links the hero to the welcome page', /href="\.\.\/zuniga-philosophy\/welcome\/"[^>]*>\s*<img[^>]*zp-gold-title\.gif/.test(out));
   const refuses = (vals) => { try { renderAccessEmail(TPL, { ...SAMPLE, ...vals }); return false; } catch (_) { return true; } };
   t('rejects javascript: in a URL token', refuses({ access_url: 'javascript:alert(1)' }));
   t('rejects JaVaScRiPt: (case) and leading-space javascript:', refuses({ access_url: 'JaVaScRiPt:alert(1)' }) && refuses({ welcome_url: ' javascript:alert(1)' }));

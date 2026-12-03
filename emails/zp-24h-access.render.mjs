@@ -22,6 +22,7 @@
 import { ZP_OFFER, pricingLine } from '../shared/zp-access-offer.js';
 import { personalFields, sanitizeNote, firstName, PERSONALIZE } from '../shared/zp-email-personalize.js';
 import { INVITE_TOKEN_PLACEHOLDER, inviteLink, ZP_INVITE_CONFIG } from '../shared/zp-invite-list.js';
+import { ZP_HERO } from '../shared/zp-hero.js';   // t718u: the hero GIF's path and size (one owner: zp-hero.js)
 
 export const TOKEN_TYPES = Object.freeze({
   preheader: 'text',
@@ -48,6 +49,8 @@ export const TOKEN_TYPES = Object.freeze({
   view_in_browser_url: 'url',
   unsubscribe_url: 'url',
   img_hero: 'url',
+  hero_width: 'text',
+  hero_height: 'text',
   img_photo1: 'url',
   img_photo2: 'url',
   img_photo3: 'url',
@@ -104,7 +107,9 @@ const BASE = Object.freeze({
   welcome_url: ZP_INVITE_CONFIG.welcomeHref,
   view_in_browser_url: '#view-in-browser-placeholder',
   unsubscribe_url: '#unsubscribe-placeholder',
-  img_hero: '../assets/email-placeholders/hero.png',
+  img_hero: '../' + ZP_HERO.path,                 // t718u: the animated gold title GIF (relative = the preview; sender passes opts.heroUrl)
+  hero_width: String(ZP_HERO.width),
+  hero_height: String(ZP_HERO.height),
   img_photo1: '../assets/email-placeholders/photo-1.png',
   img_photo2: '../assets/email-placeholders/photo-2.png',
   img_photo3: '../assets/email-placeholders/photo-3.png',
@@ -221,6 +226,7 @@ export function variantValues(variantName, applicant, opts = {}) {
     access_url: accessUrl,
     invite_url: inviteUrl,
     welcome_url: opts.welcomeUrl || BASE.welcome_url,
+    img_hero: opts.heroUrl || BASE.img_hero,
     first_name: pf.first_name,
     full_name: pf.full_name,
     personal_line: pf.personal_line,

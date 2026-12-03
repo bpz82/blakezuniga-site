@@ -184,7 +184,10 @@ export async function mount(THREE, pad, opts = {}) {
   }
   if (!opts.reduced) {
     const t0 = performance.now();
-    const gleam = () => { built.mat.envMapRotation.y = sweepYaw((performance.now() - t0) / 1000); };
+    // opts.clock (t718u): optional seconds source for the sweep. Default = real time since mount (the landing page, unchanged).
+    // shared/gold-title-scene.js passes its own clock so one frame is a pure function of its time.
+    const clock = opts.clock || (() => (performance.now() - t0) / 1000);
+    const gleam = () => { built.mat.envMapRotation.y = sweepYaw(clock()); };
     built.meshes[0].onBeforeRender = gleam;                           // runs only when the page renders (the page's own loop)
   }
   pad.group.add(built.group);

@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Gold title capture (dev tool, not an email)</title>
+<!-- t718u: the page tools/capture-gold-gif.mjs drives. Dev only: it renders shared/gold-title-scene.js frame by frame when the tool
+     dispatches the 'zp-gold-capture' event on document with detail { t } (seconds). It sets data-ready / data-rendered on <html>.
+     No window globals. The three URL is the same importmap line as zuniga-philosophy/index.html. -->
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<style>html,body{margin:0}canvas{display:block}</style></head>
+<body><canvas id="gold"></canvas>
+<script type="module">
+import * as THREE from 'three';
+import { createGoldScene, GOLD_SCENE } from '../shared/gold-title-scene.js';
+import { PAD_TITLE } from '../zuniga-philosophy/zp-fit.js';
+import { padSpec } from '../zuniga-philosophy/zp-entrance.js';
+const root = document.documentElement;
+try {
+  const sway = new URLSearchParams(location.search).get('sway') !== '0';   // the tool passes ?sway=0 for a gleam-only GIF
+  const scene = await createGoldScene(THREE, document.getElementById('gold'), { layout: PAD_TITLE, sheet: padSpec(), capture: true, pixelRatio: 1, sway });
+  if (!scene) throw new Error('scene disabled (GOLD_SCENE.enabled is false)');
+  root.dataset.loop = String(GOLD_SCENE.loopSeconds);
+  root.dataset.start = String(GOLD_SCENE.startS);
+  document.addEventListener('zp-gold-capture', (e) => { scene.renderAt(e.detail.t); root.dataset.rendered = String(e.detail.i); });
+  root.dataset.ready = '1';
+} catch (e) {
+  root.dataset.error = String(e && e.message ? e.message : e);
+}
+</script></body></html>
