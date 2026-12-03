@@ -3,7 +3,7 @@
 // Replaces the 24-hour access email PREVIEW for this note. Contents, and NOTHING else:
 //   1. a small-to-medium gold title GIF (the reused gold-title asset, shown at ~300 px, not full-bleed)
 //   2. 'Alex,' (the name + comma, in the Mission heading font, larger than the body)
-//   3. the body, Times New Roman, exact wording, one blank line between the two sentences
+//   3. the body, Times New Roman, exact wording, three paragraphs, one blank line between each
 //   4. Blake's signature image (assets/email/blake-signature.png, 440 x 108 RGBA, shown at 220 px)
 // Light paper, dark ink, every colour and font from shared/zp-theme.js (surface 'email'). No prices, no trial, no link, no footer.
 // Also: the renderer fills every token and fails closed; sending stays OFF; the preview installs the theme; no new window.__ globals.
@@ -31,7 +31,8 @@ const GIF = 'assets/email/zp-application-received-title.gif';   // t751u: Email 
 const GIF_MAX_BYTES = 150 * 1024;
 
 const BODY_1 = 'Thank you so much for your interest in Zuniga Philosophy.';
-const BODY_2 = 'Blake reviews every applicant personally, if he has any questions you might get a call, text, or email.';
+const BODY_2 = 'Blake reviews every applicant personally.';
+const BODY_3 = 'If he has any questions regarding your submission, you may get a call, text or email.';   // t753u: no comma after "text"
 const TITLE_STACK = "'Zuniga Mission', 'Times New Roman', Times, serif";
 const BODY_STACK = "'Times New Roman', Times, serif";
 const PAPER = '#f8f5ee', INK = '#1d1a16';
@@ -82,15 +83,16 @@ if (RN.__err || !RN.renderApplicationReceived) {
 // ---------------------------------------------------------------- 3. the body copy and the name
 section('3. the body copy, the name + comma, the blank line between the two sentences');
 const paras = [...html.matchAll(/<(h1|p)\b([^>]*)>([\s\S]*?)<\/\1>/g)].map((m) => ({ tag: m[1], attrs: m[2], text: m[3].trim() }));
-t('the email has exactly three text blocks: the heading, then two paragraphs', paras.length === 3 && paras[0].tag === 'h1' && paras[1].tag === 'p' && paras[2].tag === 'p', paras.map((p) => p.tag).join(','));
+t('the email has exactly four text blocks: the heading, then three paragraphs', paras.length === 4 && paras[0].tag === 'h1' && paras.slice(1).every((p) => p.tag === 'p'), paras.map((p) => p.tag).join(','));
 t('the heading is the name + comma: "Alex," (the comma is in the template, the name is the data)', paras[0] && paras[0].text === 'Alex,', paras[0] && paras[0].text);
 t("the heading reads the template's {{first_name}}, (the comma sits in the template)", /\{\{first_name\}\},<\/h1>/.test(tpl));
 t('body sentence 1 is exact: "Thank you so much for your interest in Zuniga Philosophy."', paras[1] && paras[1].text === BODY_1);
-t('body sentence 2 is exact (Blake wording, comma splice kept): "Blake reviews every applicant personally, if he has any questions you might get a call, text, or email."', paras[2] && paras[2].text === BODY_2);
-t('the two sentences are in the template as written (raw)', tpl.includes(BODY_1) && tpl.includes(BODY_2));
-{
-  const m = paras[1] && /margin:\s*0 0 (\d+)px 0/.exec(paras[1].attrs);
-  t('one blank line between the two sentences (the first paragraph’s bottom margin is a full line, >= 18 px)', !!m && Number(m[1]) >= 18, m ? m[1] + 'px' : 'no margin');
+t('body paragraph 2 is exact: "Blake reviews every applicant personally."', paras[2] && paras[2].text === BODY_2);
+t('body paragraph 3 is exact (no comma after "text"): "If he has any questions regarding your submission, you may get a call, text or email."', paras[3] && paras[3].text === BODY_3);
+t('the three sentences are in the template as written (raw)', tpl.includes(BODY_1) && tpl.includes(BODY_2) && tpl.includes(BODY_3));
+for (const i of [1, 2]) {
+  const m = paras[i] && /margin:\s*0 0 (\d+)px 0/.exec(paras[i].attrs);
+  t(`a blank line between paragraph ${i} and ${i + 1} (paragraph ${i}'s bottom margin is a full line, >= 18 px)`, !!m && Number(m[1]) >= 18, m ? m[1] + 'px' : 'no margin');
 }
 {
   const sz = (a) => { const m = /font-size:\s*(\d+)px/.exec(a); return m ? Number(m[1]) : 0; };
@@ -220,7 +222,7 @@ section('7. NOTHING ELSE: no prices, no trial, no section cards, no second call 
 {
   const visible = html.replace(/<style[\s\S]*?<\/style>/gi, '').replace(/<title>[\s\S]*?<\/title>/i, '').replace(/<!--[\s\S]*?-->/g, '');
   const text = visible.replace(/<img\b[^>]*>/gi, '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
-  t('the visible text is exactly the greeting and the two sentences (nothing else)', text === ['Alex,', BODY_1, BODY_2].join(' '), text.slice(0, 160));
+  t('the visible text is exactly the greeting and the three paragraphs (nothing else)', text === ['Alex,', BODY_1, BODY_2, BODY_3].join(' '), text.slice(0, 160));
   t('no link at all (no CTA, no view-in-browser, no unsubscribe)', !/<a\b/i.test(html));
   t('no button, no form, no table of cards beyond the layout (no bullet lists)', !/<button|<form|<input|<ul|<ol|<li\b/i.test(html));
   t('no footer, no unsubscribe, no view-in-browser copy in the output', !/unsubscribe|view in browser|footer/i.test(html));
@@ -270,6 +272,7 @@ section('11. the one copy: each sentence is typed in one file only');
   const count = (s) => all.reduce((n, f) => n + rd(f).split(s).length - 1, 0);
   t('body sentence 1 is typed once (the template)', count(BODY_1) === 1);
   t('body sentence 2 is typed once (the template)', count(BODY_2) === 1);
+  t('body sentence 3 is typed once (the template)', count(BODY_3) === 1);
 }
 
 console.log(`\n${fails ? 'FAIL' : 'PASS'} proof-zp-email1: ${count - fails}/${count} checks passed`);
