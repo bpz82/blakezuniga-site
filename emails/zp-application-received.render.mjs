@@ -1,0 +1,58 @@
+/*
+ * emails/zp-application-received.render.mjs (t740u, Blake t740u/t742u: EMAIL 1, the 'application received' note). Pure, browser-safe ESM:
+ * no node:fs, no DOM, no network. The preview page and the proof import it.
+ *
+ * ONE layout: emails/zp-application-received.html. The substitution engine is the one in emails/zp-24h-access.render.mjs
+ * (renderAccessEmail: HTML escaping, URL refusal, fails closed on a missing value, an unknown token or a left-over '{{'). Nothing here
+ * re-implements it. The three signature tokens it needs are listed in that module's TOKEN_TYPES (t740u).
+ *
+ * Geometry: the GIF is the gold title module's asset (ZP_HERO in shared/zp-hero.js, 600 x 338). It is shown at HERO_WIDTH, its height
+ * follows the same ratio. The signature (assets/email/blake-signature.png, 440 x 108 RGBA) is shown at half size: 2x for retina.
+ * Colours and fonts: themeFor('email') and ZP_THEME only (light paper, dark ink). No colour or font literal here.
+ * Copy: none here. The two sentences and the heading's comma live in the template (the one copy of this email). The name is data:
+ * the first name from shared/zp-email-personalize.js firstName().
+ */
+import { ZP_THEME, themeFor } from '../shared/zp-theme.js';
+import { ZP_HERO } from '../shared/zp-hero.js';
+import { firstName } from '../shared/zp-email-personalize.js';
+import { renderAccessEmail } from './zp-24h-access.render.mjs';
+
+const EMAIL = themeFor('email');
+
+// the GIF: shown at half its native width (inside the 240 to 320 px band the design allows)
+export const HERO_WIDTH = 300;
+export const HERO_HEIGHT = Math.round((ZP_HERO.height * HERO_WIDTH) / ZP_HERO.width);
+
+// the signature: one copy, assets/email/blake-signature.png (copied from the supplied Gmail signature PNG; not re-derived)
+export const SIGNATURE = Object.freeze({
+  path: 'assets/email/blake-signature.png',
+  natural: Object.freeze({ width: 440, height: 108 }),
+  width: 220,                                                       // CSS px: half of 440, so the 440 px file is 2x on retina
+});
+export const SIGNATURE_HEIGHT = Math.round((SIGNATURE.natural.height * SIGNATURE.width) / SIGNATURE.natural.width);   // 54
+
+// The token values for one applicant. applicant: { name }. opts: { heroUrl?, signatureUrl? } (the sender passes absolute https
+// URLs; the preview uses the relative paths below, from emails/).
+export function applicationReceivedValues(applicant, opts = {}) {
+  const a = applicant && typeof applicant === 'object' ? applicant : {};
+  return {
+    first_name: firstName(a.name, ''),
+    paper: EMAIL.color.paper,
+    ink: EMAIL.color.ink,
+    font_title: ZP_THEME.font.title,
+    font_body: ZP_THEME.font.body,
+    font_title_family: ZP_THEME.font.titleFamily,
+    font_url: '../' + ZP_THEME.font.titleFile,
+    img_hero: opts.heroUrl || '../' + ZP_HERO.path,
+    hero_width: String(HERO_WIDTH),
+    hero_height: String(HERO_HEIGHT),
+    img_signature: opts.signatureUrl || '../' + SIGNATURE.path,
+    signature_width: String(SIGNATURE.width),
+    signature_height: String(SIGNATURE_HEIGHT),
+  };
+}
+
+// renderApplicationReceived(template, applicant, opts) -> the finished HTML. Throws (fails closed) on any problem; keep = [] (no blocks).
+export function renderApplicationReceived(template, applicant, opts = {}) {
+  return renderAccessEmail(template, applicationReceivedValues(applicant, opts), []);
+}

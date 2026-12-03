@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="x-apple-disable-message-reformatting">
+<meta name="color-scheme" content="light">
+<meta name="supported-color-schemes" content="light">
+<meta name="robots" content="noindex">
+<title>Zuniga Philosophy</title>
+<!-- t740u: EMAIL 1, the application received note. Simplicity is beauty: a small gold title GIF, the name, two sentences and Blake's
+     signature, and nothing more. Every colour and font is filled in by emails/zp-application-received.render.mjs from
+     shared/zp-theme.js (light paper, dark ink). -->
+<style>
+@font-face { font-family: '{{font_title_family}}'; src: url('{{font_url}}') format('woff2'); font-weight: 400; font-style: normal; }
+body, table, td { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
+table, td { mso-table-lspace: 0pt; mso-table-rspace: 0pt; border-collapse: collapse; }
+img { -ms-interpolation-mode: bicubic; border: 0; outline: none; text-decoration: none; }
+@media only screen and (max-width: 620px) {
+  .zp-wrap { width: 100% !important; max-width: 100% !important; }
+  .zp-pad { padding-left: 24px !important; padding-right: 24px !important; }
+}
+</style>
+</head>
+<body style="margin: 0; padding: 0; background-color: {{paper}}; color: {{ink}}; font-family: {{font_body}};">
+
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: {{paper}};">
+<tr>
+<td align="center" style="padding: 48px 0 56px 0;">
+
+  <table role="presentation" class="zp-wrap" width="600" cellpadding="0" cellspacing="0" border="0" style="width: 600px; max-width: 600px;">
+
+    <!-- the gold title GIF (the reused gold-title module's asset, shown at half its 600 px width). No link: nothing to click. -->
+    <tr>
+      <td class="zp-pad" align="center" style="padding: 0 48px 44px 48px; background-color: {{paper}};">
+        <img src="{{img_hero}}" width="{{hero_width}}" height="{{hero_height}}" alt="ZUNIGA PHILOSOPHY in gold" style="display: block; width: {{hero_width}}px; max-width: 100%; height: auto; border: 0;">
+      </td>
+    </tr>
+
+    <!-- the greeting (the comma is in the template, the name is the data), the two sentences, one blank line between them, the signature -->
+    <tr>
+      <td class="zp-pad" align="left" style="padding: 0 48px 56px 48px; background-color: {{paper}};">
+        <h1 style="margin: 0 0 28px 0; font-family: {{font_title}}; font-weight: 400; font-size: 34px; line-height: 40px; color: {{ink}};">{{first_name}},</h1>
+        <p style="margin: 0 0 27px 0; font-family: {{font_body}}; font-size: 18px; line-height: 27px; color: {{ink}};">Thank you so much for your interest in Zuniga Philosophy.</p>
+        <p style="margin: 0 0 36px 0; font-family: {{font_body}}; font-size: 18px; line-height: 27px; color: {{ink}};">Blake reviews every applicant personally, if he has any questions you might get a call, text, or email.</p>
+        <img src="{{img_signature}}" width="{{signature_width}}" height="{{signature_height}}" alt="Blake Zuniga" style="display: block; width: {{signature_width}}px; max-width: 100%; height: auto; border: 0;">
+      </td>
+    </tr>
+
+  </table>
+
+</td>
+</tr>
+</table>
+
+</body>
+</html>

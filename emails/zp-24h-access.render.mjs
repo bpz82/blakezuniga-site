@@ -69,6 +69,11 @@ export const TOKEN_TYPES = Object.freeze({
   img_photo1: 'url',
   img_photo2: 'url',
   img_photo3: 'url',
+  // t740u: EMAIL 1 (the application received note, emails/zp-application-received.html) uses this same substitution engine, so its
+  // signature image tokens are listed here too. The 24h template does not use them.
+  img_signature: 'url',
+  signature_width: 'text',
+  signature_height: 'text',
 });
 
 // The blocks a template may use. Inner blocks come first (attrib sits inside personal).
