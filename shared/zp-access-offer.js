@@ -16,6 +16,7 @@ export const ZP_OFFER = Object.freeze({
   monthlyUsd: 100,       // monthly, US dollars
   brandGold: '#ffc04d',  // the one brand gold (equals GOLD_TITLE.color, see the note above)
   cream: '#f4f1ea',      // the one cream text colour (the apply form, the email and the welcome page all read it from here)
+  dark: '#0b0b0e',       // the one dark stage colour (the gold title GIF / scene background, the welcome page; t718u)
 });
 
 // '#rrggbb' + alpha -> 'rgba(r,g,b,a)'. Lets every translucent gold come from brandGold (no re-typed channel values).

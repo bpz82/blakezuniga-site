@@ -16,6 +16,7 @@ import { ZP_MAIL, sendMail, planMessage, keyLooksOk } from './zp-mail.js';
 import { secretOk, signAccessToken, tokenLink, welcomeUrl, idempotencyKeyFor } from './zp-access-token.js';
 import { checkEmail } from './zp-email-check.js';
 import { buildAccessEmail, buildAccessText, subjectFor } from '../emails/zp-24h-access.render.mjs';
+import { ZP_HERO } from './zp-hero.js';
 
 // the sending gate. Reads env only after the one switch is on (no env read at all while sending is off).
 export function sendReady(env) {
@@ -63,6 +64,7 @@ export async function deliverEmail({ variant, applicant, note, env, template, fe
   const opts = {
     note,
     welcomeUrl: welcomeUrl(),
+    heroUrl: ZP_MAIL.linkOrigin + '/' + ZP_HERO.path,   // t718u: the hero GIF on the link origin (the email must load it from outside)
     testBanner: ZP_MAIL.live ? undefined : addr.email,   // test mode: the banner names the address the mail was meant for
     ...(variant === 'access' ? { accessUrl: link } : { inviteUrl: link }),
   };

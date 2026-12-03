@@ -1,4 +1,74 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Welcome (placeholder)</title>
-<style>@font-face{font-family:'Zuniga Mission';src:url('../../assets/fonts/ZunigaMission-Regular-v3.woff2') format('woff2')}html,body{margin:0;height:100%;background:#000;color:var(--zp-cream)}body{display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;font-family:'Times New Roman',Times,serif;text-align:center}h1{margin:0 0 12px;font-family:'Zuniga Mission','Times New Roman',serif;font-weight:400;font-size:34px;color:var(--zp-cream)}p{margin:0;max-width:30em;line-height:1.5;color:#c9c3b4}</style></head>
-<body><main><h1>ZUNIGA PHILOSOPHY</h1><p>Welcome page placeholder. The animated 3D gold title and the access flow land here.</p></main><script type="module">import { ZP_OFFER } from '../../shared/zp-access-offer.js'; document.documentElement.style.setProperty('--zp-cream', ZP_OFFER.cream);</script></body></html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><title>Welcome</title>
+<!-- t718u: the 3D welcome page the email hero links to. The live gold title is shared/gold-title-scene.js (GOLD_SCENE.enabled); the
+     poster image (the GIF's first frame) is the fallback: no WebGL, reduced motion keeps the still, GOLD_SCENE.enabled = false shows
+     the poster only. The importmap is the same three line as zuniga-philosophy/index.html. -->
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<style>@font-face{font-family:'Zuniga Mission';src:url('../../assets/fonts/ZunigaMission-Regular-v3.woff2') format('woff2')}
+html,body{margin:0;min-height:100%;background:var(--zp-dark);color:var(--zp-cream)}
+body{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:24px;box-sizing:border-box;font-family:'Times New Roman',Times,serif;text-align:center}
+main{width:100%}
+.stage{position:relative;width:100%}
+.stage canvas,.stage img{position:absolute;inset:0;width:100%;height:100%;display:block}
+.stage img{object-fit:contain}
+[hidden]{display:none!important}
+h1{margin:22px 0 12px;font-family:'Zuniga Mission','Times New Roman',serif;font-weight:400;font-size:34px;color:var(--zp-cream)}
+p{margin:0 auto 12px;max-width:30em;line-height:1.5;color:#c9c3b4}
+.token{min-height:1.5em;font-size:15px}
+</style></head>
+<body><main>
+<div class="stage">
+  <img id="poster" alt="ZUNIGA PHILOSOPHY in gold">
+  <canvas id="gold" role="img" aria-label="ZUNIGA PHILOSOPHY in gold, a slow turn" hidden></canvas>
+</div>
+<h1>Welcome</h1>
+<p>PLACEHOLDER welcome copy: a short line about the notes goes here. Not final copy.</p>
+<p id="offer"></p>
+<p id="token" class="token" aria-live="polite"></p>
+</main>
+<script type="module">
+import * as THREE from 'three';
+import { createGoldScene, GOLD_SCENE } from '../../shared/gold-title-scene.js';
+import { ZP_OFFER, offerLine } from '../../shared/zp-access-offer.js';
+import { ZP_HERO } from '../../shared/zp-hero.js';
+import { PAD_TITLE } from '../zp-fit.js';
+import { padSpec } from '../zp-entrance.js';
+
+const root = document.documentElement;
+root.style.setProperty('--zp-dark', ZP_OFFER.dark);     // the one dark and cream come from the offer module
+root.style.setProperty('--zp-cream', ZP_OFFER.cream);
+document.getElementById('offer').textContent = offerLine();
+const poster = document.getElementById('poster');
+poster.src = '../../' + ZP_HERO.poster;                  // the GIF's first frame (the still fallback)
+const stage = document.querySelector('.stage');
+stage.style.aspectRatio = ZP_HERO.width + ' / ' + ZP_HERO.height;   // the hero's shape, from zp-hero.js (not copied here)
+document.querySelector('main').style.maxWidth = ZP_HERO.width + 'px';
+
+// the access link: ?t=<token> is checked once against the API (GET). Any failure keeps the page as it is (no token line).
+const tok = new URLSearchParams(location.search).get('t');
+if (tok) {
+  fetch('/api/zp-access?t=' + encodeURIComponent(tok), { cache: 'no-store', credentials: 'omit' }).then(async (r) => {
+    const line = document.getElementById('token');
+    if (r.status === 200) {
+      const j = await r.json();
+      if (j && j.ok && j.expiresAt) line.textContent = 'Your access link is valid until ' + new Date(j.expiresAt).toLocaleString();
+    } else if (r.status === 401) {
+      line.textContent = 'This link is not valid or has expired.';
+    }
+  }).catch(() => { /* no API here (static preview): no token line */ });
+}
+
+// the live gold title. Any failure (no WebGL, font, scene off) leaves the poster image in place.
+const canvas = document.getElementById('gold');
+const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+createGoldScene(THREE, canvas, { layout: PAD_TITLE, sheet: padSpec(), reduced, pixelRatio: Math.min(window.devicePixelRatio || 1, 2) })
+  .then((scene) => {
+    if (!scene) return;                                   // GOLD_SCENE.enabled = false: poster only
+    canvas.hidden = false;
+    poster.hidden = true;
+    scene.start();                                        // real-time loop; reduced motion: one still frame at GOLD_SCENE.startS
+  })
+  .catch((e) => console.warn('[welcome] 3D title unavailable, showing the poster:', e && e.message ? e.message : e));
+</script>
+</body></html>
