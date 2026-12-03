@@ -106,7 +106,7 @@ else {
     else if (typeof v === 'function') samples.push([k, v('x@gmail.com')]);
   }
   const hits = samples.filter(([, s]) => priceHits(s).length);
-  t('every APPLY_COPY string (labels, consent, errors, success title + body, kicker) is price-free', samples.length >= 10 && hits.length === 0, hits.map(([k]) => k).join(', ') || samples.length + ' strings');
+  t('every APPLY_COPY string (labels, consent, errors, success title + body) is price-free', samples.length >= 10 && hits.length === 0, hits.map(([k]) => k).join(', ') || samples.length + ' strings');
   const trialHits = samples.filter(([, s]) => /\b24[- ]hours?\b|test it out|\btrial\b/i.test(s));
   t('t733u: no APPLY_COPY string (labels, consent, counter, errors, success, failure) hints at a trial', trialHits.length === 0, trialHits.map(([k]) => k).join(', '));
   t('the success message (successBody) is price-free', !!C.successBody && priceHits(C.successBody).length === 0, C.successBody);
