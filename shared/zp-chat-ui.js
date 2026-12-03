@@ -7,9 +7,9 @@
  *   response kinds .................... shared/zp-chat-contract.js RESPONSE_KINDS
  *   contact email, greeting, calm lines shared/zp-chat-persona.js PERSONA (contactEmail, copy.greeting/unavailable/rate/denied/...)
  *   max message length, history turns, reply clip ... shared/zp-chat-limits.js LIMITS
- *   gold .............................. shared/site-gold.js SITE_GOLD (set as the --zpc-gold CSS property on the root)
- * Look: shared/zp-chat-ui.css (no gold literal there). Typography (Blake, hard rule): chrome in 'Zuniga Mission', every
- * librarian reply / sources line in 'Times New Roman', Times, serif.
+ *   theme (tokens, light paper, theme-color) .. shared/zp-theme.js installTheme(doc, { surface: 'chat' }), called in mount()
+ * Look: shared/zp-chat-ui.css (var(--zp-*) only: no colour or font literal there). Typography (Blake t727u, hard rule): only the
+ * page title (the h1) is the title face; everything else, librarian replies and sources included, is the body face.
  *
  * Model output is untrusted: every reply, source and contact is set with textContent / setAttribute, never as HTML.
  *
@@ -30,14 +30,14 @@
 import { CHAT_API, RESPONSE_KINDS } from './zp-chat-contract.js';
 import { PERSONA } from './zp-chat-persona.js';
 import { LIMITS } from './zp-chat-limits.js';
-import { SITE_GOLD, cssHex } from './site-gold.js';
+import { installTheme } from './zp-theme.js';
 
 export const ZP_CHAT_UI = Object.freeze({
   enabled: true,                                   // THE flag: false = mount() adds nothing
   tabs: Object.freeze([
     Object.freeze({ id: 'ask', label: 'Ask the Notes', enabled: true }),
   ]),
-  // chrome copy (Zuniga Mission)
+  // chrome copy
   title: 'Zuniga Philosophy',
   backLabel: 'Back',
   backHref: '../zuniga-philosophy/',               // relative to the page (zp-chat/index.html), same tab
@@ -296,6 +296,7 @@ export function mount(el, opts = {}) {
   const noop = { mounted: false, unmount: () => false };
   if (!cfg.enabled || !el) return noop;
   const doc = el.ownerDocument || globalThis.document;
+  if (doc && doc.head && typeof doc.getElementById === 'function') installTheme(doc, { surface: 'chat' });   // light tokens, reuses the page's first-paint node
   const listeners = [];
   const on = (t, type, fn) => { t.addEventListener(type, fn); listeners.push([t, type, fn]); };
   const state = { busy: false, gone: false, history: [], ctrl: null, timers: [] };
@@ -304,7 +305,6 @@ export function mount(el, opts = {}) {
 
   const tabs = cfg.tabs.filter((t) => t && t.enabled && PANELS[t.id]);
   const root = make(doc, 'div', 'zpc');
-  root.style.setProperty('--zpc-gold', cssHex(SITE_GOLD));
 
   if (opts.header !== false) {
     const head = make(doc, 'header', 'zpc-head');

@@ -1,11 +1,15 @@
-/* shared/zp-chat-ui.css (t721u, preview only) — the look of the ZP notes chat panel (shared/zp-chat-ui.js). ONE file.
-   Matches the ZP landing (zuniga-philosophy/zp-landing.css, read, not imported: that folder belongs to the landing job):
-   black page, text #f1e9e6, film grain + vignette as one CSS overlay. The chat's own grain / vignette strengths are set here.
-   Gold: NO literal here. shared/zp-chat-ui.js sets --zpc-gold on .zpc from shared/site-gold.js SITE_GOLD.
-   Typography (Blake, hard rule; spec.md top): chrome = 'Zuniga Mission'; librarian replies, sources = 'Times New Roman', Times, serif.
+/* shared/zp-chat-ui.css (t721u; t727u light look, Blake t727u/t728u). ONE file for the look of the ZP notes chat panel (shared/zp-chat-ui.js).
+   NO colour literal and NO font stack literal here. Every colour is var(--zp-*) and every font is var(--zp-font-title) / var(--zp-font-body):
+   the ONE theme, shared/zp-theme.js. zp-chat/index.html carries its tokens in <style id="zp-theme-tokens"> (tools/zp-theme-css.mjs), and
+   shared/zp-chat-ui.js calls installTheme(document, { surface: 'chat' }) (light paper, ink text, theme-color).
+   Typography (Blake, hard rule): ONLY the page title (the h1) uses the title face. Everything else is the body face (Times New Roman):
+   messages, the composer and its placeholder, buttons and chips, citations and source lines, status and error text, disclaimers, nav.
+   Look: paper background, dark ink, a very faint paper grain, no vignette, no dark overlay. Gold: fills and rules use gold-fill; gold TEXT
+   uses gold-ink (>= 4.5:1 on paper).
    Phones: 100svh (the iOS toolbar does not resize the page), safe-area padding, 16px inputs (no iOS zoom), 44px tap targets,
    only the message list scrolls. prefers-reduced-motion: no grain motion, no typing pulse, no smooth scroll. */
 
+/* the title face file: the one @font-face of the chat page (the family name is the theme's title family) */
 @font-face {
   font-family: 'Zuniga Mission';
   src: url('../assets/fonts/ZunigaMission-Regular-v3.woff2') format('woff2');
@@ -18,8 +22,9 @@ html,
 body.zpc-page {
   margin: 0;
   height: 100%;
-  background: #000;
-  color: #f1e9e6;
+  background: var(--zp-paper);
+  color: var(--zp-ink);
+  font-family: var(--zp-font-body);
   overflow: hidden;            /* the page never scrolls; the message list does */
   overscroll-behavior: none;
   -webkit-text-size-adjust: 100%;
@@ -31,12 +36,15 @@ body.zpc-page > main {
 }
 
 .zpc {
-  --zpc-ui: 'Zuniga Mission', system-ui, sans-serif;
-  --zpc-read: 'Times New Roman', Times, serif;
-  --zpc-text: #f1e9e6;
-  --zpc-dim: rgba(241, 233, 230, 0.62);
-  --zpc-line: rgba(241, 233, 230, 0.16);
-  --zpc-glass: rgba(14, 14, 18, 0.58);
+  /* local names for the theme's tokens: aliases only, no value of their own */
+  --zpc-ui: var(--zp-font-body);
+  --zpc-read: var(--zp-font-body);
+  --zpc-text: var(--zp-ink);
+  --zpc-dim: var(--zp-ink-muted);
+  --zpc-line: var(--zp-rule);
+  --zpc-card: var(--zp-paper-raised);
+  --zpc-gold: var(--zp-gold-fill);
+  --zpc-gold-ink: var(--zp-gold-ink);
   --zpc-pad: 16px;
   position: relative;
   box-sizing: border-box;
@@ -57,23 +65,16 @@ body.zpc-page > main {
   box-sizing: border-box;
 }
 
-/* film grain + vignette, over everything, never catching a tap */
-.zpc::before,
+/* a very faint paper grain over everything, never catching a tap (no vignette) */
 .zpc::after {
   content: '';
   position: absolute;
+  inset: -64px;
   pointer-events: none;
   z-index: 5;
-}
-.zpc::before {
-  inset: 0;
-  background: radial-gradient(ellipse farthest-corner at 50% 50%, rgba(0, 0, 0, 0) 40%, rgba(0, 0, 0, 0.18) 70%, rgba(0, 0, 0, 0.4) 100%);
-}
-.zpc::after {
-  inset: -64px;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1.6 -.3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  mix-blend-mode: overlay;
-  opacity: 0.22;
+  mix-blend-mode: multiply;
+  opacity: var(--zp-grain-opacity);
   animation: zpc-grain 0.86s steps(1) infinite;
 }
 @keyframes zpc-grain {
@@ -119,15 +120,16 @@ body.zpc-page > main {
 .zpc-back:hover {
   color: var(--zpc-text);
 }
+/* the ONLY title in the Zuniga Mission face: the page heading (h1) */
 .zpc-title {
   margin: 0;
   padding: 0 56px;
-  font-family: var(--zpc-ui);
+  font-family: var(--zp-font-title);
   font-weight: 400;
   font-size: clamp(22px, 6.2vw, 34px);
   line-height: 1.1;
   text-align: center;
-  color: var(--zpc-gold);
+  color: var(--zpc-gold-ink);
 }
 .zpc-tabs {
   flex: none;
@@ -193,23 +195,24 @@ body.zpc-page > main {
   font-size: 17px;
   line-height: 1.3;
   color: var(--zpc-text);
-  background: var(--zpc-glass);
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: var(--zp-chip-bg);
+  border: 1px solid var(--zpc-line);
   border-bottom-right-radius: 4px;
   white-space: pre-wrap;
 }
 .zpc-msg--lib {
   align-self: flex-start;
+  background: var(--zpc-card);
   border: 1px solid var(--zpc-line);
   border-left: 2px solid var(--zpc-gold);
   border-bottom-left-radius: 4px;
-  background: rgba(255, 255, 255, 0.03);
 }
 .zpc-reply {
   margin: 0;
   font-family: var(--zpc-read);
   font-size: 18px;
   line-height: 1.4;
+  color: var(--zpc-text);
   white-space: pre-wrap;
 }
 .zpc-sources {
@@ -229,7 +232,7 @@ body.zpc-page > main {
   min-height: 44px;
   font-family: var(--zpc-ui);
   font-size: 16px;
-  color: var(--zpc-gold);
+  color: var(--zpc-gold-ink);
   text-decoration: underline;
   text-underline-offset: 3px;
   overflow-wrap: anywhere;
@@ -267,8 +270,8 @@ body.zpc-page > main {
   font-size: 16px;
   line-height: 1.2;
   color: var(--zpc-text);
-  background: var(--zpc-glass);
-  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: var(--zpc-card);
+  border: 1px solid var(--zpc-line);
   border-radius: 999px;
   cursor: pointer;
   touch-action: manipulation;
@@ -292,8 +295,8 @@ body.zpc-page > main {
   font-family: var(--zpc-ui);
   font-size: 16px;             /* >= 16px: iOS does not zoom on focus */
   color: var(--zpc-text);
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: var(--zpc-card);
+  border: 1px solid var(--zpc-line);
   border-radius: 999px;
   outline: none;
 }
@@ -311,15 +314,15 @@ body.zpc-page > main {
   font-family: var(--zpc-ui);
   font-size: 17px;
   letter-spacing: 0.06em;
-  color: #fff;
-  background: var(--zpc-glass);
+  color: var(--zp-on-gold);
+  background: var(--zp-submit-bg);
   border: 1px solid var(--zpc-gold);
   border-radius: 999px;
   cursor: pointer;
   touch-action: manipulation;
 }
 .zpc-send:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.14);
+  box-shadow: 0 0 0 3px var(--zp-focus-ring);
 }
 .zpc-input:disabled,
 .zpc-send:disabled,
@@ -332,7 +335,7 @@ body.zpc-page > main {
 .zpc button:focus-visible,
 .zpc-input:focus-visible,
 .zpc-list:focus-visible {
-  outline: 2px solid var(--zpc-gold);
+  outline: 2px solid var(--zpc-gold-ink);
   outline-offset: 2px;
 }
 

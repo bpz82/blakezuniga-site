@@ -4,7 +4,7 @@
 // another origin FAILS the run (and is aborted). Proves by computed values, at 390x844, 375x667 and 1280x800:
 //   input font-size >= 16px, send button / suggestion / Back / tab / contact link >= 44px, no horizontal overflow, the
 //   message list scrolls inside while the page does not, the mailto link is visible + in the viewport after an off-topic
-//   answer, chrome computes 'Zuniga Mission' (and the face is loaded), replies + sources compute 'Times New Roman',
+//   answer, the page title computes 'Zuniga Mission' (and the face is loaded), every other text computes 'Times New Roman' (t727u),
 //   429 shows the retry line and honours Retry-After, 500 / network abort show the calm line + contact, an HTML-looking
 //   reply makes no element, prefers-reduced-motion stops the grain.
 // Screenshots: <out>/zpchat-ui-390.png, zpchat-ui-contact-390.png, zpchat-ui-1280.png (out = T721U_SHOTS or
@@ -142,7 +142,8 @@ try {
       };
     });
     for (const [s, f] of Object.entries(m0.ff)) {
-      const want = s.startsWith('.zpc-reply') ? 'Times New Roman' : 'Zuniga Mission';
+      // t727u: only the page title is the title face; every other text is Times New Roman
+      const want = s === '.zpc-title' ? 'Zuniga Mission' : 'Times New Roman';
       expect(`${P} ${s} computes font-family starting with '${want}' (${f})`, startsWith(f, want));
     }
     expect(`${P} the Zuniga Mission face is loaded (${m0.faces.join(',')})`, m0.faces.includes('loaded'));
@@ -157,7 +158,7 @@ try {
     await page.press('.zpc-input', 'Enter');
     await page.waitForSelector('.zpc-typing');
     const waiting = await page.evaluate(() => ({ dis: document.querySelector('.zpc-input').disabled && document.querySelector('.zpc-send').disabled, ff: getComputedStyle(document.querySelector('.zpc-typing')).fontFamily, user: getComputedStyle(document.querySelector('.zpc-msg--user')).fontFamily }));
-    expect(`${P} while waiting: input + send disabled, typing line in Zuniga Mission`, waiting.dis && startsWith(waiting.ff, 'Zuniga Mission'), JSON.stringify(waiting));
+    expect(`${P} while waiting: input + send disabled, typing line in Times New Roman (t727u)`, waiting.dis && startsWith(waiting.ff, 'Times New Roman'), JSON.stringify(waiting));
     await page.waitForSelector('.zpc-msg--lib[data-kind="notes"] .zpc-sources');
     const m1 = await page.evaluate(() => {
       const lib = [...document.querySelectorAll('.zpc-msg--lib')].at(-1);
@@ -198,7 +199,7 @@ try {
     });
     expect(`${P} off-topic: mailto link to the contact`, m2.href === 'mailto:' + EMAIL && m2.text === `${ZP_CHAT_UI.contactLabel}: ${EMAIL}`);
     expect(`${P} mailto link visible and inside the viewport (${Math.round(m2.box.top)}..${Math.round(m2.box.bottom)} of ${m2.vh}), >= 44px tall`, m2.visible && m2.box.top >= 0 && m2.box.bottom <= m2.vh && m2.box.left >= 0 && m2.box.right <= m2.vw && m2.box.h >= 44);
-    expect(`${P} contact link computes 'Zuniga Mission'`, startsWith(m2.ff, 'Zuniga Mission'));
+    expect(`${P} contact link computes 'Times New Roman' (t727u)`, startsWith(m2.ff, 'Times New Roman'));
     expect(`${P} the list scrolls inside (overflow-y ${m2.listOverflow}, ${m2.listSH} > ${m2.listCH}, scrolled to ${m2.listTop})`, m2.listOverflow === 'auto' && m2.listSH > m2.listCH && m2.listTop > 0);
     expect(`${P} the page does not scroll (scrollHeight ${m2.pageSH} <= ${m2.vh}, scrollTo -> scrollY ${m2.scrollAfter})`, m2.pageSH <= m2.vh && m2.scrollAfter === 0);
     expect(`${P} no horizontal overflow (scrollWidth ${m2.pageSW} / body ${m2.bodySW} <= ${m2.vw})`, m2.pageSW <= m2.vw && m2.bodySW <= m2.vw);

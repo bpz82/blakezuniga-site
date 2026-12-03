@@ -186,7 +186,8 @@ const lastLib = (el) => byClass(el, 'zpc-msg--lib').at(-1);
   expect('(c) opening librarian line (PERSONA.copy.greeting) + 3 tappable suggestions from ZP_CHAT_UI',
     lastLib(el)?.textContent === PERSONA.copy.greeting && byClass(el, 'zpc-suggestion').map((b) => b.textContent).join('|') === ZP_CHAT_UI.suggestions.join('|') && ZP_CHAT_UI.suggestions.length === 3);
   expect('(c) input maxlength is LIMITS.maxMessageChars (read, not typed)', input.getAttribute('maxlength') === String(LIMITS.maxMessageChars));
-  expect('(c) gold comes from shared/site-gold.js (--zpc-gold on the root)', one(el, 'zpc').style.props['--zpc-gold'] === G.cssHex(G.SITE_GOLD));
+  // t727u (Blake t727u/t728u): the colours are the light theme's (shared/zp-theme.js, installTheme); the panel root sets no inline colour
+  expect('(c) no inline colour on the panel root (t727u: the theme owns the light tokens, not site-gold)', Object.keys(one(el, 'zpc').style.props).length === 0);
 
   // send via Enter / submit; disabled while waiting
   input.value = 'what about habits?';
@@ -330,7 +331,10 @@ const lastLib = (el) => byClass(el, 'zpc-msg--lib').at(-1);
     // KNOWN (backend job's copy, not touched here): PERSONA.copy.invalid spells the limit in words. Pinned to that one line.
     [{ f: 'shared/zp-chat-persona.js', re: /invalid:\s*'That question could not be read\. Ask one question, under \d+ characters\.'/ }]);
   const goldHex = G.SITE_GOLD.toString(16).padStart(6, '0');
-  report('site gold', new RegExp(`(0x|#)${goldHex}\\b`, 'i'), 'shared/site-gold.js');
+  // t727u: the light theme (shared/zp-theme.js, a byte copy of the landing's) carries the same brand gold as its one GOLD line, and the
+  // chat page's first-paint token node (zp-chat/index.html) is that theme's themeCss() text. Both are pinned to those exact lines.
+  report('site gold', new RegExp(`(0x|#)${goldHex}\\b`, 'i'), 'shared/site-gold.js',
+    [{ f: 'shared/zp-theme.js', re: /^const GOLD = '#ffc04d';$/ }, { f: 'zp-chat/index.html', re: /^<style id="zp-theme-tokens">:root\{/ }]);
   const gt = fs.readFileSync(path.join(ROOT, 'shared/gold-title.js'), 'utf8');
   expect('(g) shared/gold-title.js reads SITE_GOLD (GOLD_TITLE.color is not retyped)', /import\s*\{\s*SITE_GOLD\s*\}\s*from\s*'\.\/site-gold\.js'/.test(gt) && /color:\s*SITE_GOLD\b/.test(gt));
 }
@@ -348,9 +352,10 @@ const lastLib = (el) => byClass(el, 'zpc-msg--lib').at(-1);
   expect('(h) panel: no HTML sinks (innerHTML / outerHTML / insertAdjacentHTML / document.write / eval)', !/innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(|new Function/.test(code));
   expect('(h) no window.__ name and no new global in the page or the panel', !/window\.__|globalThis\.__/.test(code + html));
   expect('(h) no secret / engine detail in client code (GROQ, gsk_, engine, workers-ai)', !/GROQ|gsk_|workers-ai|zp-chat-engines|x-zp-/i.test(code + html));
-  expect('(h) panel imports only the contract, persona, limits and site-gold modules', [...code.matchAll(/from\s+'([^']+)'/g)].map((m) => m[1]).sort().join(',') === ['./site-gold.js', './zp-chat-contract.js', './zp-chat-limits.js', './zp-chat-persona.js'].join(','));
+  expect('(h) panel imports only the contract, persona, limits and the theme (t727u: theme replaces site-gold)', [...code.matchAll(/from\s+'([^']+)'/g)].map((m) => m[1]).sort().join(',') === ['./zp-chat-contract.js', './zp-chat-limits.js', './zp-chat-persona.js', './zp-theme.js'].join(','));
   expect('(h) css: @font-face Zuniga Mission from assets/fonts/ZunigaMission-Regular-v3.woff2', /font-family:\s*'Zuniga Mission';\s*src:\s*url\('\.\.\/assets\/fonts\/ZunigaMission-Regular-v3\.woff2'\)/.test(css));
-  expect('(h) css: reading stack is exactly \'Times New Roman\', Times, serif; chrome stack starts with \'Zuniga Mission\'', /--zpc-read:\s*'Times New Roman', Times, serif;/.test(css) && /--zpc-ui:\s*'Zuniga Mission',/.test(css));
+  // t727u: reading and UI text are the theme's body face; only the title (.zpc-title) takes the theme's title face
+  expect('(h) css: reading + UI text use the theme body stack; only .zpc-title uses the title stack', /--zpc-read:\s*var\(--zp-font-body\);/.test(css) && /--zpc-ui:\s*var\(--zp-font-body\);/.test(css) && /\.zpc-title\s*\{[^}]*font-family:\s*var\(--zp-font-title\)/.test(css));
   expect('(h) css: .zpc-reply and .zpc-sources use the reading stack; never Georgia / Charter / Mulish / Iowan',
     /\.zpc-reply\s*\{[^}]*font-family:\s*var\(--zpc-read\)/.test(css) && /\.zpc-sources\s*\{[^}]*font-family:\s*var\(--zpc-read\)/.test(css) && !/Georgia|Charter|Mulish|Iowan/i.test(css + js));
   expect('(h) css: 100svh, safe-area, 16px input, reduced motion stops the grain and the typing pulse',
