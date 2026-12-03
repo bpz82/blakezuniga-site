@@ -296,8 +296,9 @@ expect('(h) verify reports the vectors bound to the staged index', /PASS vectors
     const groq = async (url, init) => {
       const body = JSON.parse(init.body);
       prompts.push(body.messages.map((m) => m.content).join('\n'));
-      const first = /== "([^"]+)"/.exec(body.messages.at(-1).content);   // t770u: was /\[1\] "([^"]+)"/ (notes are grouped under a book header line)
-      return new Response(JSON.stringify({ choices: [{ message: { content: first ? `From the notes: "${first[1]}"` : 'NOT_IN_NOTES' } }] }), { status: 200 });
+      // t780u round 2 MEASUREMENT CHANGE: the stub "model" returns pick JSON (sentence 1 of the first three offered notes), not prose (prose now goes to the lexical fallback, which never offers a note holding no question word: these invented notes are meaning-only matches)
+      const nums = [...body.messages.at(-1).content.matchAll(/^\[(\d+)\.1\] /gm)].map((m) => Number(m[1])).slice(0, 3);
+      return new Response(JSON.stringify({ choices: [{ message: { content: nums.length ? JSON.stringify({ pick: nums.map((n) => ({ n, s: [1] })) }) : 'NOT_IN_NOTES' } }] }), { status: 200 });
     };
     const aiCalls = [];
     const aiOk = { run: async (model, input) => { aiCalls.push({ model, input }); if (model !== EMBED.model) throw new Error('unexpected model'); return { shape: [input.text.length, EMBED.dims], data: input.text.map(embedOne) }; } };

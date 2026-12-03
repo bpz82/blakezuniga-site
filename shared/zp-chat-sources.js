@@ -10,7 +10,7 @@
 // (sources: {id, book, author}; t770u cards add the clipped note text, see shared/zp-chat-contract.js).
 import { clipMarkdown, countWords, markdownToPlain, parseMarkdown, validateShape, CITE_MAX_CHARS } from './zp-chat-md.js';
 import { LIMITS } from './zp-chat-limits.js';
-import { ANSWER_SHAPE, PERSONA, fillCopy, sentencesOf } from './zp-chat-persona.js';
+import { ANSWER_SHAPE, PERSONA, REFERENT_OPENERS, fillCopy, usableSentences } from './zp-chat-persona.js';
 import { RETRIEVAL, tokenize, foldText, isStopWord } from './zp-chat-retrieval.js';
 import { isExcludedBook } from './zp-library-exclusions.js';
 
@@ -480,16 +480,21 @@ export function checkAnswer(rawText, hits, shape = ANSWER_SHAPE) {
 
 // ====================================================================================================================================
 // t780u EXTRACTIVE ANSWERS (Blake t780u: "it still sucks and is just making stuff up"; audit: 46% of the sentences were model-written and
-// unsupported). The model returns ONLY {"pick":[{"n":3,"s":[1,2]}, ...]}. Every word the reader sees is either a persona template
-// (shared/zp-chat-persona.js copy.*) or a note's own sentences, linked as the inline citation. The model can not add a word.
-// EXTRACT is the ONE OWNER of every extractive number. (The prompt text is persona.js; engine sampling is engines.js; the minimum note
-// length is retrieval.js RETRIEVAL.minNoteWords; the link-text ceiling is md.js CITE_MAX_CHARS.)
+// unsupported). The model returns ONLY {"pick":[{"n":3,"s":[2,3]}, ...]}. Every word the reader sees is either a persona template
+// (shared/zp-chat-persona.js copy.*) or whole sentences of a note, linked as the inline citation. The model can not add a word.
+// ROUND 2 (Blake 5:05 PM; audit: 7 of 25 picks were weak or off-topic because the server showed a note's LEADING sentence): the model
+// chooses SENTENCE numbers (required); the server shows exactly those sentences, applies deterministic gates (relevance, referent, total
+// length), and groups the quotes by BOOK.
+// EXTRACT is the ONE OWNER of every extractive number. (The prompt text and the sentence splitter are persona.js; engine sampling is
+// engines.js; the minimum note length and the topic stems are retrieval.js; the link-text ceiling is md.js CITE_MAX_CHARS.)
 // ====================================================================================================================================
 export const EXTRACT = Object.freeze({
-  maxPicks: 4,                    // notes quoted in one answer (the prompt is told the same number)
-  maxQuoteWords: 45,              // one quote: leading picked sentences are kept while the total stays within this
+  maxPicks: 4,                    // quotes in one answer (the prompt is told the same number)
+  maxQuoteWords: 45,              // one quote: the picked run keeps its leading sentences while the total stays within this
   maxSingleSentenceWords: 60,     // a first sentence longer than maxQuoteWords is still quoted whole (never cut mid-sentence) up to this
-  minQuoteWords: 6,               // a quote shorter than this is a fragment: the note's leading sentences are tried, else the pick is dropped
+  maxTotalWords: 140,             // all quotes of one answer (best-matching picks first, the rest dropped): answers stay short (~60 to 140 words)
+  minQuoteWords: 6,               // a quote shorter than this is a fragment and is dropped
+  minTopicStems: 1,               // RELEVANCE GATE: the picked sentences must hold at least this many of the question's topic stems (the idf share only RANKS picks)
   fallbackPicks: 3,               // notes shown when the model's output is not the JSON shape (never prose)
   maxSelectChars: 1000,           // raw model output longer than this is not the JSON shape
   maxRawPicks: RETRIEVAL.topK,    // a pick list longer than the notes offered is not the JSON shape
@@ -502,7 +507,8 @@ const isPlain = (o) => o !== null && typeof o === 'object' && Object.getPrototyp
 const isInt = (x) => typeof x === 'number' && Number.isInteger(x) && x >= 1 && x <= 999;
 
 // STRICT parse of the model output. Only a code fence is stripped; any other text, key or type -> { ok:false } (the caller falls back).
-// -> { ok:true, picks:[{n, s:[...]|null}] } | { ok:false, reason }
+// Round 2: "s" is REQUIRED (1 to maxSentenceNumbers whole numbers); a pick without it is not the shape.
+// -> { ok:true, picks:[{n, s:[...]}] } | { ok:false, reason }
 export function parseSelection(raw) {
   if (typeof raw !== 'string') return { ok: false, reason: 'not-text' };
   if (raw.length > EXTRACT.maxSelectChars) return { ok: false, reason: 'too-long' };
@@ -517,87 +523,175 @@ export function parseSelection(raw) {
   for (const it of j.pick) {
     if (!isPlain(it) || !isInt(it.n)) return { ok: false, reason: 'shape' };
     if (Object.keys(it).some((k) => k !== 'n' && k !== 's')) return { ok: false, reason: 'extra-key' };
-    let s = null;
-    if (it.s !== undefined) {
-      if (!Array.isArray(it.s) || it.s.length > EXTRACT.maxSentenceNumbers || !it.s.every(isInt)) return { ok: false, reason: 'shape' };
-      s = it.s;
-    }
-    picks.push({ n: it.n, s });
+    if (!Array.isArray(it.s) || it.s.length < 1 || it.s.length > EXTRACT.maxSentenceNumbers || !it.s.every(isInt)) return { ok: false, reason: 'no-sentences' };
+    picks.push({ n: it.n, s: it.s });
   }
   return { ok: true, picks };
 }
 
-const MARKUP_UNSAFE = /[\[\]*`\\]/;   // characters the safe markdown subset would eat or turn into formatting: such a note is not quoted
+const MARKUP_UNSAFE = /[\[\]*`\\]/;   // characters the safe markdown subset would eat or turn into formatting: such a sentence is not quoted
+const wordsOf = (t) => countWords(t);
 
-// The quote of one note: whole sentences only, joined by a space, always ONE contiguous run of the note (no splice, no reorder, no
-// ellipsis). s: the picked sentence numbers (1-based) or null. The run starts at the first valid picked sentence and grows over the
-// next picked sentences while they are adjacent and the quote stays within EXTRACT limits; null/invalid s -> the note's leading sentences.
-// A clipped note (hit.clipped) never offers its last, cut-off sentence. -> { text, sentences:[1-based] } | null
-export function buildQuote(hit, s = null) {
-  const all = sentencesOf(hit && hit.text);
-  const usable = hit && hit.clipped ? all.length - 1 : all.length;
-  if (usable < 1) return null;
-  const fit = (start, wanted) => {
-    const out = [];
-    let words = 0, chars = 0;
-    for (let i = start; i < usable; i++) {
-      if (out.length && wanted && !wanted.has(i + 1)) break;
-      const sw = countWords(all[i]);
-      const tooBig = !out.length
-        ? (sw > EXTRACT.maxSingleSentenceWords || all[i].length > CITE_MAX_CHARS)
-        : (words + sw > EXTRACT.maxQuoteWords || chars + 1 + all[i].length > CITE_MAX_CHARS);
-      if (tooBig) break;
-      chars += (out.length ? 1 : 0) + all[i].length;
-      words += sw;
-      out.push(i + 1);
-    }
-    return out;
-  };
-  const valid = Array.isArray(s) ? [...new Set(s.filter((x) => Number.isInteger(x) && x >= 1 && x <= usable))].sort((a, b) => a - b) : [];
-  let run = valid.length ? fit(valid[0] - 1, new Set(valid)) : [];
-  let text = run.map((k) => all[k - 1]).join(' ');
-  if (countWords(text) < EXTRACT.minQuoteWords) { run = fit(0, null); text = run.map((k) => all[k - 1]).join(' '); }
-  if (run.length === 0 || countWords(text) < EXTRACT.minQuoteWords || MARKUP_UNSAFE.test(text) || text.length > CITE_MAX_CHARS) return null;
-  return { text, sentences: run };
+// A sentence can be quoted: not longer than a single quote may be, holds no markup character.
+const sentenceOk = (x) => wordsOf(x) <= EXTRACT.maxSingleSentenceWords && x.length <= CITE_MAX_CHARS && !MARKUP_UNSAFE.test(x);
+
+// REFERENT RULE helper: a sentence that opens with an unresolved pronoun or connective (persona REFERENT_OPENERS), or with a lower-case letter
+// (a fragment: the note starts mid-sentence), leans on the sentence before it.
+export function opensWithReferent(sentence) {
+  const m = /^[^\p{L}\p{N}]*(\p{L}+)/u.exec(String(sentence ?? ''));
+  if (!m) return true;
+  return m[1] === m[1].toLowerCase() || REFERENT_OPENERS.includes(m[1].toLowerCase());
 }
 
-// True when the note can be offered to the model and quoted: id shape, long enough, not a library-excluded book, and it holds a clean quote.
+// QUOTE CLEANUP. Collapses whitespace; trims an UNBALANCED quote mark at the start or the end (never any other change to the words);
+// -> the cleaned text, or null when a quote mark is still unbalanced after that (a mark in the middle can not be fixed without changing the words).
+// Pairs: curly double “ ”, straight double " (even count), curly single ‘ ’ (only when the text opens with ‘ and holds no ’, or ends with .!?,’ and holds no ‘).
+export function cleanQuote(text) {
+  let t = String(text ?? '').replace(/\s+/g, ' ').trim();
+  const cnt = (c) => { let n = 0; for (const x of t) if (x === c) n++; return n; };
+  for (let guard = 0; guard < 6 && t; guard++) {
+    const o = cnt('“'), c = cnt('”'), d = cnt('"');
+    if (o > c && t[0] === '“') t = t.slice(1).trim();
+    else if (c > o && t.at(-1) === '”') t = t.slice(0, -1).trim();
+    else if (d % 2 === 1 && t[0] === '"') t = t.slice(1).trim();
+    else if (d % 2 === 1 && t.at(-1) === '"') t = t.slice(0, -1).trim();
+    else if (t[0] === '‘' && cnt('’') === 0) t = t.slice(1).trim();
+    else if (/[.!?,]’$/.test(t) && cnt('‘') === 0) t = t.slice(0, -1).trim();
+    else break;
+  }
+  if (!t || cnt('“') !== cnt('”') || cnt('"') % 2 === 1) return null;
+  return t;
+}
+
+// RELEVANCE of a text to the question's topic. topic: retrieval topicStems(index, question) = [{ stem, idf }] (stop words removed and stems
+// folded by the retrieval owner). A stem that is the note's AUTHOR (a person named in the question) is not required of the sentence; when every
+// remaining stem is also a word of the book's title, the question is about the book itself and nothing is required. A topic word that only
+// happens to sit in a title (Atomic Habits / "habits") stays required.
+// -> { required, matched, share }: how many required stems the text holds, and the idf share (0..1) of them (used to rank picks for the cap).
+// No topic stems (or topic null) -> nothing is required (share 1).
+export function topicMatch(text, hit, topic) {
+  if (!Array.isArray(topic) || !topic.length) return { required: 0, matched: 0, share: 1 };
+  const by = new Set(tokenize(hit && hit.author ? hit.author : ''));
+  const named = new Set(tokenize(hit && hit.title ? hit.title : ''));
+  const need = topic.filter((s) => !by.has(s.stem));
+  if (!need.length || need.every((s) => named.has(s.stem))) return { required: 0, matched: 0, share: 1 };
+  const have = new Set(tokenize(String(text ?? '')));
+  let all = 0, got = 0, matched = 0;
+  for (const s of need) { all += s.idf; if (have.has(s.stem)) { got += s.idf; matched++; } }
+  return { required: need.length, matched, share: all > 0 ? got / all : 1 };
+}
+
+// The quote of one pick: whole sentences only, joined by a space, always ONE contiguous run of the note (no splice, no reorder, no ellipsis).
+// s: the picked sentence numbers (1-based, over usableSentences). The run starts at the first valid picked sentence and grows over the next
+// picked sentences while they are adjacent and the quote stays within EXTRACT limits. There is NO default: no valid number -> no quote.
+// Gates, in order: RELEVANCE (the picked run must hold EXTRACT.minTopicStems of the question's topic stems unless its whole note holds none, i.e. a meaning-only match; skipped when topic is null), REFERENT (a run that opens
+// with an unresolved pronoun / connective is extended back by ONE sentence that stands alone and fits the word cap, else dropped), CLEANUP.
+// -> { ok:true, text, sentences:[1-based], share } | { ok:false, reason: 'unquotable'|'nosentence'|'offtopic'|'referent' }
+export function buildQuote(hit, s = [], topic = null) {
+  const all = usableSentences(hit);
+  if (!all.length) return { ok: false, reason: 'unquotable' };
+  const valid = Array.isArray(s) ? [...new Set(s.filter((x) => Number.isInteger(x) && x >= 1 && x <= all.length))].sort((a, b) => a - b) : [];
+  if (!valid.length) return { ok: false, reason: 'nosentence' };
+  const wanted = new Set(valid);
+  const run = [];
+  let words = 0, chars = 0;
+  for (let i = valid[0] - 1; i < all.length; i++) {
+    if (run.length && !wanted.has(i + 1)) break;
+    const sw = wordsOf(all[i]);
+    const tooBig = !run.length
+      ? (sw > EXTRACT.maxSingleSentenceWords || all[i].length > CITE_MAX_CHARS)
+      : (words + sw > EXTRACT.maxQuoteWords || chars + 1 + all[i].length > CITE_MAX_CHARS);
+    if (tooBig) break;
+    chars += (run.length ? 1 : 0) + all[i].length;
+    words += sw;
+    run.push(i + 1);
+  }
+  if (!run.length) return { ok: false, reason: 'unquotable' };
+  const tm = topicMatch(run.map((k) => all[k - 1]).join(' '), hit, topic);
+  // RELEVANCE: no topic stem in the picked sentences. When the SAME NOTE holds a stem in another sentence, the model chose the wrong sentence of a
+  // lexically matching note (the audit's failure: "To love a thing..." chosen where the money sentences came right after): dropped. When the note holds
+  // no stem anywhere, it was retrieved by MEANING (a synonym: terror for fear) and the model's pick is trusted, ranked last (share 0).
+  let share = tm.share;
+  if (tm.required > 0 && tm.matched < EXTRACT.minTopicStems) {
+    if (topicMatch(all.join(' '), hit, topic).matched >= EXTRACT.minTopicStems) return { ok: false, reason: 'offtopic' };
+    share = 0;
+  }
+  if (opensWithReferent(all[run[0] - 1])) {
+    const prev = run[0] - 1;
+    const room = EXTRACT.maxQuoteWords - words;
+    if (prev < 1 || opensWithReferent(all[prev - 1]) || wordsOf(all[prev - 1]) > room || chars + 1 + all[prev - 1].length > CITE_MAX_CHARS) return { ok: false, reason: 'referent' };
+    run.unshift(prev);
+  }
+  if (!run.every((k) => sentenceOk(all[k - 1]))) return { ok: false, reason: 'unquotable' };
+  const text = cleanQuote(run.map((k) => all[k - 1]).join(' '));
+  if (!text || wordsOf(text) < EXTRACT.minQuoteWords || text.length > CITE_MAX_CHARS) return { ok: false, reason: 'unquotable' };
+  return { ok: true, text, sentences: run, share };
+}
+
+// True when the note can be offered to the model and quoted: id shape, long enough, not a library-excluded book, and at least one of its
+// sentences can be quoted.
 export function isQuotable(hit) {
   if (!hit || typeof hit.text !== 'string' || typeof hit.id !== 'string' || !/^[A-Za-z0-9._-]{1,80}$/.test(hit.id)) return false;
   if (countWords(hit.text) < RETRIEVAL.minNoteWords) return false;
   if (isExcludedBook({ id: hit.bookId, title: hit.title })) return false;
-  return buildQuote(hit) !== null;
+  return usableSentences(hit).some(sentenceOk);
 }
 
-// Validates a pick list against the notes that were OFFERED (ordered: the prompt order, [n-1]). Unknown numbers, repeats, short notes,
-// excluded books and unquotable notes are dropped (counted by reason); the first EXTRACT.maxPicks survivors, in ascending note number
-// (reading order). -> { picks:[{ hit, quote, sentences }], dropped:{ unknown, repeat, unquotable } }
-export function resolvePicks(picks, ordered) {
+// Validates a pick list against the notes that were OFFERED (ordered: the prompt order, [n-1]). Dropped, by reason (counts only): unknown
+// numbers, repeated notes or quotes, unquotable notes, picks with no valid sentence number, picks the RELEVANCE gate refused, picks the REFERENT
+// rule refused, and picks past the length cap. The survivors are ranked by topic share (then note number) for the cap (EXTRACT.maxPicks quotes,
+// EXTRACT.maxTotalWords words), then returned in reading order (ascending note number).
+// topic: topicStems(index, question) (the function always passes it; null turns the relevance gate off, for unit rows only).
+// -> { picks:[{ hit, quote, sentences }], dropped:{ unknown, repeat, unquotable, nosentence, offtopic, referent, cap } }
+export function resolvePicks(picks, ordered, { topic = null } = {}) {
   const list = Array.isArray(ordered) ? ordered : [];
-  const dropped = { unknown: 0, repeat: 0, unquotable: 0 };
-  const seen = new Set(), ok = [];
+  const dropped = { unknown: 0, repeat: 0, unquotable: 0, nosentence: 0, offtopic: 0, referent: 0, cap: 0 };
+  const seen = new Set(), texts = new Set(), ok = [];
   for (const p of Array.isArray(picks) ? picks : []) {
     const hit = p && Number.isInteger(p.n) && p.n >= 1 && p.n <= list.length ? list[p.n - 1] : null;
     if (!hit) { dropped.unknown++; continue; }
     if (seen.has(p.n)) { dropped.repeat++; continue; }
     seen.add(p.n);
-    const q = isQuotable(hit) ? buildQuote(hit, p.s) : null;
-    if (!q) { dropped.unquotable++; continue; }
-    ok.push({ n: p.n, hit, quote: q.text, sentences: q.sentences });
+    const q = isQuotable(hit) ? buildQuote(hit, p.s, topic) : { ok: false, reason: 'unquotable' };
+    if (!q.ok) { dropped[q.reason]++; continue; }
+    const key = q.text.toLowerCase();
+    if (texts.has(key)) { dropped.repeat++; continue; }
+    texts.add(key);
+    ok.push({ n: p.n, hit, quote: q.text, sentences: q.sentences, share: q.share, words: wordsOf(q.text) });
   }
-  ok.sort((a, b) => a.n - b.n);
-  return { picks: ok.slice(0, EXTRACT.maxPicks).map(({ hit, quote, sentences }) => ({ hit, quote, sentences })), dropped };
+  const kept = [];
+  let total = 0;
+  for (const c of [...ok].sort((a, b) => b.share - a.share || a.n - b.n)) {
+    if (kept.length >= EXTRACT.maxPicks || (kept.length && total + c.words > EXTRACT.maxTotalWords)) { dropped.cap++; continue; }
+    kept.push(c);
+    total += c.words;
+  }
+  kept.sort((a, b) => a.n - b.n);
+  return { picks: kept.map(({ hit, quote, sentences }) => ({ hit, quote, sentences })), dropped };
 }
 
-// The fallback when the model's output is not the JSON shape: the top EXTRACT.fallbackPicks retrieved notes (rank order in `ranked`;
-// notes that share a content word with the question first), numbered as in `ordered`. It writes nothing: it only returns pick numbers.
-export function fallbackPicks(ranked, ordered, question) {
-  const q = new Set(tokenize(String(question ?? '')));
-  const scored = (Array.isArray(ranked) ? ranked : [])
-    .map((h, rank) => ({ rank, shares: tokenize(h.text).some((t) => q.has(t)) ? 1 : 0, n: (ordered || []).indexOf(h) + 1 }))
-    .filter((x) => x.n > 0);
-  scored.sort((a, b) => b.shares - a.shares || a.rank - b.rank);
-  return scored.slice(0, EXTRACT.fallbackPicks).map((x) => ({ n: x.n, s: null }));
+// The fallback when the model's output is not the JSON shape: for each retrieved note the sentence holding the most of the question's topic
+// (idf weight; ties: the earliest sentence that does not open with a referent word), numbered as in `ordered`; the best EXTRACT.fallbackPicks
+// notes (rank order breaks ties). A note holding no topic stem is not offered. It writes nothing: it only returns pick numbers + sentence numbers,
+// and the same gates as a model pick apply afterwards. topic: topicStems(index, question).
+export function fallbackPicks(ranked, ordered, question, topic = null) {
+  const stems = Array.isArray(topic) && topic.length ? topic : [...new Set(tokenize(String(question ?? '')))].map((stem) => ({ stem, idf: 1 }));
+  const out = [];
+  (Array.isArray(ranked) ? ranked : []).forEach((h, rank) => {
+    const n = (ordered || []).indexOf(h) + 1;
+    if (n < 1) return;
+    let best = null;
+    usableSentences(h).forEach((x, i) => {
+      const have = new Set(tokenize(x));
+      const w = stems.reduce((a, s) => a + (have.has(s.stem) ? s.idf : 0), 0);
+      if (w <= 0) return;
+      const lead = opensWithReferent(x) ? 1 : 0;
+      if (!best || w > best.w + 1e-9 || (Math.abs(w - best.w) <= 1e-9 && lead < best.lead)) best = { w, lead, s: i + 1 };
+    });
+    if (best) out.push({ rank, n, s: [best.s], w: best.w });
+  });
+  out.sort((a, b) => b.w - a.w || a.rank - b.rank);
+  return out.slice(0, EXTRACT.fallbackPicks).map((x) => ({ n: x.n, s: x.s }));
 }
 
 // ABSENT-AUTHOR HONESTY, deterministic. The line "The notes have no <Name>, but on <topic>, ..." is printed only when ALL of these hold:
@@ -643,17 +737,19 @@ export function absentAuthor(question, index) {
 }
 
 // THE ANSWER, written by the server only. picks: resolvePicks().picks; absent: absentAuthor() or null. Shape (and nothing more):
-//   <opening template>
-//   From “Book”, by Author: [one verbatim quote](#n:<note id>)        (one paragraph per pick, in reading order)
+//   From Blake’s notes, N books:                                  (opening template; N = distinct books)
+//   From “Book”, by Author:                                       (ONE lead per BOOK, books in order of first pick; a book appears once)
+//   [one verbatim quote](#n:<note id>)                            (one paragraph per quote of that book, in reading order)
 // -> { reply, cited:[hit], cards:[{ id: bookId, book, author, cited:true, highlights:[{ id, text }] }], books, words }
 export function assembleAnswer(picks, absent = null) {
   const list = Array.isArray(picks) ? picks : [];
   const byBook = new Map();
   for (const p of list) {
     const key = String(p.hit.bookId !== undefined ? p.hit.bookId : p.hit.title);
-    if (!byBook.has(key)) byBook.set(key, { id: key, book: p.hit.title, author: p.hit.author || '', cited: true, highlights: [] });
-    const c = byBook.get(key);
-    if (!c.highlights.some((h) => h.id === p.hit.id)) c.highlights.push({ id: p.hit.id, text: p.hit.text });
+    if (!byBook.has(key)) byBook.set(key, { id: key, book: p.hit.title, author: p.hit.author || '', cited: true, highlights: [], quotes: [] });
+    const g = byBook.get(key);
+    g.quotes.push(p);
+    if (!g.highlights.some((h) => h.id === p.hit.id)) g.highlights.push({ id: p.hit.id, text: p.hit.text });
   }
   const n = byBook.size;
   const vars = { n, books: n === 1 ? 'book' : 'books' };
@@ -661,10 +757,12 @@ export function assembleAnswer(picks, absent = null) {
   const opening = absent && absent.name
     ? (absent.topic ? fillCopy(C.openingAbsent, { ...vars, name: absent.name, topic: absent.topic }) : fillCopy(C.openingAbsentBare, { ...vars, name: absent.name }))
     : fillCopy(C.opening, vars);
-  const paras = list.map((p) => {
-    const lead = p.hit.author ? fillCopy(C.pickLead, { book: p.hit.title, author: p.hit.author }) : fillCopy(C.pickLeadBare, { book: p.hit.title });
-    return `${lead} [${p.quote}](#n:${p.hit.id})`;
-  });
-  const reply = [opening, ...paras].join('\n\n');
-  return { reply, cited: list.map((p) => p.hit), cards: [...byBook.values()], books: n, words: countWords(reply.replace(/\]\(#n:[^)]*\)/g, ' ')) };
+  const paras = [opening];
+  for (const g of byBook.values()) {
+    paras.push(g.author ? fillCopy(C.pickLead, { book: g.book, author: g.author }) : fillCopy(C.pickLeadBare, { book: g.book }));
+    for (const p of g.quotes) paras.push(`[${p.quote}](#n:${p.hit.id})`);
+  }
+  const reply = paras.join('\n\n');
+  const cards = [...byBook.values()].map(({ quotes, ...card }) => card);
+  return { reply, cited: list.map((p) => p.hit), cards, books: n, words: countWords(reply.replace(/\]\(#n:[^)]*\)/g, ' ')) };
 }

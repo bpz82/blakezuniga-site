@@ -26,7 +26,7 @@ import CALIBRATION from '../../zp-chat-data/calibration.json' with { type: 'json
 import ANCHOR_VECTORS_B64 from '../../zp-chat-data/anchor-vectors.js';
 import { CHAT_API, HTTP_STATUS, shapeResponse } from '../../shared/zp-chat-contract.js';
 import { PERSONA, NOT_IN_NOTES, buildSelectionMessages, contactLine, groupByBook } from '../../shared/zp-chat-persona.js';
-import { hybridSearch, semanticFloor, anchorsBound, HYBRID } from '../../shared/zp-chat-retrieval.js';
+import { hybridSearch, semanticFloor, anchorsBound, topicStems, HYBRID } from '../../shared/zp-chat-retrieval.js';
 import { guardReason } from '../../shared/zp-chat-guard.js';
 import { EMBED, embedQuery, unpackVectors, bytesFromBase64 } from '../../shared/zp-chat-embed.js';
 import { clipMarkdown } from '../../shared/zp-chat-md.js';
@@ -210,16 +210,19 @@ export function createHandler({
 
       // t780u: the model's text is never shown. Strict JSON parse -> validated picks (unknown / repeated / short / excluded / unquotable
       // numbers are dropped). Not the JSON shape -> the top retrieved notes (fallback, never prose). No valid pick -> not in the notes.
+      // Round 2: the picks are SENTENCE numbers; the server applies the relevance gate (the question's topic stems, retrieval owner), the referent
+      // rule and the length cap (shared/zp-chat-sources.js resolvePicks). A pick that fails a gate is dropped, never shown.
+      const topic = topicStems(index, v.message);
       const parsed = parseSelection(out.text);
       const via = parsed.ok ? 'model' : 'fallback';
-      const resolved = resolvePicks(parsed.ok ? parsed.picks : fallbackPicks(ranked, ordered, v.message), ordered);
+      const resolved = resolvePicks(parsed.ok ? parsed.picks : fallbackPicks(ranked, ordered, v.message, topic), ordered, { topic });
       if (!resolved.picks.length) {
-        logCounts({ kind: 'none', engine: out.engine, via, reason: parsed.ok ? 'no-valid-pick' : parsed.reason });
+        logCounts({ kind: 'none', engine: out.engine, via, reason: parsed.ok ? 'no-valid-pick' : parsed.reason, gates: resolved.dropped });
         return respond('none', shapeResponse({ ok: true, kind: 'none', reply: `${PERSONA.copy.notCovered} ${contactLine()}`, contact: PERSONA.contactEmail }), engineHeader);
       }
       const ans = assembleAnswer(resolved.picks, absentAuthor(v.message, index));
-      const dropped = resolved.dropped.unknown + resolved.dropped.repeat + resolved.dropped.unquotable;
-      logCounts({ kind: 'notes', engine: out.engine, via, picks: resolved.picks.length, books: ans.books, words: ans.words, dropped, meaning: queryVec !== null, ...(parsed.ok ? {} : { parse: parsed.reason }) });
+      const dropped = Object.values(resolved.dropped).reduce((a, b) => a + b, 0);
+      logCounts({ kind: 'notes', engine: out.engine, via, picks: resolved.picks.length, books: ans.books, words: ans.words, dropped, gates: resolved.dropped, meaning: queryVec !== null, ...(parsed.ok ? {} : { parse: parsed.reason }) });
       const pickHeader = debugOn ? { 'x-zp-picks': `${via}:${resolved.picks.length}` } : {};
       return respond('notes', shapeResponse({
         ok: true,

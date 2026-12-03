@@ -212,6 +212,18 @@ function offerable(built, ranked, cfg) {
   return min ? ranked.filter(([i]) => countWords(built.docs[i].p.text) >= min) : ranked;
 }
 
+// t780u round 2: the question's content stems with their BM25 idf over this index, rarest first. A stem that no note holds is left out (no
+// sentence could match it). This is the ONE owner of "what are the question's topic words": the same tokenize() (stop list + stemming) and the
+// same idf as the ranking above; shared/zp-chat-sources.js reads it for the relevance gate. -> [{ stem, idf }]
+export function topicStems(index, question) {
+  const { N, postings } = indexFor(index);
+  if (!N) return [];
+  return [...new Set(tokenize(question))]
+    .map((stem) => { const post = postings.get(stem); return post ? { stem, idf: Math.log(1 + (N - post.length + 0.5) / (post.length + 0.5)) } : null; })
+    .filter(Boolean)
+    .sort((a, b) => b.idf - a.idf || (a.stem < b.stem ? -1 : 1));
+}
+
 // Returns { covered, hits }. hits: up to topK passages with score > 0, best first, each
 // {id, bookId, title, author, text (clipped), score}. covered: the best score reaches minScore.
 export function search(index, query, cfg = RETRIEVAL) {
