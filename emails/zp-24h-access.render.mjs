@@ -1,0 +1,238 @@
+/*
+ * emails/zp-24h-access.render.mjs (t715u, Blake t715u: the 24-hour access email; t716u: personal lines + the invite variant).
+ * Pure, browser-safe ESM: no node:fs, no DOM, no network. The preview page, the CLI and the proof import it.
+ *
+ * ONE layout: emails/zp-24h-access.html. ONE token list: TOKEN_TYPES below. ONE variant table: VARIANTS (copy only, no layout).
+ * renderAccessEmail(template, values, keep) fills every {{token}}:
+ *   - 'text'   values are HTML-escaped (& < > " ')
+ *   - 'url'    values must be http(s) or relative (javascript:, data:, vbscript:, file: are REFUSED), then attribute-escaped
+ *   - 'cssurl' like 'url' but for a url(...) inside <style>: no quotes, no parentheses, no escaping (CSS, not HTML)
+ *   - 'color'  a #rrggbb hex only
+ * Blocks: a region wrapped in <!--[block:NAME]--> ... <!--[/block:NAME]--> is KEPT (its markers removed) or REMOVED (with its
+ * contents), decided by `keep`. Regions in BLOCKS only; unbalanced or unknown markers throw. Values never carry HTML.
+ * Fails closed: an unknown token, a missing or empty value, a refused URL, or any '{{' left in the output throws.
+ *
+ * The offer numbers come ONLY from shared/zp-access-offer.js; the personal wording ONLY from shared/zp-email-personalize.js;
+ * the invite link ONLY from shared/zp-invite-list.js. Nothing here re-types them.
+ */
+import { ZP_OFFER, pricingLine } from '../shared/zp-access-offer.js';
+import { personalFields, sanitizeNote, PERSONALIZE } from '../shared/zp-email-personalize.js';
+import { INVITE_TOKEN_PLACEHOLDER, inviteLink, ZP_INVITE_CONFIG } from '../shared/zp-invite-list.js';
+
+export const TOKEN_TYPES = Object.freeze({
+  preheader: 'text',
+  first_name: 'text',
+  full_name: 'text',
+  personal_line: 'text',
+  headline: 'text',
+  subline: 'text',
+  intro: 'text',
+  invite_note: 'text',
+  access_label: 'text',
+  footer_reason: 'text',
+  trial_hours: 'text',
+  pricing_line: 'text',
+  highlights_line: 'text',
+  brand_gold: 'color',
+  cream: 'color',
+  window_heading: 'text',
+  font_url: 'cssurl',
+  access_url: 'url',
+  invite_url: 'url',
+  welcome_url: 'url',
+  view_in_browser_url: 'url',
+  unsubscribe_url: 'url',
+  img_hero: 'url',
+  img_photo1: 'url',
+  img_photo2: 'url',
+  img_photo3: 'url',
+});
+
+// The blocks a template may use. Inner blocks come first (attrib sits inside personal).
+export const BLOCKS = Object.freeze(['attrib', 'personal', 'note']);
+
+const T = ZP_OFFER.trialHours;
+
+// The variant table: COPY ONLY. 'access' = the applicant's email (they applied). 'invite' = Blake invited them (no application).
+// button: which URL token the access button points to. personal / note: which blocks the variant shows.
+export const VARIANTS = Object.freeze({
+  access: Object.freeze({
+    preheader: `PLACEHOLDER preheader: your ${T} hours start now.`,
+    headline: 'PLACEHOLDER headline: the notes, the highlights, the room.',
+    subline: 'PLACEHOLDER subline: a short line about what you are getting.',
+    intro: 'PLACEHOLDER intro: you applied for access, and here is your link.',
+    window_heading: `Your ${T} hours start now`,   // access: the clock starts when they open the email's link
+    access_label: `PLACEHOLDER: start my ${T} hours`,
+    footer_reason: 'You are getting this because you applied for access.',
+    button: 'access_url',
+    personal: true,
+    note: false,
+  }),
+  invite: Object.freeze({
+    preheader: 'PLACEHOLDER invite preheader: Blake invited you to the notes.',
+    headline: 'PLACEHOLDER invite headline: come in and look around.',
+    subline: 'PLACEHOLDER invite subline: one link, nothing to fill in.',
+    intro: 'PLACEHOLDER intro: Blake invited you to the notes. Open your link to start.',
+    window_heading: `Your invitation to try it for ${T} hours`,   // invite: the window starts on redeem, not on send
+    access_label: `PLACEHOLDER: open my ${T} hours`,
+    footer_reason: 'You are getting this because Blake invited you.',
+    button: 'invite_url',
+    personal: false,
+    note: true,
+  }),
+});
+
+// Shared constants for every variant (placeholders until the real copy and images exist).
+const BASE = Object.freeze({
+  trial_hours: String(ZP_OFFER.trialHours),
+  pricing_line: pricingLine(),
+  highlights_line: 'PLACEHOLDER copy: highlights line goes here (not the landing copy).',
+  brand_gold: ZP_OFFER.brandGold,
+  cream: ZP_OFFER.cream,
+  font_url: '../assets/fonts/ZunigaMission-Regular-v3.woff2',
+  access_url: ZP_INVITE_CONFIG.welcomeHref,
+  welcome_url: ZP_INVITE_CONFIG.welcomeHref,
+  view_in_browser_url: '#view-in-browser-placeholder',
+  unsubscribe_url: '#unsubscribe-placeholder',
+  img_hero: '../assets/email-placeholders/hero.png',
+  img_photo1: '../assets/email-placeholders/photo-1.png',
+  img_photo2: '../assets/email-placeholders/photo-2.png',
+  img_photo3: '../assets/email-placeholders/photo-3.png',
+});
+
+// Sample applicants for the preview and the proof. They use the form's field names (name, email, paragraph).
+// 0: a thoughtful paragraph (the quote is a short first sentence, the rest is not shown)
+// 1: a short one, lower-case name
+// 2: no name and a junk 'why' (markup, a link, an address, a phone number, symbols): the generic line, no quote
+export const SAMPLE_APPLICANTS = Object.freeze([
+  Object.freeze({
+    name: 'MARIA SANTOS',
+    email: 'maria.santos@example.com',
+    paragraph: 'I write songs late at night and I keep getting stuck on the bridge. I want to read how the people in these notes take a melody apart before they put it back together. If it helps, I will bring it to my writing group on Thursday.',
+  }),
+  Object.freeze({
+    name: 'sam',
+    email: 'sam@example.com',
+    paragraph: 'Just curious, want a look.',
+  }),
+  Object.freeze({
+    name: '',
+    email: 'no-name@example.com',
+    paragraph: '<b>!!! ??? </b> https://spam.example/x 555-123-4567 a@b.cc ~~~~ ......',
+  }),
+]);
+
+const TOKEN_RE = /\{\{\s*([a-z0-9_]+)\s*\}\}/g;
+
+export function escapeHtml(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+// http(s) or relative only. The URL parser resolves against a dummy https base, so a javascript: / data: / vbscript: / file: scheme
+// shows up as its own protocol and is refused.
+function safeUrl(v) {
+  const s = v.trim();
+  if (/[\u0000- "'<>\\()]/.test(s)) throw new Error('email: url has a forbidden character');
+  let u;
+  try { u = new URL(s, 'https://placeholder.invalid/'); } catch (_) { throw new Error('email: bad url'); }
+  if (u.protocol !== 'https:' && u.protocol !== 'http:') throw new Error('email: url scheme refused (' + u.protocol + ')');
+  return s;
+}
+
+function fillOne(name, value) {
+  const type = TOKEN_TYPES[name];
+  if (type === 'color') {
+    if (!/^#[0-9a-fA-F]{6}$/.test(value)) throw new Error('email: ' + name + ' is not a #rrggbb colour');
+    return value;
+  }
+  if (type === 'cssurl') {
+    safeUrl(value);
+    if (/[\u0000-\u001f\s;{}]/.test(value)) throw new Error('email: ' + name + ' has a forbidden character');
+    return value.trim();
+  }
+  if (type === 'url') return escapeHtml(safeUrl(value));
+  return escapeHtml(value);
+}
+
+// Keep or drop each block. Inner blocks first. A block whose markers do not balance, or an unknown marker, throws.
+function applyBlocks(template, keep) {
+  let out = template;
+  for (const name of BLOCKS) {
+    const open = '<!--[block:' + name + ']-->';
+    const close = '<!--[/block:' + name + ']-->';
+    if (out.split(open).length !== out.split(close).length) throw new Error('email: unbalanced block ' + name);
+    const re = new RegExp(open.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '([\\s\\S]*?)' + close.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g');
+    out = out.replace(re, (_, inner) => (keep.includes(name) ? inner : ''));
+  }
+  if (/<!--\[\/?block:/.test(out)) throw new Error('email: unknown block marker');
+  return out;
+}
+
+// renderAccessEmail(template, values, keep) -> the HTML string. Throws (fails closed) on any problem; never returns half an email.
+// keep defaults to every block (the proof and the old preview call it with two arguments).
+export function renderAccessEmail(template, values, keep = BLOCKS) {
+  if (typeof template !== 'string') throw new Error('email: template must be a string');
+  if (!values || typeof values !== 'object') throw new Error('email: values required');
+  const body = applyBlocks(template, keep);
+  const out = body.replace(TOKEN_RE, (_, name) => {
+    if (!Object.prototype.hasOwnProperty.call(TOKEN_TYPES, name)) throw new Error('email: unknown token ' + name);
+    const v = values[name];
+    if (typeof v !== 'string' || v.trim() === '') throw new Error('email: missing value for ' + name);
+    return fillOne(name, v);
+  });
+  if (out.indexOf('{{') >= 0 || out.indexOf('}}') >= 0) throw new Error('email: unfilled token left in the output');
+  return out;
+}
+
+// variantValues(variantName, applicant, opts) -> every token value for one email. opts: { token?, note? }.
+// The token defaults to the placeholder (the shell never mints a real one). The note is sanitised; '' when none.
+export function variantValues(variantName, applicant, opts = {}) {
+  if (!Object.prototype.hasOwnProperty.call(VARIANTS, variantName)) throw new Error('email: unknown variant');
+  const v = VARIANTS[variantName];
+  // an invite carries no name and no 'why' (the admin's list is addresses only), so it never greets anyone by a name it guessed or was given
+  const pf = v.personal ? personalFields(applicant) : { first_name: PERSONALIZE.firstNameFallback, full_name: '', personal_line: '' };
+  const inviteUrl = inviteLink(opts.token === undefined ? INVITE_TOKEN_PLACEHOLDER : opts.token, ZP_INVITE_CONFIG.welcomeHref);
+  return {
+    ...BASE,
+    preheader: v.preheader,
+    headline: v.headline,
+    window_heading: v.window_heading,
+    subline: v.subline,
+    intro: v.intro,
+    access_label: v.access_label,
+    footer_reason: v.footer_reason,
+    access_url: v.button === 'invite_url' ? inviteUrl : BASE.access_url,
+    invite_url: inviteUrl,
+    first_name: pf.first_name,
+    full_name: pf.full_name,
+    personal_line: pf.personal_line,
+    invite_note: sanitizeNote(opts.note),
+  };
+}
+
+// regionsFor(variantName, values): the blocks this email keeps. Access: the personal quote (and its attribution when the name is
+// known). Invite: the admin's note, only when there is one.
+export function regionsFor(variantName, values) {
+  const v = VARIANTS[variantName];
+  const keep = [];
+  if (v.personal) { keep.push('personal'); if (values.full_name) keep.push('attrib'); }
+  if (v.note && values.invite_note) keep.push('note');
+  return keep;
+}
+
+// buildAccessEmail(template, variantName, applicant, opts) -> the finished HTML for one applicant or invitee.
+export function buildAccessEmail(template, variantName, applicant, opts = {}) {
+  const values = variantValues(variantName, applicant, opts);
+  return renderAccessEmail(template, values, regionsFor(variantName, values));
+}
+
+// SAMPLE: the flat values the old two-argument call uses (the first sample applicant, access copy, a sample note for the note block).
+export const SAMPLE = Object.freeze({
+  ...variantValues('access', SAMPLE_APPLICANTS[0]),
+  invite_note: 'PLACEHOLDER note from Blake, one line.',
+});
+
+// the token names a template uses (for the proof and the preview)
+export function tokensIn(template) {
+  return [...new Set([...String(template).matchAll(TOKEN_RE)].map((m) => m[1]))].sort();
+}

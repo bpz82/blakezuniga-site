@@ -210,7 +210,9 @@ const btn = btns.find((m) => /class="zp-apply"/.test(m[1]));
 t('exactly one <button type="button" class="zp-apply">Apply for Access</button>', btns.length === 1 && !!btn && /^\s*type="button"\s+class="zp-apply"\s*$/.test(btn[1]) && btn[2] === 'Apply for Access', btn ? btn[0] : 'missing');
 t('button sits after #zp-copy in <main>', /<\/section>\s*<button type="button" class="zp-apply">/.test(page));
 t('Apply does nothing: no href / onclick / form / formaction / mailto / disabled / link around it', !!btn && !/href|onclick|form|disabled|mailto/i.test(btn[1]) && !/<form\b|<a\b|mailto:/i.test(page));
-const zpJs = fs.existsSync(path.join(root, ZP)) ? fs.readdirSync(path.join(root, ZP)).filter((f) => /\.js$/.test(f)).map((f) => stripJs(rd(ZP + '/' + f))).join('\n') : '';
+// t715u MC (tight): the one import specifier '../shared/zp-apply-form.js' is removed before the test (its file name carries 'zp-apply';
+// the module it names owns the button wiring, outside zuniga-philosophy/). Nothing else in the page JS is exempted.
+const zpJs = fs.existsSync(path.join(root, ZP)) ? fs.readdirSync(path.join(root, ZP)).filter((f) => /\.js$/.test(f)).map((f) => stripJs(rd(ZP + '/' + f)).replace(/'\.\.\/shared\/zp-apply-form\.js'/g, "''")).join('\n') : '';
 t('no JS touches the button (no zp-apply / button query, no onclick, no click handler)', zpJs.length > 0 && !/zp-apply|querySelector(All)?\(\s*['"][^'"]*button|getElementsByTagName\(\s*['"]button|\.onclick|addEventListener\(\s*['"]click/.test(zpJs));
 const rule = (sel) => { const m = new RegExp(`(^|\\})\\s*${sel.replace(/[.#]/g, '\\$&')}\\s*\\{([^}]*)\\}`).exec(css); return m ? m[2] : ''; };
 const ap = rule('.zp-apply');

@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Preview: 24-hour access email (placeholders)</title>
+<style>
+html, body { margin: 0; background: #0b0b0e; color: var(--zpx-cream); font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+.zpx-banner { padding: 12px 16px; text-align: center; font-weight: 700; letter-spacing: 0.08em; font-size: 14px; color: #1a1205; background: var(--zpx-gold); }
+.zpx-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center; padding: 12px 16px; border-bottom: 1px solid #2a2a31; }
+.zpx-bar .zpx-label { font-size: 12px; letter-spacing: 0.08em; color: #8c8778; text-transform: uppercase; }
+.zpx-bar button { min-height: 44px; min-width: 120px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--zpx-gold); background: transparent; color: var(--zpx-gold); font: 15px system-ui, sans-serif; cursor: pointer; }
+.zpx-bar button[aria-pressed="true"] { background: var(--zpx-gold); color: #1a1205; }
+.zpx-status { padding: 10px 16px; font-size: 13px; color: #b9b3a4; text-align: center; min-height: 1em; }
+.zpx-status.zpx-err { color: #ffb3a3; }
+.zpx-stage { display: flex; justify-content: center; padding: 16px 0 40px; }
+#zpx-frame { display: block; width: 390px; height: 800px; border: 0; background: #0b0b0e; box-shadow: 0 0 0 1px #2a2a31; max-width: 100%; }
+</style>
+</head>
+<body>
+<div class="zpx-banner" role="note">PREVIEW - placeholders, not sent</div>
+<div class="zpx-bar" role="group" aria-label="Preview width">
+  <button type="button" data-w="390" aria-pressed="true">Phone 390</button>
+  <button type="button" data-w="640" aria-pressed="false">Desktop 640</button>
+  <span class="zpx-label">Variant</span>
+  <button type="button" data-variant="access" aria-pressed="true">Access</button>
+  <button type="button" data-variant="invite" aria-pressed="false">Invite</button>
+</div>
+<div class="zpx-bar" role="group" aria-label="Applicant">
+  <span class="zpx-label">Applicant</span>
+  <button type="button" data-applicant="0" aria-pressed="true">Thoughtful note</button>
+  <button type="button" data-applicant="1" aria-pressed="false">Short note</button>
+  <button type="button" data-applicant="2" aria-pressed="false">No name, junk note</button>
+</div>
+<div class="zpx-status" id="zpx-status" aria-live="polite">Loading the template...</div>
+<div class="zpx-stage">
+  <iframe id="zpx-frame" title="24-hour access email preview (placeholders, not sent)" sandbox="allow-same-origin" referrerpolicy="no-referrer"></iframe>
+</div>
+<script type="module">
+// Preview only: fetches the real template, fills it through the shared renderer for the chosen applicant and variant, and shows it
+// in a sandboxed iframe (no scripts in the email; allow-same-origin only lets this page size the frame to the email's height).
+// No window globals, no storage, no network besides this one template fetch.
+import { buildAccessEmail, SAMPLE_APPLICANTS } from './zp-24h-access.render.mjs';
+import { ZP_OFFER } from '../shared/zp-access-offer.js';
+
+// the one brand gold comes from the offer module (no second copy in this page's CSS)
+document.documentElement.style.setProperty('--zpx-gold', ZP_OFFER.brandGold);
+document.documentElement.style.setProperty('--zpx-cream', ZP_OFFER.cream);   // the one cream, from the offer module
+
+const frame = document.getElementById('zpx-frame');
+const status = document.getElementById('zpx-status');
+const state = { width: 390, variant: 'access', applicant: 0 };
+let template = null;
+
+function say(text, bad) {
+  status.textContent = text;
+  status.classList.toggle('zpx-err', !!bad);
+}
+
+function fit() {
+  try {
+    const doc = frame.contentDocument;
+    if (doc && doc.documentElement) frame.style.height = doc.documentElement.scrollHeight + 'px';
+  } catch (_) { /* the frame is same-origin srcdoc; nothing to do if it is not */ }
+}
+
+function paint() {
+  frame.style.width = state.width + 'px';
+  if (!template) return;
+  try {
+    frame.srcdoc = buildAccessEmail(template, state.variant, SAMPLE_APPLICANTS[state.applicant]);
+    say('Placeholder values only. Nothing is sent from this page.', false);
+  } catch (err) {
+    say('Preview could not be built: ' + (err && err.message ? err.message : 'unknown error'), true);
+  }
+}
+
+// one group of toggle buttons: the data attribute names the state key, the value is the state value
+function group(attr, key, parse) {
+  const buttons = [...document.querySelectorAll('[' + attr + ']')];
+  for (const b of buttons) {
+    b.addEventListener('click', () => {
+      state[key] = parse(b.getAttribute(attr));
+      for (const o of buttons) o.setAttribute('aria-pressed', String(o === b));
+      paint();
+    });
+  }
+}
+
+group('data-w', 'width', Number);
+group('data-variant', 'variant', String);
+group('data-applicant', 'applicant', Number);
+frame.addEventListener('load', fit);
+
+try {
+  const res = await fetch('zp-24h-access.html', { cache: 'no-store' });
+  if (!res.ok) throw new Error('template not found (' + res.status + ')');
+  template = await res.text();
+  paint();
+} catch (err) {
+  say('Preview could not be built: ' + (err && err.message ? err.message : 'unknown error'), true);
+}
+</script>
+</body>
+</html>
