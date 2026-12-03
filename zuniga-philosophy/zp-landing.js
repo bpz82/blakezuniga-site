@@ -245,8 +245,10 @@ async function start3D(reduced) {
     pad.group.position.set(0, padY, 0);
     pad.group.rotation.set(pad.spec.pose.tiltX, pad.spec.pose.tiltY, pad.spec.pose.tiltZ);
     scene.add(pad.group);
-    // t704u gold title (shared/gold-title.js): the one mount call. Pop out = GOLD_TITLE.enabled = false there, or delete this line.
-    import('../shared/gold-title.js').then((G) => G.mount(THREE, pad)).catch((e) => console.warn('[zp] gold title unavailable, the pad stays plain:', e && e.message ? e.message : e));
+    // t710u gold title (shared/gold-title.js): the one mount call; words + layout = PAD_TITLE. Resolves to the handle, or null =
+    // print the ink title (disabled via GOLD_TITLE.enabled, or the mount failed). Pop out = GOLD_TITLE.enabled = false there.
+    const goldWarn = (e) => { console.warn('[zp] gold title unavailable, printing the ink title:', e && e.message ? e.message : e); return null; };
+    const gold = import('../shared/gold-title.js').then((G) => G.mount(THREE, pad, { layout: PAD_TITLE, renderer, reduced }).catch(goldWarn).then((h) => (G.shouldPrintInk(h) ? null : h)), goldWarn);
 
     const padBlob = buildBlob(THREE);
     padBlob.scale.set(pad.W * 1.3, pad.W * 0.42, 1);
@@ -285,8 +287,8 @@ async function start3D(reduced) {
     }
     resize();
 
-    // print the title once the font is in (first frame waits up to FONT_WAIT_MS)
-    const titleDrawn = printPadTitle(padFont, pad.g, pad.cv, pad.pxIn, () => { pad.paperTex.needsUpdate = true; if (!raf) stage.render(); });
+    // print the title once the font is in (first frame waits up to FONT_WAIT_MS); t710u: only when the gold title is not mounted
+    const titleDrawn = gold.then((h) => h ? true : printPadTitle(padFont, pad.g, pad.cv, pad.pxIn, () => { pad.paperTex.needsUpdate = true; if (!raf) stage.render(); }));
     titleDrawn.then((ok) => { if (!ok) console.warn('[zp] title font unavailable: the pad stays plain'); });
     await Promise.race([titleDrawn, new Promise((r) => setTimeout(r, FONT_WAIT_MS))]);
 
