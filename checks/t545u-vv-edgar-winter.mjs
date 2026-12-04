@@ -10,10 +10,21 @@
 // /workspace/website/vv-edgar-winter-notes/logs/ and checks/logs/:
 //   before (untouched 589a2eb tree): t545u-vv-edgar-winter-before.log -> FAIL
 //   after  (this commit):             t545u-vv-edgar-winter-after.log  -> PASS
+// MEASUREMENT CHANGE (Blake, Dec 4 2026, t802u; approved by name 10:49 AM ET Dec 4 2026): Vinyl Vault removed records 081 Kansas — Two
+//   for the Show, 102 Bad Company — Bad Company and 111 Bruce Springsteen & the E Street Band — Live/1975–85 (catalog 114 -> 111).
+//   Changed: only the count / id assertions that depend on those three records. Every 114 count becomes 111 (records, collection.jsonld collectionSize and MusicAlbum count, llms.txt "111 albums", index.html Collection node); "records
+//   001–113 unchanged / adds only id 114" becomes: records equal the 589a2eb list MINUS ids 081/102/111 (same order, deep-equal)
+//   PLUS exactly id 114 They Only Come Out at Night appended last; new assertion that the three removed ids and their artist+album
+//   are absent. Not changed: every other assertion, threshold, regex, byte-identity check, gzip budget, first-paint check, exclusion
+//   and ban. Gate for the removal itself: checks/t802u-vv-remove-three.mjs.
+//   Evidence (.t802u-notes/retarget/ and checks/logs/): <id>-t802u-oldfile.log (old file on the 111 tree: FAIL, only the retargeted
+//   assertions), <id>-t802u-after.log (new file, 111 tree: PASS exit 0), <id>-t802u-before.log (new file, 92ef57b 114-record tree: FAIL).
 import { readFileSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+
+import { withoutRemoved as t802uMinus, isRemoved as t802uIsRemoved } from './t802u-removed-records.mjs'; // t802u: the one owner of the removed-records set
 
 const LIVE = '589a2eb03921e45576002e44132c716c5cdb8c9c';
 const ID = '114';
@@ -77,9 +88,11 @@ try {
 t('can read live-main records.json from git ' + LIVE.slice(0, 7), Array.isArray(liveRecs) && liveRecs.length === 113);
 
 const records = JSON.parse(rd('apps/vinyl-vault/records.json'));
-t('records.json is a list of 114 records', Array.isArray(records) && records.length === 114, `${Array.isArray(records) ? records.length : typeof records}`);
-t('records 001–113 are identical to live main 589a2eb',
-  Array.isArray(liveRecs) && JSON.stringify(records.slice(0, 113)) === JSON.stringify(liveRecs));
+t('records.json is a list of 111 records', Array.isArray(records) && records.length === 111, `${Array.isArray(records) ? records.length : typeof records}`);
+t('records equal live main 589a2eb minus 081/102/111 (same order, deep-equal), then id 114 last',
+  Array.isArray(liveRecs) && JSON.stringify(records.slice(0, 110)) === JSON.stringify(t802uMinus(liveRecs)) && t802uMinus(liveRecs).length === 110 && records.length === 111 && String(records[110] && records[110].id) === ID);
+t('t802u: removed ids 081, 102, 111 and their artist+album are absent from records.json',
+  records.every((x) => !t802uIsRemoved(x)));
 
 const r = Array.isArray(records) ? records.find((x) => String(x.id) === ID) : null;
 t('record 114 exists', !!r);
@@ -142,22 +155,22 @@ t('film grain is still a CSS overlay (GRAIN_URL / grain.png), not baked into cov
 
 let coll = null;
 try { coll = JSON.parse(rd('apps/vinyl-vault/collection.jsonld')); } catch (e) { info('collection.jsonld: ' + e.message); }
-t('collection.jsonld collectionSize is 114', !!coll && coll.collectionSize === 114, coll ? String(coll.collectionSize) : 'missing');
+t('collection.jsonld collectionSize is 111', !!coll && coll.collectionSize === 111, coll ? String(coll.collectionSize) : 'missing');
 const parts = coll && Array.isArray(coll.hasPart) ? coll.hasPart : [];
 const hit = parts.find((p) => p && p.name === ALBUM && p.byArtist && p.byArtist.name === ARTIST);
 t('collection.jsonld includes They Only Come Out at Night by The Edgar Winter Group', !!hit);
-t('collection.jsonld MusicAlbum count is 114', parts.length === 114, String(parts.length));
+t('collection.jsonld MusicAlbum count is 111', parts.length === 111, String(parts.length));
 
 const sm = rd('sitemap.xml');
 const coverLoc = 'https://blakezuniga.com/apps/vinyl-vault/' + COVER;
 t('sitemap.xml lists the new cover loc', sm.includes(`<image:loc>${coverLoc}</image:loc>`));
-t('llms.txt says the collection has 114 albums', /collection of 114 albums/.test(rd('llms.txt')));
+t('llms.txt says the collection has 111 albums', /collection of 111 albums/.test(rd('llms.txt')));
 
 const html = rd('index.html');
 // The tiny Collection node is one compact JSON object; creator has a nested {} so a [^}]* scan
 // cannot reach collectionSize. Match the exact node build-seo.mjs writes (draft regex disclosed).
-const COLL_NODE = '{"@type":"Collection","@id":"https://blakezuniga.com/#vinyl-vault","name":"Blake Zuniga\'s Vinyl Vault","url":"https://blakezuniga.com/","creator":{"@id":"https://blakezuniga.com/#blake"},"collectionSize":114}';
-t('index.html tiny Collection node has collectionSize 114', html.includes(COLL_NODE));
+const COLL_NODE = '{"@type":"Collection","@id":"https://blakezuniga.com/#vinyl-vault","name":"Blake Zuniga\'s Vinyl Vault","url":"https://blakezuniga.com/","creator":{"@id":"https://blakezuniga.com/#blake"},"collectionSize":111}';
+t('index.html tiny Collection node has collectionSize 111', html.includes(COLL_NODE));
 
 console.log(fails ? `FAIL t545u-vv-edgar-winter (${fails} failing)` : 'PASS t545u-vv-edgar-winter');
 process.exit(fails ? 1 : 0);

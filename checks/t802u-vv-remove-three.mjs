@@ -10,6 +10,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { REMOVED } from './t802u-removed-records.mjs'; // the one owner of the removed-records set
 
 const BASE = '92ef57b';
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -31,11 +32,6 @@ const deq = (a, b) => same(canon(a), canon(b));
 const norm = (s) => String(s).toLowerCase().replace(/[‐-―−]/g, '-').replace(/\s*\/\s*/g, '/')
   .replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 
-const REMOVED = [
-  { id: '081', artist: 'Kansas', album: 'Two for the Show', cover: 'covers/081-kansas-two-for-the-show.jpg' },
-  { id: '102', artist: 'Bad Company', album: 'Bad Company', cover: 'covers/102-bad-company-bad-company.jpg' },
-  { id: '111', artist: 'Bruce Springsteen & the E Street Band', album: 'Live/1975–85', cover: 'covers/111-bruce-springsteen-the-e-street-band-live-1975-85.jpg' },
-];
 const KEEP = [
   { id: '063', artist: 'Bad Company', album: 'Straight Shooter', cover: 'covers/063-bad-company-straight-shooter.jpg' },
   { id: '089', artist: 'Bruce Springsteen', album: 'Born in the U.S.A.', cover: 'covers/089-bruce-springsteen-born-in-the-u-s-a.jpg' },

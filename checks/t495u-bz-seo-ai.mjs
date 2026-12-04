@@ -30,11 +30,22 @@
 //   Draft fix disclosed: the first draft's "no second copy" test also scanned <head>, so the unchanged <title> / meta
 //   descriptions ("formerly of The Curl Tapes") failed it on the fixed tree too; it now scans <body> only (the hidden
 //   .seo-copy div lived there). Copies of these logs: checks/logs/t495u-bz-seo-ai-*.log.
+// MEASUREMENT CHANGE (Blake, Dec 4 2026, t802u; approved by name 10:49 AM ET Dec 4 2026): Vinyl Vault removed records 081 Kansas — Two
+//   for the Show, 102 Bad Company — Bad Company and 111 Bruce Springsteen & the E Street Band — Live/1975–85 (catalog 114 -> 111).
+//   Changed: only the count / id assertions that depend on those three records. Every 114 count becomes 111 (records, collection.jsonld MusicAlbums and collectionSize, sitemap = 111 covers + OG = 112 image:loc); "records
+//   001–113 unchanged / adds only id 114" becomes: records equal the 58d2532 list MINUS ids 081/102/111 (same order, deep-equal)
+//   PLUS exactly id 114 They Only Come Out at Night appended last; new assertion that the three removed ids and their artist+album
+//   are absent. Not changed: every other assertion, threshold, regex, byte-identity check, gzip budget, first-paint check, exclusion
+//   and ban. Gate for the removal itself: checks/t802u-vv-remove-three.mjs.
+//   Evidence (.t802u-notes/retarget/ and checks/logs/): <id>-t802u-oldfile.log (old file on the 111 tree: FAIL, only the retargeted
+//   assertions), <id>-t802u-after.log (new file, 111 tree: PASS exit 0), <id>-t802u-before.log (new file, 92ef57b 114-record tree: FAIL).
 import { fileURLToPath } from 'node:url';
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { gzipSync } from 'node:zlib';
 import path from 'node:path';
+
+import { withoutRemoved as t802uMinus, isRemoved as t802uIsRemoved } from './t802u-removed-records.mjs'; // t802u: the one owner of the removed-records set
 
 const BASE = '58d2532b1ecccf4f22da5d6b5051f9b61b0b5c6e';
 const SITE = 'https://blakezuniga.com/';
@@ -214,17 +225,20 @@ for (const p of ['apps/vinyl-vault/vinyl-vault.js', 'robots.txt',
 {
   const recB = JSON.parse((base('apps/vinyl-vault/records.json') || Buffer.from('null')).toString('utf8'));
   const recA = JSON.parse(rd('apps/vinyl-vault/records.json'));
-  t('D. records 001–113 identical to baseline', Array.isArray(recB) && recB.length === 113 && JSON.stringify(recA.slice(0, 113)) === JSON.stringify(recB));
+  const recExpected = Array.isArray(recB) ? t802uMinus(recB) : [];
+  t('D. records equal baseline minus 081/102/111 (same order, deep-equal)', Array.isArray(recB) && recB.length === 113 && recExpected.length === 110 && recA.length >= 110 && JSON.stringify(recA.slice(0, 110)) === JSON.stringify(recExpected));
   t('D. records.json adds only id 114 The Edgar Winter Group — They Only Come Out at Night',
-    Array.isArray(recA) && recA.length === 114 && recA[113] && recA[113].id === '114' && recA[113].artist === 'The Edgar Winter Group' && recA[113].album === 'They Only Come Out at Night' && recA[113].year === 1972);
+    Array.isArray(recA) && recA.length === 111 && recA[110] && recA[110].id === '114' && recA[110].artist === 'The Edgar Winter Group' && recA[110].album === 'They Only Come Out at Night' && recA[110].year === 1972);
+  t('t802u: removed ids 081, 102, 111 and their artist+album are absent from records.json',
+    recA.every((x) => !t802uIsRemoved(x)));
   const collA = JSON.parse(rd('apps/vinyl-vault/collection.jsonld'));
   const parts = Array.isArray(collA.hasPart) ? collA.hasPart : [];
-  t('D. collection.jsonld is 114 MusicAlbums including They Only Come Out at Night',
-    collA.collectionSize === 114 && parts.length === 114 && parts.some((p) => p && p.name === 'They Only Come Out at Night' && p.byArtist && p.byArtist.name === 'The Edgar Winter Group'));
+  t('D. collection.jsonld is 111 MusicAlbums including They Only Come Out at Night',
+    collA.collectionSize === 111 && parts.length === 111 && parts.some((p) => p && p.name === 'They Only Come Out at Night' && p.byArtist && p.byArtist.name === 'The Edgar Winter Group'));
   const sm = rd('sitemap.xml');
   t('D. sitemap.xml lists the new 114 cover plus the OG image',
     sm.includes('https://blakezuniga.com/apps/vinyl-vault/covers/114-the-edgar-winter-group-they-only-come-out-at-night.jpg') &&
-    (sm.match(/<image:loc>/g) || []).length === 115);
+    (sm.match(/<image:loc>/g) || []).length === 112);
 }
 const gz = (s, level) => gzipSync(Buffer.from(s), { level }).length;
 const rawB = Buffer.byteLength(baseHtml), rawA = Buffer.byteLength(html);
