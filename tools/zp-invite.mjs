@@ -79,7 +79,7 @@ async function main() {
   if (!o.send) console.log(`\n${invited} would be invited, ${rows.length - invited} rejected. Dry run: nothing was sent.`);
 
   if (o.send) {
-    // the SAME send core as the endpoint. Test mode (ZP_MAIL.live false) mails only ZP_MAIL.testRecipients[0].
+    // the SAME send core as the endpoint. Live mode (ZP_MAIL.live true, shipped since t640u) mails each listed address from ZP_MAIL.fromLive; test mode (live false) mails only ZP_MAIL.testRecipients[0].
     const template = fs.readFileSync(TEMPLATE_FILE, 'utf8');
     const sent = await deliverInvites({ entries: list.results, note: o.note, env: process.env, template });
     console.log('');

@@ -3,10 +3,11 @@
  * Cloudflare Pages Function at /api/zp-apply. Owns: the request gate (method, origin, content type, size, JSON), the server-side
  * validation call (the same code the form runs, so a hand-crafted POST cannot bypass the client) and the send branch.
  *
- * SENDING OFF (ZP_MAIL.sending false, the shipped state): the function answers exactly as it did in t715u. It never reads env.
+ * SENDING OFF (ZP_MAIL.sending false; no longer the shipped state since t640u): the function answers exactly as it did in t715u. It never reads env.
  *   ZP_APPLY_API.stub = true -> 200 { ok:true, mocked:true }. stub = false -> 501 { ok:false, error:'not wired' }.
- * SENDING ON (ZP_MAIL.sending true AND the key shape and the token secret are in env): the applicant gets the 24-hour access email
- *   (shared/zp-deliver.js: checkEmail, signed token, renderer, test mode redirect, sendMail). The response is the same generic 200
+ * SENDING ON (ZP_MAIL.sending true, the shipped state since t640u, AND the key shape and the token secret are in env): the applicant gets the
+ *   24-hour access email (shared/zp-deliver.js: checkEmail, signed token, renderer, live mode: to the applicant from ZP_MAIL.fromLive; test mode
+ *   when live is false: redirect to the test address; sendMail). The response is the same generic 200
  *   whether or not a mail went out, except a provider failure, which is 503 { ok:false, error:'try again' } (the application must
  *   not be silently lost). If sending is on but the secrets are missing, the answer is 503 { ok:false, error:'try again' }.
  *
@@ -22,7 +23,7 @@ import { checkEmail } from '../../shared/zp-email-check.js';
 import { ZP_MAIL } from '../../shared/zp-mail.js';
 import { sendReady, loadTemplateFromAssets, deliverEmail } from '../../shared/zp-deliver.js';
 
-// The stub flag. true = mocked success, nothing else (sending off). false = 501 (not wired, sending off). Pop out by leaving this true.
+// The stub flag. true = mocked success, nothing else (only read when sending is off). false = 501 (not wired, only when sending is off). Pop out by leaving this true.
 // With ZP_MAIL.sending on and the secrets present, the real send runs and this flag is not read.
 export const ZP_APPLY_API = Object.freeze({ stub: true });
 

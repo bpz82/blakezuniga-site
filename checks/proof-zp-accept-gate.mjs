@@ -16,7 +16,7 @@
 //  7. The cover, the apply form and the main home page: static closure has no /zp-member/, no zp-join, no zp-checkout and (cover + apply)
 //     no price; PATHS.cancel returns to the welcome page.
 //  8. One owner: the gated list, the cookie name and the by-invitation copy live ONLY in shared/zp-accept-gate.js; the middleware files and
-//     the checkout are thin calls into it (no second verify, no cookie literal); nothing is sent (ZP_MAIL.sending false).
+//     the checkout are thin calls into it (no second verify, no cookie literal); nothing here sends mail (ZP_MAIL is shipped sending true / live true, t640u; every request below is made with no provider key).
 // Usage: node checks/proof-zp-accept-gate.mjs [--root <dir>]   Exit 0 PASS, 1 FAIL.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -321,7 +321,7 @@ for (const f of ['functions/zp-member/_middleware.js']) {   // t787u: the welcom
   try { walk2('.'); } catch (_) { }
   t('the by-invitation sentence is written in ONE file (shared/zp-accept-gate.js)', copies.length === 1 && copies[0] === 'shared/zp-accept-gate.js', copies.join(','));
 }
-t('ZP_MAIL.sending stays false (nothing is sent)', !MAIL.__err && MAIL.ZP_MAIL.sending === false && MAIL.ZP_MAIL.live === false);
+t('ZP_MAIL is shipped sending true, live true, fromLive the updates.blakezuniga.com sender (t640u)', !MAIL.__err && MAIL.ZP_MAIL.sending === true && MAIL.ZP_MAIL.live === true && MAIL.ZP_MAIL.fromLive === 'Zuniga Philosophy <notes@updates.blakezuniga.com>');
 t('no new window.__* global in the gate module or the middleware files', !/window\.__|globalThis\.__/.test(gateSrc + rd('functions/zp-member/_middleware.js') + rd('functions/api/zp-library.js')));
 t('no secret value is written in the gate files (only the env NAME is read, from ZP_MAIL)', !/ZP_TOKEN_SECRET\s*[:=]\s*['"]/.test(gateSrc) && !/[A-Za-z0-9_-]{40,}/.test(strip(gateSrc)));
 

@@ -19,7 +19,7 @@ import { buildAccessEmail, buildAccessText, subjectFor } from '../emails/zp-24h-
 import { buildSigninText, renderSignin, subjectForSignin } from '../emails/zp-signin.render.mjs';
 import { ZP_HERO } from './zp-hero.js';
 
-// the sending gate. Reads env only after the one switch is on (no env read at all while sending is off).
+// the sending gate. Reads env only after the one switch is on (no env read at all while sending is off); false without the provider key and token secret.
 export function sendReady(env) {
   if (!ZP_MAIL.sending) return false;
   if (!env || typeof env !== 'object') return false;
@@ -115,9 +115,9 @@ export async function deliverInvites({ entries, note, env, template, fetchImpl, 
 }
 
 // ---- t792u: the SIGN-IN email (set / forgot password). plan = { to, purpose:'set'|'reset', token } from shared/zp-signin.js requestLink.
-// SENDING OFF (the shipped state): the message is only PLANNED: built exactly as it would be sent, kept in a small in-memory ring (PLANNED, newest
+// SENDING OFF, or no provider key / token secret in env (sendReady false): the message is only PLANNED: built exactly as it would be sent, kept in a small in-memory ring (PLANNED, newest
 // last, never over PLANNED_MAX, per isolate, no HTTP route reads it) so a Node test can read it, and nothing leaves the process (no fetch).
-// SENDING ON: sendReady + sendMail, the same test-mode redirect as every other message. Returns { ok, planned? , error? } and never a link or a token.
+// SENDING ON and ready (the shipped state since t640u, with the Pages secrets present): sendMail, the same planMessage rule as every other message (live: the intended address; test mode: the redirect). Returns { ok, planned? , error? } and never a link or a token.
 const PLANNED = [];
 const PLANNED_MAX = 20;
 export function plannedSignins() { return PLANNED.map((m) => ({ ...m })); }

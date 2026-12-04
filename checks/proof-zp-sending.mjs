@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // proof-zp-sending (t717u, Blake t717u: "make real sending work for the apply form and the admin invite-by-email"). Node only.
 // NO real network: every provider call goes to a fake fetch that counts calls. Sending-on cases run in temp copies of the tree
-// (sending flipped there, never in the repo). Exit 0 = PASS, 1 = FAIL.
+// (test mode / sending off / no fromLive are produced there, never in the repo; the shipped tree is sending ON and LIVE, t640u). Exit 0 = PASS, 1 = FAIL.
 // Usage: node checks/proof-zp-sending.mjs [root]   (root defaults to the repo this file sits in)
 // Fail-before: run it on `git archive da3a6d1` (the send modules do not exist there) -> exit 1.
 import fs from 'node:fs';
@@ -42,7 +42,7 @@ const APPLY_BODY = {
   paragraph: 'I write songs late at night and I want to read how these notes take a melody apart before they put it back together.',
 };
 
-// ---- temp trees: a copy of the code folders with exact, unique text edits (sending on, stub off, live, and so on)
+// ---- temp trees: a copy of the code folders with exact, unique text edits (test mode, sending off, fromLive null, stub off, and so on)
 const TEMPS = [];
 function makeTree(label, edits = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zp-send-' + label + '-'));
@@ -58,8 +58,14 @@ function makeTree(label, edits = {}) {
   }
   return dir;
 }
-const SEND_ON = { 'shared/zp-mail.js': [['sending: false,', 'sending: true,']] };
-const SEND_AND_INVITE_ON = { ...SEND_ON, 'functions/api/zp-invite.js': [['  stub: true,', '  stub: false,']] };
+// t640u: the SHIPPED state is sending true, live true, fromLive set (owner: shared/zp-mail.js). The exact fromLive string is pinned here
+// as an assertion against the owner; the owner is never edited to a second value.
+const FROM_LIVE = 'Zuniga Philosophy <notes@updates.blakezuniga.com>';
+// test mode = the shipped tree with live turned off (sending already on): sandbox sender, every message to testRecipients[0]
+const TEST_MODE = { 'shared/zp-mail.js': [['live: true,', 'live: false,']] };
+// sending off = the shipped tree with the one switch turned off
+const SEND_OFF = { 'shared/zp-mail.js': [['sending: true,', 'sending: false,']] };
+const SEND_AND_INVITE_ON = { ...TEST_MODE, 'functions/api/zp-invite.js': [['  stub: true,', '  stub: false,']] };
 const imp = async (dir, file) => import(pathToFileURL(path.join(dir, file)).href);
 const templateText = () => rd('emails/zp-24h-access.html');
 
@@ -99,7 +105,7 @@ async function main() {
   }
 
   // =============================================================== 1. shipped config (the defaults)
-  section('1. shipped config: sending off, test mode, one test recipient');
+  section('1. shipped config: sending on, live, fromLive on updates.blakezuniga.com, one test recipient');
   let MAIL = null, ACCESS = null, DELIVER = null, RENDER = null, OFFER = null;
   try {
     MAIL = await imp(root, 'shared/zp-mail.js');
@@ -112,9 +118,9 @@ async function main() {
   }
   const Z = MAIL && MAIL.ZP_MAIL;
   t('shared/zp-mail.js imports in Node (pure)', !!Z);
-  t('the shipped switch: ZP_MAIL.sending is false and live is false', !!Z && Z.sending === false && Z.live === false);
+  t('the shipped switch: ZP_MAIL.sending is true and live is true', !!Z && Z.sending === true && Z.live === true);
   t('ZP_MAIL is frozen and the test recipient list is exactly the one test address', !!Z && Object.isFrozen(Z) && Object.isFrozen(Z.testRecipients) && JSON.stringify(Z.testRecipients) === JSON.stringify([TEST_ADDR]));
-  t('fromLive is null (no domain is verified; blakezuniga.com is NOT used)', !!Z && Z.fromLive === null);
+  t("fromLive is exactly 'Zuniga Philosophy <notes@updates.blakezuniga.com>' (the verified updates subdomain; the bare blakezuniga.com is NOT the sender domain)", !!Z && Z.fromLive === FROM_LIVE);
   t("the sandbox sender is onboarding@resend.dev with the display name 'ZP'", !!Z && Z.fromSandbox === 'ZP <onboarding@resend.dev>');
   t("the provider URL is https://api.resend.com/emails and the provider is 'resend'", !!Z && Z.apiUrl === 'https://api.resend.com/emails' && Z.provider === 'resend');
   t("env names are RESEND_API_KEY and ZP_TOKEN_SECRET (ZP_MAIL holds them)", !!Z && Z.envKeyName === 'RESEND_API_KEY' && Z.envTokenSecretName === 'ZP_TOKEN_SECRET');
@@ -189,16 +195,18 @@ async function main() {
   if (MAIL) {
     const { sendMail } = MAIL;
     const msg = (over = {}) => ({ to: [TEST_ADDR], subject: '[TEST for x@example.com] hello', html: '<p>hi</p>', text: 'hi', idempotencyKey: 'zp-test-0123456789', ...over });
+    const treeOff = makeTree('off', SEND_OFF);
+    const MOff = await imp(treeOff, 'shared/zp-mail.js');
     spyFetch();
-    const off = await sendMail(msg(), { RESEND_API_KEY: FAKE_KEY });
-    t('shipped (sending false): sendMail refuses, zero fetch calls', off.ok === false && off.error === 'not_sending' && calls.length === 0, off.error);
+    const off = await MOff.sendMail(msg(), { RESEND_API_KEY: FAKE_KEY });
+    t('sending false (temp tree): sendMail refuses, zero fetch calls', off.ok === false && off.error === 'not_sending' && calls.length === 0, off.error);
     restoreFetch();
 
-    const tree = makeTree('guard', SEND_ON);
+    const tree = makeTree('guard', TEST_MODE);
     const M = await imp(tree, 'shared/zp-mail.js');
     spyFetch();
     const r1 = await M.sendMail(msg({ to: ['someone@else.com'] }), { RESEND_API_KEY: FAKE_KEY });
-    t('sending on, live off: a non-test recipient is refused by sendMail itself (no fetch)', r1.ok === false && r1.error === 'recipient_not_allowed' && calls.length === 0, r1.error);
+    t('sending on, live off (test mode, temp tree): a non-test recipient is refused by sendMail itself (no fetch)', r1.ok === false && r1.error === 'recipient_not_allowed' && calls.length === 0, r1.error);
     const r2 = await M.sendMail(msg({ to: [TEST_ADDR, 'two@example.com'] }), { RESEND_API_KEY: FAKE_KEY });
     t('two recipients are refused (no fetch)', r2.ok === false && r2.error === 'recipients' && calls.length === 0);
     const r3 = await M.sendMail(msg({ to: [TEST_ADDR + '\r\nBcc: spy@example.com'] }), { RESEND_API_KEY: FAKE_KEY });
@@ -224,7 +232,7 @@ async function main() {
     restoreFetch();
 
     // provider errors: each mapped to a generic code, one call each (no retry)
-    const TREE_T = makeTree('timeout', { ...SEND_ON, 'shared/zp-mail.js': [['sending: false,', 'sending: true,'], ['timeoutMs: 8000,', 'timeoutMs: 50,']] });
+    const TREE_T = makeTree('timeout', { 'shared/zp-mail.js': [['live: true,', 'live: false,'], ['timeoutMs: 8000,', 'timeoutMs: 50,']] });
     const MT = await imp(TREE_T, 'shared/zp-mail.js');
     const errCase = async (label, respond, expect) => {
       spyFetch();
@@ -244,28 +252,28 @@ async function main() {
     await errCase('timeout (the request never answers, aborted)', (n, u, i) => new Promise((_, rej) => i.signal.addEventListener('abort', () => rej(Object.assign(new Error('aborted'), { name: 'AbortError' })))), 'timeout');
 
     // live rules: live with no fromLive is refused; live with fromLive but sending off is refused
-    const TREE_LIVE_NO_FROM = makeTree('live-nofrom', { 'shared/zp-mail.js': [['sending: false,', 'sending: true,'], ['live: false,', 'live: true,']] });
+    const TREE_LIVE_NO_FROM = makeTree('live-nofrom', { 'shared/zp-mail.js': [["fromLive: 'Zuniga Philosophy <notes@updates.blakezuniga.com>',", 'fromLive: null,']] });
     const ML = await imp(TREE_LIVE_NO_FROM, 'shared/zp-mail.js');
     spyFetch();
     const lv = await ML.sendMail(msg({ to: ['someone@else.com'] }), { RESEND_API_KEY: FAKE_KEY });
     t('live=true with fromLive null is refused (live_not_ready, zero fetch)', lv.ok === false && lv.error === 'live_not_ready' && calls.length === 0, lv.error);
     restoreFetch();
-    const TREE_LIVE_FROM_OFF = makeTree('live-from-off', { 'shared/zp-mail.js': [['fromLive: null,', "fromLive: 'ZP <hello@example.test>',"], ['live: false,', 'live: true,']] });
+    const TREE_LIVE_FROM_OFF = makeTree('live-from-off', { 'shared/zp-mail.js': [['sending: true,', 'sending: false,']] });
     const MO = await imp(TREE_LIVE_FROM_OFF, 'shared/zp-mail.js');
     spyFetch();
     const lo = await MO.sendMail(msg({ to: ['someone@else.com'] }), { RESEND_API_KEY: FAKE_KEY });
     t('live=true with fromLive set but sending false is refused (not_sending, zero fetch)', lo.ok === false && lo.error === 'not_sending' && calls.length === 0, lo.error);
     restoreFetch();
-    const TREE_LIVE = makeTree('live-on', { 'shared/zp-mail.js': [['sending: false,', 'sending: true,'], ['fromLive: null,', "fromLive: 'ZP <hello@example.test>',"], ['live: false,', 'live: true,']] });
-    const MLive = await imp(TREE_LIVE, 'shared/zp-mail.js');
+    // the SHIPPED tree itself: live, fromLive set, sending on
+    const MLive = MAIL;
     spyFetch();
     const lr = await MLive.sendMail(msg({ to: ['someone@else.com'] }), { RESEND_API_KEY: FAKE_KEY });
-    t('live=true, fromLive set, sending true: a real recipient is allowed (one fetch, from = fromLive)', lr.ok === true && calls.length === 1 && bodyOf(calls[0]).from === 'ZP <hello@example.test>' && bodyOf(calls[0]).to[0] === 'someone@else.com', lr.error || '');
+    t('shipped (live=true, fromLive set, sending true): a real recipient is allowed (one fetch, from = fromLive)', lr.ok === true && calls.length === 1 && bodyOf(calls[0]).from === FROM_LIVE && bodyOf(calls[0]).to[0] === 'someone@else.com', lr.error || '');
     restoreFetch();
   }
 
   // =============================================================== 4. the apply path (goal a, b, c, f)
-  section('4. apply POST: shipped (off) and sending on (temp copy)');
+  section('4. apply POST: sending off (temp copy), shipped (live) and test mode (temp copy)');
   const applyFn = async (dir) => (await imp(dir, 'functions/api/zp-apply.js'));
   const post = async (F, body, envObj, extraHeaders = {}) => {
     const res = await F.onRequestPost({ request: req('/api/zp-apply', body, extraHeaders), env: envObj });
@@ -273,21 +281,32 @@ async function main() {
     return { status: res.status, json };
   };
   {
-    const A0 = await applyFn(root);
+    const A0 = await applyFn(makeTree('apply-off', SEND_OFF));
     spyFetch();
     const a = await post(A0, APPLY_BODY, silentEnv());
-    t('a: shipped (sending off): apply POST -> 200 mocked, same text as t715u, zero fetch, env never read', a.status === 200 && a.json && a.json.mocked === true && a.json.ok === true && calls.length === 0, `${a.status}`);
+    t('a: sending off (temp tree): apply POST -> 200 mocked, same text as t715u, zero fetch, env never read', a.status === 200 && a.json && a.json.mocked === true && a.json.ok === true && calls.length === 0, `${a.status}`);
     t("the sending-off answer never says mailed and says the t715u line", a.json && !('mailed' in a.json) && a.json.message === 'Thanks. We got your request and will be in touch.');
     const aTypo = await post(A0, { ...APPLY_BODY, email: 'alex@gmail.con' }, silentEnv());
     t('c: typo alex@gmail.con -> 422 with the suggestion, zero fetch (env not read)', aTypo.status === 422 && aTypo.json.suggestion === 'alex@gmail.com' && calls.length === 0, `${aTypo.status}`);
     restoreFetch();
   }
   {
-    const tree = makeTree('apply', SEND_ON);
+    // shipped = LIVE: the applicant is the recipient, from = fromLive, no test prefix, no test banner (the fake fetch is the only provider)
+    const AS = await applyFn(root);
+    spyFetch();
+    const sa = await post(AS, APPLY_BODY, env());
+    t('shipped (live): apply POST for Alex Doe -> 200 and EXACTLY ONE fetch to the one provider URL', sa.status === 200 && sa.json.ok === true && calls.length === 1 && calls[0].url === 'https://api.resend.com/emails', `${sa.status} calls=${calls.length}`);
+    if (calls.length === 1) {
+      const sb = bodyOf(calls[0]);
+      t('shipped (live): from is fromLive and to is exactly the applicant (never the test address)', sb.from === FROM_LIVE && JSON.stringify(sb.to) === JSON.stringify(['alex@example.com']), sb.from);
+      t('shipped (live): no [TEST for ...] subject prefix and no test banner in html or text', !sb.subject.includes('[TEST') && !sb.html.includes('TEST MODE') && !sb.text.includes('TEST MODE'), sb.subject);
+    }
+    restoreFetch();
+    const tree = makeTree('apply', TEST_MODE);
     const A = await applyFn(tree);
     spyFetch();
     const a = await post(A, APPLY_BODY, env());
-    t('b: sending on: apply POST for Alex Doe -> 200, and EXACTLY ONE fetch', a.status === 200 && a.json.ok === true && calls.length === 1, `${a.status} calls=${calls.length}`);
+    t('b: test mode (temp tree): apply POST for Alex Doe -> 200, and EXACTLY ONE fetch', a.status === 200 && a.json.ok === true && calls.length === 1, `${a.status} calls=${calls.length}`);
     if (calls.length === 1) {
       const c = calls[0];
       const b = bodyOf(c);
@@ -338,7 +357,7 @@ async function main() {
   }
 
   // =============================================================== 5. the invite path (goal d)
-  section('5. admin invite: dry run, auth, the send (temp copy: stub false, sending on)');
+  section('5. admin invite: dry run, auth, the send (temp copy: stub false, test mode)');
   {
     const I0 = await imp(root, 'functions/api/zp-invite.js');
     const ipost = async (F, body, envObj, headers = bearer) => {
@@ -451,11 +470,12 @@ async function main() {
   section('7. tools/zp-invite.mjs --send');
   {
     const cli = (dir, args, envObj, pre) => spawnSync(process.execPath, [...(pre ? ['--import', pathToFileURL(pre).href] : []), path.join(dir, 'tools/zp-invite.mjs'), ...args], { cwd: dir, encoding: 'utf8', env: envObj });
-    const shipped = cli(root, ['--emails', 'maya@example.com', '--send'], { PATH: process.env.PATH || '' });
-    t('shipped: --send exits 3 with a one-line reason (sending off)', shipped.status === 3 && /not wired/.test(shipped.stderr) && /sending is off/.test(shipped.stderr), `${shipped.status} ${shipped.stderr.trim()}`);
-    const TREE_C = makeTree('cli', SEND_ON);
+    const TREE_OFF = makeTree('cli-off', SEND_OFF);
+    const shipped = cli(TREE_OFF, ['--emails', 'maya@example.com', '--send'], { PATH: process.env.PATH || '' });
+    t('sending off (temp tree): --send exits 3 with a one-line reason (sending off)', shipped.status === 3 && /not wired/.test(shipped.stderr) && /sending is off/.test(shipped.stderr), `${shipped.status} ${shipped.stderr.trim()}`);
+    const TREE_C = makeTree('cli', TEST_MODE);
     const nokey = cli(TREE_C, ['--emails', 'maya@example.com', '--send'], { PATH: process.env.PATH || '' });
-    t('sending on, no key or secret -> exit 3 (missing key), no key value printed', nokey.status === 3 && /missing key/.test(nokey.stderr) && !nokey.stdout.includes(FAKE_KEY), `${nokey.status}`);
+    t('sending on (test mode), no key or secret -> exit 3 (missing key), no key value printed', nokey.status === 3 && /missing key/.test(nokey.stderr) && !nokey.stdout.includes(FAKE_KEY), `${nokey.status}`);
     // the send, through a preload that replaces fetch (no network): one call to the provider, to the test address
     const logPath = path.join(TREE_C, 'fetch-log.jsonl');
     const pre = path.join(TREE_C, 'trap-fetch.mjs');
@@ -468,7 +488,7 @@ async function main() {
     ].join('\n'));
     const sent = cli(TREE_C, ['--emails', 'maya@example.com,sam@example.org', '--send'], { PATH: process.env.PATH || '', RESEND_API_KEY: FAKE_KEY, ZP_TOKEN_SECRET: FAKE_SECRET }, pre);
     const lines = fs.existsSync(logPath) ? fs.readFileSync(logPath, 'utf8').trim().split('\n').map((l) => JSON.parse(l)) : [];
-    t('sending on + key + secret: the CLI sends two invites through the same core (2 calls, both to the test address)', sent.status === 0 && lines.length === 2 && lines.every((l) => JSON.stringify(l.to) === JSON.stringify([TEST_ADDR]) && l.url === 'https://api.resend.com/emails' && l.auth === 'Bearer ' + FAKE_KEY), `exit ${sent.status} calls=${lines.length} ${sent.stderr.slice(0, 120)}`);
+    t('test mode + key + secret: the CLI sends two invites through the same core (2 calls, both to the test address)', sent.status === 0 && lines.length === 2 && lines.every((l) => JSON.stringify(l.to) === JSON.stringify([TEST_ADDR]) && l.url === 'https://api.resend.com/emails' && l.auth === 'Bearer ' + FAKE_KEY), `exit ${sent.status} calls=${lines.length} ${sent.stderr.slice(0, 120)}`);
     t('the CLI output names no key and no token', !sent.stdout.includes(FAKE_KEY) && !sent.stdout.includes(FAKE_SECRET) && !sent.stdout.includes('?t='));
   }
 

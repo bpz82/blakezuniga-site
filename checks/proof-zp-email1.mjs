@@ -256,12 +256,12 @@ t('the preview greets the placeholder Alex', /name:\s*'Alex'/.test(pre));
 t('the preview is marked as not sent', /placeholders, not sent/.test(pre));
 t('the preview (a page) has no colour literal in its own script or chrome (only the generated token node)', (() => { const p = pre.replace(/<style id="zp-theme-tokens">[\s\S]*?<\/style>/, ''); return !/#[0-9a-fA-F]{6}\b|rgba?\(/.test(p); })());
 
-// ---------------------------------------------------------------- 10. sending stays off, no globals
-section('10. sending stays OFF; the apply path is unchanged; no new window.__ globals');
-t('ZP_MAIL.sending is still false (the one switch, not flipped)', !MAIL.__err && MAIL.ZP_MAIL && MAIL.ZP_MAIL.sending === false);
+// ---------------------------------------------------------------- 10. sending is ON (t640u), the renderer sends nothing, no globals
+section('10. sending is ON in ZP_MAIL (t640u) but the renderer and preview send nothing; the apply path keeps its off-branch; no new window.__ globals');
+t('ZP_MAIL.sending is true (the one switch, shipped ON by t640u; the renderer and the preview below still send nothing)', !MAIL.__err && MAIL.ZP_MAIL && MAIL.ZP_MAIL.sending === true);
 t('the renderer and the preview send nothing (no sendMail / deliverEmail / provider URL / Authorization)', [RENDER, PREVIEW].every((f) => !/sendMail|deliverEmail|api\.resend|Authorization/.test(rd(f))));
 t('the preview makes one fetch only (its own template; no outside request)', (pre.match(/fetch\(/g) || []).length === 1);
-t('the apply endpoint is the same: with sending off it answers the mocked reply and renders nothing', /if \(!ZP_MAIL\.sending\) \{[\s\S]{0,200}ZP_APPLY_API\.stub/.test(rd('functions/api/zp-apply.js')) && !/zp-application-received/.test(rd('functions/api/zp-apply.js')));
+t('the apply endpoint is the same: the sending-off branch still answers the mocked reply and renders nothing', /if \(!ZP_MAIL\.sending\) \{[\s\S]{0,200}ZP_APPLY_API\.stub/.test(rd('functions/api/zp-apply.js')) && !/zp-application-received/.test(rd('functions/api/zp-apply.js')));
 t('no new window.__ global in any file of this step (the renderer, the template, the preview)', [RENDER, TEMPLATE, PREVIEW].every((f) => !/window\.__/.test(rd(f))));
 t('the preview assigns no window property (no global of any name)', !/window\.[A-Za-z_$][\w$]*\s*=/.test(pre));
 

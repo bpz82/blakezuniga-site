@@ -5,11 +5,13 @@
  * to the mail provider in the repo. Nothing else in the repo calls fetch() for mail.
  *
  * THE ONE SWITCH: ZP_MAIL.sending (below). false = no outbound call is EVER made; the endpoints keep their mocked answers.
+ * SHIPPED STATE (t640u): sending true, live true, fromLive set to the verified updates.blakezuniga.com sender.
  *
- * SENDING WITHOUT A VERIFIED DOMAIN (Resend docs, checked Dec 2026; re-check before any live flip):
- *   - Sender: without a verified domain only onboarding@resend.dev may send (fromSandbox). blakezuniga.com cannot be verified
- *     tonight: that needs DNS records, and this repo never changes DNS. fromLive stays null until a domain is verified.
- *   - Recipients: only the Resend account owner's OWN address. Any other recipient gets 403 validation_error ("You can only send
+ * SENDING WITH AND WITHOUT A VERIFIED DOMAIN (Resend docs, checked Dec 2026; re-check before any change):
+ *   - Sender: without a verified domain only onboarding@resend.dev may send (fromSandbox). The domain updates.blakezuniga.com IS now
+ *     verified in the provider (t640u), so fromLive is set and live is true. This repo never changes DNS. Setting fromLive back to
+ *     null (or live to false) is the way back to test mode / fail closed.
+ *   - Recipients (SANDBOX / test mode only; a verified domain lifts this): only the Resend account owner's OWN address. Any other recipient gets 403 validation_error ("You can only send
  *     testing emails to your own email address"). This build does NOT verify that testRecipients[0] is the account owner's
  *     address. If it is not, test sends are refused with 'sandbox_recipient'.
  *   - Limits (free plan): 100 emails per day, 3000 per month, 10 requests per second by default.
@@ -33,12 +35,12 @@
 import { checkEmail } from './zp-email-check.js';
 
 export const ZP_MAIL = Object.freeze({
-  sending: false,                              // THE SWITCH. false = no outbound call ever. Flip to true (see the report).
-  live: false,                                 // false = test mode (every message goes to testRecipients[0]). Needs fromLive to be true.
+  sending: true,                               // THE SWITCH. false = no outbound call ever. ON since t640u (the Pages secret holds the provider key; without it every path fails closed).
+  live: true,                                  // true = LIVE: the intended address, from fromLive (needs fromLive set, else live_not_ready). false = test mode (every message goes to testRecipients[0], sandbox sender).
   provider: 'resend',
   apiUrl: 'https://api.resend.com/emails',     // the ONE provider URL in the repo
   fromSandbox: 'ZP <onboarding@resend.dev>',   // the ONE sender display name. The only sender allowed without a verified domain.
-  fromLive: null,                              // set only after a domain is verified in the provider. NOT blakezuniga.com tonight.
+  fromLive: 'Zuniga Philosophy <notes@updates.blakezuniga.com>',   // the ONE live sender: the verified updates.blakezuniga.com domain (t640u). null = live refused.
   testRecipients: Object.freeze(['bpz82bear@gmail.com']),   // test mode: the ONLY address that ever receives mail
   testSubjectPrefix: '[TEST for {to}] ',       // {to} = the intended address (test mode only)
   envKeyName: 'RESEND_API_KEY',                // the Pages secret that holds the provider key (never in code)

@@ -311,8 +311,17 @@ else {
   t('the written invites are the invite variant (no "applied", Blake invited you, the note)', inv.every((h) => !/applied|application/i.test(visible(h)) && /Blake invited you/.test(h) && h.includes('Glad you could make it.')));
   t('the written invites use the placeholder token only (no real-looking token)', inv.every((h) => !/[?&]t=(?!INVITE-TOKEN-PLACEHOLDER)[A-Za-z0-9_-]{8,}/.test(h)));
   fs.rmSync(outDir, { recursive: true, force: true });
-  const sendRun = run(['--emails', 'good@example.com', '--send']);
-  t('--send refuses: exit 3 and prints not wired', sendRun.status === 3 && /not wired/.test(sendRun.stderr), `exit ${sendRun.status}`);
+  // t640u: shipped = sending ON, so the 'not wired' refusal is proved on a temp copy with the one switch off; on the shipped tree --send with no key in env refuses with exit 3 'missing key' (no network)
+  const offTree = fs.mkdtempSync(path.join(os.tmpdir(), 'zp-invite-off-'));
+  for (const d of ['shared', 'emails', 'tools', 'functions']) fs.cpSync(rel(d), path.join(offTree, d), { recursive: true });
+  const offMailSrc = fs.readFileSync(path.join(offTree, 'shared/zp-mail.js'), 'utf8');
+  t('t640u: the sending switch line is found exactly once in the owner (temp copy)', countOf(offMailSrc, 'sending: true,') === 1);
+  fs.writeFileSync(path.join(offTree, 'shared/zp-mail.js'), offMailSrc.replace('sending: true,', 'sending: false,'));
+  const sendRun = spawnSync(process.execPath, ['--import', guardUrl, path.join(offTree, CLI), '--emails', 'good@example.com', '--send'], { cwd: offTree, encoding: 'utf8', env: { PATH: process.env.PATH || '' } });
+  t('--send refuses (sending off, temp copy): exit 3 and prints not wired', sendRun.status === 3 && /not wired/.test(sendRun.stderr), `exit ${sendRun.status}`);
+  fs.rmSync(offTree, { recursive: true, force: true });
+  const sendShipped = run(['--emails', 'good@example.com', '--send']);
+  t('--send on the shipped tree with no provider key in env: exit 3, prints missing key, no network call', sendShipped.status === 3 && /missing key/.test(sendShipped.stderr) && !/NETWORK/.test(sendShipped.stderr), `exit ${sendShipped.status} ${sendShipped.stderr.slice(0, 80)}`);
   const noList = run([]);
   t('no list at all (and no stdin) -> usage, exit 2 or a usable error', noList.status === 2 || noList.status === 1, `exit ${noList.status}`);
   fs.rmSync(guardDir, { recursive: true, force: true });

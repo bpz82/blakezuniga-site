@@ -338,7 +338,7 @@ section('h. one value one file; nothing is sent; no new globals; the email link 
   t('the 30-day value (30 * 86400 / 2592000 / 30 * 24 * 3600) occurs exactly once in code: shared/zp-pay-config.js', hits.length === 1 && hits[0][0] === 'shared/zp-pay-config.js' && hits[0][1] === 1, JSON.stringify(hits));
   t('shared/zp-access-token.js reads TTL.payLinkS (no second lifetime)', /TTL\.payLinkS/.test(rd('shared/zp-access-token.js')) && /payLinkS\s*:\s*30\s*\*\s*86400/.test(rd('shared/zp-pay-config.js')));
   t('ZP_TOKEN.kinds is unchanged (no pay kind added to the access list)', /kinds:\s*Object\.freeze\(\['access',\s*'invite'\]\)/.test(rd('shared/zp-access-token.js')));
-  t('shared/zp-mail.js ZP_MAIL.sending is false', !MAIL.__err && MAIL.ZP_MAIL.sending === false);
+  t('shared/zp-mail.js ZP_MAIL.sending is true (t640u shipped state)', !MAIL.__err && MAIL.ZP_MAIL.sending === true);
   const link = await safe(() => TOK.payTokenLink(payM), '');
   t('payTokenLink(token) = ZP_MAIL.linkOrigin + PATHS.payLink + "?" + param + "=" + token', link === MAIL.ZP_MAIL.linkOrigin + CFG.PATHS.payLink + '?' + (CFG.PAY_LINK_PARAM || 'p') + '=' + payM && link.startsWith('https://') && CFG.PATHS.payLink === '/api/zp-pay', link.slice(0, 80));
   t('payTokenLink throws on a bad shape (fail closed)', API && ['', 'x', 'a.b', null, 'https://evil/' + payM].every((x) => { try { TOK.payTokenLink(x); return false; } catch (_) { return true; } }));

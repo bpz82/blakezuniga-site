@@ -18,7 +18,7 @@
  *                hashes against a fixed dummy salt so timing is alike); correct password -> member session (paid) or the acceptance session with its
  *                original expiry (inside the 24 h) else 403 {join:true} (correct password only; not enumeration).
  *   link         POST {email}: ALWAYS the same neutral 200; if the email is a paid member (or inside its 24 h) a 'set' / 'reset' signin token is planned
- *                as an email (shared/zp-deliver.js; sending is off: planned only).
+ *                as an email (shared/zp-deliver.js; planned only unless sending is on and the provider key is in env, shared/zp-deliver.js deliverSignin).
  *   redeem       GET <member landing>?s=<token> (the gate): signature + expiry + purpose + not used + still entitled -> mark used:<jti>, member session +
  *                the 'allow' marker cookie, 302 to the clean URL. The notes page then shows "Set your password".
  *   password     POST {email?, password, confirm}: allowed ONLY with (a) a valid acceptance cookie whose email hash equals the typed email and that email has
@@ -157,7 +157,7 @@ export async function signIn({ body, ip, env, host, now, limiters = limitersFor(
 }
 
 // ---------------- POST /api/zp-signin-link {email} ----------------
-// -> { ...res(200 neutral), plan: null | { to, purpose, token, jti } }  The CALLER hands `plan` to shared/zp-deliver.js deliverSignin (planned only while sending is off).
+// -> { ...res(200 neutral), plan: null | { to, purpose, token, jti } }  The CALLER hands `plan` to shared/zp-deliver.js deliverSignin (planned only while sending is off or the provider key is missing; otherwise sent).
 export async function requestLink({ body, ip, env, now, limiters = limitersFor(env) } = {}) {
   const b = body && typeof body === 'object' ? body : {};
   if (typeof b.email !== 'string' || b.email.length > LIMITS.emailMaxChars) return res(400, { ok: false, message: COPY.badRequest });

@@ -44,8 +44,12 @@ const PAY_M = 'https://zp.example.test/api/zp-pay?p=PLACEHOLDER-PAY-MONTHLY-NOT-
 const PAY_L = 'https://zp.example.test/api/zp-pay?p=PLACEHOLDER-PAY-LIFETIME-NOT-VALID.' + 'B'.repeat(43);
 // t776u MEASUREMENT CHANGE (stricter pin + positive row; Blake t776u): the pin is recomputed after the ONE allowed edit (ZP_MAIL.linkOrigin -> the zp preview origin).
 // Old bound: sha 'dfe85b8a3493efc629a18fc4fea3df6a7528d3396226009b32c45fa44d4861b3' (linkOrigin untouched, https://t640u-look.bz-zp-preview.pages.dev). Any OTHER edit still fails the pin.
-const MAIL_SHA = '2ea486f8215cb079fb44aec089774b54266ee36d419d0854320f713d186f72e3';   // shared/zp-mail.js: sending off; t787u RE-PIN: welcomePath -> memberHomePath ('/zp-member/notes/') and its comment lines only; sending/live/fromLive/testRecipients unchanged (proof-zp-sending pins those values)
-// (old pin before t787u: 8147c8ce46d347780c161785e9af609c166abe8d108ed79eb68627f35bd0614c)
+// t640u MEASUREMENT CHANGE (Blake t640u: turn member-email sending ON on the verified updates.blakezuniga.com domain): the pin is recomputed. The ONLY intentional
+// diffs vs the previous pin '2ea486f8215cb079fb44aec089774b54266ee36d419d0854320f713d186f72e3' are sending false -> true, live false -> true,
+// fromLive null -> the updates.blakezuniga.com sender, plus the comment updates that say so. proof-zp-sending still pins those three values
+// (and testRecipients, fromSandbox, apiUrl, env names) exactly; any OTHER edit to shared/zp-mail.js still fails this pin.
+const MAIL_SHA = '5cc9ba3ae161fe42a8372438e0747eaf67fa84cc48171d0ecc571e04f2832146';   // shared/zp-mail.js: sending ON, live, fromLive set (t640u)
+// (older pins: t787u 2ea486f8215cb079fb44aec089774b54266ee36d419d0854320f713d186f72e3 = sending off, welcomePath -> memberHomePath; before t787u 8147c8ce46d347780c161785e9af609c166abe8d108ed79eb68627f35bd0614c)
 const LINK_ORIGIN = 'https://zp.bz-zp-preview.pages.dev';
 
 let fails = 0, count = 0;
@@ -277,12 +281,12 @@ t('the preview makes one fetch only (its own template; no outside request)', (pr
 t('the preview (a page) has no colour literal in its own script or chrome (only the generated token node)', !/#[0-9a-fA-F]{6}\b|rgba?\(/.test(pre.replace(/<style id="zp-theme-tokens">[\s\S]*?<\/style>/, '')));
 
 // ---------------------------------------------------------------- 11. nothing sent, no globals, boundaries
-section('11. sending stays OFF; renderer is pure; no window.__ globals');
+section('11. sending is ON (t640u); renderer is pure; no window.__ globals');
 {
   const sha = crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, 'shared/zp-mail.js'))).digest('hex');
-  t('ZP_MAIL.sending is still false', !MAIL.__err && MAIL.ZP_MAIL && MAIL.ZP_MAIL.sending === false);
+  t('ZP_MAIL.sending is true and live is true and fromLive is the updates.blakezuniga.com sender (t640u shipped state)', !MAIL.__err && MAIL.ZP_MAIL && MAIL.ZP_MAIL.sending === true && MAIL.ZP_MAIL.live === true && MAIL.ZP_MAIL.fromLive === 'Zuniga Philosophy <notes@updates.blakezuniga.com>');
   t('ZP_MAIL.linkOrigin === the zp preview origin exactly (t776u), and no t640u-look host remains in shared/zp-mail.js', !MAIL.__err && MAIL.ZP_MAIL.linkOrigin === LINK_ORIGIN && !/t640u-look/.test(rd('shared/zp-mail.js')), MAIL.ZP_MAIL && MAIL.ZP_MAIL.linkOrigin);
-  t('shared/zp-mail.js matches its sha256 pin (t776u: sending off; t787u re-pin: the only change from the old pin is welcomePath -> memberHomePath)', sha === MAIL_SHA, sha);
+  t('shared/zp-mail.js matches its sha256 pin (t640u re-pin: sending/live/fromLive flipped ON plus comments; t787u: welcomePath -> memberHomePath; t776u: linkOrigin)', sha === MAIL_SHA, sha);
   const r = rd(RENDER);
   t('the renderer sends nothing and imports no node:fs / DOM / network (no node: import, document, window, fetch, XMLHttpRequest, sendMail, deliverEmail, process)', !/from\s+'node:|require\(|\bdocument\b|\bwindow\b|\bfetch\s*\(|XMLHttpRequest|sendMail|deliverEmail|api\.resend|Authorization|\bprocess\./.test(r));
   t('the preview and the template send nothing (no sendMail / deliverEmail / provider URL / Authorization)', [PREVIEW, TEMPLATE].every((f) => !/sendMail|deliverEmail|api\.resend|Authorization/.test(rd(f))));

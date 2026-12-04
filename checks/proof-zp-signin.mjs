@@ -28,7 +28,8 @@ const section = (s) => out('\n--- ' + s);
 // a crash inside one block is a FAIL row (with the reason) and the proof goes on: fail-before runs against files that lack whole modules
 const guard = async (f) => { try { await f(); } catch (e) { t('block crashed: ' + String(e && e.message || e).split('\n')[0], false); } };
 let fetchCalls = 0;
-globalThis.fetch = async () => { fetchCalls++; throw new Error('network is off in this proof'); };
+let fetchLog = null;   // t640u: while an array, the stub RECORDS a call here and answers a fake 200 (the provider is shipped ON; no real network ever); otherwise any call counts as unexpected and throws
+globalThis.fetch = async (url, init) => { if (fetchLog) { fetchLog.push({ url: String(url), init }); return new Response('{"id":"fake_signin_1"}', { status: 200 }); } fetchCalls++; throw new Error('network is off in this proof'); };
 let deriveCalls = 0;
 { const sub = crypto.webcrypto.subtle; const orig = sub.deriveBits.bind(sub); try { sub.deriveBits = async (...a) => { deriveCalls++; return orig(...a); }; } catch (_) { /* counted rows then fail loudly */ } }
 process.on('uncaughtException', (e) => { out(`FAIL proof crashed: ${e && e.message ? e.message : e}`); out('\nFAIL proof-zp-signin: crashed'); process.exit(1); });
@@ -154,7 +155,7 @@ const tokenOfLink = (link) => link.split('?s=')[1];
 // =====================================================================================================================
 section('1. config + owners');
 t('modules load (access token, store, password, signin, gate, deliver, three functions)', loadOk(TOK, STORE, PWD, SIGNIN, GATE, DELIVER, F_SIGNIN, F_LINK, F_PW), [TOK, STORE, PWD, SIGNIN, GATE, DELIVER, F_SIGNIN, F_LINK, F_PW].map(errMsg).filter(Boolean).join(' | '));
-t('ZP_MAIL.sending is false (nothing is sent) and no key is read', !MAIL.__err && MAIL.ZP_MAIL.sending === false);
+t('ZP_MAIL is shipped LIVE: sending true, live true, fromLive set (the one owner); the proof env holds no provider key, so every path here stays planned only', !MAIL.__err && MAIL.ZP_MAIL.sending === true && MAIL.ZP_MAIL.live === true && typeof MAIL.ZP_MAIL.fromLive === 'string' && !('RESEND_API_KEY' in baseEnv()));
 t("the signin kind is NOT in ZP_TOKEN.kinds (the acceptance gate never treats it as an invitation); ZP_TOKEN.signinTtlSeconds === 900 (15 minutes, ONE value)", !TOK.__err && TOK.ZP_TOKEN.kinds.join() === 'access,invite' && TOK.ZP_TOKEN.signinTtlSeconds === 900 && !TOK.ZP_TOKEN.kinds.includes('signin'));
 t('the 15-minute life is typed in ONE code file (shared/zp-access-token.js); the email says "N minutes" from it', (() => { const hits = []; const walk = (d) => { for (const e of fs.readdirSync(path.join(ROOT, d), { withFileTypes: true })) { const rel = path.posix.join(d, e.name); if (e.isDirectory()) { if (!['node_modules', '.git', 'checks', 'build-t640u', 'retired'].includes(e.name)) walk(rel); } else if (/\.(m?js)$/.test(e.name) && /signinTtlSeconds:\s*\d/.test(rd(rel))) hits.push(rel); } }; ['shared', 'functions', 'emails'].forEach(walk); return hits.length === 1 && hits[0] === 'shared/zp-access-token.js'; })());
 t('the sign-in link is <ZP_MAIL.linkOrigin><member landing path>?s=<token> (signinLink)', loadOk(TOK, MAIL) && typeof TOK.signinLink === 'function' && await (async () => { const tk = await TOK.signSigninToken({ email: 'a@example.com', purpose: 'reset', now: nowS }, SECRET); return TOK.signinLink(tk) === MAIL.ZP_MAIL.linkOrigin + MAIL.ZP_MAIL.memberHomePath + '?s=' + tk; })());
@@ -307,7 +308,7 @@ await guard(async () => {
 });
 
 // =====================================================================================================================
-section('6. POST /api/zp-signin-link {email}: the same neutral 200 for everyone; one planned message for a member; nothing sent');
+section('6. POST /api/zp-signin-link {email}: the same neutral 200 for everyone; one planned message for a member (live mode, no key: nothing sent); with a stubbed key one send');
 let memberLink = null;
 await guard(async () => {
   const env = baseEnv();
@@ -331,9 +332,20 @@ await guard(async () => {
   const v = m.link ? await TOK.verifySigninToken(tokenOfLink(m.link), SECRET, nowS, ['set', 'reset']) : { ok: false };
   t('its link is <linkOrigin><member landing path>?s=<signin token>; the token verifies; exp - iat == ZP_TOKEN.signinTtlSeconds (900)', !!m.link && m.link.startsWith(MAIL.ZP_MAIL.linkOrigin + HOME + '?s=') && v.ok && v.payload.exp - v.payload.iat === TOK.ZP_TOKEN.signinTtlSeconds && v.payload.email === 'link.member@example.com' && /^[0-9a-f]{32}$/.test(v.payload.jti) && v.payload.plan === 'monthly' && /^cus_/.test(v.payload.customerId), v.ok ? '' : v.reason);
   t('the token carries email + customer id + plan + a random jti, and the signin kind is refused by the ACCEPTANCE verifier and by the pay verifier', v.ok && !(await TOK.verifyAccessToken(tokenOfLink(m.link), SECRET, nowS)).ok && !(await TOK.verifyPayToken(tokenOfLink(m.link), SECRET, nowS)).ok && (await TOK.verifyAccessToken(tokenOfLink(m.link), SECRET, nowS)).reason === 'kind');
-  t('the message: subject "Reset your Zuniga Philosophy password" (planned in test mode: redirected to the one test recipient with the [TEST for ...] prefix); html has ONE button with the link; the text alternative has the link', /Reset your Zuniga Philosophy password/.test(m.subject || '') && m.to && m.to.join() === MAIL.ZP_MAIL.testRecipients[0] && (m.html.match(/<a\b/g) || []).length === 1 && m.html.includes('?s=') && /Reset password/.test(m.html) && (m.text || '').includes(m.link) && !/\{\{/.test(m.html));
+  t('the message: subject "Reset your Zuniga Philosophy password" (planned in LIVE mode: to the intended address, no [TEST for ...] prefix, no test banner); html has ONE button with the link; the text alternative has the link', /^Reset your Zuniga Philosophy password/.test(m.subject || '') && !/\[TEST/.test(m.subject || '') && m.to && m.to.join() === 'link.member@example.com' && !/TEST MODE/.test(m.html || '') && (m.html.match(/<a\b/g) || []).length === 1 && m.html.includes('?s=') && /Reset password/.test(m.html) && (m.text || '').includes(m.link) && !/\{\{/.test(m.html));
   t('a member with NO password yet gets the "Set your Zuniga Philosophy password" subject (one owner for both strings)', await (async () => { DELIVER.clearPlannedSignins(); await linkPost({ email: 'link.nopw@example.com' }, { env }); const q = planned(); return q.length === 1 && /Set your Zuniga Philosophy password/.test(q[0].subject) && q[0].purpose === 'set'; })());
-  t('sending stays off and NO network call was made (global fetch is a counting stub: 0 calls)', MAIL.ZP_MAIL.sending === false && fetchCalls === 0, `${fetchCalls}`);
+  t('no provider key in env: the path stays planned only and NO network call was made (global fetch is a counting stub: 0 calls)', MAIL.ZP_MAIL.sending === true && !('RESEND_API_KEY' in env) && fetchCalls === 0, `${fetchCalls}`);
+  // t640u: with a (fake) provider key in env the SAME path now reaches sendMail: ONE stubbed provider call, from = fromLive, to = the intended address
+  {
+    DELIVER.clearPlannedSignins();
+    const keyed = { ...baseEnv(), RESEND_API_KEY: 're_' + 'a1b2c3d4e5f6a7b8c9d0e1f2' };
+    fetchLog = [];
+    const kr = await linkPost({ email: 'link.member@example.com' }, { env: keyed, ip: 'keyed-1' });
+    const log = fetchLog; fetchLog = null;
+    let kb = {}; try { kb = JSON.parse((log[0] || { init: { body: '{}' } }).init.body); } catch (_) { kb = {}; }
+    t('with a provider key (stubbed fetch): the reply is the same neutral 200, EXACTLY ONE provider call (the stub, never the network), from = fromLive, to = [the intended address], no [TEST prefix, nothing planned', kr.status === 200 && kr.text === NEUTRAL_LINK && log.length === 1 && log[0].url === MAIL.ZP_MAIL.apiUrl && kb.from === MAIL.ZP_MAIL.fromLive && JSON.stringify(kb.to) === JSON.stringify(['link.member@example.com']) && !/\[TEST/.test(kb.subject || '') && !/TEST MODE/.test(kb.html || '') && (kb.html || '').includes('?s=') && planned().length === 0 && fetchCalls === 0, `${kr.status} calls=${log.length} ${kb.from}`);
+    t('the stubbed send leaks nothing in the HTTP reply (no link, no token, no key) and a non-member with the same key makes NO provider call', !kr.text.includes('?s=') && !kr.text.includes('re_') && await (async () => { fetchLog = []; await linkPost({ email: 'nobody.at.all@example.com' }, { env: keyed, ip: 'keyed-2' }); const n = fetchLog.length; fetchLog = null; return n === 0; })());
+  }
   t('there is no HTTP route that returns the planned message or link (no function exports/reads plannedSignins; the reply body has no link, no token)', ['zp-signin', 'zp-signin-link', 'zp-password'].every((n) => !/plannedSignins/.test(rd(`functions/api/${n}.js`))) && !rs.member.text.includes('?s=') && !/s=/.test(rs.member.text));
   t('same work on the non-member path: a token is signed either way (the non-member path calls the same signer); only an eligible account is planned', /signSigninToken[\s\S]*eligible \? \{ to/.test(rd('shared/zp-signin.js')));
   for (const [label, b] of [['no body', undefined], ['numeric email', { email: 5 }], ['bad address', { email: 'nope' }], ['typo', { email: 'a@gmial.con' }]]) { const r = await linkPost(b, { env }); t(`link: bad request shape (${label}) -> 400 generic`, r.status === 400 && r.json && r.json.ok === false); }
@@ -545,7 +557,7 @@ await guard(async () => {
   const leaks = [...SENSITIVE].filter((s) => s && s.length >= 6 && joined.includes(s));
   t(`no email, password, token or link appears in ANY console line (${LOGS.length} lines captured, ${SENSITIVE.size} sensitive strings checked)`, leaks.length === 0, leaks.slice(0, 3).join(' | '));
   t('the log lines are counts only (JSON with an evt name and integer fields)', LOGS.length > 0 && LOGS.every((l) => { const j = parse(l); return j && typeof j.evt === 'string' && Object.entries(j).every(([k, v]) => k === 'evt' || Number.isInteger(v)); }), LOGS.find((l) => { const j = parse(l); return !(j && typeof j.evt === 'string'); }) || '');
-  t('zero fetch calls in the whole run (global fetch stub) and ZP_MAIL.sending is still false', fetchCalls === 0 && MAIL.ZP_MAIL.sending === false, `${fetchCalls}`);
+  t('zero UNEXPECTED fetch calls in the whole run (every provider call above went to the recording stub, never the network) and ZP_MAIL is shipped sending true / live true', fetchCalls === 0 && fetchLog === null && MAIL.ZP_MAIL.sending === true && MAIL.ZP_MAIL.live === true, `${fetchCalls}`);
   const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"\\])\/\/[^\n]*/g, '$1');
   const client = { form: strip(rd('shared/zp-signin-form.js')), notes: strip(rd('zp-member/notes/zp-notes-page.js')), paths: strip(rd('shared/zp-signin-paths.js')) };
   t('client code never stores the password: no localStorage / sessionStorage / indexedDB / document.cookie / history state', Object.values(client).every((s) => !/localStorage|sessionStorage|indexedDB|document\.cookie|history\.(push|replace)State/.test(s)));

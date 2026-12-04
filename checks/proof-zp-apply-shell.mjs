@@ -24,6 +24,21 @@ const rel = (p) => path.join(root, p);
 const rd = (p) => { try { return fs.readFileSync(rel(p), 'utf8'); } catch (_) { return ''; } };
 const exists = (p) => fs.existsSync(rel(p));
 const imp = async (p) => { try { return await import(pathToFileURL(rel(p)).href); } catch (e) { return { __err: e }; } };
+// t640u: the SHIPPED ZP_MAIL is sending ON. The mocked-reply / never-reads-env behaviour of this proof belongs to the sending-OFF branch, so
+// it is proved on a temp copy of functions/ shared/ emails/ whose only change is the one switch turned off (anchor must be unique).
+const OFF_DIRS = [];
+function offRoot() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zp-apply-off-'));
+  OFF_DIRS.push(dir);
+  for (const d of ['functions', 'shared', 'emails']) fs.cpSync(rel(d), path.join(dir, d), { recursive: true });
+  const f = path.join(dir, 'shared/zp-mail.js');
+  const s = fs.readFileSync(f, 'utf8');
+  if (s.split('sending: true,').length !== 2) throw new Error('sending anchor not unique');
+  fs.writeFileSync(f, s.replace('sending: true,', 'sending: false,'));
+  return dir;
+}
+process.on('exit', () => { for (const d of OFF_DIRS) { try { fs.rmSync(d, { recursive: true, force: true }); } catch (_) { /* best effort */ } } });
+const impOff = async (p, dir) => { try { return await import(pathToFileURL(path.join(dir, p)).href); } catch (e) { return { __err: e }; } };
 
 let fails = 0, count = 0;
 const t = (name, ok, extra = '') => {
@@ -166,8 +181,9 @@ if (!VA.__err && typeof VA.validateSubmission === 'function') {
 }
 
 // ---------------------------------------------------------------- 4. the Pages Function (mocked backend)
-section('4. functions/api/zp-apply.js (stub true = mocked, nothing else)');
-const FNM = await imp(FN);
+section('4. functions/api/zp-apply.js (sending off, temp copy; stub true = mocked, nothing else)');
+const OFF_ROOT = offRoot();
+const FNM = await impOff(FN, OFF_ROOT);
 t('functions/api/zp-apply.js imports in Node', !FNM.__err && typeof FNM.onRequestPost === 'function' && typeof FNM.onRequest === 'function', FNM.__err ? String(FNM.__err.message) : '');
 if (!FNM.__err && typeof FNM.onRequestPost === 'function') {
   const URL_ = 'https://site.example/api/zp-apply';
@@ -234,6 +250,7 @@ if (!FNM.__err && typeof FNM.onRequestPost === 'function') {
   const flipped = fnSrc.replace('export const ZP_APPLY_API = Object.freeze({ stub: true });', 'export const ZP_APPLY_API = Object.freeze({ stub: false });');
   t('stub flag line found exactly once in the function', countOf(fnSrc, 'Object.freeze({ stub: true })') === 1);
   fs.writeFileSync(path.join(tmp, FN), flipped);
+  fs.writeFileSync(path.join(tmp, 'shared/zp-mail.js'), fs.readFileSync(path.join(OFF_ROOT, 'shared/zp-mail.js'), 'utf8'));   // t640u: the stub-false 501 is the sending-off branch
   const T = await import(pathToFileURL(path.join(tmp, FN)).href);
   const r501 = await T.onRequestPost({ request: new Request('https://site.example/api/zp-apply', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(good) }), env: envSpy });
   const b501 = await r501.json();
@@ -400,7 +417,7 @@ section('8. t733u: Blake 6:51-6:54 AM ET');
     t('t733u: spaces do not count toward the 50 (49 x + trailing spaces fails)', !v8({ ...base8, paragraph: 'x'.repeat(49) + '      ' }).ok);
   }
   // server: the function answers 422 for blank name and for 49 characters, 200 for 50 (sending off, stub true)
-  const FN8 = await imp(FN);
+  const FN8 = await impOff(FN, OFF_ROOT);
   if (FN8.__err) t('t733u: function imports', false, String(FN8.__err.message));
   else {
     const post = async (b) => { const r = await FN8.onRequestPost({ request: new Request('https://site.example/api/zp-apply', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }), env: {} }); return { status: r.status, body: await r.json() }; };

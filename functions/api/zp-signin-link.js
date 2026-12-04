@@ -2,7 +2,7 @@
  * POST /api/zp-signin-link {email} (t792u, preview only). "Email me a link" for FIRST-TIME or FORGOTTEN password. ALWAYS the same 200
  * {"ok":true,"message":"If that email has a membership, a sign-in link is on its way."} for a member, a non-member, an inactive member or an unknown
  * address (no account enumeration). Thin wiring: shared/zp-signin.js requestLink decides; a planned message goes to shared/zp-deliver.js deliverSignin
- * (sending is OFF: planned only, no network). No HTTP route exposes the planned link. Rate limited per email and per IP (429).
+ * (planned only unless ZP_MAIL.sending is on AND the provider key and token secret are in env; then one send through sendMail, live mode: to the member from ZP_MAIL.fromLive). No HTTP route exposes the planned link. Rate limited per email and per IP (429).
  */
 import { requestLink, SIGNIN } from '../../shared/zp-signin.js';
 import { deliverSignin, loadTemplateFromAssets } from '../../shared/zp-deliver.js';
