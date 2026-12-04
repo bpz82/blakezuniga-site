@@ -1,139 +1,22 @@
 /*
- * zp-member/zp-notes-page.js (t787u, preview only). The notes page (zp-member/notes/index.html), loaded by zp-member.js when body data-page is
- * 'notes'. THE MEMBER LANDING PAGE: an approved (24 h link) or paying member lands here (ZP_MAIL.memberHomePath).
- *   top      the gold title (poster first, the live scene when WebGL works), the price offer and the ONE Join pop-in (shared/zp-join.js) for
- *            visitors on the 24 h link. A PAYING member (GET /api/zp-session -> {member:true, kind:'member'}) sees neither the offer nor Join.
- *            (The welcome page this replaces had no ?checkout=cancelled message; none is shown here either.)
- *   library  the count line (zuniga-philosophy/zp-fit.js COPY_LINES[2], the one owner), a search box, the books list. Data: GET /api/zp-library
- *            (the same gate as this page). 403 -> the by-invitation block; any other failure / an empty library -> "Couldn't load the notes."
- *            Every note is rendered with text nodes / <mark> built from DOM nodes (shared/zp-library-ui.js), never innerHTML.
- *   chat     shared/zp-chat-ui.js mount (unchanged behaviour, same API) in #zpn-chat. >= 1024px two columns (library left, chat right, sticky);
- *            phones a Notes | Ask switcher (tablist) with Notes first.
+ * zp-member/notes/zp-notes-page.js (t787u; t803u: the 58fa965 notebook put back, preview only). The notes page's glue (zp-member/notes/index.html), loaded by
+ * zp-member.js when body data-page is 'notes'. THE MEMBER LANDING PAGE: an approved (24 h link) or paying member lands here (ZP_MAIL.memberHomePath).
+ *   1. the password step (t793u, below, unchanged): until the password exists the page shows only "Enter your email" / "Create your password".
+ *   2. then the notebook: app/zuniga-philosophy.js (the 58fa965 UI, small edits: see its header) with THREE tabs, Ask first, then Feed, then Books.
+ *        data  GET PATHS.library (/api/zp-library, the same gate as this page): 403 -> the notebook's members-only line, any other failure -> its short
+ *              error line. No sample, no second source. The count lines ("87 notes") come from the payload.
+ *        Ask   shared/zp-chat-ui.js mounted into the Ask view (unchanged behaviour, same API, same privacy line): mountAsk below.
+ *        Join  Blake t801u: three tabs, nothing else. The ONE Join pop-in (shared/zp-join.js, with the price line inside it) opens from one small quiet
+ *              "Join" button in the notebook header, shown to visitors on the 24 h link only (GET /api/zp-session -> {member:true, kind:'member'} = paid
+ *              = no button, no offer, no Join). Not a tab.
+ * Gone with the gold hero page: the poster / live gold scene, the page-level price line, the "access link is valid until" line.
  * No window globals. Every failure is caught: the page keeps whatever it already shows.
  */
-import { COPY_LINES } from '../../zuniga-philosophy/zp-fit.js';
-import { UI, prepare, searchLibrary, parseQuery, summaryLine, debounce, buildBookNode } from '../../shared/zp-library-ui.js';
 import { SIGNIN_PATHS } from '../../shared/zp-signin-paths.js';
 import { ZP_PASSWORD } from '../../shared/zp-password.js';
+import { PATHS } from '../../shared/zp-pay-config.js';
 
 const $ = (id) => document.getElementById(id);
-const show = (id, on = true) => { const el = $(id); if (el) el.hidden = !on; };
-const COUNT_LINE = COPY_LINES[2];
-
-// ---- top: gold title, offer, Join ----
-async function top() {
-  const [{ ZP_HERO }, { priceOfferLine }, { mount: mountJoin }] = await Promise.all([
-    import('../../shared/zp-hero.js'), import('../../shared/zp-access-prices.js'), import('../../shared/zp-join.js'),
-  ]);
-  const poster = $('zpn-poster');
-  const stage = $('zpn-stage');
-  poster.src = '/' + ZP_HERO.poster;                                   // the GIF's first frame (the still fallback)
-  stage.style.aspectRatio = ZP_HERO.width + ' / ' + ZP_HERO.height;    // the hero's shape, from zp-hero.js
-  document.querySelector('main').style.setProperty('--zpn-hero-w', ZP_HERO.width + 'px');
-
-  let paid = false;
-  try {
-    const r = await fetch('/api/zp-session', { cache: 'no-store', credentials: 'same-origin' });
-    const j = r.status === 200 ? await r.json() : null;
-    paid = !!(j && j.member === true && j.kind === 'member');
-  } catch (_) { paid = false; }                                        // cannot tell: keep the offer and Join (the 24 h visitor's view)
-  if (!paid) {
-    const offer = $('zpn-offer');
-    offer.textContent = priceOfferLine();
-    offer.hidden = false;
-    try { mountJoin(document.querySelector('main'), { after: offer }); } catch (_) { /* no Join */ }
-    fetch('/api/zp-access', { cache: 'no-store', credentials: 'same-origin' }).then(async (r) => {
-      const line = $('zpn-token');
-      if (r.status === 200) {
-        const j = await r.json();
-        if (j && j.ok && j.expiresAt) line.textContent = 'Your access link is valid until ' + new Date(j.expiresAt).toLocaleString();
-      } else if (r.status === 401) {
-        line.textContent = 'This link is not valid or has expired.';
-      }
-    }).catch(() => { /* no API here (static preview): no token line */ });
-  }
-  goldTitle(poster).catch(() => { /* the poster stays */ });
-}
-
-// the live gold title. Any failure (no WebGL, font, scene off, no three) leaves the poster image in place.
-async function goldTitle(poster) {
-  const [THREE, { createGoldScene }, { PAD_TITLE }, { padSpec }] = await Promise.all([
-    import('three'), import('../../shared/gold-title-scene.js'), import('../../zuniga-philosophy/zp-fit.js'), import('../../zuniga-philosophy/zp-entrance.js'),
-  ]);
-  const canvas = $('zpn-gold');
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const scene = await createGoldScene(THREE, canvas, { layout: PAD_TITLE, sheet: padSpec(), reduced, pixelRatio: Math.min(window.devicePixelRatio || 1, 2) });
-  if (!scene) return;                                                  // GOLD_SCENE.enabled = false: poster only
-  canvas.hidden = false;
-  poster.hidden = true;
-  scene.start();
-}
-
-// ---- library ----
-function library(lib) {
-  const prep = prepare(lib);
-  const books = $('zpn-books');
-  const summary = $('zpn-summary');
-  const input = $('zpn-search');
-  $('zpn-count').textContent = COUNT_LINE;
-  const render = () => {
-    const terms = parseQuery(input.value);
-    const res = searchLibrary(prep, terms);
-    const open = terms.length > 0 && res.quotes <= UI.autoOpenMax;
-    const frag = document.createDocumentFragment();
-    for (const g of res.groups) frag.appendChild(buildBookNode(document, g, terms, open));
-    books.replaceChildren(frag);
-    summary.textContent = terms.length ? (res.quotes ? summaryLine(res.quotes, res.books) : 'No highlights match.') : '';
-  };
-  input.addEventListener('input', debounce(render, UI.debounceMs));
-  render();
-  show('zpn-lib');
-}
-
-async function loadLibrary() {
-  try {
-    const res = await fetch('/api/zp-library', { credentials: 'same-origin', cache: 'no-store' });
-    if (res.status === 403) { show('zpn-locked'); return false; }
-    const lib = res.status === 200 ? await res.json() : null;
-    if (!lib || !Array.isArray(lib.books) || !Array.isArray(lib.quotes) || lib.books.length === 0) throw new Error('empty');
-    library(lib);
-    return true;
-  } catch (_) {
-    show('zpn-failed');
-    return false;
-  }
-}
-
-// ---- chat + the phone tabs ----
-async function chat() {
-  try {
-    const { mount } = await import('../../shared/zp-chat-ui.js');
-    mount($('zpn-chat'), { header: false });
-  } catch (_) { /* the library still works without the chat */ }
-}
-
-function tabs() {
-  const cols = $('zpn-cols');
-  const bar = $('zpn-tabs');
-  bar.hidden = false;      // visible below 1024px only (zp-member.css)
-  const els = [...bar.querySelectorAll('[role=tab]')];
-  const pick = (name, focus) => {
-    cols.dataset.tab = name;
-    for (const t of els) {
-      const on = t.dataset.tab === name;
-      t.setAttribute('aria-selected', on ? 'true' : 'false');
-      t.tabIndex = on ? 0 : -1;
-      if (on && focus) t.focus();
-    }
-  };
-  for (const t of els) t.addEventListener('click', () => pick(t.dataset.tab, false));
-  bar.addEventListener('keydown', (e) => {
-    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-    const i = els.findIndex((t) => t.getAttribute('aria-selected') === 'true');
-    pick(els[(i + (e.key === 'ArrowRight' ? 1 : els.length - 1)) % els.length].dataset.tab, true);
-    e.preventDefault();
-  });
-}
 
 // ---- t793u: the password step (before the library and the chat) ----
 // GET SIGNIN_PATHS.password -> {state:'none'} | {state:'email'} | {state:'create', mode:'set'|'reset'}.
@@ -204,11 +87,63 @@ async function passwordState() {
   } catch (_) { return { state: 'none' }; }                             // cannot tell (static preview): show the notes as before
 }
 
+
+// ---- t803u: the notebook (three tabs) ----
+async function startNotebook() {
+  let paid = false;
+  try {
+    const r = await fetch('/api/zp-session', { cache: 'no-store', credentials: 'same-origin' });
+    const j = r.status === 200 ? await r.json() : null;
+    paid = !!(j && j.member === true && j.kind === 'member');
+  } catch (_) { paid = false; }                                        // cannot tell: keep Join (the 24 h visitor's view)
+  const app = $('zp-app');
+  app.hidden = false;
+  const opts = {
+    fullUrl: PATHS.library,
+    hash: true,
+    mountAsk: (host) => import('../../shared/zp-chat-ui.js').then(({ mount }) => mount(host, { header: false })).catch(() => { /* the notebook still works without the chat */ }),
+  };
+  if (!paid) opts.onJoin = openJoin;
+  try {
+    const { mountZunigaPhilosophy } = await import('./app/zuniga-philosophy.js');
+    mountZunigaPhilosophy(app, opts);
+  } catch (_) {
+    $('zpn-failed').hidden = false;
+  }
+}
+
+// the ONE Join pop-in (shared/zp-join.js) with the price line inside it: opened only by the header "Join" button (24 h visitors)
+async function openJoin() {
+  if (document.querySelector('.zpa-pop')) return;
+  const [{ priceOfferLine }, { mount: mountJoin }] = await Promise.all([import('../../shared/zp-access-prices.js'), import('../../shared/zp-join.js')]);
+  const pop = document.createElement('div');
+  pop.className = 'zpa-pop';
+  pop.setAttribute('role', 'dialog');
+  pop.setAttribute('aria-modal', 'true');
+  pop.setAttribute('aria-label', 'Join');
+  const card = document.createElement('div');
+  card.className = 'zpa-pop-card';
+  const offer = document.createElement('p');
+  offer.textContent = priceOfferLine();
+  card.append(offer);
+  const close = document.createElement('button');
+  close.type = 'button';
+  close.className = 'zpa-pop-close';
+  close.textContent = 'Close';
+  pop.append(card);
+  document.body.append(pop);
+  try { mountJoin(card, { after: offer }); } catch (_) { /* no Join row */ }
+  card.append(close);
+  const shut = () => { pop.remove(); document.removeEventListener('keydown', onKey); };
+  const onKey = (e) => { if (e.key === 'Escape') shut(); };
+  close.addEventListener('click', shut);
+  pop.addEventListener('click', (e) => { if (e.target === pop) shut(); });
+  document.addEventListener('keydown', onKey);
+  close.focus();
+}
+
 export async function run() {
-  tabs();
-  top().catch(() => { /* the poster / offer are optional */ });
   const st = await passwordState();
-  if (st.state !== 'none') { $('zpn-cols').hidden = true; $('zpn-tabs').hidden = true; passwordStep(st); return; }   // no library, no chat until the password exists
-  loadLibrary();
-  chat();
+  if (st.state !== 'none') { passwordStep(st); return; }              // no notebook, no chat until the password exists
+  startNotebook();
 }

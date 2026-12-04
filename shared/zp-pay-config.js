@@ -89,6 +89,7 @@ export const PATHS = Object.freeze({
   notes: ZP_MAIL.memberHomePath,   // t787u: the ONE member landing path lives in zp-mail.js
   mockCheckout: '/zp-member/mock-checkout/',
   checkoutApi: '/api/zp-checkout',
+  library: '/api/zp-library',   // t803u: the gated notebook data the members page loads (functions/api/zp-library.js); the ONE owner of the path
   payLink: '/api/zp-pay', // t775u: GET <this>?<PAY_LINK_PARAM>=<signed pay token> -> 302 to the checkout of the token's plan (functions/api/zp-pay.js)
   stripeCheckoutPrefix: 'https://checkout.stripe.com/', // the only off-site url a checkout may return (hosted Checkout)
 });

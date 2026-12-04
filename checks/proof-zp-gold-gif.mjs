@@ -240,26 +240,21 @@ if (wOk) {
   const jsc = code(rd('zp-member/notes/zp-notes-page.js'));
   t('e: one module script (the page loads zp-member.js, which imports the page code)', (h.match(/<script type="module"/g) || []).length === 1 && /<script type="module" src="\.\.\/zp-member\.js">/.test(h));
   t('e: noindex', /<meta name="robots" content="noindex/.test(h));
-  t('e: poster fallback img (id poster) whose src is set from ZP_HERO.poster', /id="zpn-poster"/.test(h) && /poster\.src\s*=\s*'\/' \+ ZP_HERO\.poster/.test(jsc));
+  // t803u RE-TARGETS (Blake t800u: "the gold title hero from Claude's page goes away"): rows that pinned the hero ON the notes page now pin its ABSENCE (same pages, same strictness, a stricter claim)
+  t('e: [t803u RE-TARGET of "poster fallback img (id poster) whose src is set from ZP_HERO.poster"] the gold hero is gone from the notes page: no poster img, no canvas, no ZP_HERO / zp-hero / poster in the page or its script', !/zpn-poster|zpn-gold|<canvas/.test(h) && !/ZP_HERO|zp-hero|poster/.test(jsc));
   t('e: notes page offer text from priceOfferLine() in zp-access-prices.js (after the email; not retyped)', /priceOfferLine\(\)/.test(jsc) && !/Test it out for/.test(h));
-  t('e: the live scene via createGoldScene, GOLD_SCENE flag honoured (null = poster only)',
-    /createGoldScene\(/.test(jsc) && /if \(!scene\) return;/.test(jsc));
-  t('e: reduced motion keeps a still frame (the scene handles it; no loop)', /reduced/.test(jsc) && /scene\.start\(\)/.test(jsc));
+  t('e: [t803u RE-TARGET of "the live scene via createGoldScene, GOLD_SCENE flag honoured"] no gold scene on the notes page: no createGoldScene / gold-title-scene / three import / scene.start in the page script, no importmap or CDN line in the html',
+    !/createGoldScene|gold-title-scene|import\('three'\)|scene\.start/.test(jsc) && !/importmap|cdn\.jsdelivr/.test(h));
+  t('e: [t803u RE-TARGET of "reduced motion keeps a still frame"] nothing animates in the notes page script (no requestAnimationFrame, scene loop or reduced-motion branch: the hero is gone)', !/requestAnimationFrame|scene\.start|matchMedia|prefers-reduced-motion/.test(jsc));
   t('e: no window.__ globals', !/window\.__/.test(h));
-  // MEASUREMENT CHANGE (Blake Job 4, commit 9c10e0e; see checks/REGISTRY.md). Old bound: the one fetch URL had to contain "/api/zp-access?t="
-  // (the token in the page URL). New, as strict: the one fetch is GET (no method / body option) to exactly '/api/zp-access' with NO query string,
-  // credentials 'same-origin' (the zp_accepted cookie carries the proof), and the page reads no token from location; 200 / 401 only.
-  const apiFetch = jsc.match(/fetch\(\s*'\/api\/zp-access'\s*,\s*\{([^}]*)\}\s*\)/);
-  t('e: the access line calls /api/zp-access once (GET, same-origin cookie, no ?t=, no token from location) and maps 200 / 401 only; the page fetches exactly zp-session, zp-access, zp-library',
-    !!apiFetch && /credentials:\s*'same-origin'/.test(apiFetch[1]) && !/\bmethod\s*:|\bbody\s*:/.test(apiFetch[1])
-    && [...jsc.matchAll(/fetch\(\s*'([^']+)'/g)].map((m) => m[1]).join() === '/api/zp-session,/api/zp-access,/api/zp-library' && (jsc.match(/\/api\/zp-access/g) || []).length === 1
-    && !/zp-access\?/.test(jsc) && !/location\.(search|href|hash)|URLSearchParams|searchParams|[?&]t=/.test(jsc)
-    && /r\.status === 200/.test(jsc) && /r\.status === 401/.test(jsc) && !/r\.status\s*(?:===|!==|==|!=|<|>|<=|>=)\s*(?!200\b|401\b)\d{3}/.test(jsc));
-  t('e: the importmap three line equals the home page line (one owner of the URL is index.html; this is the copy the report names)',
-    (() => {
-      const m = (s) => (/<script type="importmap">([\s\S]*?)<\/script>/.exec(s) || [])[1] || '';
-      return m(h) !== '' && m(h) === m(rd('zuniga-philosophy/index.html'));
-    })());
+  // MEASUREMENT CHANGE (Blake Job 4, commit 9c10e0e; see checks/REGISTRY.md): the access line read GET /api/zp-access with no query and the cookie as proof.
+  // t803u RE-TARGET: the "access link is valid until" line left with the hero page (Blake t801u: three tabs, nothing else), so the page no longer fetches /api/zp-access. The row keeps every other pin:
+  // the fetch list is exact (GET zp-session, the password endpoint, the library through PATHS.library), no ?t=, no token from location, and no status literal other than 200 / 401 (none left at all).
+  t('e: [t803u RE-TARGET of "the access line calls /api/zp-access once ... the page fetches exactly zp-session, zp-access, zp-library"] the page fetches exactly the session, the password endpoint and (through the notebook) the library; no /api/zp-access, no ?t=, no token from location',
+    [...jsc.matchAll(/fetch\(\s*([^,)]+)/g)].map((m) => m[1].trim()).join() === "url,SIGNIN_PATHS.password,'/api/zp-session'" && !/\/api\/zp-access/.test(jsc) && /fullUrl: PATHS\.library/.test(jsc)
+    && !/location\.(search|href|hash)|URLSearchParams|searchParams|[?&]t=/.test(jsc)
+    && !/r\.status\s*(?:===|!==|==|!=|<|>|<=|>=)\s*(?!200\b|401\b)\d{3}/.test(jsc));
+  t('e: [t803u RE-TARGET of "the importmap three line equals the home page line"] the notes page has no importmap at all (no three on this page: the gold scene is gone)', !/<script type="importmap">/.test(h));
 }
 
 // ---------- (f) one owner of the hero size ----------

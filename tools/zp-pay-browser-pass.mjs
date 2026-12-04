@@ -97,9 +97,12 @@ try {
     ok(`${vp}: the access cookie is not readable from page JS`, !/zp_access/.test(jsCookie));
     if (vp === 'phone') await shot(page, 'zp-pay-success-phone.png');
     await Promise.all([page.waitForURL(/\/zp-member\/notes\//, { timeout: 20000 }), page.click('text=Open the notes')]);
-    await page.waitForSelector('#zpn-books .zpl-book, #zpn-locked:not([hidden]), #zpn-failed:not([hidden])', { timeout: 15000 });
-    // t787u RE-TARGET: the notes page is the library + chat page now (an INVENTED fixture library via the layout below), not 3 sample notes
-    const no = await page.evaluate(() => ({ books: document.querySelectorAll('#zpn-books .zpl-book').length, locked: !document.getElementById('zpn-locked').hidden }));
+    // t803u RE-TARGET: the notes page is the 58fa965 notebook (Ask | Feed | Books); the library is on the Books tab (an INVENTED fixture library via the layout below)
+    await page.waitForSelector('.zp-nav', { timeout: 15000 });
+    await page.click('.zp-nav button[data-view="books"]');
+    await page.waitForSelector('.zp-grid .zp-card, .zp-msg', { timeout: 15000 });
+    await page.waitForFunction(() => document.querySelector('.zp-grid .zp-card') || /Members only|could not be opened/.test((document.querySelector('.zp-msg') || {}).textContent || ''), null, { timeout: 15000 });
+    const no = await page.evaluate(() => ({ books: document.querySelectorAll('.zp-grid .zp-card').length, locked: /Members only/.test((document.querySelector('.zp-msg') || {}).textContent || '') }));
     ok(`${vp}: notes page (member) lists the fixture library's books`, no.books >= 1 && !no.locked, JSON.stringify(no));
     if (vp === 'phone') await shot(page, 'zp-pay-notes-member-phone.png');
     ok(`${vp}: no page errors`, errs.length === 0, errs.join(' | '));
@@ -107,8 +110,9 @@ try {
 
     const fresh = await newPage(vp);
     await fresh.page.goto(base + PATHS.notes, { waitUntil: 'load' });
-    await fresh.page.waitForSelector('#zpn-books .zpl-book, #zpn-locked:not([hidden]), #zpn-failed:not([hidden])', { timeout: 15000 });
-    const nm = await fresh.page.evaluate(() => ({ locked: !document.getElementById('zpn-locked').hidden, text: document.querySelector('#zpn-locked p').textContent, books: document.querySelectorAll('#zpn-books .zpl-book').length, html: document.documentElement.outerHTML }));
+    await fresh.page.waitForFunction(() => /Members only/.test((document.querySelector('.zp-msg') || {}).textContent || '') || document.querySelector('.zp-ask .zpc'), null, { timeout: 15000 });
+    await fresh.page.waitForFunction(() => /Members only/.test((document.querySelector('.zp-msg') || {}).textContent || ''), null, { timeout: 15000 });
+    const nm = await fresh.page.evaluate(() => ({ locked: /Members only/.test((document.querySelector('.zp-msg') || {}).textContent || ''), text: document.querySelector('.zp-msg').textContent, books: document.querySelectorAll('.zp-grid .zp-card').length, html: document.documentElement.outerHTML }));
     ok(`${vp}: notes page (no cookie) shows "Members only. Apply for access." and no books`, nm.locked && nm.text === 'Members only. Apply for access.' && nm.books === 0 && !/bridge/i.test(nm.html));
     if (vp === 'phone') await shot(fresh.page, 'zp-pay-notes-nonmember-phone.png');
     await fresh.ctx.close();

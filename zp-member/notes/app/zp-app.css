@@ -1,0 +1,41 @@
+/* zp-member/notes/app/zp-app.css (t803u, preview only). The page glue for the 58fa965 notebook put back at /zp-member/notes/ (zuniga-philosophy.js carries the
+   notebook's own CSS and is not restyled here). This file only does four things:
+   1. THE PAGE SCROLLS WITH THE DOCUMENT. shared/zp-chat-ui.css carries the chat PAGE's rule `html, body.zpc-page { height: 100%; overflow: hidden }`; because
+      it targets bare `html`, linking that stylesheet here froze the whole page (Blake t800u: "scroll doesn't even work"). This file is linked AFTER it and
+      puts html / body back to normal flow. No height, overflow or overscroll trap on html, body or any container of this page.
+   2. The Ask view: the notes chat (shared/zp-chat-ui.js, unchanged) sits in the notebook's page width and FLOWS with the page: its box has no fixed height and
+      its message list does not scroll on its own (a finger on the list scrolls the page).
+   3. The password step (shown before the three tabs; markup in index.html, logic in zp-notes-page.js), in the notebook's cream look.
+   4. The Join pop-in (shared/zp-join.js row + the price line) opened by the one quiet "Join" header button, 24 h visitors only.
+   Colours are the notebook's own cream palette (the same literals as zuniga-philosophy.js CSS; the .zp scope there is not around this glue). */
+html { height: auto; min-height: 100%; overflow: visible; overscroll-behavior: auto; background: #f7f1e6; }
+body { margin: 0; height: auto; min-height: 100%; overflow: visible; background: #f7f1e6; color: #2a221d; font-family: 'Zuniga Mission', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+[hidden] { display: none !important; }
+.zpa { min-height: 100vh; box-sizing: border-box; }
+.zpa-app { min-height: 100vh; }
+
+/* 2. Ask: the chat flows with the page */
+.zp-ask { max-width: 760px; margin: 0 auto; }
+.zp-ask .zpc { height: auto; max-width: none; padding-left: 0; padding-right: 0; padding-top: 0; }
+.zp-ask .zpc-panel { flex: none; min-height: 0; }
+.zp-ask .zpc-list { flex: none; overflow: visible; overscroll-behavior: auto; scroll-behavior: auto; }
+
+/* 3. the password step */
+.zpn-pw { max-width: 26rem; margin: 0 auto; padding: 44px 18px 56px; }
+.zpa-title { margin: 0 0 26px; font-family: 'Zuniga Mission', system-ui, sans-serif; font-weight: 400; font-size: 22px; letter-spacing: .08em; text-transform: uppercase; text-align: center; color: #1a1512; }
+.zpn-pw h2 { margin: 0 0 14px; font-family: 'Zuniga Mission', system-ui, sans-serif; font-weight: 400; font-size: 20px; letter-spacing: .06em; text-transform: uppercase; text-align: center; color: #1a1512; }
+.zpn-pw-step label { display: block; margin: 12px 4px 6px; font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: rgba(42, 34, 29, .66); }
+.zpn-search { -webkit-appearance: none; appearance: none; box-sizing: border-box; display: block; width: 100%; min-height: 46px; padding: 10px 18px; margin: 0 0 8px; font: 16px 'Zuniga Mission', system-ui, sans-serif; letter-spacing: .04em; color: #1a1512; background: #fffaf0; border: 1px solid rgba(42, 34, 29, .28); border-radius: 999px; outline: none; }
+.zpn-search:focus { border-color: #b83a28; }
+.zpa-muted { margin: 8px 4px 0; font-size: 13px; letter-spacing: .05em; color: rgba(42, 34, 29, .66); }
+.zpn-pw-go { display: block; width: 100%; min-height: 46px; margin: 18px 0 0; padding: 10px 20px; border: 1px solid #b83a28; border-radius: 999px; background: #b83a28; color: #fffaf0; font: 13px 'Zuniga Mission', system-ui, sans-serif; letter-spacing: .1em; text-transform: uppercase; cursor: pointer; touch-action: manipulation; }
+.zpn-pw-go:hover { background: #9c2f20; border-color: #9c2f20; }
+.zpn-pw-go:disabled { opacity: .8; cursor: default; }
+.zpn-pw-msg { margin: 12px 4px 0; min-height: 1.4em; font-size: 14px; line-height: 1.4; text-align: center; color: #9c2f20; }
+.zpn-pw-go:focus-visible, .zpn-search:focus-visible { outline: 2px solid #b83a28; outline-offset: 2px; }
+
+/* 4. the Join pop-in (opened by the header "Join" button; the row inside is shared/zp-join.js, styled by its own injected css + the theme tokens) */
+.zpa-pop { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 18px; box-sizing: border-box; background: rgba(42, 34, 29, .4); }
+.zpa-pop-card { width: 100%; max-width: 26rem; max-height: 100%; overflow: auto; box-sizing: border-box; padding: 22px 20px 18px; background: #fffaf0; color: #2a221d; border: 1px solid rgba(42, 34, 29, .18); border-radius: 12px; font-family: 'Times New Roman', Times, serif; font-size: 17px; line-height: 1.45; }
+.zpa-pop-card p { margin: 0 0 8px; }
+.zpa-pop-close { display: block; margin: 8px 0 0 auto; min-height: 40px; padding: 6px 16px; background: rgba(42, 34, 29, .05); color: #2a221d; border: 1px solid rgba(42, 34, 29, .16); border-radius: 999px; font: 13px 'Zuniga Mission', system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; touch-action: manipulation; }

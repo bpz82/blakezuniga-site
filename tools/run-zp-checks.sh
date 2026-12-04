@@ -9,7 +9,7 @@ shift 2>/dev/null || true
 mkdir -p "$LOGS"
 DATA=/workspace/website/preview-zp-light-chat-t727u/build-t640u/zp-chat-data-t780u
 AUDIT=/workspace/website/preview-zp-light-chat-t727u/build-t640u/audit-t780u/audit-before-85daf1a.json
-ALL="proof-zp-paytoken proof-zp-accept-gate proof-zp-email2 proof-zp-email1 proof-zp-pay proof-zp-sending proof-zp-apply-addon proof-zp-apply-shell proof-zp-no-price proof-zp-price-owner proof-zp-light proof-zp-light-pay proof-zp-light-chat proof-zp-gold-gif t560u-zp-landing t619u-zp-one-screen t640u-module-boundaries t468u-launch-no-zp wb38-zp-join-one-screen t721u-zp-chat t721u-zp-chat-ui t721u-zp-chat-ui-browser t721u-zp-chat-realnotes t737u-zp-chat-poolexempt t737u-zp-chat-real t737u-zp-chat-semantic t754u-zp-chat-beta t754u-zp-chat-eval-tool t754u-zp-chat-eval t754u-zp-chat-probes t756u-zp-chat-exclude t759u-zp-chat-tune t770u-zp-chat-sage t780u-zp-chat-grounded proof-zp-notes-page"
+ALL="proof-zp-paytoken proof-zp-accept-gate proof-zp-email2 proof-zp-email1 proof-zp-pay proof-zp-sending proof-zp-apply-addon proof-zp-apply-shell proof-zp-no-price proof-zp-price-owner proof-zp-light proof-zp-light-pay proof-zp-light-chat proof-zp-gold-gif t560u-zp-landing t619u-zp-one-screen t640u-module-boundaries t468u-launch-no-zp wb38-zp-join-one-screen t721u-zp-chat t721u-zp-chat-ui t721u-zp-chat-ui-browser t721u-zp-chat-realnotes t737u-zp-chat-poolexempt t737u-zp-chat-real t737u-zp-chat-semantic t754u-zp-chat-beta t754u-zp-chat-eval-tool t754u-zp-chat-eval t754u-zp-chat-probes t756u-zp-chat-exclude t759u-zp-chat-tune t770u-zp-chat-sage t780u-zp-chat-grounded proof-zp-notes-page proof-zp-members-app"
 LIST="${*:-$ALL}"
 cd "$REPO"
 for n in $LIST; do

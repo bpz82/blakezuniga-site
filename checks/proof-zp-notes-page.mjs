@@ -1,4 +1,5 @@
 // checks/proof-zp-notes-page.mjs (t787u, Blake "get rid of the welcome page"): the members' notes page is the member landing page.
+// t803u RE-TARGETS (Blake t800u/t801u: the 58fa965 notebook is back; the library payload is the shape its loader reads; every re-targeted row is marked "t803u RE-TARGET" and listed in checks/REGISTRY.md with before / after).
 // Browser-free. Run: node checks/proof-zp-notes-page.mjs [--root <dir>] (--root points at another tree, e.g. a copy of the files before this job: fail-before).
 //  1. ONE path value: ZP_MAIL.memberHomePath = '/zp-member/notes/' (shared/zp-mail.js); every other path derives from it; the welcome page + its
 //     middleware are gone; no live reference to the old path anywhere (REGISTRY history, logs and the one 404-pin row excepted).
@@ -145,7 +146,7 @@ t('modules load (gate, middleware, library function)', !GATE.__err && !MW.__err 
   const pg = await pinned(() => runPage(loc, { cookie: ck }));
   t('then the clean URL with that cookie -> 200 page (next called, no-store)', pg.status === 200 && pg.text === PAGE && pg.nextCalled === 1 && /no-store/.test(pg.h.get('cache-control') || ''));
   const ap = await pinned(() => runApi({ cookie: ck }));
-  t('and the API with that cookie -> 200, the library JSON (v, books, quotes)', ap.status === 200 && ap.json && ap.json.v === 1 && JSON.stringify(ap.json) === JSON.stringify(FIXLIB), `status ${ap.status}`);
+  t('and the API with that cookie -> 200, the library JSON (t803u RE-TARGET: was {v:1, books, quotes}; now {v:2, books[with notes]}, same exact-equality with the fixture)', ap.status === 200 && ap.json && ap.json.v === 2 && Array.isArray(ap.json.books) && JSON.stringify(ap.json) === JSON.stringify(FIXLIB), `status ${ap.status}`);
   t('API 200: Cache-Control private, no-store; X-Content-Type-Options nosniff; Content-Type application/json; noindex', /private/.test(ap.h.get('cache-control') || '') && /no-store/.test(ap.h.get('cache-control') || '') && ap.h.get('x-content-type-options') === 'nosniff' && /^application\/json/.test(ap.h.get('content-type') || '') && /noindex/.test(ap.h.get('x-robots-tag') || ''), ap.h.get('cache-control'));
   const inv = await pinned(() => runApi({ cookie: `zp_accepted=${goodInvite}` }));
   t('an invite-kind cookie opens the API too', inv.status === 200);
@@ -187,9 +188,9 @@ t('modules load (gate, middleware, library function)', !GATE.__err && !MW.__err 
     }
     t(`every gated notes-page asset (${gatedAssets.join(', ')}) -> 200 for a membership-only session, by-invitation 403 for no token and for a pay-kind cookie`, allOk && !!member, bad.join(' | '));
     const open = (GATE.ACCEPT_GATE ? GATE.ACCEPT_GATE.openAssets : []).filter((a) => seen.has(a.slice(1)));
-    let openOk = open.length === 2;
+    let openOk = open.length === 1;
     for (const a of open) { const r = await pinned(() => runPage(a, { cookie: `zp_access=${member}` })); if (r.status !== 200) openOk = false; }
-    t('the two open assets the page loads (zp-member.js, zp-member.css) are 200 for a membership-only session too', openOk, open.join(','));
+    t('the open asset the page loads (zp-member.js; t803u RE-TARGET: was "the two open assets (zp-member.js, zp-member.css)": the notebook page no longer links zp-member.css) is 200 for a membership-only session too', openOk && open.join() === '/zp-member/zp-member.js', open.join(','));
   }
   const ns = await pinned(() => runApi({ env: {}, cookie: `zp_accepted=${good}` }));
   t('no secret configured -> nobody is let in (not 200; no library in the body)', ns.status !== 200 && !ns.text.includes('bridge'), `status ${ns.status}`);
@@ -208,17 +209,20 @@ try { built = BUILD.__err ? null : BUILD.buildLibrary(BOOKS_FIX); } catch (_) { 
 const L = built && built.library;
 t('tools/build-zp-library.mjs loads and builds', !!L, errMsg(BUILD));
 if (L) {
-  t('shape: {v:1, books:[{id,title,author,count}], quotes:[{id,bookId,text}]}: exactly those keys, nothing else', L.v === 1 && Object.keys(L).sort().join() === 'books,quotes,v' && L.books.every((b) => Object.keys(b).sort().join() === 'author,count,id,title') && L.quotes.every((q) => Object.keys(q).sort().join() === 'bookId,id,text'));
+  t('shape (t803u RE-TARGET: was {v:1, books:[{id,title,author,count}], quotes:[{id,bookId,text}]}; now the notebook loader\'s own shape, keys still pinned exactly): {v:2, books:[{id,title,author,toc_page,blurb?,notes:[{id,text,starred?,aside?,attribution?,session?:{label}}]}]}, no other key', L.v === 2 && Object.keys(L).sort().join() === 'books,v' && L.books.every((b) => Object.keys(b).every((k) => ['id', 'title', 'author', 'toc_page', 'blurb', 'notes'].includes(k)) && ['id', 'title', 'author', 'toc_page', 'notes'].every((k) => k in b) && b.notes.every((n) => Object.keys(n).every((k) => ['id', 'text', 'starred', 'aside', 'attribution', 'session'].includes(k)) && 'id' in n && 'text' in n && (!n.session || Object.keys(n.session).join() === 'label'))));
   t('all 5 exclusion rules applied (born-of-this-land, solomeo, ogilvy unpublished, scientific advertising, founders notes): none of those books or texts remain', L.books.length === 3 && !JSON.stringify(L).includes('EXCLUDED') && built.removed.length === 5 && new Set(built.removed.map((x) => x.rule)).size === 5 && !L.books.some((b) => EXCL.isExcludedBook(b)), built.removed.map((x) => x.rule).join(','));
   t('a title that only SHARES a word with a rule stays (Advertising Ideas)', L.books.some((b) => b.title === 'Advertising Ideas'));
   t('the exclusion list is imported from shared/zp-library-exclusions.js, not copied', /filterExcludedBooks/.test(rd('tools/build-zp-library.mjs')) && !/born of this land|solomeo|ogilvy unpublished|scientific advertising/i.test(stripJs(rd('tools/build-zp-library.mjs'))));
-  const bridge = L.quotes.filter((q) => q.bookId === 'fx-bridge');
-  t('predicate: only kind quote, not blurb / journal aside / margin note / empty text (the Paper Bridge keeps exactly 3 of 7 notes)', bridge.map((q) => q.id).join() === 'fxb-1,fxb-2,fxb-6' && L.books.find((b) => b.id === 'fx-bridge').count === 3);
+  const bridge = L.books.find((b) => b.id === 'fx-bridge').notes;
+  t('predicate: only kind quote, not blurb / journal aside / margin note / empty text (the Paper Bridge keeps exactly 3 of 7 notes)', bridge.map((q) => q.id).join() === 'fxb-1,fxb-2,fxb-6' && bridge.length === 3);
   t('text is whitespace-cleaned (runs of spaces collapse) and source order is kept', bridge[0].text === 'A bridge of paper holds exactly as much as the walker believes.' && bridge[1].text.startsWith('Caf'));
   t('a book with no quote is left out (Zebra Without Highlights)', !L.books.some((b) => b.id === 'fx-empty'));
   const flat = JSON.stringify(L);
-  t('no blurb, source_line or other field of the books file reaches the library', !/INVENTED/.test(flat) && !/blurb|source_line|images/.test(flat));
-  t('count per book equals its quotes; the whole count equals the chat index predicate (tools/build-zp-notes-index.mjs counts.quotes)', L.books.every((b) => L.quotes.filter((q) => q.bookId === b.id).length === b.count) && !INDEX.__err && INDEX.buildIndex(BOOKS_FIX).counts.quotes === L.quotes.length && typeof INDEX.isQuoteNote === 'function', INDEX.__err ? errMsg(INDEX) : `${L.quotes.length}`);
+  t('t803u RE-TARGET (was: no blurb, source_line or other field reaches the library): the book blurb (field) now travels as {blurb} on its book and nowhere else; the blurb NOTE, source_line, images, the journal note and the margin note do not reach the library', flat.includes('INVENTED blurb of the Paper Bridge') && !flat.includes('INVENTED blurb note') && !flat.includes('INVENTED blurb only') && !/source line|source_line|images/.test(flat) && !flat.includes('An invented journal aside') && !flat.includes('A margin remark') && L.books.find((b) => b.id === 'fx-bridge').blurb.startsWith('INVENTED blurb of the Paper Bridge') && !L.books.find((b) => b.id === 'fx-anvil').notes.some((n) => 'blurb' in n || 'role' in n));
+  t('t803u NEW: a quote carries its starred flag, aside, attribution and session label (the UI renders them); a plain quote carries none of those keys', (() => { const q = bridge[0]; const plain = L.books.find((b) => b.id === 'advertising-fx').notes[0]; return q.starred === true && q.aside.startsWith('INVENTED aside') && q.attribution === 'An Invented Speaker' && q.session.label === 'Invented session A' && Object.keys(plain).sort().join() === 'id,text'; })());
+  t('t803u NEW: the notebook\'s own loader accepts the payload as is (no adapter): normalizeLibrary keeps every field and the counts are the notes of the payload', await (async () => { const M = await imp('zp-member/notes/app/zuniga-philosophy.js'); if (M.__err) return false; const nl = M.normalizeLibrary(L); return nl.books.length === 3 && nl.noteCount === 6 && nl.fullNoteCount === 6 && nl.books.find((b) => b.id === 'fx-bridge').notes.length === 3 && !!nl.books.find((b) => b.id === 'fx-bridge').blurb; })());
+  const nQuotes = L.books.reduce((n, b) => n + b.notes.length, 0);
+  t('the whole count of notes equals the chat index predicate (tools/build-zp-notes-index.mjs counts.quotes); t803u RE-TARGET: counts now come from notes.length (there is no per-book count field)', !INDEX.__err && INDEX.buildIndex(BOOKS_FIX).counts.quotes === nQuotes && typeof INDEX.isQuoteNote === 'function', INDEX.__err ? errMsg(INDEX) : `${nQuotes}`);
 }
 {
   // the tool end to end (CLI) writes the file and prints counts only
@@ -238,10 +242,11 @@ section('3b. REAL data: 34 books, the quote count equals the landing line (zp-fi
   else {
     let real = null;
     try { real = BUILD.buildLibrary(JSON.parse(fs.readFileSync(REAL, 'utf8'))).library; } catch (_) { real = null; }
-    t('real data: library quotes.length === the number in COPY_LINES[2]', !!real && real.quotes.length === lineN, real ? `${real.quotes.length} vs ${lineN}` : 'no build');
+    const realN = real ? real.books.reduce((n, b) => n + b.notes.length, 0) : -1;
+    t('real data: the number of notes in the library === the number in COPY_LINES[2] (t803u RE-TARGET: was quotes.length)', !!real && realN === lineN, real ? `${realN} vs ${lineN}` : 'no build');
     t('real data: 34 books ("almost 40": under 40), after the exclusions', !!real && real.books.length === 34 && real.books.length < 40, real ? String(real.books.length) : 'no build');
-    t('real data: the library count equals the chat index quote count (one predicate)', !!real && !INDEX.__err && INDEX.buildIndex(JSON.parse(fs.readFileSync(REAL, 'utf8'))).counts.quotes === real.quotes.length);
-    t('real data: every quote has a known book, ids are unique, no excluded book', !!real && new Set(real.quotes.map((q) => q.id)).size === real.quotes.length && real.quotes.every((q) => real.books.some((b) => b.id === q.bookId)) && !real.books.some((b) => EXCL.isExcludedBook(b)));
+    t('real data: the library count equals the chat index quote count (one predicate)', !!real && !INDEX.__err && INDEX.buildIndex(JSON.parse(fs.readFileSync(REAL, 'utf8'))).counts.quotes === realN);
+    t('real data: note ids are unique, book ids are unique, no excluded book (t803u RE-TARGET: "every quote has a known book" is structural now: notes live inside their book)', !!real && new Set(real.books.flatMap((b) => b.notes.map((n) => n.id))).size === realN && new Set(real.books.map((b) => b.id)).size === real.books.length && !real.books.some((b) => EXCL.isExcludedBook(b)));
   }
 }
 
@@ -301,19 +306,19 @@ section('5. the notes page files');
   const css = rd('zp-member/zp-member.css');
   t('notes/index.html is a noindex shell with the viewport meta, one module script (zp-member.js) and no note text', /name="robots" content="noindex/.test(html) && /name="viewport"/.test(html) && /<script type="module" src="\.\.\/zp-member\.js">/.test(html) && html.length < 12 * 1024);
   t('zp-member.js notes() imports the page module (the owner of the notes page logic); the other pages are unaffected', /import\('\.\/notes\/zp-notes-page\.js'\)/.test(mem) && /mockCheckout/.test(mem) && /success/.test(mem));
-  t('the count line comes from zp-fit.js COPY_LINES[2] (imported); "2346" and "almost 40" are typed in none of the page / library files', /import \{ COPY_LINES \} from '\.\.\/\.\.\/zuniga-philosophy\/zp-fit\.js'/.test(js) && /COPY_LINES\[2\]/.test(js) && ![js, ui, html, css, stripJs(rd('functions/api/zp-library.js')), stripJs(rd('tools/build-zp-library.mjs'))].some((s) => /\b2346\b|almost 40/.test(s)));
-  t('the page imports its owners: zp-library-ui, zp-hero, zp-access-prices (price line), zp-join (the ONE Join pop-in), gold-title-scene, zp-chat-ui (the chat)', /from '\.\.\/\.\.\/shared\/zp-library-ui\.js'/.test(js) && /import\('\.\.\/\.\.\/shared\/zp-hero\.js'\)/.test(js) && /import\('\.\.\/\.\.\/shared\/zp-access-prices\.js'\)/.test(js) && /import\('\.\.\/\.\.\/shared\/zp-join\.js'\)/.test(js) && /import\('\.\.\/\.\.\/shared\/gold-title-scene\.js'\)/.test(js) && /import\('\.\.\/\.\.\/shared\/zp-chat-ui\.js'\)/.test(js));
-  t('the notes chat is mounted on the same page (mount(#zpn-chat, { header: false })), the chat css is linked', /mount\(\$\('zpn-chat'\),\s*\{\s*header:\s*false\s*\}\)/.test(js) && /id="zpn-chat"/.test(html) && /href="\.\.\/\.\.\/shared\/zp-chat-ui\.css"/.test(html));
-  t('Join + the offer line are for 24 h visitors only: skipped when /api/zp-session says kind member (paid)', /\/api\/zp-session/.test(js) && /j\.kind === 'member'/.test(js) && /if \(!paid\)/.test(js) && js.indexOf("if (!paid)") < js.indexOf('mountJoin('));
-  t('library data comes from GET /api/zp-library only; 403 -> the members-only block; any other failure -> the "Couldn\'t load" message (static in the HTML)', /\/api\/zp-library/.test(js) && /res\.status === 403/.test(js) && /show\('zpn-locked'\)/.test(js) && /show\('zpn-failed'\)/.test(js) && /Couldn't load the notes\. Refresh to try again\./.test(html) && /id="zpn-locked"/.test(html));
-  t('NO innerHTML / outerHTML / insertAdjacentHTML / document.write / eval anywhere in the page, library-ui, zp-member.js', ![js, ui, mem].some((s) => /innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(|new Function/.test(s)));
-  t('note text only through textContent / createTextNode (the builders never concatenate markup)', /createTextNode/.test(ui) && /textContent = /.test(ui) && !/['"`]<[a-z]/i.test(js + ui));
-  t('no window.__* / globalThis.__* global, no localStorage', ![js, ui].some((s) => /window\.__|globalThis\.__|localStorage|sessionStorage/.test(s)));
-  t('tabs: role=tablist with two role=tab buttons (Notes, Ask), aria-selected, aria-controls; tabpanels labelled; phones only', /role="tablist"/.test(html) && (html.match(/role="tab"/g) || []).length === 2 && /aria-selected="true"/.test(html) && /aria-controls="zpn-lib"/.test(html) && /aria-controls="zpn-ask"/.test(html) && (html.match(/role="tabpanel"/g) || []).length === 2 && /@media \(min-width: 1024px\)[\s\S]*\.zpn-tabs \{ display: none; \}/.test(css) && /aria-selected/.test(js) && /ArrowRight/.test(js));
-  t('layout css: two columns >= 1024px with the chat column sticky; phones show one panel by data-tab; Notes first', /@media \(min-width: 1024px\)/.test(css) && /grid-template-columns: minmax\(0, 1fr\) minmax\(360px, 440px\)/.test(css) && /position: sticky/.test(css) && /\.zpn-cols\[data-tab="notes"\] \.zpn-ask \{ display: none; \}/.test(css) && /id="zpn-cols" data-tab="notes"/.test(html));
-  t('390px: search is full width and 16px (no iOS zoom), tap targets >= 44px (search, book buttons, tabs), long words wrap', /\.zpn-search \{[^}]*width: 100%[^}]*min-height: 44px/.test(css) && /\.zpn-search \{[^}]*font: 16px/.test(css) && /\.zpl-book-btn \{[^}]*min-height: 44px/.test(css) && /\.zpn-tab \{[^}]*min-height: 44px/.test(css) && /overflow-wrap: anywhere/.test(css));
-  t('the css has no colour literal and no font stack (tokens only)', !/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/.test(css.replace(/\/\*[\s\S]*?\*\//g, '')) && !/font-family:\s*['"]?(Times|Zuniga)/.test(css));
-  t('the Mission face is used only by title selectors (h1, [data-zp-title]); the page h1 is the ZUNIGA PHILOSOPHY kicker', (() => { const rules = css.replace(/\/\*[\s\S]*?\*\//g, '').split('}').filter((b) => /var\(--zp-font-title\)/.test(b)).map((b) => b.split('{')[0].trim()); return rules.every((x) => /^(h1, \[data-zp-title\]|h1|\[data-zp-title\])$/.test(x)) && /<h1 class="zpn-sr" data-zp-title>ZUNIGA PHILOSOPHY<\/h1>/.test(html); })());
+  t('t803u RE-TARGET (was: the page shows the count line, imported from zp-fit.js COPY_LINES[2]; the notebook UI shows per-book counts from the payload instead): the landing count line is still the ONE owner of the number (tools/stage-zp-chat-verify.mjs imports COPY_LINES[2] and the real library must equal it); "2346" and "almost 40" are typed in none of the page / notebook / library files', /COPY_LINES\[2\]/.test(rd('tools/stage-zp-chat-verify.mjs')) && ![js, ui, html, css, rd('zp-member/notes/app/zuniga-philosophy.js'), rd('zp-member/notes/app/zp-app.css'), stripJs(rd('functions/api/zp-library.js')), stripJs(rd('tools/build-zp-library.mjs'))].some((s) => /\b2346\b|almost 40/.test(s)));
+  t('t803u RE-TARGET (was: zp-library-ui, zp-hero, zp-access-prices, zp-join, gold-title-scene, zp-chat-ui): the page imports its owners: zp-pay-config (PATHS.library), zp-signin-paths, zp-password, zp-access-prices (price line, inside the Join pop-in), zp-join (the ONE pop-in), zp-chat-ui (the chat) and the notebook module; no zp-library-ui, zp-hero or gold-title-scene', /from '\.\.\/\.\.\/shared\/zp-pay-config\.js'/.test(js) && /import\('\.\.\/\.\.\/shared\/zp-access-prices\.js'\)/.test(js) && /import\('\.\.\/\.\.\/shared\/zp-join\.js'\)/.test(js) && /import\('\.\.\/\.\.\/shared\/zp-chat-ui\.js'\)/.test(js) && /import\('\.\/app\/zuniga-philosophy\.js'\)/.test(js) && !/zp-library-ui|zp-hero|gold-title-scene/.test(js));
+  t('t803u RE-TARGET (was: mount(#zpn-chat, { header: false }) in the page, chat css linked): the notes chat is mounted in the Ask view through mountAsk: mount(host, { header: false }) from shared/zp-chat-ui.js, and the chat css is linked (then the page css)', /mount\(host, \{ header: false \}\)/.test(js) && /mountAsk:/.test(js) && /href="\.\.\/\.\.\/shared\/zp-chat-ui\.css"/.test(html));
+  t('Join + the offer line are for 24 h visitors only: skipped when /api/zp-session says kind member (paid); t803u: Join is set only `if (!paid)` and the offer line lives inside the pop-in', /\/api\/zp-session/.test(js) && /j\.kind === 'member'/.test(js) && /if \(!paid\)/.test(js) && js.indexOf('if (!paid)') < js.indexOf('mountJoin(') && /offer\.textContent = priceOfferLine\(\)/.test(js));
+  t('t803u RE-TARGET (was: the page fetches /api/zp-library, 403 -> #zpn-locked, other -> #zpn-failed): library data comes from GET PATHS.library only (the notebook loader, fullUrl); 403 -> the notebook\'s members-only line, any other failure -> its short error line; a failed import of the notebook -> the static "Couldn\'t load" line', /fullUrl: PATHS\.library/.test(js) && /Members only\. Apply for access\./.test(rd('zp-member/notes/app/zuniga-philosophy.js')) && /The notebook could not be opened right now/.test(rd('zp-member/notes/app/zuniga-philosophy.js')) && /Couldn't load the notes\. Refresh to try again\./.test(html) && /id="zpn-failed"/.test(html) && !/\/api\/zp-library/.test(js));
+  t('t803u RE-TARGET (was: NO innerHTML anywhere in the page, library-ui, zp-member.js): the page glue and zp-member.js build the DOM with createElement / textContent only (no innerHTML / outerHTML / insertAdjacentHTML / document.write / eval); the notebook module renders strings and escapes EVERY data field through esc() (proved in proof-zp-members-app.mjs section 4 with hostile fixtures in every field)', ![js, mem].some((s) => /innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(|new Function/.test(s)) && /export function esc\(/.test(rd('zp-member/notes/app/zuniga-philosophy.js')));
+  t('note text: the page glue sets text only through textContent (no markup built from data); the retired shared/zp-library-ui.js still builds with createTextNode (unchanged, unused)', /textContent = /.test(js) && !/[\'"`]<[a-z]/i.test(js) && /createTextNode/.test(ui));
+  t('no window.__* / globalThis.__* global, no localStorage / sessionStorage in the page glue or the notebook module (t803u: the notebook stores nothing on the device; the old Saved list is gone)', ![js, stripJs(rd('zp-member/notes/app/zuniga-philosophy.js'))].some((s) => /window\.__|globalThis\.__|localStorage|sessionStorage/.test(s)));
+  t('t803u RE-TARGET (was: role=tablist with two role=tab buttons Notes / Ask on phones): THREE tabs, Ask, Feed, Books in that order, in the notebook header nav (aria-label, aria-current on the current one), Ask first and the default; no Notes | Ask switcher in the html', (() => { const m = rd('zp-member/notes/app/zuniga-philosophy.js'); return /const nav = \[\['ask', 'Ask'\], \['feed', 'Feed'\], \['books', 'Books'\]\]/.test(m) && /aria-current="page"/.test(m) && /export const VIEWS = \['ask', 'feed', 'books'\]/.test(m) && !/role="tab"|zpn-tabs/.test(html); })());
+  t('t803u RE-TARGET (was: two columns >= 1024px with the chat column sticky, phones one panel by data-tab): ONE flowing column on every width: no grid columns and no sticky / fixed / overflow-hidden container in the page css (the notebook header is the only sticky element, 109px at 390)', (() => { const a = rd('zp-member/notes/app/zp-app.css').replace(/\/\*[\s\S]*?\*\//g, ''); return !/grid-template-columns|position:\s*sticky|overflow(-y)?:\s*hidden/.test(a) && /\.zp-ask \{[^}]*max-width: 760px/.test(a) && !/@media/.test(a); })());
+  t('t803u RE-TARGET (was: search 16px full width and every tap target >= 44px: search, book buttons, tabs): 390px: the book search is full width and 16px (no iOS zoom), long words wrap; the notebook pills are 40px tall (the 58fa965 look, Blake\'s own design; was 44px on the retired page: flagged for Blake to OK), the password inputs / button are >= 46px', (() => { const m = rd('zp-member/notes/app/zuniga-philosophy.js'); const a = rd('zp-member/notes/app/zp-app.css'); return /\.zp-bq\{[^}]*font-size:16px/.test(m) && /\.zp-nav button,\.zp-btn\{min-height:40px/.test(m) && /overflow-wrap:break-word/.test(m) && /\.zpn-search \{[^}]*width: 100%[^}]*min-height: 46px/.test(a) && /\.zpn-search \{[^}]*font: 16px/.test(a) && /\.zpn-pw-go \{[^}]*min-height: 46px/.test(a); })());
+  t('zp-member.css (unchanged): has no colour literal and no font stack (tokens only); the notebook page css (zp-app.css) and the notebook module carry the 58fa965 cream palette as their own literals (the same values the module has always had)', !/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/.test(css.replace(/\/\*[\s\S]*?\*\//g, '')) && !/font-family:\s*['"]?(Times|Zuniga)/.test(css));
+  t('the Mission face is used only by title selectors in zp-member.css (h1, [data-zp-title]; unchanged); t803u: the page h1 is the ZUNIGA PHILOSOPHY title of the password step (data-zp-title)', (() => { const rules = css.replace(/\/\*[\s\S]*?\*\//g, '').split('}').filter((b) => /var\(--zp-font-title\)/.test(b)).map((b) => b.split('{')[0].trim()); return rules.every((x) => /^(h1, \[data-zp-title\]|h1|\[data-zp-title\])$/.test(x)) && /<h1 class="zpa-title" data-zp-title>ZUNIGA PHILOSOPHY<\/h1>/.test(html); })());
   t('library file + function + builder are not served: zp-chat-data/ is gitignored and the stage writes it only beside functions (checked in section 6)', /^zp-chat-data\/$/m.test(rd('.gitignore')) && /notes-library\.json/.test(rd('tools/stage-zp-chat-preview.sh')) && /DATA_FILES\.library/.test(rd('tools/stage-zp-chat-verify.mjs')));
   t('ZP_MAIL.sending stays false and live false', !MAIL.__err && MAIL.ZP_MAIL.sending === false && MAIL.ZP_MAIL.live === false);
 }
@@ -326,7 +331,7 @@ section('6. stage verify: the library is present, shaped, and catches a quote pl
   const libPath = path.join(STAGE, 'zp-chat-data', 'notes-library.json');
   t('stage (invented books fixture, no --data) writes zp-chat-data/notes-library.json beside functions, and verify PASSES', r.status === 0 && fs.existsSync(libPath) && /PASS zp-chat stage verify/.test(r.stdout), `exit ${r.status}`);
   const stagedLib = fs.existsSync(libPath) ? JSON.parse(fs.readFileSync(libPath, 'utf8')) : null;
-  t('the staged library equals the builder output for the fixture (3 quotes of the Paper Bridge, 2 of the Anvil, 1 of Advertising Ideas; exclusions applied)', !!stagedLib && !!L && JSON.stringify(stagedLib) === JSON.stringify(L) && stagedLib.quotes.length === 6);
+  t('the staged library equals the builder output for the fixture (3 quotes of the Paper Bridge, 2 of the Anvil, 1 of Advertising Ideas; exclusions applied)', !!stagedLib && !!L && JSON.stringify(stagedLib) === JSON.stringify(L) && stagedLib.books.reduce((n, b) => n + b.notes.length, 0) === 6);
   t('the library is NOT under site/ (no notes-library.json, no quote text in any site file)', !!stagedLib && !fs.readdirSync(path.join(STAGE, 'site'), { recursive: true }).some((f) => /notes-library\.json$/.test(String(f))));
   const verify = (args = []) => spawnSync(process.execPath, [path.join(ROOT, 'tools/stage-zp-chat-verify.mjs'), STAGE, ...args], { encoding: 'utf8', timeout: 300000 });
   const v0 = verify();
@@ -334,17 +339,24 @@ section('6. stage verify: the library is present, shaped, and catches a quote pl
   const vc = verify(['--expect-copy-counts']);
   t('verify --expect-copy-counts FAILS on a fixture library (6 quotes != the landing line number)', vc.status === 1 && /FAIL library quotes 6 !== landing line number/.test(vc.stdout), `exit ${vc.status}`);
   // plant: a library quote (>= 30 chars) appended to a text file under site/
-  const planted = stagedLib ? stagedLib.quotes.find((q) => q.text.length >= 30) : null;
+  const planted = stagedLib ? stagedLib.books.flatMap((b) => b.notes).find((q) => q.text.length >= 30) : null;
   const target = path.join(STAGE, 'site', 'zp-member', 'zp-member.css');
   const original = fs.readFileSync(target);
   if (planted) fs.appendFileSync(target, `\n/* ${planted.text} */\n`);
   const v1 = verify();
   t('verify FAILS (exit 1) when a library quote is planted in a site text file', !!planted && v1.status === 1 && /FAIL 1 site file\(s\) contain library text/.test(v1.stdout) && /library text in site\/zp-member\/zp-member\.css/.test(v1.stdout), `exit ${v1.status}`);
   fs.writeFileSync(target, original);   // restore the temp copy (an overwrite, no delete)
+  // t803u NEW: every new text field is scanned, not only the note text: a blurb and an aside planted in a site text file fail the verify too
+  for (const [label, text] of [['blurb', stagedLib ? (stagedLib.books.find((b) => b.blurb) || {}).blurb : ''], ['aside', stagedLib ? (stagedLib.books.flatMap((b) => b.notes).find((n) => n.aside) || {}).aside : '']]) {
+    if (text && text.length >= 30) fs.appendFileSync(target, `\n/* ${text} */\n`);
+    const vf = verify();
+    t(`t803u NEW: verify FAILS (exit 1) when a library ${label} (a new text field) is planted in a site text file`, !!text && text.length >= 30 && vf.status === 1 && /FAIL 1 site file\(s\) contain library text/.test(vf.stdout), `exit ${vf.status}`);
+    fs.writeFileSync(target, original);
+  }
   // plant in a NON-text file (a font: bytes appended), a first-of-book quote is always in the sample
   const font = path.join(STAGE, 'site', 'assets', 'fonts', fs.readdirSync(path.join(STAGE, 'site', 'assets', 'fonts')).find((f) => /\.woff2$/.test(f)));
   const fontOrig = fs.readFileSync(font);
-  const first = stagedLib ? stagedLib.quotes.find((q) => q.text.length >= 30 && q.bookId === stagedLib.books[0].id) : null;
+  const first = stagedLib ? stagedLib.books[0].notes.find((q) => q.text.length >= 30) : null;
   if (first) fs.appendFileSync(font, Buffer.from(first.text, 'utf8'));
   const v2 = verify();
   t('verify FAILS (exit 1) when a library quote is hidden in a non-text file (the sample scan)', !!first && v2.status === 1 && /library text in site\/assets\/fonts\//.test(v2.stdout), `exit ${v2.status}`);
@@ -356,8 +368,7 @@ section('6. stage verify: the library is present, shaped, and catches a quote pl
   fs.renameSync(libPath + '.moved', libPath);
   // an excluded book in the library
   const bad = JSON.parse(JSON.stringify(stagedLib));
-  bad.books.push({ id: 'ogilvy-unpublished', title: 'Ogilvy Unpublished', author: 'X', count: 1 });
-  bad.quotes.push({ id: 'zz', bookId: 'ogilvy-unpublished', text: 'x' });
+  bad.books.push({ id: 'ogilvy-unpublished', title: 'Ogilvy Unpublished', author: 'X', toc_page: 9, notes: [{ id: 'zz', text: 'x' }] });
   fs.writeFileSync(libPath, JSON.stringify(bad));
   const v4 = verify();
   t('verify FAILS (exit 1) when the library holds an excluded book', v4.status === 1 && /FAIL library holds an excluded book/.test(v4.stdout), `exit ${v4.status}`);

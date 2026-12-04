@@ -12,8 +12,9 @@
 // 3. Notes stay out of site/: no passage of the index (>= 60 chars) and no pool question appears in any text file under
 //    <out>/site, and no data file name (DATA_FILES) exists under site/.
 // 4. Vectors (t737u): when the vectors module is non-empty it unpacks, and it is bound to THIS index (count + idsHash).
-// 5. (t787u) the members' notes page library: present beside the functions, well-formed, no excluded book, consistent counts, and NO text of
-//    it anywhere under <out>/site (every quote >= 30 chars in every text file; a deterministic sample in every other file). With
+// 5. (t787u; t803u: the notebook shape {v:2, books:[{id,title,author,toc_page,blurb?,notes:[...]}]}) the members' notes page library: present beside the
+//    functions, well-formed (keys exact), no excluded book, unique ids, and NO text of it anywhere under <out>/site: every text field (note text, aside,
+//    attribution, blurb, session label) >= 30 chars in every text file; a deterministic sample in every other file). With
 //    --expect-copy-counts (the stage script passes it for the real books.clean.json) the quote count must equal the number in the landing
 //    line (zuniga-philosophy/zp-fit.js COPY_LINES[2], the one owner) and the book count must be under 40 ("almost 40 books").
 // Output: counts, sizes and file names only. Exit 0 = PASS, 1 = FAIL, 2 = usage.
@@ -58,7 +59,7 @@ const need = [
   'shared/zp-chat-setanswers.js', 'shared/zp-chat-engines.js', 'shared/zp-chat-limits.js', 'shared/zp-chat-gate.js',
   'shared/zp-chat-embed.js', 'shared/zp-chat-suggest.js',
   D(DATA_FILES.index), D(DATA_FILES.vectorsModule), D(DATA_FILES.calibration), D(DATA_FILES.suggestions), D(DATA_FILES.library),   // t787u: the library beside the functions
-  'functions/api/zp-library.js', 'shared/zp-library-ui.js', 'shared/zp-library-exclusions.js',
+  'functions/api/zp-library.js', 'shared/zp-library-exclusions.js',
   'wrangler.jsonc', 'site/index.html',
 ];
 for (const f of need) (fs.existsSync(path.join(root, f)) ? ok(`layout ${f}`) : bad(`layout missing ${f}`));
@@ -71,7 +72,7 @@ const needCombined = [
   'emails/zp-approved.render.mjs', // t774u: Email 2 (staged beside shared/; its preview and template are under site/emails/ below)
   'shared/zp-pay-config.js', 'shared/zp-pay-provider-mock.js', 'shared/zp-pay-provider-stripe.js', 'shared/zp-membership.js',
   'shared/zp-member-store.js', 'shared/zp-crypto.js', 'shared/zp-join.js', 'shared/zp-access-prices.js', 'shared/zp-theme.js',
-  'site/zp-member/zp-member.js', 'site/zp-member/zp-member.css', 'site/zp-member/notes/index.html', 'site/zp-member/success/index.html',
+  'site/zp-member/zp-member.js', 'site/zp-member/zp-member.css', 'site/zp-member/notes/index.html', 'site/zp-member/success/index.html', 'site/zp-member/notes/app/zuniga-philosophy.js', 'site/zp-member/notes/app/data/books-meta.json',
   'site/zp-member/mock-checkout/index.html', 'site/zuniga-philosophy/index.html', 'site/zp-member/notes/zp-notes-page.js',
   'site/zp-chat/index.html', 'site/emails/zp-application-received-preview.html', 'site/emails/zp-24h-access-preview.html',
   'site/emails/zp-approved-preview.html', 'site/emails/zp-approved.html',   // t774u: Email 2 (the preview fetches the template beside it)
@@ -198,34 +199,47 @@ if (idx) {
   bad(`${D(DATA_FILES.index)} missing, cannot check the site`);
 }
 
-// 5. the notes page library (t787u)
+// 5. the notes page library (t787u; t803u: the 58fa965 notebook shape {v:2, books:[{id,title,author,toc_page,blurb?,notes:[...]}]})
 const lib = readJson(D(DATA_FILES.library), null);
-const libOk = lib && lib.v === 1 && Array.isArray(lib.books) && Array.isArray(lib.quotes);
-libOk ? ok(`library ${D(DATA_FILES.library)}: v1, ${lib.books.length} books, ${lib.quotes.length} quotes`) : bad(`${D(DATA_FILES.library)} missing or malformed`);
+const { LIBRARY_VERSION, LIBRARY_NOTE_KEYS, LIBRARY_BOOK_KEYS } = await import(pathToFileURL(path.join(HERE, 'build-zp-library.mjs')).href);
+const libOk = lib && lib.v === LIBRARY_VERSION && Array.isArray(lib.books) && lib.books.every((b) => b && Array.isArray(b.notes));
+const noteCount = libOk ? lib.books.reduce((n, b) => n + b.notes.length, 0) : 0;
+libOk ? ok(`library ${D(DATA_FILES.library)}: v${lib.v}, ${lib.books.length} books, ${noteCount} quotes, ${lib.books.filter((b) => b.blurb).length} blurbs`) : bad(`${D(DATA_FILES.library)} missing or malformed`);
 if (libOk) {
   const { isExcludedBook } = await imp('shared/zp-library-exclusions.js');
   const { COPY_LINES } = await import(pathToFileURL(path.join(HERE, '..', 'zuniga-philosophy', 'zp-fit.js')).href);
-  const ids = new Set(lib.books.map((b) => b.id));
-  const per = new Map();
-  for (const q of lib.quotes) per.set(q.bookId, (per.get(q.bookId) || 0) + 1);
-  const shapeOk = lib.books.every((b) => Object.keys(b).sort().join() === 'author,count,id,title' && typeof b.id === 'string' && typeof b.title === 'string')
-    && lib.quotes.every((q) => Object.keys(q).sort().join() === 'bookId,id,text' && typeof q.text === 'string' && q.text.length > 0 && ids.has(q.bookId));
-  shapeOk ? ok('library shape: books {id,title,author,count}, quotes {id,bookId,text}, every quote has a known book, no other field') : bad('library has extra / missing fields or a quote with an unknown book');
-  lib.books.every((b) => per.get(b.id) === b.count) && ids.size === lib.books.length ? ok('library counts: each book.count equals its quotes; book ids unique') : bad('library book counts do not match its quotes');
+  const str = (v) => typeof v === 'string' && v.length > 0;
+  const keysIn = (o, allowed) => Object.keys(o).every((k) => allowed.includes(k));
+  const noteIds = lib.books.flatMap((b) => b.notes.map((n) => n.id));
+  const noteOk = (n) => n && keysIn(n, LIBRARY_NOTE_KEYS) && str(n.id) && str(n.text)
+    && (n.starred === undefined || n.starred === true) && (n.aside === undefined || str(n.aside)) && (n.attribution === undefined || str(n.attribution))
+    && (n.session === undefined || (n.session && Object.keys(n.session).join() === 'label' && str(n.session.label)));
+  const shapeOk = lib.books.every((b) => keysIn(b, LIBRARY_BOOK_KEYS) && str(b.id) && str(b.title) && typeof b.author === 'string' && Number.isFinite(b.toc_page) && (b.blurb === undefined || str(b.blurb)) && b.notes.length > 0 && b.notes.every(noteOk));
+  shapeOk ? ok('library shape: books {id,title,author,toc_page,blurb?,notes}, notes {id,text,starred?,aside?,attribution?,session?:{label}}; no other field (no source_line, images, journal fields)') : bad('library has extra / missing fields');
+  new Set(lib.books.map((b) => b.id)).size === lib.books.length && new Set(noteIds).size === noteIds.length ? ok('library ids: book ids unique, note ids unique') : bad('library has a duplicate book or note id');
   lib.books.some((b) => isExcludedBook(b)) ? bad('library holds an excluded book (shared/zp-library-exclusions.js)') : ok('library holds no excluded book');
   if (expectCopyCounts) {
     const n = Number((/^\d+/.exec(COPY_LINES[2]) || [])[0]);
-    lib.quotes.length === n ? ok(`library quotes ${lib.quotes.length} === the landing line number ${n} (zp-fit.js COPY_LINES[2])`) : bad(`library quotes ${lib.quotes.length} !== landing line number ${n}`);
+    noteCount === n ? ok(`library quotes ${noteCount} === the landing line number ${n} (zp-fit.js COPY_LINES[2])`) : bad(`library quotes ${noteCount} !== landing line number ${n}`);
     lib.books.length < 40 ? ok(`library books ${lib.books.length} < 40 ("almost 40 books")`) : bad(`library books ${lib.books.length} is not under 40`);
   }
-  // the leak scan: no library text anywhere under site/. Every quote >= 30 chars in every text file; every other file (fonts, images) a deterministic
-  // sample (every SAMPLE_STEP-th quote, plus the first and last quote of each book), files up to BIN_MAX bytes.
+  // the leak scan: no library text anywhere under site/. t803u: EVERY text field (note text, aside, attribution, the book blurb, the session label):
+  // every string >= 30 chars in every text file; every other file (fonts, images) a deterministic sample (every SAMPLE_STEP-th note's strings, plus the
+  // first and last note of each book, and every blurb), files up to BIN_MAX bytes.
   const SAMPLE_STEP = 16, BIN_MAX = 8 * 1024 * 1024;
-  const longQ = lib.quotes.map((q) => q.text).filter((t) => t.length >= 30);
-  const first = new Set(), last = new Map();
-  for (const q of lib.quotes) { if (!first.has(q.bookId)) { first.add(q.bookId); } last.set(q.bookId, q.text); }
-  const seen = new Set();
-  const sample = new Set(lib.quotes.filter((q, i) => { const f = !seen.has(q.bookId); seen.add(q.bookId); return f || i % SAMPLE_STEP === 0; }).map((q) => q.text).concat([...last.values()]).filter((t) => t.length >= 30));
+  const fieldsOf = (b) => [b.blurb, ...b.notes.flatMap((n) => [n.text, n.aside, n.attribution, n.session && n.session.label])].filter((t) => typeof t === 'string');
+  const longQ = [...new Set(lib.books.flatMap(fieldsOf).filter((t) => t.length >= 30))];
+  const sample = new Set();
+  let k = 0;
+  for (const b of lib.books) {
+    if (str(b.blurb) && b.blurb.length >= 30) sample.add(b.blurb);
+    b.notes.forEach((n, i) => {
+      for (const t of [n.text, n.aside, n.attribution, n.session && n.session.label]) {
+        if (typeof t === 'string' && t.length >= 30 && (i === 0 || i === b.notes.length - 1 || k % SAMPLE_STEP === 0)) sample.add(t);
+      }
+      k++;
+    });
+  }
   const siteRoot2 = path.join(root, 'site');
   let libLeaks = 0, nText = 0, nBin = 0;
   const TEXT2 = /\.(html?|m?js|cjs|css|json|txt|md|xml|svg|webmanifest|map|csv|tsv)$/i;
@@ -239,7 +253,7 @@ if (libOk) {
       if (hit) { libLeaks++; console.log(`  library text in ${path.relative(root, f)}`); }
     }
   }
-  libLeaks === 0 ? ok(`no library text (${longQ.length} quotes >= 30 chars in ${nText} text files; ${sample.size}-quote sample in ${nBin} other files) under site/`) : bad(`${libLeaks} site file(s) contain library text`);
+  libLeaks === 0 ? ok(`no library text (${longQ.length} strings >= 30 chars: notes, asides, attributions, blurbs, session labels, in ${nText} text files; ${sample.size}-string sample in ${nBin} other files) under site/`) : bad(`${libLeaks} site file(s) contain library text`);
 }
 
 // 4. vectors bound to this index

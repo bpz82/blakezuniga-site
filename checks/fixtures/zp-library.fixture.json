@@ -1,14 +1,1 @@
-{
-  "v": 1,
-  "books": [
-    { "id": "fx-bridge", "title": "The Paper Bridge", "author": "Mira Okonkwo", "count": 3 },
-    { "id": "fx-anvil", "title": "An Anvil Remembers", "author": "José Quill", "count": 2 }
-  ],
-  "quotes": [
-    { "id": "fxb-1", "bookId": "fx-bridge", "text": "A bridge of paper holds exactly as much as the walker believes." },
-    { "id": "fxb-2", "bookId": "fx-bridge", "text": "Café lanterns burn longer than the clocks admit." },
-    { "id": "fxb-6", "bookId": "fx-bridge", "text": "Every river keeps its own appointments." },
-    { "id": "fxa-1", "bookId": "fx-anvil", "text": "The anvil remembers every hammer, forgives none of them." },
-    { "id": "fxa-2", "bookId": "fx-anvil", "text": "Naïve sparks still light the real fire." }
-  ]
-}
+{"v":2,"books":[{"id":"fx-bridge","title":"The Paper Bridge","author":"Mira Okonkwo","toc_page":3,"blurb":"INVENTED blurb of the Paper Bridge: shown on its book page as \"on this book\".","notes":[{"id":"fxb-1","text":"A bridge of paper holds exactly as much as the walker believes.","starred":true,"aside":"INVENTED aside: the bridge is a promise.","attribution":"An Invented Speaker","session":{"label":"Invented session A"}},{"id":"fxb-2","text":"Café lanterns burn longer than the clocks admit.","session":{"label":"Invented session A"}},{"id":"fxb-6","text":"Every river keeps its own appointments.","session":{"label":"Invented session B"}}]},{"id":"fx-anvil","title":"An Anvil Remembers","author":"José Quill","toc_page":1,"blurb":"INVENTED blurb of the Anvil.","notes":[{"id":"fxa-1","text":"The anvil remembers every hammer, forgives none of them."},{"id":"fxa-2","text":"Naïve sparks still light the real fire."}]},{"id":"advertising-fx","title":"Advertising Ideas","author":"Someone Else","toc_page":4,"notes":[{"id":"fxk-1","text":"A title that only shares a word with an exclusion stays."}]}]}

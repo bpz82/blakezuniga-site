@@ -8,7 +8,7 @@
  *   success        GET /api/zp-claim?session_id=... (sets the HttpOnly access cookie) -> "You're in." + a link to the notes.
  *                  After the claim attempt (success or failure) ?session_id= is stripped from the address bar / history with
  *                  history.replaceState (zp-pay5 F2), other params and the hash kept.
- *   notes          t787u: the member landing page (library + search + chat): zp-notes-page.js. The library comes from GET /api/zp-library.
+ *   notes          t787u: the member landing page; t803u: the 58fa965 notebook (Ask, Feed, Books): zp-notes-page.js. The library comes from GET PATHS.library.
  * The pages are shells: no note text ships in any static file (the notes come only from the gated API). Text is set with
  * textContent / text nodes only. No globals. The title face is loaded through shared/assets.js loadFont (its one owner); its family name is
  * ZP_FONT.titleFamily (shared/zp-theme.js), not typed here.
@@ -73,7 +73,7 @@ async function success() {
 }
 
 async function notes() {
-  // t787u: the notes page is the member landing page (library + chat): its logic is zp-notes-page.js (imported only on this page)
+  // t787u: the notes page is the member landing page (t803u: the notebook with its three tabs): its logic is zp-notes-page.js (imported only on this page)
   try { (await import('./notes/zp-notes-page.js')).run(); } catch (_) { show('zpn-failed'); }
 }
 

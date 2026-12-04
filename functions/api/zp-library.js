@@ -1,5 +1,6 @@
 /*
- * GET /api/zp-library (t787u, preview only). The notes page's library: {v, books:[{id,title,author,count}], quotes:[{id,bookId,text}]}.
+ * GET /api/zp-library (t787u, preview only). The notes page's library (t803u: the shape the 58fa965 notebook UI loads, no adapter):
+ * {v:2, books:[{id,title,author,toc_page,blurb?,notes:[{id,text,starred?,aside?,attribution?,session?:{label}}]}]} (tools/build-zp-library.mjs).
  * ACCESS = the SAME decision as the notes page (functions/zp-member/_middleware.js -> shared/zp-accept-gate.js): a valid acceptance cookie
  * (acceptanceOf: access / invite token, still inside its 24 h) OR a valid membership session (checkAccess). Anything else: 403
  * {"error":"forbidden"} (the same status the gate's by-invitation page answers; the page shows the by-invitation message). A membership
