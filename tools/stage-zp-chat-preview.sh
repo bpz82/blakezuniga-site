@@ -13,7 +13,7 @@
 #     deploy) never ships it; the verify step asserts whichever was asked for.
 #   t787u: <out>/zp-chat-data/notes-library.json   the members' notes page library (tools/build-zp-library.mjs: exclusions applied; ids + text
 #                                   only), built from the same books file, with and without --data. Never under site/.
-#   <out>/wrangler.jsonc            Pages project config: top-level AI binding; env.preview = AI + the question-log KV binding (t779u; no secrets, no env values)
+#   <out>/wrangler.jsonc            Pages project config: top-level AI binding; env.preview = AI + the question-log KV binding (t779u) + the members KV binding (t797s); no secrets, no env values)
 # Then runs tools/stage-zp-chat-verify.mjs (layout, esbuild bundle, notes not under site/).
 # <out-dir> must be absent or empty (nothing is deleted).
 # Deploy steps: see the t721u build report (how to stage, upload with wrangler pages deploy <out>/site, and set the
@@ -94,6 +94,12 @@ node "$REPO/tools/build-zp-library.mjs" "$BOOKS" "$OUT/zp-chat-data/notes-librar
 ZP_CHAT_LOG_KV_ID="69746c612c3244b3a22714d1a89cd44e"
 ZP_CHAT_LOG_BINDING="$(node --input-type=module -e "import('$REPO/shared/zp-chat-log.js').then((m) => process.stdout.write(m.BINDING))")"
 if [ -z "$ZP_CHAT_LOG_BINDING" ]; then echo "FAIL could not read BINDING from shared/zp-chat-log.js" >&2; exit 2; fi
+#    t797s: the members store (free KV namespace zp-members, created by the operator) is the SECOND preview-only binding. THIS LINE IS THE ONE OWNER of
+#    its namespace id (an id, not a secret); the binding NAME is owned by shared/zp-pay-config.js ENV_NAMES.membersKv and is read from there. Neither
+#    namespace is bound at the top level: production deployments of this project get neither. Order is stable: LOG, then MEMBERS.
+ZP_MEMBERS_KV_ID="4babe773f65d4a7b907d50798327f0dc"
+ZP_MEMBERS_BINDING="$(node --input-type=module -e "import('$REPO/shared/zp-pay-config.js').then((m) => process.stdout.write(m.ENV_NAMES.membersKv))")"
+if [ -z "$ZP_MEMBERS_BINDING" ]; then echo "FAIL could not read ENV_NAMES.membersKv from shared/zp-pay-config.js" >&2; exit 2; fi
 cat > "$OUT/wrangler.jsonc" <<JSONC
 {
   "name": "bz-zp-preview",
@@ -104,7 +110,8 @@ cat > "$OUT/wrangler.jsonc" <<JSONC
     "preview": {
       "ai": { "binding": "AI" },
       "kv_namespaces": [
-        { "binding": "$ZP_CHAT_LOG_BINDING", "id": "$ZP_CHAT_LOG_KV_ID" }
+        { "binding": "$ZP_CHAT_LOG_BINDING", "id": "$ZP_CHAT_LOG_KV_ID" },
+        { "binding": "$ZP_MEMBERS_BINDING", "id": "$ZP_MEMBERS_KV_ID" }
       ]
     }
   }

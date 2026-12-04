@@ -27,14 +27,14 @@
  * redeem twice; the in-memory store is per-isolate. Honest limit, not a bug to hide.
  * RATE LIMITS (existing owner shared/zp-chat-limits.js createLimiter, extended with windowMs / peek / record): failed sign-ins 5 per 15 min per email and
  * 20 per 15 min per IP -> 429; link requests 3 per 15 min per email and 10 per IP. Per-isolate memory: a brake, not a global quota (add a Cloudflare
- * rate-limiting rule before going live).
+ * rate-limiting rule before going live). t797s: when the ZP_MEMBERS KV is bound the same four limiters persist their counters in it (limitersFor below).
  */
 import { checkEmail } from './zp-email-check.js';
 import { createLimiter } from './zp-chat-limits.js';
 import { ZP_MAIL } from './zp-mail.js';
 import { ZP_TOKEN, emailHash, secretOk, signAccessToken, signPayToken, signSigninToken, verifySigninToken, payTokenPath } from './zp-access-token.js';
 import { issueAccessToken } from './zp-membership.js';
-import { getAccount, memberOf, normEmail, openStore, phKey, putAccount, usedKey } from './zp-member-store.js';
+import { getAccount, memberOf, normEmail, openStore, phKey, putAccount, rateStore, usedKey } from './zp-member-store.js';
 import { ZP_PASSWORD, checkPolicy, hashPassword, verifyDummy, verifyPassword } from './zp-password.js';
 import { LIMITS, PLANS, TTL, joinLabel, planById } from './zp-pay-config.js';
 
@@ -74,6 +74,17 @@ export function makeLimiters() {
   return { failEmail: mkLimiter(SIGNIN.failedSigninsPerEmail), failIp: mkLimiter(SIGNIN.failedSigninsPerIp), linkEmail: mkLimiter(SIGNIN.linksPerEmail), linkIp: mkLimiter(SIGNIN.linksPerIp) };
 }
 const DEFAULT_LIMITERS = makeLimiters();
+// t797s: with a DURABLE store (KV ZP_MEMBERS bound) the same four limiters, same counts and window, keep their counters in the store (shared/zp-member-store.js
+// rateStore, keys rl:<kind>:<hash>), so a redeploy / isolate recycle does not reset them. No binding (local tests): the per-isolate DEFAULT_LIMITERS. Eventually
+// consistent KV: a durable brake, not a perfect global quota. The limiter hooks may be async; callers await them.
+const KINDS = Object.freeze({ failEmail: SIGNIN.failedSigninsPerEmail, failIp: SIGNIN.failedSigninsPerIp, linkEmail: SIGNIN.linksPerEmail, linkIp: SIGNIN.linksPerIp });
+export function limitersFor(env) {
+  const store = openStore(env);
+  if (!store.durable) return DEFAULT_LIMITERS;
+  const out = {};
+  for (const kind of Object.keys(KINDS)) out[kind] = mkLimiter(KINDS[kind], { store: rateStore(store, kind, { limit: KINDS[kind], windowMs: SIGNIN.windowMs }) });
+  return out;
+}
 
 // counts-only log line (never an email, a token, a password or an IP). Tests spy on console.log.
 export function logCount(evt, fields = {}) {
@@ -105,7 +116,7 @@ export async function sessionFor({ env, host, now, email, acct, member, secret }
 }
 
 // ---------------- POST /api/zp-signin {email, password} ----------------
-export async function signIn({ body, ip, env, host, now, limiters = DEFAULT_LIMITERS } = {}) {
+export async function signIn({ body, ip, env, host, now, limiters = limitersFor(env) } = {}) {
   const b = body && typeof body === 'object' ? body : {};
   if (typeof b.email !== 'string' || typeof b.password !== 'string' || !b.password || b.email.length > LIMITS.emailMaxChars) return res(400, { ok: false, message: COPY.badRequest });
   const c = checkEmail(b.email);
@@ -113,14 +124,14 @@ export async function signIn({ body, ip, env, host, now, limiters = DEFAULT_LIMI
   const secret = secretOf(env);
   if (!secretOk(secret)) return res(503, { ok: false, message: COPY.unavailable });
   const eKey = await emailKey(c.email), iKey = ipKey(ip);
-  const gate = [limiters.failEmail.peek(eKey), limiters.failIp.peek(iKey)].find((d) => !d.allowed);
+  const gate = (await Promise.all([limiters.failEmail.peek(eKey), limiters.failIp.peek(iKey)])).find((d) => !d.allowed);
   if (gate) { logCount('zp-signin', { blocked: 1 }); return res(429, { ok: false, message: COPY.tooMany }, { retryAfterS: gate.retryAfterSec }); }
 
   const store = openStore(env);
   const acct = await getAccount(store, c.email);
   const good = acct && acct.pw ? await verifyPassword(b.password, acct.pw) : await verifyDummy(b.password);   // equal work on the no-account path
   if (!good) {
-    limiters.failEmail.record(eKey); limiters.failIp.record(iKey);
+    await Promise.all([limiters.failEmail.record(eKey), limiters.failIp.record(iKey)]);
     logCount('zp-signin', { failed: 1 });
     return res(401, { ok: false, message: COPY.badCredentials });
   }
@@ -128,7 +139,7 @@ export async function signIn({ body, ip, env, host, now, limiters = DEFAULT_LIMI
   const member = await memberOf(store, c.email);
   const session = await sessionFor({ env, host, now, email: c.email, acct, member, secret });
   if (!session && member.customerId) {                 // a paid member who is no longer active (canceled / refunded / revoked): the same neutral 401 as any failure
-    limiters.failEmail.record(eKey); limiters.failIp.record(iKey);
+    await Promise.all([limiters.failEmail.record(eKey), limiters.failIp.record(iKey)]);
     logCount('zp-signin', { failed: 1 });
     return res(401, { ok: false, message: COPY.badCredentials });
   }
@@ -147,14 +158,14 @@ export async function signIn({ body, ip, env, host, now, limiters = DEFAULT_LIMI
 
 // ---------------- POST /api/zp-signin-link {email} ----------------
 // -> { ...res(200 neutral), plan: null | { to, purpose, token, jti } }  The CALLER hands `plan` to shared/zp-deliver.js deliverSignin (planned only while sending is off).
-export async function requestLink({ body, ip, env, now, limiters = DEFAULT_LIMITERS } = {}) {
+export async function requestLink({ body, ip, env, now, limiters = limitersFor(env) } = {}) {
   const b = body && typeof body === 'object' ? body : {};
   if (typeof b.email !== 'string' || b.email.length > LIMITS.emailMaxChars) return res(400, { ok: false, message: COPY.badRequest });
   const c = checkEmail(b.email);
   if (!c.ok) return res(400, { ok: false, message: COPY.badRequest });
   const secret = secretOf(env);
   if (!secretOk(secret)) return res(503, { ok: false, message: COPY.unavailable });
-  const blocked = [limiters.linkEmail.check(await emailKey(c.email)), limiters.linkIp.check(ipKey(ip))].find((d) => !d.allowed);
+  const blocked = (await Promise.all([limiters.linkEmail.check(await emailKey(c.email)), limiters.linkIp.check(ipKey(ip))])).find((d) => !d.allowed);
   if (blocked) { logCount('zp-signin-link', { blocked: 1 }); return res(429, { ok: false, message: COPY.tooMany }, { retryAfterS: blocked.retryAfterSec }); }
 
   const store = openStore(env);

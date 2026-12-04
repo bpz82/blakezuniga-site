@@ -28,6 +28,7 @@ function expect(id, cond, detail = '') {
 }
 const imp = async (f) => { try { return await import(rel(f)); } catch (e) { return { __error: String(e.message).split('\n')[0] }; } };
 const LOG = await imp('shared/zp-chat-log.js');
+const MEMBERS_BIND = (await imp('shared/zp-pay-config.js')).ENV_NAMES.membersKv;   // t797s
 const LIM = await imp('shared/zp-chat-limits.js');
 const UI = await imp('shared/zp-chat-ui.js');
 expect('shared/zp-chat-log.js exists and exports BINDING, scrubQuestion, appendQuestion', !LOG.__error && LOG.BINDING === 'ZP_CHAT_LOG' && typeof LOG.scrubQuestion === 'function' && typeof LOG.appendQuestion === 'function', String(LOG.__error || ''));
@@ -312,19 +313,21 @@ if (STAGED_OUT && fs.existsSync(path.join(STAGED_OUT, 'wrangler.jsonc'))) {
     const pv = (w.env && w.env.preview) || {};
     const stageSrc = fs.readFileSync(path.join(ROOT, 'tools/stage-zp-chat-preview.sh'), 'utf8');
     const owned = /^ZP_CHAT_LOG_KV_ID="([0-9a-f]{32})"$/m.exec(stageSrc);
+    const ownedM = /^ZP_MEMBERS_KV_ID="([0-9a-f]{32})"$/m.exec(stageSrc);   // t797s
     expect('(g) no top-level kv_namespaces (production of this project gets no log)', !w.kv_namespaces);
-    expect(`(g) env.preview.kv_namespaces holds exactly { binding ${BIND}, id <the stage script's one id> }`, Array.isArray(pv.kv_namespaces) && pv.kv_namespaces.length === 1 && pv.kv_namespaces[0].binding === BIND && !!owned && pv.kv_namespaces[0].id === owned[1], JSON.stringify(pv.kv_namespaces));
-    expect('(g) the binding name appears once and exactly one namespace id is in the file', raw.split(BIND).length === 2 && (raw.match(/"id"\s*:/g) || []).length === 1);
+    expect(`(g) env.preview.kv_namespaces holds exactly { binding ${BIND}, id <the stage script's LOG id> } then { binding ${MEMBERS_BIND}, id <the stage script's MEMBERS id> } (t797s: was exactly one)`, Array.isArray(pv.kv_namespaces) && pv.kv_namespaces.length === 2 && pv.kv_namespaces[0].binding === BIND && !!owned && pv.kv_namespaces[0].id === owned[1] && pv.kv_namespaces[1].binding === MEMBERS_BIND && !!ownedM && pv.kv_namespaces[1].id === ownedM[1] && owned[1] !== ownedM[1], JSON.stringify(pv.kv_namespaces));
+    expect('(g) each binding name appears once and exactly two namespace ids are in the file (t797s: was one)', raw.split(BIND).length === 2 && raw.split(MEMBERS_BIND).length === 2 && (raw.match(/"id"\s*:/g) || []).length === 2);
     expect('(g) the AI binding is kept at the top level and repeated under env.preview', w.ai && w.ai.binding === 'AI' && pv.ai && pv.ai.binding === 'AI');
     expect('(g) no other bindings, no vars / secrets (keys: top level and env.preview)', Object.keys(w).every((k) => ['name', 'compatibility_date', 'pages_build_output_dir', 'ai', 'env'].includes(k)) && Object.keys(pv).every((k) => ['ai', 'kv_namespaces'].includes(k)) && Object.keys(w.env || {}).join() === 'preview');
-    expect('(g) the namespace id is written in the stage script only (no other tracked file holds it), the binding name is read from the module there', !!owned && /m\.BINDING/.test(stageSrc) && !/"binding":\s*"ZP_CHAT_LOG"/.test(stageSrc));
-    const idFiles = [];
-    if (owned) {
+    expect('(g) the namespace id is written in the stage script only (no other tracked file holds it), the binding name is read from the module there', !!owned && /m\.BINDING/.test(stageSrc) && !/"binding":\s*"ZP_CHAT_LOG"/.test(stageSrc) && /m\.ENV_NAMES\.membersKv/.test(stageSrc) && !/"binding":\s*"ZP_MEMBERS"/.test(stageSrc));
+    const idFiles = [], idFilesM = [];
+    if (owned && ownedM) {
       const ls2 = spawnSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
-      for (const p of (ls2.stdout || '').split('\0').filter(Boolean)) { if (/^(build-t640u|zp-chat-data)\//.test(p)) continue; try { if (fs.readFileSync(path.join(ROOT, p), 'utf8').includes(owned[1])) idFiles.push(p); } catch (_) { /* skip */ } }
+      for (const p of (ls2.stdout || '').split('\0').filter(Boolean)) { if (/^(build-t640u|zp-chat-data)\//.test(p)) continue; try { const txt = fs.readFileSync(path.join(ROOT, p), 'utf8'); if (txt.includes(owned[1])) idFiles.push(p); if (txt.includes(ownedM[1])) idFilesM.push(p); } catch (_) { /* skip */ } }
     }
     console.log(`info namespace id hits: ${idFiles.join(', ')}`);
     expect('(g) ONE OWNER of the namespace id: only tools/stage-zp-chat-preview.sh holds it (this check reads it from there)', idFiles.length === 1 && idFiles[0] === 'tools/stage-zp-chat-preview.sh', idFiles.join(', '));
+    expect('(g) t797s ONE OWNER of the members namespace id: only tools/stage-zp-chat-preview.sh holds it', idFilesM.length === 1 && idFilesM[0] === 'tools/stage-zp-chat-preview.sh', idFilesM.join(', '));
   }
   const v = spawnSync('node', [path.join(ROOT, 'tools/stage-zp-chat-verify.mjs'), STAGED_OUT], { encoding: 'utf8', timeout: 240000 });
   const vl = (v.stdout || '').split('\n');

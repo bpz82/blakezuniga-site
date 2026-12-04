@@ -15,6 +15,7 @@
  *                      pw = {alg:'pbkdf2-sha256', iter, salt, hash, setAt} (shared/zp-password.js). The webhook NEVER touches pw / pwVersion.
  *   ph:<email hash>    {at}  "this approved email has a password" marker, keyed by the token's 16-hex email hash (the notes page knows only the hash)
  *   used:<jti>         {at}  single-use mark of a sign-in link, written with a TTL = the token life
+ *   rl:<kind>:<hash>   t797s: sign-in / link rate-limit counters {t:[ms]}, ttlS = the window (rateStore below); durable stores only
  * ttlS: KV expirationTtl (KV needs >= 60 s); the memory store enforces the expiry itself. NOT ATOMIC: get-then-put can race (KV is eventually consistent).
  */
 import { ENV_NAMES } from './zp-pay-config.js';
@@ -66,6 +67,34 @@ const memoryStore = {
 export function openStore(env) {
   const kv = env && env[ENV_NAMES.membersKv];
   return kv && typeof kv.get === 'function' && typeof kv.put === 'function' ? kvStore(kv) : memoryStore;
+}
+
+// ---- rate-limit counters (t797s) ----
+// rateStore(store, kind, { limit, windowMs }) -> the { check, peek, record } hook shared/zp-chat-limits.js createLimiter takes as limits.store (ONE limiter,
+// no second implementation). Counters live in the SAME store as the accounts: key rl:<kind>:<sha-256(key) first 16 hex> (the caller's key is already an email
+// hash or an IP; neither is stored raw), value {t:[hit times in ms]}, ttlS = the window. Only meaningful when store.durable; shared/zp-signin.js
+// uses the in-memory limiter otherwise. HONEST LIMIT: KV is eventually consistent and get-then-put is not atomic, so concurrent requests and other
+// edge locations can undercount: this is a durable brake that survives a redeploy, not a perfect global quota.
+const hex16 = async (s) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].slice(0, 8).map((b) => b.toString(16).padStart(2, '0')).join('');
+export const rlKey = async (kind, key) => 'rl:' + kind + ':' + (await hex16(String(key || 'unknown').slice(0, 64)));
+export function rateStore(store, kind, { limit, windowMs }) {
+  const load = async (k, now) => {
+    const rec = await store.get(k);
+    return (rec && Array.isArray(rec.t) ? rec.t.filter((x) => Number.isFinite(x) && x > now - windowMs) : []);
+  };
+  const save = (k, t) => store.put(k, { t }, { ttlS: windowMs / 1000 });
+  const decide = async (key, now, write) => {
+    const k = await rlKey(kind, key);
+    const t = await load(k, now);
+    if (t.length >= limit) return { allowed: false, retryAfterSec: Math.max(1, Math.ceil((t[0] + windowMs - now) / 1000)), reason: 'minute' };
+    if (write) await save(k, [...t, now].slice(-limit));
+    return { allowed: true, retryAfterSec: 0, reason: 'ok' };
+  };
+  return {
+    check: (key, now) => decide(key, now, true),
+    peek: (key, now) => decide(key, now, false),
+    async record(key, now) { const k = await rlKey(kind, key); await save(k, [...(await load(k, now)), now].slice(-limit)); },
+  };
 }
 
 // ---- accounts ----

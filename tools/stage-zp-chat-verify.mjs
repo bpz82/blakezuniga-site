@@ -41,6 +41,8 @@ const imp = (rel) => import(pathToFileURL(path.join(HERE, '..', rel)).href);
 const { EMBED, unpackVectors, bytesFromBase64, idsHash } = await imp('shared/zp-chat-embed.js');
 const { DATA_FILES } = await imp('shared/zp-chat-retrieval.js');
 const { BINDING: LOG_BINDING } = await imp('shared/zp-chat-log.js');
+const { ENV_NAMES } = await imp('shared/zp-pay-config.js');   // t797s: the members KV binding name has ONE owner
+const MEMBERS_BINDING = ENV_NAMES.membersKv;
 // t737u fix2: a pool question byte-identical to a question already hand-typed in the PUBLIC probe lists reveals nothing
 // about the private notes, so the pool-leak scan skips exactly those (exact string equality, no substring, no normalizing).
 // The lists are imported, never copied: every string in TOPICAL_PROBES / OFF_TOPIC_PROBES and every .q in the check lists.
@@ -262,7 +264,7 @@ if (fs.existsSync(vecModule) && idx) {
 const cal = readJson(D(DATA_FILES.calibration), {});
 console.log(`info calibration model=${cal.model === EMBED.model ? 'EMBED.model' : cal.model ? 'other' : 'none'} minCosine=${typeof cal.minCosine === 'number' ? cal.minCosine.toFixed(4) : 'none'} pool=${pool.length}`);
 
-// 5. wrangler.jsonc (t779u): the question-log KV binding (name from shared/zp-chat-log.js) only under env.preview, exactly one KV id in the whole file,
+// 5. wrangler.jsonc (t779u): the question-log KV binding (name from shared/zp-chat-log.js) only under env.preview, exactly two KV ids in the whole file (t797s: the question log + the members store),
 //    none at the top level, no other binding kinds, the AI binding at the top level and under env.preview. No values are printed except the id (not a secret).
 try {
   const w = JSON.parse(fs.readFileSync(path.join(root, 'wrangler.jsonc'), 'utf8'));
@@ -271,11 +273,13 @@ try {
   const pv = (w.env && w.env.preview) || {};
   const kvPv = pv.kv_namespaces || [];
   const idMatches = JSON.stringify(w).match(/"id"\s*:\s*"([^"]+)"/g) || [];
-  kvPv.length === 1 && kvPv[0].binding === LOG_BINDING && /^[0-9a-f]{32}$/.test(kvPv[0].id || '')
-    ? ok(`wrangler: env.preview.kv_namespaces = [{ binding ${LOG_BINDING}, id ${kvPv[0].id} }] (binding name read from shared/zp-chat-log.js)`)
-    : bad('wrangler: env.preview.kv_namespaces must be exactly one { binding: BINDING, id: 32 hex }');
-  idMatches.length === 1 ? ok('wrangler: exactly one namespace id in the file') : bad(`wrangler: ${idMatches.length} id fields (expected 1)`);
-  JSON.stringify(w).split(LOG_BINDING).length === 2 ? ok(`wrangler: ${LOG_BINDING} appears once (env.preview only)`) : bad(`wrangler: ${LOG_BINDING} must appear exactly once`);
+  // t797s (re-targeted from "exactly one" to exactly these two, equally strict): LOG then MEMBERS, each a distinct 32-hex id, both only under env.preview
+  const hex32 = (e) => !!e && /^[0-9a-f]{32}$/.test(e.id || '');
+  kvPv.length === 2 && kvPv[0].binding === LOG_BINDING && kvPv[1].binding === MEMBERS_BINDING && hex32(kvPv[0]) && hex32(kvPv[1]) && kvPv[0].id !== kvPv[1].id && Object.keys(kvPv[0]).sort().join() === 'binding,id' && Object.keys(kvPv[1]).sort().join() === 'binding,id'
+    ? ok(`wrangler: env.preview.kv_namespaces = [{ binding ${LOG_BINDING}, id ${kvPv[0].id} }, { binding ${MEMBERS_BINDING}, id ${kvPv[1].id} }] (names read from shared/zp-chat-log.js and shared/zp-pay-config.js ENV_NAMES.membersKv)`)
+    : bad('wrangler: env.preview.kv_namespaces must be exactly two { binding, id: 32 hex }: LOG_BINDING then ENV_NAMES.membersKv, distinct ids');
+  idMatches.length === 2 ? ok('wrangler: exactly two namespace ids in the file (one per binding)') : bad(`wrangler: ${idMatches.length} id fields (expected 2)`);
+  JSON.stringify(w).split(LOG_BINDING).length === 2 && JSON.stringify(w).split(MEMBERS_BINDING).length === 2 ? ok(`wrangler: ${LOG_BINDING} and ${MEMBERS_BINDING} each appear once (env.preview only)`) : bad(`wrangler: ${LOG_BINDING} and ${MEMBERS_BINDING} must each appear exactly once`);
   w.ai && w.ai.binding === 'AI' ? ok('wrangler: top-level AI binding kept') : bad('wrangler: top-level AI binding missing');
   pv.ai && pv.ai.binding === 'AI' ? ok('wrangler: env.preview repeats the AI binding (Pages does not inherit bindings)') : bad('wrangler: env.preview AI binding missing');
   const kinds = new Set([...Object.keys(w), ...Object.keys(pv)]);
