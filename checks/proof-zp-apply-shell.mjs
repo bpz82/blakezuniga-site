@@ -40,7 +40,7 @@ const FN = 'functions/api/zp-apply.js';
 const EMAIL = 'emails/zp-24h-access.html';
 const RENDER = 'emails/zp-24h-access.render.mjs';
 const PREVIEW = 'emails/zp-24h-access-preview.html';
-const WELCOME = 'zuniga-philosophy/welcome/index.html';
+const WELCOME = 'zp-member/notes/index.html';   // t787u RE-TARGET: the welcome page is gone; the notes page is the member landing page
 const LANDING = 'zuniga-philosophy/zp-landing.js';
 const PNGS = ['hero.png', 'photo-1.png', 'photo-2.png', 'photo-3.png'].map((f) => 'assets/email-placeholders/' + f);
 
@@ -50,7 +50,7 @@ for (const f of [...SHARED_NEW, FN, EMAIL, RENDER, PREVIEW, WELCOME, ...PNGS]) t
 const welcomeBytes = exists(WELCOME) ? fs.statSync(rel(WELCOME)).size : 0;
 // t718u MEASUREMENT CHANGE (Blake: the 3D welcome page is the email hero's link target): the welcome page is no longer a stub.
 // Was: welcomeBytes < 1.2 KB. Now: < 12 KB (the live scene + poster fallback). Still noindex.
-t('welcome page is noindex and under 12 KB (t718u MC: was the < 1.2 KB stub)', welcomeBytes > 0 && welcomeBytes < 12 * 1024 && /noindex/.test(rd(WELCOME)), `${welcomeBytes} B`);
+t('notes (member landing) page is noindex and under 12 KB (t787u RE-TARGET of the welcome-page row; same bound)', welcomeBytes > 0 && welcomeBytes < 12 * 1024 && /noindex/.test(rd(WELCOME)), `${welcomeBytes} B`);
 
 // ---------------------------------------------------------------- 1. email typo guard (pure)
 section('1. checkEmail (typo / TLD / shape)');
@@ -354,7 +354,7 @@ if (!RN.__err && typeof RN.renderAccessEmail === 'function') {
   t('the sample render carries the trial hours from the offer (Valid for 24 hours; the heading reads Your 24 hours start now)', !!OF2 && out.includes(`Valid for ${OF2.ZP_OFFER.trialHours} hours`) && out.includes(`Your ${OF2.ZP_OFFER.trialHours} hours start now`));
   // t718u MEASUREMENT CHANGE: the hero is the animated gold GIF (was the hero.png placeholder); the photos are still placeholders
   t('the sample render names the images (hero GIF + 3 photo placeholders)', ['zp-gold-title.gif', 'photo-1.png', 'photo-2.png', 'photo-3.png'].every((n) => out.includes(n)));
-  t('the sample render links the hero to the welcome page', /href="\.\.\/zuniga-philosophy\/welcome\/"[^>]*>\s*<img[^>]*zp-gold-title\.gif/.test(out));
+  t('the sample render links the hero to the notes (member landing) page', /href="\.\.\/zp-member\/notes\/"[^>]*>\s*<img[^>]*zp-gold-title\.gif/.test(out));
   const refuses = (vals) => { try { renderAccessEmail(TPL, { ...SAMPLE, ...vals }); return false; } catch (_) { return true; } };
   t('rejects javascript: in a URL token', refuses({ access_url: 'javascript:alert(1)' }));
   t('rejects JaVaScRiPt: (case) and leading-space javascript:', refuses({ access_url: 'JaVaScRiPt:alert(1)' }) && refuses({ welcome_url: ' javascript:alert(1)' }));

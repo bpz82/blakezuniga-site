@@ -12,6 +12,10 @@
 // 3. Notes stay out of site/: no passage of the index (>= 60 chars) and no pool question appears in any text file under
 //    <out>/site, and no data file name (DATA_FILES) exists under site/.
 // 4. Vectors (t737u): when the vectors module is non-empty it unpacks, and it is bound to THIS index (count + idsHash).
+// 5. (t787u) the members' notes page library: present beside the functions, well-formed, no excluded book, consistent counts, and NO text of
+//    it anywhere under <out>/site (every quote >= 30 chars in every text file; a deterministic sample in every other file). With
+//    --expect-copy-counts (the stage script passes it for the real books.clean.json) the quote count must equal the number in the landing
+//    line (zuniga-philosophy/zp-fit.js COPY_LINES[2], the one owner) and the book count must be under 40 ("almost 40 books").
 // Output: counts, sizes and file names only. Exit 0 = PASS, 1 = FAIL, 2 = usage.
 import fs from 'node:fs';
 import os from 'node:os';
@@ -26,6 +30,7 @@ const args = process.argv.slice(2);
 const out = args.find((a) => !a.startsWith('--'));
 const withEmbed = args.includes('--with-embed');
 const withWrangler = args.includes('--wrangler');
+const expectCopyCounts = args.includes('--expect-copy-counts');
 if (!out) { console.error('usage: stage-zp-chat-verify.mjs <out-dir> [--with-embed] [--wrangler]'); process.exit(2); }
 const root = path.resolve(out);
 const fails = [];
@@ -49,12 +54,13 @@ const need = [
   'shared/zp-chat-contract.js', 'shared/zp-chat-persona.js', 'shared/zp-chat-retrieval.js',
   'shared/zp-chat-setanswers.js', 'shared/zp-chat-engines.js', 'shared/zp-chat-limits.js', 'shared/zp-chat-gate.js',
   'shared/zp-chat-embed.js', 'shared/zp-chat-suggest.js',
-  D(DATA_FILES.index), D(DATA_FILES.vectorsModule), D(DATA_FILES.calibration), D(DATA_FILES.suggestions),
+  D(DATA_FILES.index), D(DATA_FILES.vectorsModule), D(DATA_FILES.calibration), D(DATA_FILES.suggestions), D(DATA_FILES.library),   // t787u: the library beside the functions
+  'functions/api/zp-library.js', 'shared/zp-library-ui.js', 'shared/zp-library-exclusions.js',
   'wrangler.jsonc', 'site/index.html',
 ];
 for (const f of need) (fs.existsSync(path.join(root, f)) ? ok(`layout ${f}`) : bad(`layout missing ${f}`));
 // 1b. COMBINED PREVIEW (landing + chat + pay), ASSERT ONLY: the pay functions + their lib + shared modules, the email previews, the
-// member pages and the welcome page all ship; the apply / access functions ship; and the notes data stays out of site/ (section 3).
+// member pages (the notes page is the member landing page) all ship; the apply / access functions ship; and the notes data stays out of site/ (section 3).
 const needCombined = [
   'functions/api/zp-checkout.js', 'functions/api/zp-webhook.js', 'functions/api/zp-claim.js', 'functions/api/zp-notes.js',
   'functions/api/zp-session.js', 'functions/api/zp-mock-pay.js', 'functions/api/zp-apply.js', 'functions/api/zp-access.js',
@@ -63,14 +69,17 @@ const needCombined = [
   'shared/zp-pay-config.js', 'shared/zp-pay-provider-mock.js', 'shared/zp-pay-provider-stripe.js', 'shared/zp-membership.js',
   'shared/zp-member-store.js', 'shared/zp-crypto.js', 'shared/zp-join.js', 'shared/zp-access-prices.js', 'shared/zp-theme.js',
   'site/zp-member/zp-member.js', 'site/zp-member/zp-member.css', 'site/zp-member/notes/index.html', 'site/zp-member/success/index.html',
-  'site/zp-member/mock-checkout/index.html', 'site/zuniga-philosophy/index.html', 'site/zuniga-philosophy/welcome/index.html',
+  'site/zp-member/mock-checkout/index.html', 'site/zuniga-philosophy/index.html', 'site/zp-member/notes/zp-notes-page.js',
   'site/zp-chat/index.html', 'site/emails/zp-application-received-preview.html', 'site/emails/zp-24h-access-preview.html',
   'site/emails/zp-approved-preview.html', 'site/emails/zp-approved.html',   // t774u: Email 2 (the preview fetches the template beside it)
   // Job 4 Step 2: the acceptance gate (the module + the two Pages middleware files; the pages themselves are served only through them)
-  'shared/zp-accept-gate.js', 'shared/zp-access-token.js', 'functions/zp-member/_middleware.js', 'functions/zuniga-philosophy/welcome/_middleware.js',
+  'shared/zp-accept-gate.js', 'shared/zp-access-token.js', 'functions/zp-member/_middleware.js',
   'functions/api/zp-pay.js', // t775u: the signed pay-link endpoint (ASSERT only: staged, and the bundle check below covers every functions/ route)
 ];
 for (const f of needCombined) (fs.existsSync(path.join(root, f)) ? ok(`combined ${f}`) : bad(`combined missing ${f}`));
+// t787u: the separate welcome page is gone: neither the page nor its middleware may ship
+const GONE = ['site/zuniga-philosophy/' + 'welcome' + '/index.html', 'functions/zuniga-philosophy/' + 'welcome' + '/_middleware.js'];   // built from parts: no live path literal of the removed page
+for (const f of GONE) (!fs.existsSync(path.join(root, f)) ? ok(`gone (t787u): ${f}`) : bad(`${f} is staged (the welcome page is removed)`));
 // the cover must not carry Join or a price (Blake t728u): the staged cover files hold no zp-join / zp-pay-config reference
 for (const f of ['site/zuniga-philosophy/index.html', 'site/zuniga-philosophy/zp-landing.js']) {
   const p = path.join(root, f);
@@ -87,7 +96,7 @@ else !fs.existsSync(embedFile) ? ok('embed endpoint functions/api/zp-embed.js NO
 const fnDir = path.join(root, 'functions/api');
 const entries = fs.existsSync(fnDir) ? fs.readdirSync(fnDir).filter((f) => f.endsWith('.js')).map((f) => path.join(fnDir, f)) : [];
 // Job 4 Step 2: the two gate middleware files are bundled too (every import must resolve in the staged layout)
-const middlewares = ['functions/zp-member/_middleware.js', 'functions/zuniga-philosophy/welcome/_middleware.js'].map((f) => path.join(root, f)).filter((f) => fs.existsSync(f));
+const middlewares = ['functions/zp-member/_middleware.js'].map((f) => path.join(root, f)).filter((f) => fs.existsSync(f));
 const dir = process.env.ZP_ESBUILD_DIR || '/workspace/website/chat-tools-t721u';
 let esbuild = null;
 try {
@@ -166,7 +175,7 @@ if (idx) {
   const long = idx.passages.map((p) => p.text).filter((t) => t.length >= 60);
   const siteRoot = path.join(root, 'site');
   let leaks = 0, poolLeaks = 0, named = 0, files = 0;
-  const names = new Set([DATA_FILES.index, DATA_FILES.vectorsBin, DATA_FILES.vectorsModule, DATA_FILES.calibration, DATA_FILES.suggestions]);
+  const names = new Set([DATA_FILES.index, DATA_FILES.vectorsBin, DATA_FILES.vectorsModule, DATA_FILES.calibration, DATA_FILES.suggestions, DATA_FILES.library]);
   // Text-like files only (notes are text; scanning every image or font would take minutes for no gain).
   const TEXT = /\.(html?|m?js|cjs|css|json|txt|md|xml|svg|webmanifest|map)$/i;
   if (fs.existsSync(siteRoot)) {
@@ -184,6 +193,50 @@ if (idx) {
   named === 0 ? ok('no private data file (index, vectors, calibration, suggestions) under site/') : bad(`${named} private data file(s) under site/`);
 } else {
   bad(`${D(DATA_FILES.index)} missing, cannot check the site`);
+}
+
+// 5. the notes page library (t787u)
+const lib = readJson(D(DATA_FILES.library), null);
+const libOk = lib && lib.v === 1 && Array.isArray(lib.books) && Array.isArray(lib.quotes);
+libOk ? ok(`library ${D(DATA_FILES.library)}: v1, ${lib.books.length} books, ${lib.quotes.length} quotes`) : bad(`${D(DATA_FILES.library)} missing or malformed`);
+if (libOk) {
+  const { isExcludedBook } = await imp('shared/zp-library-exclusions.js');
+  const { COPY_LINES } = await import(pathToFileURL(path.join(HERE, '..', 'zuniga-philosophy', 'zp-fit.js')).href);
+  const ids = new Set(lib.books.map((b) => b.id));
+  const per = new Map();
+  for (const q of lib.quotes) per.set(q.bookId, (per.get(q.bookId) || 0) + 1);
+  const shapeOk = lib.books.every((b) => Object.keys(b).sort().join() === 'author,count,id,title' && typeof b.id === 'string' && typeof b.title === 'string')
+    && lib.quotes.every((q) => Object.keys(q).sort().join() === 'bookId,id,text' && typeof q.text === 'string' && q.text.length > 0 && ids.has(q.bookId));
+  shapeOk ? ok('library shape: books {id,title,author,count}, quotes {id,bookId,text}, every quote has a known book, no other field') : bad('library has extra / missing fields or a quote with an unknown book');
+  lib.books.every((b) => per.get(b.id) === b.count) && ids.size === lib.books.length ? ok('library counts: each book.count equals its quotes; book ids unique') : bad('library book counts do not match its quotes');
+  lib.books.some((b) => isExcludedBook(b)) ? bad('library holds an excluded book (shared/zp-library-exclusions.js)') : ok('library holds no excluded book');
+  if (expectCopyCounts) {
+    const n = Number((/^\d+/.exec(COPY_LINES[2]) || [])[0]);
+    lib.quotes.length === n ? ok(`library quotes ${lib.quotes.length} === the landing line number ${n} (zp-fit.js COPY_LINES[2])`) : bad(`library quotes ${lib.quotes.length} !== landing line number ${n}`);
+    lib.books.length < 40 ? ok(`library books ${lib.books.length} < 40 ("almost 40 books")`) : bad(`library books ${lib.books.length} is not under 40`);
+  }
+  // the leak scan: no library text anywhere under site/. Every quote >= 30 chars in every text file; every other file (fonts, images) a deterministic
+  // sample (every SAMPLE_STEP-th quote, plus the first and last quote of each book), files up to BIN_MAX bytes.
+  const SAMPLE_STEP = 16, BIN_MAX = 8 * 1024 * 1024;
+  const longQ = lib.quotes.map((q) => q.text).filter((t) => t.length >= 30);
+  const first = new Set(), last = new Map();
+  for (const q of lib.quotes) { if (!first.has(q.bookId)) { first.add(q.bookId); } last.set(q.bookId, q.text); }
+  const seen = new Set();
+  const sample = new Set(lib.quotes.filter((q, i) => { const f = !seen.has(q.bookId); seen.add(q.bookId); return f || i % SAMPLE_STEP === 0; }).map((q) => q.text).concat([...last.values()]).filter((t) => t.length >= 30));
+  const siteRoot2 = path.join(root, 'site');
+  let libLeaks = 0, nText = 0, nBin = 0;
+  const TEXT2 = /\.(html?|m?js|cjs|css|json|txt|md|xml|svg|webmanifest|map|csv|tsv)$/i;
+  if (fs.existsSync(siteRoot2)) {
+    for (const f of walk(siteRoot2)) {
+      const isText = TEXT2.test(f);
+      if (!isText && fs.statSync(f).size > BIN_MAX) continue;
+      const buf = fs.readFileSync(f);
+      const hit = isText ? (() => { nText++; const body = buf.toString('utf8'); return longQ.some((t) => body.includes(t)); })()
+        : (() => { nBin++; return [...sample].some((t) => buf.includes(t)); })();
+      if (hit) { libLeaks++; console.log(`  library text in ${path.relative(root, f)}`); }
+    }
+  }
+  libLeaks === 0 ? ok(`no library text (${longQ.length} quotes >= 30 chars in ${nText} text files; ${sample.size}-quote sample in ${nBin} other files) under site/`) : bad(`${libLeaks} site file(s) contain library text`);
 }
 
 // 4. vectors bound to this index

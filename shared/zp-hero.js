@@ -4,7 +4,7 @@
  *   width / height: the GIF and the hero <img> in CSS px (600 x 338, 16:9-ish). The scene renders at this size, the capture
  *     writes this size, the renderer sets width / height attributes from it. Nobody else types 600 or 338.
  *   path:   the GIF, relative to the site root (served on the preview origin; the email uses linkOrigin + '/' + path).
- *   poster: the first frame as a PNG (the welcome page fallback when WebGL or the scene is off).
+ *   poster: the first frame as a PNG (the notes page fallback when WebGL or the scene is off).
  * Re-capture: node tools/capture-gold-gif.mjs (see its header).
  */
 export const ZP_HERO = Object.freeze({

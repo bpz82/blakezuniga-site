@@ -1,5 +1,5 @@
 /*
- * functions/api/zp-access.js (t717u, Blake t717u). Cloudflare Pages Function at /api/zp-access. The welcome page will call it with
+ * functions/api/zp-access.js (t717u, Blake t717u). Cloudflare Pages Function at /api/zp-access. The notes page calls it with
  * the token from its link (?t=...). It VERIFIES a token and answers the name and the expiry. It does not redeem, store or count
  * anything (the token is stateless; a single-use store is the next step, see shared/zp-access-token.js).
  *

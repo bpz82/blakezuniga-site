@@ -5,6 +5,8 @@
 // globalThis.fetch is replaced by a blocker so no handler can reach the network.
 // Usage: node tools/zp-pay-dev-server.mjs [port]   (default 8788; listens on 127.0.0.1; open http://localhost:<port>/zuniga-philosophy/)
 // Import { start } to run it in-process: const s = await start(0); s.port; await s.close();
+// t787u: start(port, { layout }) routes /api/* to <layout>/functions/api/<name>.js instead of the repo's own functions/ (a staged-like layout: functions/,
+// shared/, zp-chat-data/ beside each other, e.g. one holding an INVENTED notes-library.json fixture, so GET /api/zp-library works without the private file).
 import fs from 'node:fs';
 import path from 'node:path';
 import http from 'node:http';
@@ -12,9 +14,10 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.glb': 'model/gltf-binary' };
-const ROUTES = new Set(['zp-checkout', 'zp-webhook', 'zp-claim', 'zp-mock-pay', 'zp-notes', 'zp-session']);
+const ROUTES = new Set(['zp-checkout', 'zp-webhook', 'zp-claim', 'zp-mock-pay', 'zp-notes', 'zp-session', 'zp-library', 'zp-signin', 'zp-signin-link', 'zp-password']);   // t792u: the sign-in functions
 
-export async function start(port = 8788) {
+export async function start(port = 8788, opts = {}) {
+  const fnRoot = opts.layout ? path.resolve(opts.layout) : ROOT;
   globalThis.fetch = async (u) => { throw new Error('zp-pay-dev-server: network blocked (' + String(u).slice(0, 80) + ')'); };
   const env = {};
   const mods = {};
@@ -25,7 +28,7 @@ export async function start(port = 8788) {
       const m = /^\/api\/([a-z-]+)$/.exec(url.pathname);
       if (m) {
         if (!ROUTES.has(m[1])) { r.writeHead(404); return r.end(); }
-        mods[m[1]] = mods[m[1]] || await import(pathToFileURL(path.join(ROOT, 'functions/api', m[1] + '.js')).href);
+        mods[m[1]] = mods[m[1]] || await import(pathToFileURL(path.join(fnRoot, 'functions/api', m[1] + '.js')).href);
         const fn = mods[m[1]]['onRequest' + q.method[0] + q.method.slice(1).toLowerCase()] || mods[m[1]].onRequest;
         if (!fn) { r.writeHead(405); return r.end(); }
         const chunks = [];
@@ -46,6 +49,23 @@ export async function start(port = 8788) {
       let f = path.join(ROOT, decodeURIComponent(url.pathname));
       if (!f.startsWith(ROOT) || /(^|\/)(functions|\.git)(\/|$)/.test(path.relative(ROOT, f))) { r.writeHead(404); return r.end(); }
       try { if (fs.statSync(f).isDirectory()) f = path.join(f, 'index.html'); } catch (_) { }
+      // t792u: with { gate: true } /zp-member/* goes through the REAL Pages middleware (functions/zp-member/_middleware.js: the acceptance gate), so a
+      // visitor with no cookie gets the by-invitation page (with the sign-in form) exactly as in production. Off by default (the older tools do not need it).
+      if (opts.gate && url.pathname.startsWith('/zp-member/')) {
+        const mw = mods.__gate = mods.__gate || await import(pathToFileURL(path.join(fnRoot, 'functions/zp-member/_middleware.js')).href);
+        const headers = new Headers();
+        for (const [k, v] of Object.entries(q.headers)) if (typeof v === 'string') headers.set(k, v);
+        const next = async () => { try { return new Response(fs.readFileSync(f), { status: 200, headers: { 'content-type': MIME[path.extname(f).toLowerCase()] || 'application/octet-stream' } }); } catch (_) { return new Response(null, { status: 404 }); } };
+        const res = await mw.onRequest({ request: new Request(url, { method: q.method, headers }), env, params: {}, data: {}, waitUntil() {}, next });
+        const out = Buffer.from(await res.arrayBuffer());
+        const h = {};
+        res.headers.forEach((v, k) => { h[k] = v; });
+        const sc = res.headers.getSetCookie ? res.headers.getSetCookie() : [];
+        if (sc.length) h['set-cookie'] = sc;
+        log.push(`${q.method} ${url.pathname} ${res.status}`);
+        r.writeHead(res.status, h);
+        return r.end(out);
+      }
       fs.readFile(f, (e, b) => {
         if (e) { r.writeHead(404); return r.end(); }
         r.writeHead(200, { 'content-type': MIME[path.extname(f).toLowerCase()] || 'application/octet-stream', 'cache-control': 'no-store' });

@@ -3,14 +3,14 @@
  *   mock-checkout  shows the plan + price (shared/zp-pay-config.js), 'Pay (mock)' POSTs /api/zp-mock-pay then goes to the success url;
  *                  'Cancel' goes back to the payer's own pay link when the page url carries the PAY_CANCEL_PARAM param and it passes
  *                  safeCancelPath (shared/zp-pay-config.js: only PATHS.payLink?p=<token>; t776u, like Stripe's cancel_url), else to
- *                  PATHS.cancel (the welcome page). Anything else (other site, //host, javascript:, a second query) -> PATHS.cancel.
+ *                  PATHS.cancel (the notes page). Anything else (other site, //host, javascript:, a second query) -> PATHS.cancel.
  *                  The page carries the TEST MODE banner in its HTML.
  *   success        GET /api/zp-claim?session_id=... (sets the HttpOnly access cookie) -> "You're in." + a link to the notes.
  *                  After the claim attempt (success or failure) ?session_id= is stripped from the address bar / history with
  *                  history.replaceState (zp-pay5 F2), other params and the hash kept.
- *   notes          GET /api/zp-notes with credentials -> the notes, or the members-only message on 401 / 403.
+ *   notes          t787u: the member landing page (library + search + chat): zp-notes-page.js. The library comes from GET /api/zp-library.
  * The pages are shells: no note text ships in any static file (the notes come only from the gated API). Text is set with
- * textContent only. No globals. The title face is loaded through shared/assets.js loadFont (its one owner); its family name is
+ * textContent / text nodes only. No globals. The title face is loaded through shared/assets.js loadFont (its one owner); its family name is
  * ZP_FONT.titleFamily (shared/zp-theme.js), not typed here.
  * t727u/t728u (Blake: light mode, only titles in the Mission font): installTheme(document, { surface: 'pay' }) (shared/zp-theme.js, the
  * one owner of the ZP fonts + colours) runs first; it reuses the page's static <style id="zp-theme-tokens"> (same text, no rewrite) and
@@ -73,27 +73,8 @@ async function success() {
 }
 
 async function notes() {
-  try {
-    const res = await fetch('/api/zp-notes', { credentials: 'same-origin' });
-    if (res.status === 200) {
-      const j = await res.json();
-      const list = $('zpm-list');
-      for (const n of (j && Array.isArray(j.notes) ? j.notes : [])) {
-        const li = document.createElement('li');
-        const book = document.createElement('p');
-        book.className = 'zpm-book';
-        book.textContent = String(n.book || '');
-        const text = document.createElement('p');
-        text.textContent = String(n.text || '');
-        li.append(book, text);
-        list.append(li);
-      }
-      show('zpm-sample', !!(j && j.sample));
-      show('zpm-member');
-      return;
-    }
-  } catch (_) { /* falls through */ }
-  show('zpm-locked');
+  // t787u: the notes page is the member landing page (library + chat): its logic is zp-notes-page.js (imported only on this page)
+  try { (await import('./notes/zp-notes-page.js')).run(); } catch (_) { show('zpn-failed'); }
 }
 
 const run = { 'mock-checkout': mockCheckout, success, notes }[document.body.dataset.page];

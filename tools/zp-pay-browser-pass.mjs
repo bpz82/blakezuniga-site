@@ -5,7 +5,7 @@
 // mode). Network: only localhost and the page's own three.js CDN (cdn.jsdelivr.net, from the landing's importmap) are let through;
 // every other request is aborted and FAILS the pass (api.stripe.com included). Closes every server / browser it started.
 // Measures the landing (one screen, Join row on one line, hero >= 38% of h) and walks: Join Monthly -> mock checkout -> Pay (mock)
-// -> success (cookie set) -> notes (sample notes); then a fresh context (no cookie) -> notes = members-only message.
+// -> success (cookie set) -> notes (the library, t787u); then a fresh context (no cookie) -> notes = members-only message.
 // Usage: node tools/zp-pay-browser-pass.mjs [out dir]   (default /workspace/website/module-system-notes/build-t640u). Exit 0 = all ok.
 import fs from 'node:fs';
 import os from 'node:os';
@@ -13,7 +13,7 @@ import path from 'node:path';
 import { launchBrowser, loadPlaywright } from './zp-pw-launch.mjs';
 import { fileURLToPath } from 'node:url';
 import { start } from './zp-pay-dev-server.mjs';
-import { joinLabel, priceLabel } from '../shared/zp-pay-config.js'; // combined preview: the price words come from the one owner, not typed here
+import { PATHS, joinLabel, priceLabel } from '../shared/zp-pay-config.js'; // combined preview: the price words come from the one owner, not typed here
 // COMBINED PREVIEW NOTE: the cover no longer carries the Join row (Blake t728u / Job 4), so the landing half of this tool (.zp-join) does
 // not apply to the cover any more; the mock-checkout / success / notes half is reached by direct URL until Step 2 gates /zp-member/*.
 
@@ -24,7 +24,12 @@ const ok = (name, cond, extra = '') => { if (!cond) fails++; console.log(`${cond
 
 const PW = loadPlaywright(); // the one loader: tools/zp-pw-launch.mjs
 if (!ok('Playwright available', !!PW)) process.exit(1);
-const srv = await start(0);
+// t787u: a staged-like layout (functions/ + shared/ + emails/ + zp-chat-data/notes-library.json = the INVENTED fixture) so GET /api/zp-library works here
+const LAYOUT = fs.mkdtempSync(path.join(os.tmpdir(), 'zp-pay-pass-'));
+for (const d of ['functions', 'shared', 'emails']) fs.cpSync(path.join(HERE, '..', d), path.join(LAYOUT, d), { recursive: true });
+fs.mkdirSync(path.join(LAYOUT, 'zp-chat-data'), { recursive: true });
+fs.copyFileSync(path.join(HERE, '..', 'checks', 'fixtures', 'zp-library.fixture.json'), path.join(LAYOUT, 'zp-chat-data', 'notes-library.json'));
+const srv = await start(0, { layout: LAYOUT });
 const base = `http://localhost:${srv.port}`;
 const browser = await launchBrowser(PW);
 const blocked = [];
@@ -92,18 +97,19 @@ try {
     ok(`${vp}: the access cookie is not readable from page JS`, !/zp_access/.test(jsCookie));
     if (vp === 'phone') await shot(page, 'zp-pay-success-phone.png');
     await Promise.all([page.waitForURL(/\/zp-member\/notes\//, { timeout: 20000 }), page.click('text=Open the notes')]);
-    await page.waitForSelector('#zpm-member:not([hidden]), #zpm-locked:not([hidden])', { timeout: 15000 });
-    const no = await page.evaluate(() => ({ member: !document.getElementById('zpm-member').hidden, items: document.querySelectorAll('#zpm-list li').length, first: (document.querySelector('#zpm-list li p:last-child') || {}).textContent || '' }));
-    ok(`${vp}: notes page (member) renders the 3 sample notes`, no.member && no.items === 3 && /SAMPLE NOTE/.test(no.first), JSON.stringify(no));
+    await page.waitForSelector('#zpn-books .zpl-book, #zpn-locked:not([hidden]), #zpn-failed:not([hidden])', { timeout: 15000 });
+    // t787u RE-TARGET: the notes page is the library + chat page now (an INVENTED fixture library via the layout below), not 3 sample notes
+    const no = await page.evaluate(() => ({ books: document.querySelectorAll('#zpn-books .zpl-book').length, locked: !document.getElementById('zpn-locked').hidden }));
+    ok(`${vp}: notes page (member) lists the fixture library's books`, no.books >= 1 && !no.locked, JSON.stringify(no));
     if (vp === 'phone') await shot(page, 'zp-pay-notes-member-phone.png');
     ok(`${vp}: no page errors`, errs.length === 0, errs.join(' | '));
     await ctx.close();
 
     const fresh = await newPage(vp);
-    await fresh.page.goto(base + '/zp-member/notes/', { waitUntil: 'load' });
-    await fresh.page.waitForSelector('#zpm-member:not([hidden]), #zpm-locked:not([hidden])', { timeout: 15000 });
-    const nm = await fresh.page.evaluate(() => ({ locked: !document.getElementById('zpm-locked').hidden, text: document.querySelector('#zpm-locked p').textContent, items: document.querySelectorAll('#zpm-list li').length, html: document.documentElement.outerHTML }));
-    ok(`${vp}: notes page (no cookie) shows "Members only. Apply for access or join." and no notes`, nm.locked && nm.text === 'Members only. Apply for access or join.' && nm.items === 0 && !/SAMPLE NOTE/.test(nm.html));
+    await fresh.page.goto(base + PATHS.notes, { waitUntil: 'load' });
+    await fresh.page.waitForSelector('#zpn-books .zpl-book, #zpn-locked:not([hidden]), #zpn-failed:not([hidden])', { timeout: 15000 });
+    const nm = await fresh.page.evaluate(() => ({ locked: !document.getElementById('zpn-locked').hidden, text: document.querySelector('#zpn-locked p').textContent, books: document.querySelectorAll('#zpn-books .zpl-book').length, html: document.documentElement.outerHTML }));
+    ok(`${vp}: notes page (no cookie) shows "Members only. Apply for access." and no books`, nm.locked && nm.text === 'Members only. Apply for access.' && nm.books === 0 && !/bridge/i.test(nm.html));
     if (vp === 'phone') await shot(fresh.page, 'zp-pay-notes-nonmember-phone.png');
     await fresh.ctx.close();
   }

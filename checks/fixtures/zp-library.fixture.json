@@ -1,0 +1,14 @@
+{
+  "v": 1,
+  "books": [
+    { "id": "fx-bridge", "title": "The Paper Bridge", "author": "Mira Okonkwo", "count": 3 },
+    { "id": "fx-anvil", "title": "An Anvil Remembers", "author": "José Quill", "count": 2 }
+  ],
+  "quotes": [
+    { "id": "fxb-1", "bookId": "fx-bridge", "text": "A bridge of paper holds exactly as much as the walker believes." },
+    { "id": "fxb-2", "bookId": "fx-bridge", "text": "Café lanterns burn longer than the clocks admit." },
+    { "id": "fxb-6", "bookId": "fx-bridge", "text": "Every river keeps its own appointments." },
+    { "id": "fxa-1", "bookId": "fx-anvil", "text": "The anvil remembers every hammer, forgives none of them." },
+    { "id": "fxa-2", "bookId": "fx-anvil", "text": "Naïve sparks still light the real fire." }
+  ]
+}

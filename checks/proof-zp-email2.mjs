@@ -36,12 +36,13 @@ const SUBJECT = 'Your 24-hour access is ready';
 const TITLE_STACK = "'Zuniga Mission', 'Times New Roman', Times, serif";
 const BODY_STACK = "'Times New Roman', Times, serif";
 const PAPER = '#f8f5ee', INK = '#1d1a16';
-const ACCESS = 'https://zp.example.test/zuniga-philosophy/welcome/?t=PLACEHOLDER-TOKEN-NOT-VALID';
+const ACCESS = 'https://zp.example.test/zp-member/notes/?t=PLACEHOLDER-TOKEN-NOT-VALID';
 const PAY_M = 'https://zp.example.test/api/zp-pay?p=PLACEHOLDER-PAY-MONTHLY-NOT-VALID.' + 'A'.repeat(43);   // t775u: the two pay buttons' own signed per-plan links (placeholders here)
 const PAY_L = 'https://zp.example.test/api/zp-pay?p=PLACEHOLDER-PAY-LIFETIME-NOT-VALID.' + 'B'.repeat(43);
 // t776u MEASUREMENT CHANGE (stricter pin + positive row; Blake t776u): the pin is recomputed after the ONE allowed edit (ZP_MAIL.linkOrigin -> the zp preview origin).
 // Old bound: sha 'dfe85b8a3493efc629a18fc4fea3df6a7528d3396226009b32c45fa44d4861b3' (linkOrigin untouched, https://t640u-look.bz-zp-preview.pages.dev). Any OTHER edit still fails the pin.
-const MAIL_SHA = '8147c8ce46d347780c161785e9af609c166abe8d108ed79eb68627f35bd0614c';   // shared/zp-mail.js: sending off; only linkOrigin changed (t776u)
+const MAIL_SHA = '2ea486f8215cb079fb44aec089774b54266ee36d419d0854320f713d186f72e3';   // shared/zp-mail.js: sending off; t787u RE-PIN: welcomePath -> memberHomePath ('/zp-member/notes/') and its comment lines only; sending/live/fromLive/testRecipients unchanged (proof-zp-sending pins those values)
+// (old pin before t787u: 8147c8ce46d347780c161785e9af609c166abe8d108ed79eb68627f35bd0614c)
 const LINK_ORIGIN = 'https://zp.bz-zp-preview.pages.dev';
 
 let fails = 0, count = 0;
@@ -145,7 +146,7 @@ section('5. the "24 hour link" anchor and the two pay buttons');
   // t775u MEASUREMENT CHANGE (Blake t775u; stricter, old bound: "both buttons link to the access url (the 24 h welcome link)"): each button now has its OWN signed pay link.
   t('Join Monthly links to pay_monthly_url and Join Lifetime to pay_lifetime_url (not the access url)', anchors.length === 3 && anchors[1].href === PAY_M && anchors[2].href === PAY_L, anchors.slice(1).map((a) => a.href).join(' | '));
   t('the two buttons differ from each other and from the access url; the access url is used by the "24 hour link" only (once)', anchors.length === 3 && new Set(anchors.map((a) => a.href)).size === 3 && html.split(ACCESS).length === 2 && html.split(PAY_M).length === 2 && html.split(PAY_L).length === 2);
-  t('the pay buttons do not carry the 24 h access token (no ?t= on a button, no welcome path on a button)', anchors.slice(1).every((a) => !/[?&]t=|welcome/.test(a.href) && /\/api\/zp-pay\?p=/.test(a.href)));
+  t('the pay buttons do not carry the 24 h access token (no ?t= on a button, no welcome path on a button)', anchors.slice(1).every((a) => !/[?&]t=|welcome|zp-member\/notes/.test(a.href) && /\/api\/zp-pay\?p=/.test(a.href)));
   { const dflt = RN.renderApproved(tpl, { name: 'Alex' }, { accessUrl: ACCESS }); const hs = [...dflt.matchAll(/<a\b[^>]*\bhref="([^"]*)"/g)].map((m) => decode(m[1]));
     t('with no payUrls the preview defaults are PLACEHOLDER pay links with the real path shape (two different, not the access url, clearly not valid)', hs.length === 3 && hs[1] !== hs[2] && hs.slice(1).every((h) => /\/api\/zp-pay\?p=PLACEHOLDER-PAY-TOKEN-NOT-VALID-[A-Z]+\.[A-Za-z0-9_-]{43}$/.test(h) && h !== ACCESS), hs.slice(1).join(' | ')); }
   if (!PAYC.__err) {
@@ -263,7 +264,7 @@ section('11. sending stays OFF; renderer is pure; no window.__ globals');
   const sha = crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, 'shared/zp-mail.js'))).digest('hex');
   t('ZP_MAIL.sending is still false', !MAIL.__err && MAIL.ZP_MAIL && MAIL.ZP_MAIL.sending === false);
   t('ZP_MAIL.linkOrigin === the zp preview origin exactly (t776u), and no t640u-look host remains in shared/zp-mail.js', !MAIL.__err && MAIL.ZP_MAIL.linkOrigin === LINK_ORIGIN && !/t640u-look/.test(rd('shared/zp-mail.js')), MAIL.ZP_MAIL && MAIL.ZP_MAIL.linkOrigin);
-  t('shared/zp-mail.js matches its sha256 pin (t776u: sending off; the only change from the old pin is ZP_MAIL.linkOrigin)', sha === MAIL_SHA, sha);
+  t('shared/zp-mail.js matches its sha256 pin (t776u: sending off; t787u re-pin: the only change from the old pin is welcomePath -> memberHomePath)', sha === MAIL_SHA, sha);
   const r = rd(RENDER);
   t('the renderer sends nothing and imports no node:fs / DOM / network (no node: import, document, window, fetch, XMLHttpRequest, sendMail, deliverEmail, process)', !/from\s+'node:|require\(|\bdocument\b|\bwindow\b|\bfetch\s*\(|XMLHttpRequest|sendMail|deliverEmail|api\.resend|Authorization|\bprocess\./.test(r));
   t('the preview and the template send nothing (no sendMail / deliverEmail / provider URL / Authorization)', [PREVIEW, TEMPLATE].every((f) => !/sendMail|deliverEmail|api\.resend|Authorization/.test(rd(f))));

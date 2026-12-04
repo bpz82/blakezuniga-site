@@ -15,7 +15,11 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const { INDEX } = await import(pathToFileURL(path.join(HERE, '..', 'shared', 'zp-chat-retrieval.js')).href);
 const { excludedRuleFor } = await import(pathToFileURL(path.join(HERE, '..', 'shared', 'zp-library-exclusions.js')).href);
 
-const clean = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
+export const clean = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
+
+// t787u: THE quote predicate (the "2346 highlights" figure): a note of kind 'quote', not the book's blurb, with text left after cleaning.
+// tools/build-zp-library.mjs imports it (the notes page's library), so the chat index and the library count the same notes.
+export const isQuoteNote = (n) => Boolean(n) && n.kind === 'quote' && n.role !== 'blurb' && clean(n.text) !== '';
 
 // The passages of ONE book (journal rule and kinds as before) + what they add to the counts.
 function bookPassages(b, cfg) {
@@ -28,7 +32,7 @@ function bookPassages(b, cfg) {
     const journal = n.kind === 'note' && Boolean(n.session) && !blurb;
     if (journal && !cfg.includeJournal) { c.journalExcluded++; continue; }
     if (!blurb && n.kind !== 'quote' && n.kind !== 'note') continue;
-    if (blurb) c.blurbs++; else if (n.kind === 'quote') c.quotes++; else c.notes++;
+    if (blurb) c.blurbs++; else if (isQuoteNote(n)) c.quotes++; else c.notes++;
     passages.push({ id: String(n.id), bookId: String(b.id), text });
   }
   return { passages, c };

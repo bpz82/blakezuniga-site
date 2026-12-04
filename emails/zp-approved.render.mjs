@@ -12,10 +12,10 @@
  *   subject                 emails/zp-24h-access.render.mjs VARIANTS.access.subject (via subjectFor('access'))
  *   colours and fonts       shared/zp-theme.js (light paper, dark ink)
  *   first name              shared/zp-email-personalize.js firstName() ('there' when there is no usable name, like Email 1)
- * The access link ({{access_url}}) is the signed accept-gate link (the welcome page with ?t=<token>) that the SENDER builds with
+ * The access link ({{access_url}}) is the signed accept-gate link (the notes page with ?t=<token>) that the SENDER builds with
  * shared/zp-access-token.js tokenLink() and passes as opts.accessUrl; it is the "24 hour link" ONLY. The two pay buttons are SEPARATE signed
  * per-plan PAY links ({{pay_monthly_url}}, {{pay_lifetime_url}}: payTokenLink() of shared/zp-access-token.js, 30 days, checkout only),
- * passed as opts.payUrls = { monthly, lifetime }. The preview has no token and shows the welcome link and placeholder pay links.
+ * passed as opts.payUrls = { monthly, lifetime }. The preview has no token and shows the notes-page link and placeholder pay links.
  */
 import { ZP_THEME, themeFor } from '../shared/zp-theme.js';
 import { firstName } from '../shared/zp-email-personalize.js';
@@ -37,7 +37,7 @@ export const PAY_PLACEHOLDER = Object.freeze({ monthly: 'PLACEHOLDER-PAY-TOKEN-N
 export function subject() { return subjectFor('access'); }
 
 // The token values for one applicant. applicant: { name }. opts: { accessUrl?, heroUrl?, signatureUrl? } (the sender passes absolute
-// https URLs; the preview uses the relative paths from emails/ and the welcome page link).
+// https URLs; the preview uses the relative paths from emails/ and the notes page link).
 export function approvedValues(applicant, opts = {}) {
   const a = applicant && typeof applicant === 'object' ? applicant : {};
   return {
@@ -47,7 +47,7 @@ export function approvedValues(applicant, opts = {}) {
     price_lifetime: priceAmount('lifetime'),
     join_monthly_label: joinLabel('monthly'),
     join_lifetime_label: joinLabel('lifetime'),
-    access_url: opts.accessUrl || ZP_INVITE_CONFIG.welcomeHref,   // the "24 hour link" anchor ONLY (the 24 h access token)
+    access_url: opts.accessUrl || ZP_INVITE_CONFIG.memberHomeHref,   // the "24 hour link" anchor ONLY (the 24 h access token)
     pay_monthly_url: (opts.payUrls && opts.payUrls.monthly) || payTokenLink(PAY_PLACEHOLDER.monthly),
     pay_lifetime_url: (opts.payUrls && opts.payUrls.lifetime) || payTokenLink(PAY_PLACEHOLDER.lifetime),
     paper: EMAIL.color.paper,

@@ -35,7 +35,7 @@ const GLOBAL_KEY = '*';
 // perIpPerDay timestamps; the number of keys is capped at maxKeys (oldest inserted keys are dropped first).
 export function createLimiter(limits = LIMITS, nowFn = () => Date.now()) {
   if (limits.store && typeof limits.store.check === 'function') {
-    return { check: (key) => limits.store.check(key, nowFn()) };
+    return { check: (key) => limits.store.check(key, nowFn()), peek: (key) => (limits.store.peek || limits.store.check)(key, nowFn()), record: (key) => (limits.store.record ? limits.store.record(key, nowFn()) : undefined) };
   }
   const hits = new Map();   // key -> timestamps (ms), ascending
 
@@ -53,28 +53,43 @@ export function createLimiter(limits = LIMITS, nowFn = () => Date.now()) {
     }
   };
 
-  return {
-    check(key) {
-      const now = nowFn();
-      const k = String(key || 'unknown').slice(0, 64);
-      const ip = prune(hits.get(k) || [], now);
-      const global = prune(hits.get(GLOBAL_KEY) || [], now);
-      const inMinute = ip.filter((t) => t > now - MINUTE);
-      if (inMinute.length >= limits.perIpPerMinute) {
-        return { allowed: false, retryAfterSec: Math.max(1, Math.ceil((inMinute[0] + MINUTE - now) / 1000)), reason: 'minute' };
-      }
-      if (ip.length >= limits.perIpPerDay) {
-        return { allowed: false, retryAfterSec: Math.max(1, Math.ceil((ip[0] + DAY - now) / 1000)), reason: 'day' };
-      }
-      if (global.length >= limits.globalPerDay) {
-        return { allowed: false, retryAfterSec: Math.max(1, Math.ceil((global[0] + DAY - now) / 1000)), reason: 'global' };
-      }
+  // t792u: limits.windowMs (default one minute) is the "short" window the perIpPerMinute count applies to (the sign-in limiter uses 15 minutes);
+  // peek(key) is check() without recording; record(key) records a hit without deciding (the sign-in limiter counts FAILURES only).
+  const win = limits.windowMs || MINUTE;
+  const decide = (key, write) => {
+    const now = nowFn();
+    const k = String(key || 'unknown').slice(0, 64);
+    const ip = prune(hits.get(k) || [], now);
+    const global = prune(hits.get(GLOBAL_KEY) || [], now);
+    const inMinute = ip.filter((t) => t > now - win);
+    if (inMinute.length >= limits.perIpPerMinute) {
+      return { allowed: false, retryAfterSec: Math.max(1, Math.ceil((inMinute[0] + win - now) / 1000)), reason: 'minute' };
+    }
+    if (ip.length >= limits.perIpPerDay) {
+      return { allowed: false, retryAfterSec: Math.max(1, Math.ceil((ip[0] + DAY - now) / 1000)), reason: 'day' };
+    }
+    if (global.length >= limits.globalPerDay) {
+      return { allowed: false, retryAfterSec: Math.max(1, Math.ceil((global[0] + DAY - now) / 1000)), reason: 'global' };
+    }
+    if (write) {
       ip.push(now);
       global.push(now);
       hits.set(k, ip);
       hits.set(GLOBAL_KEY, global);
       trimKeys();
-      return { allowed: true, retryAfterSec: 0, reason: 'ok' };
+    }
+    return { allowed: true, retryAfterSec: 0, reason: 'ok' };
+  };
+  return {
+    check: (key) => decide(key, true),
+    peek: (key) => decide(key, false),
+    record(key) {
+      const now = nowFn();
+      const k = String(key || 'unknown').slice(0, 64);
+      const ip = prune(hits.get(k) || [], now);
+      ip.push(now);
+      hits.set(k, ip);
+      trimKeys();
     },
   };
 }

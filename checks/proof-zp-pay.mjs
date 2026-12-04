@@ -401,7 +401,8 @@ for (const plan of ['monthly', 'lifetime']) {
     success_url: ORIGIN_PREVIEW + '/zp-member/success/?session_id={CHECKOUT_SESSION_ID}',
     // MEASUREMENT CHANGE (Job 4 Step 2): old bound = ORIGIN + '/zuniga-philosophy/?checkout=cancelled' (back to the cover). New = the welcome page
     // (behind the acceptance gate), read from ZP_MAIL.welcomePath through PATHS.cancel's owner: the cover must not lead back into pay.
-    cancel_url: ORIGIN_PREVIEW + '/zuniga-philosophy/welcome/?checkout=cancelled',
+    // t787u RE-TARGET (the welcome page is gone): the member landing (notes) page, ZP_MAIL.memberHomePath. Same strictness: the exact URL.
+    cancel_url: ORIGIN_PREVIEW + '/zp-member/notes/?checkout=cancelled',
     allow_promotion_codes: 'false',
     customer_email: 'reader@example.com',
   };

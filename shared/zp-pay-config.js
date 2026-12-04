@@ -84,9 +84,9 @@ export const DENY_STATUSES = Object.freeze(['canceled', 'refunded', 'revoked']);
 
 export const PATHS = Object.freeze({
   landing: '/zuniga-philosophy/',
-  cancel: ZP_MAIL.welcomePath + '?checkout=cancelled', // Job 4: back to the welcome page (behind the gate), not the cover
+  cancel: ZP_MAIL.memberHomePath + '?checkout=cancelled', // Job 4 / t787u: back to the member landing (notes) page (behind the gate), not the cover
   success: '/zp-member/success/',
-  notes: '/zp-member/notes/',
+  notes: ZP_MAIL.memberHomePath,   // t787u: the ONE member landing path lives in zp-mail.js
   mockCheckout: '/zp-member/mock-checkout/',
   checkoutApi: '/api/zp-checkout',
   payLink: '/api/zp-pay', // t775u: GET <this>?<PAY_LINK_PARAM>=<signed pay token> -> 302 to the checkout of the token's plan (functions/api/zp-pay.js)

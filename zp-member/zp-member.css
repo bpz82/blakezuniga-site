@@ -64,3 +64,68 @@ a { color: var(--zp-gold-ink); }
 .zpm-notes li { padding: 18px 0; border-top: 1px solid var(--zp-rule); }
 .zpm-book { margin: 0 0 6px; font: 13px/1.3 var(--zp-font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--zp-ink-muted); }
 [hidden] { display: none !important; }
+
+/* ---- t787u: the notes page (member landing): gold title, offer + Join, count line, search, books, chat. Tokens only. ---- */
+.zpn-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+body[data-page="notes"] main.zpn { max-width: 1180px; padding: 20px 16px 32px; }
+.zpn-top { text-align: center; }
+.zpn-stage { position: relative; width: 100%; max-width: var(--zpn-hero-w, 600px); margin: 0 auto 8px; }
+.zpn-stage canvas, .zpn-stage img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.zpn-stage img { object-fit: contain; }
+.zpn-offer { max-width: 30em; margin: 0 auto 12px; color: var(--zp-ink-soft); line-height: 1.5; }
+.zpn-top .zpm-muted { margin: 0 auto 10px; }
+.zpn-tabs { display: flex; gap: 8px; margin: 12px 0 10px; }
+.zpn-tab {
+  flex: 1 1 0; min-height: 44px; padding: 0 12px;
+  font: 16px/1 var(--zp-font-body); letter-spacing: 0.06em; color: var(--zp-ink);
+  background: transparent; border: 1px solid var(--zp-ink-muted); border-radius: 999px; cursor: pointer; touch-action: manipulation;
+}
+.zpn-tab[aria-selected="true"] { border-color: var(--zp-gold-ink); color: var(--zp-gold-ink); background: var(--zp-chip-bg); }
+.zpn-tab:focus-visible { outline: 2px solid var(--zp-ink); outline-offset: 3px; }
+.zpn-cols { display: block; }
+.zpn-cols[data-tab="notes"] .zpn-ask { display: none; }
+.zpn-cols[data-tab="ask"] .zpn-lib, .zpn-cols[data-tab="ask"] .zpn-locked, .zpn-cols[data-tab="ask"] .zpn-failed { display: none; }
+.zpn-count { margin: 6px 0 12px; font-size: 18px; color: var(--zp-ink-soft); }
+.zpn-search {
+  -webkit-appearance: none; appearance: none; box-sizing: border-box; display: block; width: 100%; min-height: 44px; padding: 0 14px; margin: 0 0 8px;
+  font: 16px var(--zp-font-body); color: var(--zp-form-ink); background: var(--zp-input-bg); border: 1px solid var(--zp-input-border); border-radius: 10px;
+}
+.zpn-search:focus { outline: none; border-color: var(--zp-gold-ink); box-shadow: 0 0 0 3px var(--zp-focus-ring); }
+#zpn-summary { min-height: 1.4em; margin: 0 0 8px; }
+.zpl-book { border-top: 1px solid var(--zp-rule); }
+.zpl-book-h { margin: 0; font: 17px/1.3 var(--zp-font-body); }
+.zpl-book-btn {
+  -webkit-appearance: none; appearance: none; box-sizing: border-box; width: 100%; min-height: 44px; padding: 10px 2px; display: grid;
+  grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: baseline; text-align: left;
+  font: 17px/1.3 var(--zp-font-body); color: var(--zp-ink); background: transparent; border: 0; cursor: pointer; touch-action: manipulation;
+}
+.zpl-book-btn:focus-visible { outline: 2px solid var(--zp-ink); outline-offset: -2px; }
+.zpl-book-title { grid-column: 1; overflow-wrap: anywhere; }
+.zpl-book-author { grid-column: 1; font-size: 14px; color: var(--zp-ink-muted); overflow-wrap: anywhere; }
+.zpl-book-count { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-size: 14px; color: var(--zp-gold-ink); }
+.zpl-quotes { list-style: none; margin: 0 0 8px; padding: 0; }
+.zpl-quote { padding: 10px 0 10px 12px; border-left: 2px solid var(--zp-gold-fill); margin: 0 0 8px; }
+.zpl-quote p { margin: 0; font-size: 17px; line-height: 1.5; overflow-wrap: anywhere; }
+.zpl-quotes mark, .zpl-book-btn mark { background: var(--zp-chip-bg); color: inherit; box-shadow: inset 0 -2px 0 var(--zp-gold-fill); }
+.zpn-locked, .zpn-failed { margin: 16px 0; color: var(--zp-ink-soft); }
+.zpn-chat { height: calc(100svh - 140px); min-height: 420px; max-height: 760px; border: 1px solid var(--zp-rule); border-radius: 12px; overflow: hidden; background: var(--zp-paper-raised); }
+@media (min-width: 1024px) {
+  .zpn-tabs { display: none; }
+  .zpn-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(360px, 440px); gap: 28px; align-items: start; }
+  .zpn-cols[data-tab] .zpn-ask, .zpn-cols[data-tab] .zpn-lib, .zpn-cols[data-tab] .zpn-locked, .zpn-cols[data-tab] .zpn-failed { display: block; }
+  .zpn-lib, .zpn-locked, .zpn-failed { grid-column: 1; }
+  .zpn-lib[hidden], .zpn-locked[hidden], .zpn-failed[hidden] { display: none; }
+  .zpn-ask { grid-column: 2; grid-row: 1 / span 3; position: sticky; top: 12px; }
+  .zpn-chat { height: calc(100svh - 40px); max-height: none; }
+}
+
+/* t793u: the password step of the notes page (shown before the library and the chat until the password exists; zp-notes-page.js) */
+.zpn-cols[hidden], .zpn-tabs[hidden] { display: none; }
+.zpn-pw { max-width: 26rem; margin: 8px auto 32px; padding: 0 16px; }
+.zpn-pw[hidden] { display: none; }
+.zpn-pw h2 { margin: 0 0 14px; font-weight: 400; font-size: 26px; line-height: 1.15; color: var(--zp-ink-strong); text-align: center; }   /* body face (Times): the Mission face stays on the one page title */
+.zpn-pw-step[hidden] { display: none; }
+.zpn-pw-step label { display: block; margin: 12px 0 6px; font-size: 15px; color: var(--zp-gold-ink); }
+.zpn-pw-go { display: block; width: 100%; min-height: 50px; margin: 16px 0 0; border: 0; border-radius: 999px; background: var(--zp-submit-bg); color: var(--zp-on-gold); font: 18px var(--zp-font-body); cursor: pointer; box-shadow: var(--zp-submit-shadow); }
+.zpn-pw-go:disabled { opacity: .8; cursor: default; }
+.zpn-pw-msg { margin: 10px 2px 0; min-height: 1.4em; font-size: 15px; line-height: 1.4; text-align: center; color: var(--zp-error); }

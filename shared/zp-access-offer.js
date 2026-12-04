@@ -4,8 +4,8 @@
  *   - shared/zp-apply-form.js  (the modal shows offerLine(); the submit reads nothing else from here)
  *   - the signed access token (the send path's token module) lasts ZP_OFFER.trialHours
  *   - functions/api/zp-invite.js, shared/zp-invite-list.js (the link lasts ZP_OFFER.trialHours; comments only)
- * The price fields are NOT here: they live in shared/zp-access-prices.js, which only the email renderer and the welcome
- * page (after the email) import. This module therefore holds no price number, so the landing page and the apply form never import one.
+ * The price fields are NOT here: they live in shared/zp-access-prices.js, which only the email renderer and the notes page
+ * (after the email) import. This module therefore holds no price number, so the landing page and the apply form never import one.
  * Colours and fonts: shared/zp-theme.js (the one owner).
  */
 

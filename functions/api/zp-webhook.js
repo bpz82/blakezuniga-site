@@ -12,7 +12,7 @@
  * customer.subscription.updated, customer.subscription.deleted, charge.refunded. 404 when PAY.enabled is false.
  */
 import { LIMITS, PAY, resolveMode } from '../../shared/zp-pay-config.js';
-import { openStore } from '../../shared/zp-member-store.js';
+import { linkPayment, openStore } from '../../shared/zp-member-store.js';
 import { fail, hostOf, json, modeInvalid, notFound, providerFor, readBody } from '../_lib/zp-pay-wire.js';
 
 export async function onRequestPost({ request, env }) {
@@ -40,6 +40,7 @@ export async function onRequestPost({ request, env }) {
       await store.put(k, { ...prev, ...m.record, mode: resolveMode(env), lastEventId: event.id, ...(created !== null ? { lastEventCreated: created } : {}) });
       applied++;
     }
+    if (applied) await linkPayment(store, m);   // t789u/t793u: the em:<email> index + the account's customerId/plan, in the same pass as cus:/cs: (never touches pw)
     await store.put('evt:' + event.id, { at: Date.now() });
     if (!applied) return json(env, 200, { received: true, ignored: true, stale: true });
   } catch (_) {

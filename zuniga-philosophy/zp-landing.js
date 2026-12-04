@@ -23,6 +23,10 @@ try { installTheme(document, { surface: 'landing' }); } catch (e) { console.warn
 // leaves the button doing nothing (as before). Pop out = ZP_APPLY.enabled = false in that file (mount then adds no listener).
 import('../shared/zp-apply-form.js').then((A) => A.mount(document)).catch((e) => console.warn('[zp] apply form unavailable:', e && e.message ? e.message : e));
 
+// t791u sign-in (shared/zp-signin-form.js): the one mount line. A small "Sign in" button fixed in the top-right corner (it moves no cover element);
+// it opens the email + password form as a pop-in sheet. A failed import just means no button.
+import('../shared/zp-signin-form.js').then((S) => S.mountCover(document)).catch((e) => console.warn('[zp] sign-in unavailable:', e && e.message ? e.message : e));
+
 const LOAD_TIMEOUT_MS = 12000;
 const FONT_WAIT_MS = 2500; // first frame waits this long for the title font
 

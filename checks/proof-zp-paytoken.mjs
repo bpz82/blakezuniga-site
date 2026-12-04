@@ -5,7 +5,7 @@
 //   functions/api/zp-pay.js GET /api/zp-pay?p=<pay token> -> 302 to the checkout of the TOKEN'S plan only; the by-invitation page otherwise.
 // Rows: (b) sign / verify round trip, plan inside the signature; (c) 30-day exp, expiry, tamper, forged, secrets; (d) kind separation both ways
 // and the gate (?t= and cookie, every gated path); (e) the endpoint (mock + stripe-with-fake-fetch): the plan of the session = the token's plan,
-// swapped plan / bad token / POST / no secret -> no session; (f) a pay token cannot call POST /api/zp-checkout nor open notes / welcome;
+// swapped plan / bad token / POST / no secret -> no session; (f) a pay token cannot call POST /api/zp-checkout nor open notes (t787u: the welcome page is gone);
 // (g) the payer's return pages (success with a session_id, mock checkout with a signed mock session) and their negatives; (h) the 30-day
 // value occurs once; cancel_url returns the payer to the pay link; nothing is sent.
 // Usage: node checks/proof-zp-paytoken.mjs [--root <dir>]   Exit 0 PASS, 1 FAIL.
@@ -41,7 +41,6 @@ const GATE = await imp('shared/zp-accept-gate.js');
 const PAYFN = await imp('functions/api/zp-pay.js');
 const CHECKOUT = await imp('functions/api/zp-checkout.js');
 const MW_MEMBER = await imp('functions/zp-member/_middleware.js');
-const MW_WELCOME = await imp('functions/zuniga-philosophy/welcome/_middleware.js');
 const MOCK = await imp('shared/zp-pay-provider-mock.js');
 const MAIL = await imp('shared/zp-mail.js');
 
@@ -124,9 +123,9 @@ const run = async (mw, urlPath, o = {}) => {
   catch (e) { return { status: -2, text: '', nextCalled, h: new Headers(), err: String(e && e.message || e) }; }
   finally { Date.now = real; }
 };
-const mwFor = (p) => (p.startsWith('/zp-member/') ? MW_MEMBER : MW_WELCOME);
+const mwFor = () => MW_MEMBER;   // t787u RE-TARGET: one middleware (the welcome one is deleted)
 const isInvitation = (r) => r.status === 403 && /by invitation/i.test(r.text) && r.nextCalled === 0 && !r.text.includes(PAGE_SENTINEL) && /no-store/.test(r.h.get('cache-control') || '');
-const GATED = ['/zuniga-philosophy/welcome/', '/zp-member/mock-checkout/', '/zp-member/success/', '/zp-member/notes/'];
+const GATED = ['/zp-member/mock-checkout/', '/zp-member/success/', '/zp-member/notes/'];
 for (const [label, tok] of [['monthly', payM], ['lifetime', payL]]) {
   for (const p of GATED) {
     const a = await run(mwFor(p), p + '?t=' + tok);
@@ -242,11 +241,11 @@ const isInv = (r) => r.status === 403 && /by invitation/i.test(r.text) && /no-st
   stripePosts = [];
   const env = { ZP_TOKEN_SECRET: SECRET, ZP_PAY_MODE: 'stripe', STRIPE_SECRET_KEY: 'sk_test_' + 'a'.repeat(24) };
   const res = await safe(() => CHECKOUT.onRequestPost({ request: new Request(PREVIEW + '/api/zp-checkout', { method: 'POST', headers: { 'content-type': 'application/json', cookie: 'zp_accepted=' + access }, body: JSON.stringify({ plan: 'monthly' }) }), env }), null);
-  t('POST /api/zp-checkout with the acceptance cookie still works and keeps cancel_url = origin + PATHS.cancel (welcome page)', !!res && res.status === 200 && stripePosts[0] && stripePosts[0].cancel_url === PREVIEW + CFG.PATHS.cancel, stripePosts[0] && stripePosts[0].cancel_url);
+  t('POST /api/zp-checkout with the acceptance cookie still works and keeps cancel_url = origin + PATHS.cancel (the notes page, t787u)', !!res && res.status === 200 && stripePosts[0] && stripePosts[0].cancel_url === PREVIEW + CFG.PATHS.cancel, stripePosts[0] && stripePosts[0].cancel_url);
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-section('f. a pay token cannot call POST /api/zp-checkout, open notes or welcome');
+section('f. a pay token cannot call POST /api/zp-checkout, open notes (t787u: the welcome page is gone)');
 {
   const post = async (cookie, urlQ = '', env = { ZP_TOKEN_SECRET: SECRET }) => {
     const request = new Request(DEV + '/api/zp-checkout' + urlQ, { method: 'POST', headers: { 'content-type': 'application/json', ...(cookie ? { cookie } : {}) }, body: JSON.stringify({ plan: 'monthly' }) });
@@ -262,7 +261,7 @@ section('f. a pay token cannot call POST /api/zp-checkout, open notes or welcome
     t(`${label} pay token as zp_access + zp_accepted cookies / as ?t= and ?p= -> POST /api/zp-checkout 403, no session`, API && b.status === 403 && c.status === 403 && b.made === 0 && c.made === 0);
   }
   t('control: the 24 h access token as the cookie -> POST /api/zp-checkout 200', (await post('zp_accepted=' + access)).status === 200);
-  for (const p of ['/zp-member/notes/', '/zuniga-philosophy/welcome/']) {
+  for (const p of ['/zp-member/notes/', '/zp-member/notes/index.html']) {   // t787u RE-TARGET: welcome -> the notes page's index.html (same strictness: a pay token opens neither)
     const r1 = await run(mwFor(p), p + '?t=' + payM + '&p=' + payM);
     const r2 = await run(mwFor(p), p + '?p=' + payL, { cookie: 'zp_accepted=' + payL });
     t(`${p}: ?t= / ?p= / cookie holding a pay token -> by-invitation`, API && isInvitation(r1) && isInvitation(r2));
@@ -286,7 +285,7 @@ section('g. the payer comes back with no acceptance cookie: success / mock check
     const r = await run(MW_MEMBER, '/zp-member/success/' + q);
     t(`success, ${label} -> by-invitation`, isInvitation(r), `status ${r.status}`);
   }
-  for (const p of ['/zp-member/notes/', '/zuniga-philosophy/welcome/', '/zp-member/', '/zp-member/zp-member-other/']) {
+  for (const p of ['/zp-member/notes/', '/zp-member/notes/index.html', '/zp-member/', '/zp-member/zp-member-other/']) {   // t787u RE-TARGET: welcome -> notes index.html
     const r = await run(mwFor(p), p + '?session_id=' + SID);
     t(`${p} with a well-formed session_id -> still by-invitation`, isInvitation(r), `status ${r.status}`);
   }
@@ -361,13 +360,13 @@ section('i. t776u: mock-mode Cancel returns the payer to their own pay link (no 
   t('(a) mock createCheckoutSession with a valid cancelPath: url = the old session+plan query PLUS one encoded cancel param (value = the pay link, round-trips)', !!u && u.pathname === CFG.PATHS.mockCheckout && u.searchParams.get('session') === withC.id && u.searchParams.get('plan') === 'monthly' && u.searchParams.get(PARAM) === okPath && [...u.searchParams.keys()].length === 3 && withC.url === CFG.PATHS.mockCheckout + '?session=' + withC.id + '&plan=monthly&' + PARAM + '=' + encodeURIComponent(okPath), withC && withC.url.slice(0, 120));
   const none = await safe(() => MOCK.createCheckoutSession({}, { plan: 'lifetime', origin: DEV }), null);
   t('(b) without cancelPath the url is exactly the old shape (PATHS.mockCheckout + ?session= + id + &plan= + plan), no cancel param', !!none && none.url === CFG.PATHS.mockCheckout + '?session=' + none.id + '&plan=lifetime' && !none.url.includes(String(PARAM)) && !/cancel/.test(none.url));
-  for (const bad of ['https://evil.example/', '//evil.example/api/zp-pay?p=x', '/zuniga-philosophy/welcome/?checkout=cancelled', 'javascript:alert(1)', '/api/zp-pay?p=a&plan=lifetime', '/api/zp-pay?p=a?plan=lifetime', '', 42]) {
+  for (const bad of ['https://evil.example/', '//evil.example/api/zp-pay?p=x', '/zp-member/notes/?checkout=cancelled', 'javascript:alert(1)', '/api/zp-pay?p=a&plan=lifetime', '/api/zp-pay?p=a?plan=lifetime', '', 42]) {
     const r = await safe(() => MOCK.createCheckoutSession({}, { plan: 'monthly', origin: DEV, cancelPath: bad }).then(() => 'ok'), 'threw');
     t(`(c) mock createCheckoutSession throws on an invalid cancelPath ${JSON.stringify(bad)}`, r === 'threw');
   }
   const S = CFG.safeCancelPath, FALL = CFG.PATHS.cancel;
   t('(d) helper: a valid pay path is returned as-is', typeof S === 'function' && S(okPath) === okPath);
-  for (const bad of [null, undefined, '', 'x', 'https://evil.example/', '//evil.example/', '//evil.example/api/zp-pay?p=' + payM, 'https://evil.example/api/zp-pay?p=' + payM, '/zuniga-philosophy/', CFG.PATHS.cancel, '/zuniga-philosophy/welcome/', 'javascript:alert(1)', '/api/zp-pay', '/api/zp-pay?p=', okPath + '&plan=lifetime', okPath + '?plan=lifetime', '/api/zp-pay?p=' + payM + '/../x', '\\\\evil.example', okPath + '\n', 'a'.repeat(5000), 7, {}]) {
+  for (const bad of [null, undefined, '', 'x', 'https://evil.example/', '//evil.example/', '//evil.example/api/zp-pay?p=' + payM, 'https://evil.example/api/zp-pay?p=' + payM, '/zuniga-philosophy/', CFG.PATHS.cancel, CFG.PATHS.notes, 'javascript:alert(1)', '/api/zp-pay', '/api/zp-pay?p=', okPath + '&plan=lifetime', okPath + '?plan=lifetime', '/api/zp-pay?p=' + payM + '/../x', '\\\\evil.example', okPath + '\n', 'a'.repeat(5000), 7, {}]) {
     t(`(d) helper: ${JSON.stringify(bad) === undefined ? 'undefined' : JSON.stringify(bad).slice(0, 60)} -> PATHS.cancel`, typeof S === 'function' && S(bad) === FALL);
   }
   t('(d) the validator has ONE copy: the Stripe and mock providers import cancelPathOk from the config, neither defines it', /cancelPathOk/.test(rd('shared/zp-pay-provider-stripe.js')) && /cancelPathOk/.test(rd('shared/zp-pay-provider-mock.js')) && !/(const|function)\s+cancelPathOk\b/.test(rd('shared/zp-pay-provider-stripe.js')) && !/(const|function)\s+cancelPathOk\b/.test(rd('shared/zp-pay-provider-mock.js')));

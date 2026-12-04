@@ -19,7 +19,7 @@
  * The trial lasts TTL.trialS (24 h, shared/zp-pay-config.js). checkAccess accepts it from the cookie or 'Authorization: Bearer'.
  * Nothing else is needed on the apply side.
  *
- * Exports: issueAccessToken(env, {kind, plan, email, sub, ttlMs?, host?}, now?) -> token (throws only on bad input / missing secret);
+ * Exports: issueAccessToken(env, {kind, plan, email, sub, pwv?, ttlMs?, host?}, now?) -> token (throws only on bad input / missing secret);
  * verifyAccessToken(env, token, now?, {host}?) -> {ok:true, ...payload} | {ok:false, reason, status?} (never throws);
  * tokenSecret(env, host) -> the signing secret or null (null = fail closed, 503);
  * checkAccess(request, env, now?) -> {ok:true, kind, plan, email, sub, expiresAt} | {ok:false, status: 401|403|503, reason};
@@ -28,7 +28,7 @@
 import { COOKIE_NAME, DENY_STATUSES, ENV_NAMES, LIMITS, TOKEN_SECRET_MIN, TTL, isMockOnlyDevHost, planById, resolveMode } from './zp-pay-config.js';
 import { b64url, b64urlDecode, hmacSha256, timingSafeEqual, utf8Decode } from './zp-crypto.js';
 import { mockOnlySecret } from './zp-pay-provider-mock.js';
-import { openStore } from './zp-member-store.js';
+import { getAccount, openStore } from './zp-member-store.js';
 
 const KINDS = ['member', 'trial'];
 
@@ -57,6 +57,7 @@ export async function issueAccessToken(env, opts, now = Date.now()) {
   if (o.kind === 'member') p.plan = o.plan;
   if (typeof o.email === 'string' && o.email.length <= LIMITS.emailMaxChars) p.email = o.email;
   if (typeof o.sub === 'string' && o.sub.length <= 255) p.sub = o.sub;
+  if (o.kind === 'member' && Number.isInteger(o.pwv) && o.pwv > 0) p.pwv = o.pwv;   // t792u: the account's pwVersion at issue; a later password change refuses this session (checkAccess)
   Object.assign(p, { iat, exp: iat + ttl, mode: resolveMode(env) });
   const body = b64url(JSON.stringify(p));
   return body + '.' + b64url(await hmacSha256(secret, body));
@@ -85,7 +86,7 @@ export async function verifyAccessToken(env, token, now = Date.now(), { host } =
     if (p.iat > nowS + TTL.clockSkewS) return fail('iat-future');
     if (p.exp - p.iat > maxTtlS(p.kind, p.plan) || p.exp <= p.iat) return fail('ttl');
     if (nowS >= p.exp) return fail('expired');
-    return { ok: true, kind: p.kind, plan: p.plan || null, email: p.email || null, sub: p.sub || null, iat: p.iat, exp: p.exp, mode: p.mode };
+    return { ok: true, kind: p.kind, plan: p.plan || null, email: p.email || null, sub: p.sub || null, pwv: Number.isInteger(p.pwv) && p.pwv > 0 ? p.pwv : 0, iat: p.iat, exp: p.exp, mode: p.mode };
   } catch (_) {
     return fail('shape');
   }
@@ -116,6 +117,17 @@ export async function checkAccess(request, env, now = Date.now()) {
       let rec;
       try { rec = await store.get('cus:' + v.sub); } catch (_) { return { ok: false, status: 503, reason: 'store' }; }
       if (rec && DENY_STATUSES.includes(rec.status)) return { ok: false, status: 403, reason: 'status-' + rec.status };
+    }
+  }
+  // t792u: a password set / reset bumps the account's pwVersion; a member session issued under an OLDER version is refused (a reset signs
+  // every other browser out). Same durable-store rule as the status check above: with the per-isolate memory store the version cannot be
+  // trusted across isolates, so it is not enforced there (stated in shared/zp-signin.js; needs the ZP_MEMBERS KV).
+  if (v.kind === 'member' && v.email) {
+    const store = openStore(env);
+    if (store.durable) {
+      let acct;
+      try { acct = await getAccount(store, v.email); } catch (_) { return { ok: false, status: 503, reason: 'store' }; }
+      if (acct && Number.isInteger(acct.pwVersion) && acct.pwVersion > v.pwv) return { ok: false, status: 401, reason: 'password-changed' };
     }
   }
   return { ok: true, kind: v.kind, plan: v.plan, email: v.email, sub: v.sub, expiresAt: v.exp * 1000 };

@@ -1,0 +1,38 @@
+{
+  "source": "FAKE books-file fixture for checks/proof-zp-notes-page.mjs (tools/build-zp-library.mjs). Every sentence is invented. Never real notes.",
+  "books": [
+    {
+      "id": "fx-bridge", "title": "The Paper Bridge", "author": "Mira Okonkwo", "blurb": "INVENTED blurb that must never reach the library.",
+      "source_line": "INVENTED source line that must never reach the library",
+      "notes": [
+        { "id": "fxb-blurb", "text": "INVENTED blurb note.", "kind": "note", "role": "blurb" },
+        { "id": "fxb-1", "text": "A  bridge of paper   holds   exactly as much as   the walker believes.", "kind": "quote" },
+        { "id": "fxb-2", "text": "Café lanterns burn longer than the clocks admit.", "kind": "quote" },
+        { "id": "fxb-3", "text": "   ", "kind": "quote" },
+        { "id": "fxb-4", "text": "An invented journal aside.", "kind": "note", "session": "2026-01-05" },
+        { "id": "fxb-5", "text": "A margin remark that is a note, not a quote.", "kind": "note" },
+        { "id": "fxb-6", "text": "Every river keeps its own appointments.", "kind": "quote" }
+      ],
+      "images": 0
+    },
+    {
+      "id": "fx-anvil", "title": "An Anvil Remembers", "author": "José Quill",
+      "notes": [
+        { "id": "fxa-1", "text": "The anvil remembers every hammer, forgives none of them.", "kind": "quote" },
+        { "id": "fxa-2", "text": "Naïve sparks still light the real fire.", "kind": "quote" }
+      ],
+      "images": 0
+    },
+    {
+      "id": "fx-empty", "title": "Zebra Without Highlights", "author": "Noor Ashby",
+      "notes": [ { "id": "fxe-blurb", "text": "INVENTED blurb only.", "kind": "note", "role": "blurb" } ],
+      "images": 0
+    },
+    { "id": "born-of-this-land-fx", "title": "Born of this Land: An Invented Subtitle", "author": "Nobody", "notes": [ { "id": "fxx-1", "text": "EXCLUDED rule 1 text.", "kind": "quote" } ] },
+    { "id": "the-dream-of-solomelo", "title": "The Dream of Solomeo", "author": "Nobody", "notes": [ { "id": "fxx-2", "text": "EXCLUDED rule 2 text.", "kind": "quote" } ] },
+    { "id": "ogilvy-fx", "title": "Ogilvy Unpublished", "author": "Nobody", "notes": [ { "id": "fxx-3", "text": "EXCLUDED rule 3 text.", "kind": "quote" } ] },
+    { "id": "sci-ad-fx", "title": "Scientific Advertising", "author": "Nobody", "notes": [ { "id": "fxx-4", "text": "EXCLUDED rule 4 text.", "kind": "quote" } ] },
+    { "id": "founders-fx", "title": "The Founder’s Notes of a Stranger", "author": "Nobody", "notes": [ { "id": "fxx-5", "text": "EXCLUDED rule 5 text.", "kind": "quote" } ] },
+    { "id": "advertising-fx", "title": "Advertising Ideas", "author": "Someone Else", "notes": [ { "id": "fxk-1", "text": "A title that only shares a word with an exclusion stays.", "kind": "quote" } ] }
+  ]
+}

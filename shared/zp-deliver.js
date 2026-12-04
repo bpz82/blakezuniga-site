@@ -13,9 +13,10 @@
  * Nothing returned here ever contains a token, a link, the key, the template or the body. Errors are short generic codes.
  */
 import { ZP_MAIL, sendMail, planMessage, keyLooksOk } from './zp-mail.js';
-import { secretOk, signAccessToken, tokenLink, welcomeUrl, idempotencyKeyFor } from './zp-access-token.js';
+import { secretOk, signAccessToken, tokenLink, memberHomeUrl, idempotencyKeyFor, signinLink } from './zp-access-token.js';
 import { checkEmail } from './zp-email-check.js';
 import { buildAccessEmail, buildAccessText, subjectFor } from '../emails/zp-24h-access.render.mjs';
+import { buildSigninText, renderSignin, subjectForSignin } from '../emails/zp-signin.render.mjs';
 import { ZP_HERO } from './zp-hero.js';
 
 // the sending gate. Reads env only after the one switch is on (no env read at all while sending is off).
@@ -26,11 +27,11 @@ export function sendReady(env) {
 }
 
 // The template is a static file of this same site: read it through the Pages ASSETS binding (no outside call). null = unavailable.
-export async function loadTemplateFromAssets(env, origin) {
+export async function loadTemplateFromAssets(env, origin, path = ZP_MAIL.templatePath) {
   try {
     const binding = env && typeof env === 'object' ? env[ZP_MAIL.assetsBindingName] : undefined;
     if (!binding || typeof binding.fetch !== 'function') return null;
-    const res = await binding.fetch(new URL(ZP_MAIL.templatePath, origin));
+    const res = await binding.fetch(new URL(path, origin));
     if (!res || res.status !== 200) return null;
     const html = await res.text();
     return html && html.length <= ZP_MAIL.templateMaxChars ? html : null;
@@ -63,7 +64,7 @@ export async function deliverEmail({ variant, applicant, note, env, template, fe
   const shown = { name: a.name, email: addr.email, paragraph: a.paragraph };
   const opts = {
     note,
-    welcomeUrl: welcomeUrl(),
+    welcomeUrl: memberHomeUrl(),   // the email template's {{welcome_url}} placeholder name is kept; its value is the member landing page
     heroUrl: ZP_MAIL.linkOrigin + '/' + ZP_HERO.path,   // t718u: the hero GIF on the link origin (the email must load it from outside)
     testBanner: ZP_MAIL.live ? undefined : addr.email,   // test mode: the banner names the address the mail was meant for
     ...(variant === 'access' ? { accessUrl: link } : { inviteUrl: link }),
@@ -111,4 +112,38 @@ export async function deliverInvites({ entries, note, env, template, fetchImpl, 
     }
   }
   return rows;
+}
+
+// ---- t792u: the SIGN-IN email (set / forgot password). plan = { to, purpose:'set'|'reset', token } from shared/zp-signin.js requestLink.
+// SENDING OFF (the shipped state): the message is only PLANNED: built exactly as it would be sent, kept in a small in-memory ring (PLANNED, newest
+// last, never over PLANNED_MAX, per isolate, no HTTP route reads it) so a Node test can read it, and nothing leaves the process (no fetch).
+// SENDING ON: sendReady + sendMail, the same test-mode redirect as every other message. Returns { ok, planned? , error? } and never a link or a token.
+const PLANNED = [];
+const PLANNED_MAX = 20;
+export function plannedSignins() { return PLANNED.map((m) => ({ ...m })); }
+export function clearPlannedSignins() { PLANNED.length = 0; }
+
+export async function deliverSignin({ plan, env, template, fetchImpl } = {}) {
+  if (!plan || typeof plan !== 'object' || typeof template !== 'string' || !template) return fail('template');
+  const addr = checkEmail(plan.to);
+  if (!addr.ok) return fail('address');
+  let link, html, text, subject;
+  try {
+    link = signinLink(plan.token);
+    const opts = { link, heroUrl: ZP_MAIL.linkOrigin + '/' + ZP_HERO.path };
+    html = renderSignin(template, plan.purpose, opts);
+    text = buildSigninText(plan.purpose, opts);
+    subject = subjectForSignin(plan.purpose);
+  } catch (_) {
+    return fail('render');
+  }
+  const planned = planMessage(addr.email, subject);
+  const msg = { to: planned.to, subject: planned.subject, html, text, idempotencyKey: await idempotencyKeyFor('signin', plan.token) };
+  if (!ZP_MAIL.sending || !sendReady(env)) {
+    PLANNED.push({ intendedTo: addr.email, purpose: plan.purpose, link, ...msg });
+    while (PLANNED.length > PLANNED_MAX) PLANNED.shift();
+    return { ok: true, planned: true };
+  }
+  const out = await sendMail(msg, env, { fetchImpl });
+  return out.ok ? { ok: true, status: out.status } : { ok: false, status: out.status, error: out.error };
 }

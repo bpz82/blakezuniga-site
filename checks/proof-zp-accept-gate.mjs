@@ -49,14 +49,13 @@ const MEM = await imp('shared/zp-membership.js');
 const CFG = await imp('shared/zp-pay-config.js');
 const MAIL = await imp('shared/zp-mail.js');
 const MW_MEMBER = await imp('functions/zp-member/_middleware.js');
-const MW_WELCOME = await imp('functions/zuniga-philosophy/welcome/_middleware.js');
 const CHECKOUT = await imp('functions/api/zp-checkout.js');
 
 section('0. modules load');
-for (const [n, m] of Object.entries({ 'shared/zp-accept-gate.js': GATE, 'shared/zp-access-token.js': TOK, 'shared/zp-membership.js': MEM, 'shared/zp-pay-config.js': CFG, 'shared/zp-mail.js': MAIL, 'functions/zp-member/_middleware.js': MW_MEMBER, 'functions/zuniga-philosophy/welcome/_middleware.js': MW_WELCOME, 'functions/api/zp-checkout.js': CHECKOUT })) {
+for (const [n, m] of Object.entries({ 'shared/zp-accept-gate.js': GATE, 'shared/zp-access-token.js': TOK, 'shared/zp-membership.js': MEM, 'shared/zp-pay-config.js': CFG, 'shared/zp-mail.js': MAIL, 'functions/zp-member/_middleware.js': MW_MEMBER, 'functions/api/zp-checkout.js': CHECKOUT })) {
   t(`${n} imports`, !m.__err, errMsg(m));
 }
-const loaded = !GATE.__err && !TOK.__err && !MW_MEMBER.__err && !MW_WELCOME.__err;
+const loaded = !GATE.__err && !TOK.__err && !MW_MEMBER.__err;
 
 const nowMs = Date.now();
 const nowS = Math.floor(nowMs / 1000);
@@ -73,7 +72,8 @@ const wrongKind = forge(SECRET, { v: 1, k: 'member', h: '0123456789abcdef', n: '
 const wrongKind2 = forge(SECRET, { v: 1, k: 'admin', h: '0123456789abcdef', n: '', iat: nowS, exp: nowS + ttl });
 const tampered = (() => { const [p, s] = good.split('.'); const j = JSON.parse(Buffer.from(p.replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString()); j.exp += 99999; return b64u(JSON.stringify(j)) + '.' + s; })();
 
-const PATHS_GATED = ['/zuniga-philosophy/welcome/', '/zp-member/mock-checkout/', '/zp-member/success/', '/zp-member/notes/'];
+// t787u RE-TARGET: the welcome page is gone, so '/zuniga-philosophy/welcome/' leaves this list; the notes page (already listed) is the member landing page.
+const PATHS_GATED = ['/zp-member/mock-checkout/', '/zp-member/success/', '/zp-member/notes/'];
 const run = async (mw, urlPath, o = {}) => {
   const { cookie, method = 'GET', now = nowMs } = o;
   const env = 'env' in o ? o.env : { ZP_TOKEN_SECRET: SECRET };
@@ -90,7 +90,7 @@ const run = async (mw, urlPath, o = {}) => {
     return { res: null, status: -2, text: '', nextCalled, h: new Headers(), err: String(e && e.message || e) };
   } finally { Date.now = real; }
 };
-const mwFor = (p) => (p.startsWith('/zp-member/') ? MW_MEMBER : MW_WELCOME);
+const mwFor = () => MW_MEMBER;   // t787u: one middleware (the welcome one is deleted)
 const NO_PRICE = (s0) => { const s = String(s0).replace(/<style[\s\S]*?<\/style>/gi, ''); return !/\$\s?\d|\b(lifetime|monthly|per month|a month)\b|\b(100|500)\b|\bjoin\b/i.test(s) && !/\$\s?\d|\b(lifetime|monthly)\b/i.test(s0); };
 const isInvitation = (r) => r.status === 403 && /by invitation/i.test(r.text) && /Apply for access/.test(r.text) && r.nextCalled === 0 && !r.text.includes(PAGE_SENTINEL)
   && /no-store/.test(r.h.get('cache-control') || '') && /noindex/.test(r.h.get('x-robots-tag') || '') && /noindex/.test(r.text) && NO_PRICE(r.text);
@@ -115,12 +115,15 @@ for (const ap of ['/zp-member/other.js', '/zp-member/zp-member.js.map', '/zp-mem
 t('the open asset list is exactly zp-member.css + zp-member.js, both on disk, no price literal and no Join in them', loaded && !GATE.__err && GATE.ACCEPT_GATE.openAssets.join() === '/zp-member/zp-member.css,/zp-member/zp-member.js' && GATE.ACCEPT_GATE.openAssets.every((a) => exists(a.slice(1)) && !/\$\s?\d|\b(10000|50000)\b|Join (Monthly|Lifetime)/i.test(rd(a.slice(1)))));
 const rBare = await run(MW_MEMBER, '/zp-member');
 t('/zp-member (no trailing slash) no token -> 403 by-invitation', loaded && isInvitation(rBare), `status ${rBare.status}`);
-const rIdx = await run(MW_WELCOME, '/zuniga-philosophy/welcome/index.html');
-t('/zuniga-philosophy/welcome/index.html no token -> 403 by-invitation', loaded && isInvitation(rIdx), `status ${rIdx.status}`);
+const rIdx = await run(MW_MEMBER, '/zp-member/notes/index.html');   // t787u RE-TARGET (was /zuniga-philosophy/welcome/index.html)
+t('/zp-member/notes/index.html no token -> 403 by-invitation', loaded && isInvitation(rIdx), `status ${rIdx.status}`);
 const rPost = await run(MW_MEMBER, '/zp-member/notes/', { method: 'POST' });
 t('POST to a gated path with no token -> 403 by-invitation', loaded && isInvitation(rPost), `status ${rPost.status}`);
+// t791u RE-TARGET (named): the by-invitation page used to have NO <script>. It now holds the sign-in form (Blake t791u), so the bound is: NO inline script
+// and exactly ONE script, an external module whose src is /shared/zp-signin-form.js (no other script, no inline code, no other src).
+const SCRIPTS_OK = (h) => { const all = [...h.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]; return all.length === 1 && /^\s*type="module"\s+src="\/shared\/zp-signin-form\.js"\s*$/.test(all[0][1]) && all[0][2].trim() === '' && !/<script\b(?![^>]*\bsrc=)/i.test(h); };
 const inv = loaded ? GATE.invitationHtml() : '';
-t('the by-invitation page: Mission title via var(--zp-font-title), Times body, light paper, link back to the cover, no price / Join / digits-as-money', /Zuniga Philosophy is by invitation\. Membership opens after Blake reviews your application\./.test(inv) && /var\(--zp-font-title\)/.test(inv) && /--zp-paper:#f8f5ee/.test(inv) && /href="\/zuniga-philosophy\/"/.test(inv) && NO_PRICE(inv) && !/<script/i.test(inv));
+t('the by-invitation page: Mission title via var(--zp-font-title), Times body, light paper, link back to the cover, no price / Join / digits-as-money', /Zuniga Philosophy is by invitation\. Membership opens after Blake reviews your application\./.test(inv) && /var\(--zp-font-title\)/.test(inv) && /--zp-paper:#f8f5ee/.test(inv) && /href="\/zuniga-philosophy\/"/.test(inv) && NO_PRICE(inv) && SCRIPTS_OK(inv));
 
 // ---------------------------------------------------------------------------------------------------------------------
 section('2. bad / forged / tampered / expired / wrong-kind tokens: the same 403, in the URL and in the cookie');
@@ -132,9 +135,9 @@ for (const p of PATHS_GATED) {
     t(`${p} ${label}: ?t= -> 403 by-invitation (token not echoed); cookie -> 403`, loaded && isInvitation(a) && !a.text.includes(tok || '\u0000') && !JSON.stringify([...a.h]).includes(tok || '\u0000') && isInvitation(b), `${a.status}/${b.status}`);
   }
 }
-const rNotYet = await run(MW_WELCOME, `/zuniga-philosophy/welcome/?t=${encodeURIComponent(await sign({ now: nowS + 3600 }))}`);
+const rNotYet = await run(MW_MEMBER, `/zp-member/notes/?t=${encodeURIComponent(await sign({ now: nowS + 3600 }))}`);   // t787u RE-TARGET (welcome -> notes)
 t('a token issued in the future (beyond the skew) -> 403', loaded && isInvitation(rNotYet), `status ${rNotYet.status}`);
-const rExpCk = await run(MW_WELCOME, '/zuniga-philosophy/welcome/', { cookie: `zp_accepted=${good}`, now: nowMs + (ttl + 5) * 1000 });
+const rExpCk = await run(MW_MEMBER, '/zp-member/notes/', { cookie: `zp_accepted=${good}`, now: nowMs + (ttl + 5) * 1000 });   // t787u RE-TARGET (welcome -> notes)
 t('a cookie that has since expired -> 403 (the cookie is re-verified every request)', loaded && isInvitation(rExpCk), `status ${rExpCk.status}`);
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -150,29 +153,29 @@ for (const [label, tok] of [['access', good], ['invite', goodInvite]]) {
   }
 }
 {
-  const r = await run(MW_WELCOME, `/zuniga-philosophy/welcome/?checkout=cancelled&t=${aged}&x=1`);
+  const r = await run(MW_MEMBER, `/zp-member/notes/?checkout=cancelled&t=${aged}&x=1`);   // t787u RE-TARGET (welcome -> notes)
   const age = Number((/Max-Age=(\d+)/.exec(r.h.get('set-cookie') || '') || [])[1]);
-  t('other query parameters are kept, only t is dropped (Location ?checkout=cancelled&x=1)', loaded && r.status === 302 && r.h.get('location') === '/zuniga-philosophy/welcome/?checkout=cancelled&x=1', r.h.get('location') || '');
+  t('other query parameters are kept, only t is dropped (Location ?checkout=cancelled&x=1 on the notes page)', loaded && r.status === 302 && r.h.get('location') === '/zp-member/notes/?checkout=cancelled&x=1', r.h.get('location') || '');
   t('Max-Age is the REMAINING life of a token issued an hour ago (ttl - 3600, +/- 2 s), never the full ttl', loaded && Math.abs(age - (ttl - 3600)) <= 2 && age < ttl, `age ${age} want ~${ttl - 3600}`);
   const leaks = [...r.h].filter(([k, v]) => k !== 'set-cookie' && v.includes(aged));
   t('the token appears in no header except Set-Cookie (not in Location, not in anything a Referer could carry)', loaded && leaks.length === 0 && !r.text.includes(aged));
 }
-for (const [label, urlPath, want] of [['//zp-member/x', `//zp-member/x?t=${good}&a=1`, '/zp-member/x?a=1'], ['///zuniga-philosophy/welcome/', `///zuniga-philosophy/welcome/?t=${good}`, '/zuniga-philosophy/welcome/']]) {
-  const r = await run(label.includes('zp-member') ? MW_MEMBER : MW_WELCOME, urlPath);
+for (const [label, urlPath, want] of [['//zp-member/x', `//zp-member/x?t=${good}&a=1`, '/zp-member/x?a=1'], ['///zp-member/notes/', `///zp-member/notes/?t=${good}`, '/zp-member/notes/']]) {
+  const r = await run(MW_MEMBER, urlPath);
   const loc = r.h.get('location') || '';
   t(`open redirect: ${label} with a valid ?t= -> 302 whose Location starts with exactly one '/' (never '//'), keeps other params, never contains the token`, loaded && r.status === 302 && /^\/[^/\\]/.test(loc) && !loc.startsWith('//') && loc === want && !loc.includes(good), `${r.status} ${loc}`);
 }
 {
   const r = await run(MW_MEMBER, '/zp-member/notes/', { cookie: `zp_accepted=${good}` });
   t('a response that PASSES the gate (next()) carries Cache-Control: no-store', loaded && r.nextCalled === 1 && /no-store/.test(r.h.get('cache-control') || ''), `cc ${r.h.get('cache-control')}`);
-  const WM = await run(MW_WELCOME, '/zuniga-philosophy/welcome/', { cookie: `zp_accepted=${good}` });
-  t('the welcome page passing the gate is also no-store', loaded && WM.nextCalled === 1 && /no-store/.test(WM.h.get('cache-control') || ''));
+  const WM = await run(MW_MEMBER, '/zp-member/notes/index.html', { cookie: `zp_accepted=${good}` });   // t787u RE-TARGET (welcome -> notes index.html)
+  t('the notes page (index.html) passing the gate is also no-store', loaded && WM.nextCalled === 1 && /no-store/.test(WM.h.get('cache-control') || ''));
   let kept = false;
   try { const ctx = { request: new Request(ORIGIN + '/zp-member/notes/', { headers: { cookie: `zp_accepted=${good}` } }), env: { ZP_TOKEN_SECRET: SECRET }, next: async () => new Response('x', { status: 200, headers: { 'X-Keep': 'yes', 'Content-Type': 'text/html' } }) }; const rr = await GATE.gateRequest(ctx, nowMs); kept = rr.headers.get('x-keep') === 'yes' && rr.headers.get('content-type') === 'text/html' && /no-store/.test(rr.headers.get('cache-control') || ''); } catch (_) { }
   t('passing responses keep their other headers (X-Keep, Content-Type)', loaded && kept);
 }
 {
-  const r = await run(MW_WELCOME, `/zuniga-philosophy/welcome/?t=${good}`, { method: 'POST' });
+  const r = await run(MW_MEMBER, `/zp-member/notes/?t=${good}`, { method: 'POST' });   // t787u RE-TARGET (welcome -> notes)
   t('a valid ?t= on a POST does not set a cookie (GET / HEAD only) -> 403', loaded && isInvitation(r) && !r.h.get('set-cookie'), `status ${r.status}`);
 }
 
@@ -183,8 +186,8 @@ for (const p of PATHS_GATED) {
   t(`${p} valid acceptance cookie -> next() (the static page), nothing rewritten`, loaded && r.status === 200 && r.text === PAGE_SENTINEL && r.nextCalled === 1, `status ${r.status}`);
 }
 {
-  const r = await run(MW_WELCOME, '/zuniga-philosophy/welcome/', { cookie: `zp_accepted=${goodInvite}` });
-  t('a valid invite-kind cookie opens the welcome page', loaded && r.nextCalled === 1);
+  const r = await run(MW_MEMBER, '/zp-member/notes/', { cookie: `zp_accepted=${goodInvite}` });   // t787u RE-TARGET (welcome -> notes)
+  t('a valid invite-kind cookie opens the notes page', loaded && r.nextCalled === 1);
   const env = { ZP_TOKEN_SECRET: SECRET };
   let member = null; try { member = await MEM.issueAccessToken(env, { kind: 'member', plan: 'monthly', sub: 'cus_proof', host: 'bz-zp-preview.pages.dev' }); } catch (_) { }
   for (const p of ['/zp-member/success/', '/zp-member/notes/']) {
@@ -195,8 +198,10 @@ for (const p of PATHS_GATED) {
     const rr = await run(MW_MEMBER, p, { cookie: `zp_access=${member}` });
     t(`${p} a membership session alone does NOT open the checkout page -> 403`, loaded && isInvitation(rr), `status ${rr.status}`);
   }
-  const rw = await run(MW_WELCOME, '/zuniga-philosophy/welcome/', { cookie: `zp_access=${member}` });
-  t('the welcome page is not opened by a membership session -> 403', loaded && isInvitation(rw), `status ${rw.status}`);
+  // t787u RE-TARGET: the welcome page was acceptance-only; the notes page is opened by a membership session ON PURPOSE (a paying member lands there).
+  // The same strictness now pins a gated path that is NOT a memberPath: a membership session alone must not open it.
+  const rw = await run(MW_MEMBER, '/zp-member/zp-member-other/', { cookie: `zp_access=${member}` });
+  t('a gated path that is not a memberPath (/zp-member/zp-member-other/) is not opened by a membership session -> 403', loaded && isInvitation(rw), `status ${rw.status}`);
   const rbad = await run(MW_MEMBER, '/zp-member/notes/', { cookie: 'zp_access=garbage' });
   t('a garbage membership cookie on notes -> 403 by-invitation', loaded && isInvitation(rbad), `status ${rbad.status}`);
 }
@@ -205,8 +210,9 @@ for (const p of PATHS_GATED) {
   t('a path outside the gate is passed straight to next() (the cover is never gated)', loaded && open.nextCalled === 1 && open.status === 200, `status ${open.status}`);
   const IS = GATE.isGatedPath;
   const g = (p) => (loaded ? IS(p) : null);
-  t('isGatedPath: welcome (bare, slash, index.html, upper case, %2e dot segment), /zp-member (bare + deep) are gated',
-    ['/zuniga-philosophy/welcome', '/zuniga-philosophy/welcome/', '/zuniga-philosophy/welcome/index.html', '/Zuniga-Philosophy/Welcome/', '/zp-member', '/zp-member/', '/ZP-MEMBER/notes/', '/zp-member/notes/index.html', '/zp-member//success/', '/zp-member/%2e%2e/x', '/zp-member/%zz'].every((p) => g(p) === true));
+  t('isGatedPath: /zp-member (bare, deep, index.html, upper case, double slash, %2e dot segment, bad escape) is gated (t787u: the welcome entries are gone with the page)',
+    ['/zp-member', '/zp-member/', '/ZP-MEMBER/notes/', '/zp-member/notes/index.html', '/zp-member//success/', '/zp-member/%2e%2e/x', '/zp-member/%zz'].every((p) => g(p) === true));
+  t('t787u NEW: the removed welcome page is no longer a gated path (it 404s; no middleware): gatedPrefixes is exactly [/zp-member/], memberPaths exactly [PATHS.success, PATHS.notes]', loaded && !CFG.__err && GATE.ACCEPT_GATE.gatedPrefixes.join() === '/zp-member/' && GATE.ACCEPT_GATE.memberPaths.join() === CFG.PATHS.success + ',' + CFG.PATHS.notes && ['/zuniga-philosophy/welcome/', '/zuniga-philosophy/welcome'].every((p) => g(p) === false));
   t('isGatedPath: the cover, its assets, the home page, the chat page and the API are NOT gated', ['/', '/zuniga-philosophy/', '/zuniga-philosophy/zp-landing.js', '/zuniga-philosophy/welcome-not', '/zp-chat/', '/api/zp-checkout', '/index.html'].every((p) => g(p) === false));
 }
 
@@ -252,6 +258,7 @@ const callCo = async (env, cookie, body = { plan: 'monthly' }) => {
 section('7. the cover, the apply form and the main home page carry no route to pay and no price');
 const SPEC_RE = /(?:\bimport\s*\(\s*|\bfrom\s+|^\s*import\s+)['"]([^'"]+)['"]/gm;
 const ATTR_RE = /(?:src|href)\s*=\s*["']([^"'#?]+)["']/g;
+const scanText = (rel) => rd(rel);   // (t791u: no exception any more: the sign-in form has no edge to zp-join; the strict closure rule is unchanged)
 function closureOf(entry) {
   const seen = new Set();
   const visit = (rel) => {
@@ -259,7 +266,7 @@ function closureOf(entry) {
     seen.add(rel);
     const dir = path.posix.dirname(rel);
     const src = rd(rel);
-    if (/\.m?js$/.test(rel)) for (const m of src.matchAll(SPEC_RE)) if (m[1].startsWith('.')) visit(path.posix.normalize(path.posix.join(dir, m[1])));
+    if (/\.m?js$/.test(rel)) for (const m of scanText(rel).matchAll(SPEC_RE)) if (m[1].startsWith('.')) visit(path.posix.normalize(path.posix.join(dir, m[1])));
     if (/\.html$/.test(rel)) for (const m of src.matchAll(ATTR_RE)) if (!/^(https?:|\/\/|data:|mailto:)/.test(m[1]) && /\.(m?js|css)$/.test(m[1])) visit(m[1].startsWith('/') ? m[1].slice(1) : path.posix.normalize(path.posix.join(dir, m[1])));
   };
   visit(entry);
@@ -271,13 +278,20 @@ const surfaces = [['the cover (zuniga-philosophy/index.html)', 'zuniga-philosoph
 for (const [label, entry, price] of surfaces) {
   const files = closureOf(entry);
   const hits = [];
-  for (const f of files) { const s = rd(f); for (const [n, re] of PAYREF) if (re.test(s)) hits.push(`${f}:${n}`); if (price) for (const re of PRICE) if (re.test(s)) hits.push(`${f}:price ${re}`); }
+  for (const f of files) { const s = scanText(f); for (const [n, re] of PAYREF) if (re.test(s)) hits.push(`${f}:${n}`); if (price) for (const re of PRICE) if (re.test(s)) hits.push(`${f}:price ${re}`); }
   t(`${label}: static closure (${files.length} files) has no ${price ? 'pay route and no price' : 'pay route'}`, files.length >= 1 && hits.length === 0, hits.slice(0, 4).join(' | '));
 }
-t('PATHS.cancel returns to the welcome page (not the cover)', !CFG.__err && !MAIL.__err && CFG.PATHS.cancel.startsWith(MAIL.ZP_MAIL.welcomePath) && !CFG.PATHS.cancel.startsWith('/zuniga-philosophy/?'), CFG.PATHS ? CFG.PATHS.cancel : errMsg(CFG));
 {
-  const welcome = rd('zuniga-philosophy/welcome/index.html');
-  t('the welcome page (behind the gate) keeps its price line (priceOfferLine) and does not read ?t= (the cookie carries it)', /priceOfferLine\(\)/.test(welcome) && !/get\('t'\)/.test(welcome));
+  // t791u (NEW rows, stricter than before): the sign-in form is IN the cover's closure and has no pay / Join / price edge of any kind
+  const form = rd('shared/zp-signin-form.js');
+  t('t791u: shared/zp-signin-form.js (in the cover closure) imports only ./zp-signin-paths.js and ./zp-theme.js: no zp-join, no pay config, no checkout', /import \{ SIGNIN_PATHS \} from '\.\/zp-signin-paths\.js'/.test(form) && [...form.matchAll(SPEC_RE)].map((m) => m[1]).sort().join() === './zp-signin-paths.js,./zp-theme.js');
+  const others = ['zuniga-philosophy/zp-landing.js', 'zuniga-philosophy/index.html', 'shared/zp-apply-form.js'].filter((f) => /zp-join/.test(rd(f)));
+  t('t791u: no cover file names zp-join (the cover itself shows no Join)', others.length === 0, others.join(','));
+}
+t('PATHS.cancel returns to the notes page, ZP_MAIL.memberHomePath + ?checkout=cancelled (not the cover)', !CFG.__err && !MAIL.__err && CFG.PATHS.cancel === MAIL.ZP_MAIL.memberHomePath + '?checkout=cancelled' && CFG.PATHS.notes === MAIL.ZP_MAIL.memberHomePath && MAIL.ZP_MAIL.memberHomePath === '/zp-member/notes/' && !CFG.PATHS.cancel.startsWith('/zuniga-philosophy/?'), CFG.PATHS ? CFG.PATHS.cancel : errMsg(CFG));
+{
+  const welcome = rd('zp-member/notes/zp-notes-page.js') + rd('zp-member/notes/index.html');   // t787u RE-TARGET (welcome page -> the notes page)
+  t('the notes page (behind the gate) keeps its price line (priceOfferLine) and does not read ?t= (the cookie carries it)', /priceOfferLine\(\)/.test(welcome) && !/get\('t'\)/.test(welcome));
 }
 {
   const apply = rd('shared/zp-apply-form.js');
@@ -289,7 +303,7 @@ section('8. one owner, thin callers, nothing sent');
 const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"\\])\/\/[^\n]*/g, '$1');
 const gateSrc = rd('shared/zp-accept-gate.js');
 t('shared/zp-accept-gate.js exists and is the ONE owner (gated paths, cookie name, by-invitation copy, one verify call)', gateSrc.length > 0 && /gatedPrefixes/.test(gateSrc) && /cookieName:\s*'zp_accepted'/.test(gateSrc) && /by invitation/.test(gateSrc) && (strip(gateSrc).match(/verifyAccessToken\(/g) || []).length === 1);
-for (const f of ['functions/zp-member/_middleware.js', 'functions/zuniga-philosophy/welcome/_middleware.js']) {
+for (const f of ['functions/zp-member/_middleware.js']) {   // t787u: the welcome middleware is deleted
   const s = strip(rd(f));
   t(`${f} is a thin call (imports gateRequest only; no verify, cookie, copy or path literal)`, /import\s*\{\s*gateRequest\s*\}\s*from\s*'[./]+\/shared\/zp-accept-gate\.js'/.test(s) && /export const onRequest\s*=\s*\(context\)\s*=>\s*gateRequest\(context\)/.test(s) && !/verifyAccessToken|zp_accepted|by invitation|Set-Cookie|\/zp-member|welcome/i.test(s));
 }
@@ -308,21 +322,21 @@ for (const f of ['functions/zp-member/_middleware.js', 'functions/zuniga-philoso
   t('the by-invitation sentence is written in ONE file (shared/zp-accept-gate.js)', copies.length === 1 && copies[0] === 'shared/zp-accept-gate.js', copies.join(','));
 }
 t('ZP_MAIL.sending stays false (nothing is sent)', !MAIL.__err && MAIL.ZP_MAIL.sending === false && MAIL.ZP_MAIL.live === false);
-t('no new window.__* global in the gate module or the middleware files', !/window\.__|globalThis\.__/.test(gateSrc + rd('functions/zp-member/_middleware.js') + rd('functions/zuniga-philosophy/welcome/_middleware.js')));
+t('no new window.__* global in the gate module or the middleware files', !/window\.__|globalThis\.__/.test(gateSrc + rd('functions/zp-member/_middleware.js') + rd('functions/api/zp-library.js')));
 t('no secret value is written in the gate files (only the env NAME is read, from ZP_MAIL)', !/ZP_TOKEN_SECRET\s*[:=]\s*['"]/.test(gateSrc) && !/[A-Za-z0-9_-]{40,}/.test(strip(gateSrc)));
 
 // ---------------------------------------------------------------------------------------------------------------------
-section('9. after acceptance the welcome page mounts the ONE Join pop-in under #offer (cover / apply / home still do not)');
+section('9. after acceptance the notes page (t787u: was the welcome page) mounts the ONE Join pop-in under #offer (cover / apply / home still do not)');
 {
-  const wel = rd('zuniga-philosophy/welcome/index.html');
-  t('welcome page imports mount from shared/zp-join.js (the one pop-in, no second copy)', /import\s*\{\s*mount\s+as\s+mountJoin\s*\}\s*from\s*'\.\.\/\.\.\/shared\/zp-join\.js'/.test(wel));
-  t('welcome page mounts it directly after the #offer line (after: #offer)', /mountJoin\([^;]{0,80}?after:\s*document\.getElementById\('offer'\)/.test(wel) && wel.indexOf('textContent = priceOfferLine()') < wel.indexOf('mountJoin('));
-  t('welcome page types no price or Join label (labels + prices come from the owner)', !/Join (Monthly|Lifetime)|\$\s?\d/.test(wel.replace(/<!--[\s\S]*?-->/g, '')));
+  const wel = rd('zp-member/notes/zp-notes-page.js') + rd('zp-member/notes/index.html');   // t787u RE-TARGET (welcome page -> the notes page)
+  t('notes page imports mount from shared/zp-join.js (the one pop-in, no second copy)', /import\('\.\.\/\.\.\/shared\/zp-join\.js'\)/.test(wel) && /\{\s*mount:\s*mountJoin\s*\}/.test(wel));
+  t('notes page mounts it directly after the #offer line (after: offer)', /mountJoin\([^;]{0,80}?after:\s*offer\b/.test(wel) && wel.indexOf('textContent = priceOfferLine()') < wel.indexOf('mountJoin('));
+  t('notes page types no price or Join label (labels + prices come from the owner)', !/Join (Monthly|Lifetime)|\$\s?\d/.test(wel.replace(/<!--[\s\S]*?-->/g, '')));
   const J = await imp('shared/zp-join.js');
   t('shared/zp-join.js imports', !J.__err, errMsg(J));
   const jsrc = rd('shared/zp-join.js');
   t('zp-join.js mount() takes deps.after (no .zp-apply needed) and keeps the .zp-apply path', /deps\.after/.test(jsrc) && /querySelector\('\.zp-apply'\)/.test(jsrc));
-  t('no new window.__* global in zp-join.js or the welcome page', !/window\.__|globalThis\.__/.test(jsrc + wel));
+  t('no new window.__* global in zp-join.js or the notes page', !/window\.__|globalThis\.__/.test(jsrc + wel));
   if (!J.__err && J.mount) {
     const mk = () => {
       const el = (tag) => ({ tag, style: { setProperty() {} }, children: [], attrs: {}, setAttribute(k, v) { this.attrs[k] = v; }, removeAttribute() {}, addEventListener() {}, append(...c) { this.children.push(...c); }, remove() {} });
@@ -338,7 +352,7 @@ section('9. after acceptance the welcome page mounts the ONE Join pop-in under #
     t('mount(main) with no .zp-apply and no after mounts nothing (cover behaviour: null)', J.mount(mk().main, {}) === null);
   }
   for (const [label, entry] of surfaces) {
-    const hits = closureOf(entry).filter((f) => /zp-join/.test(rd(f)));
+    const hits = closureOf(entry).filter((f) => /zp-join/.test(scanText(f)));
     t(`${label}: still no zp-join in the closure`, hits.length === 0, hits.join(','));
   }
 }

@@ -179,7 +179,7 @@ async function main() {
     t('a secret shorter than 32 characters is refused by sign (throws)', shortRefused);
     t('a secret shorter than 32 characters is refused by verify (reason secret)', (await verifyAccessToken(tok, 'too-short', NOW)).reason === 'secret');
     t('a missing secret is refused (no default)', (await verifyAccessToken(tok, undefined, NOW)).reason === 'secret');
-    t('tokenLink builds origin + welcome path + ?t= (shape-checked; a bad token throws)', tokenLink(tok) === Z.linkOrigin + Z.welcomePath + '?t=' + tok && (() => { try { tokenLink('a b'); return false; } catch (_) { return true; } })());
+    t('tokenLink builds origin + member landing (notes) path + ?t= (shape-checked; a bad token throws)', tokenLink(tok) === Z.linkOrigin + Z.memberHomePath + '?t=' + tok && (() => { try { tokenLink('a b'); return false; } catch (_) { return true; } })());
     const k1 = await idempotencyKeyFor('access', tok);
     t('idempotency key: zp-<kind>-<32 hex>, the same for the same token', /^zp-access-[0-9a-f]{32}$/.test(k1) && k1 === (await idempotencyKeyFor('access', tok)));
   }
@@ -476,13 +476,13 @@ async function main() {
   section('8. renderer: test banner, subjects, plain text');
   if (RENDER) {
     const tpl = templateText();
-    const plain = RENDER.buildAccessEmail(tpl, 'access', { name: 'Alex Doe', email: 'alex@example.com', paragraph: 'I write songs late at night and I want to read how these notes take a melody apart.' }, { accessUrl: 'https://site.example/zuniga-philosophy/welcome/?t=abc.def' });
+    const plain = RENDER.buildAccessEmail(tpl, 'access', { name: 'Alex Doe', email: 'alex@example.com', paragraph: 'I write songs late at night and I want to read how these notes take a melody apart.' }, { accessUrl: 'https://site.example/zp-member/notes/?t=abc.def' });
     t('no test banner unless opts.testBanner is given (live-shaped output)', !plain.includes('TEST MODE') && !plain.includes('[TEST'));
-    const banner = RENDER.buildAccessEmail(tpl, 'access', { name: 'Alex Doe', email: 'alex@example.com', paragraph: 'I write songs late at night and I want to read how these notes take a melody apart.' }, { testBanner: 'alex@example.com', accessUrl: 'https://site.example/zuniga-philosophy/welcome/?t=abc.def' });
+    const banner = RENDER.buildAccessEmail(tpl, 'access', { name: 'Alex Doe', email: 'alex@example.com', paragraph: 'I write songs late at night and I want to read how these notes take a melody apart.' }, { testBanner: 'alex@example.com', accessUrl: 'https://site.example/zp-member/notes/?t=abc.def' });
     t("the banner reads 'TEST MODE: would have gone to alex@example.com' near the top", banner.includes(T + 'alex@example.com') && banner.indexOf(T) < banner.indexOf('Hi Alex,'));
     t('the banner text is written once (renderer TEST_BANNER)', countOf(rd('emails/zp-24h-access.render.mjs'), "'TEST MODE: would have gone to '") === 1);
     t('the subject lines come from VARIANTS (non-empty, no [TEST prefix in the copy)', RENDER.subjectFor('access').length > 0 && RENDER.subjectFor('invite').length > 0 && !/\[TEST/.test(RENDER.subjectFor('access')));
-    const txt = RENDER.buildAccessText('invite', { name: 'Maya Lopez', email: 'maya@example.com' }, { note: 'Hi from me', inviteUrl: 'https://site.example/zuniga-philosophy/welcome/?t=x.y', testBanner: 'maya@example.com' });
+    const txt = RENDER.buildAccessText('invite', { name: 'Maya Lopez', email: 'maya@example.com' }, { note: 'Hi from me', inviteUrl: 'https://site.example/zp-member/notes/?t=x.y', testBanner: 'maya@example.com' });
     t("plain text: no tags, has the greeting, the note and the link", !/<[a-z]/i.test(txt) && txt.includes('Hi Maya,') && txt.includes('A note from Blake: Hi from me') && txt.includes('?t=x.y') && txt.includes(T + 'maya@example.com'));
     t('no unfilled token in any render', !/\{\{|\}\}/.test(banner) && !/\{\{|\}\}/.test(txt));
     t('the template keeps exactly one test banner block and its token', countOf(tpl, '<!--[block:testbanner]-->') === 1 && countOf(tpl, '{{test_banner}}') === 1);
@@ -570,4 +570,5 @@ try {
   for (const d of TEMPS) { try { fs.rmSync(d, { recursive: true, force: true }); } catch (_) { /* best effort */ } }
 }
 console.log(`\n${count - fails}/${count} checks passed`);
+console.log(`${fails ? 'FAIL' : 'PASS'} proof-zp-sending: ${count - fails}/${count} checks${fails ? ', ' + fails + ' failing' : ''}`);   // t789u (Low, output only): a final verdict line for the runner; no assertion changed
 process.exitCode = fails ? 1 : 0;

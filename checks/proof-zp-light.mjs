@@ -183,7 +183,7 @@ if (thOk && typeof TH.themeVars === 'function' && typeof TH.themeBlock === 'func
 // ---------------------------------------------------------------- 3. surface files: literals
 section('3. surface files: no font / colour literal outside shared/zp-theme.js (listed exceptions only)');
 const ls = (d, re) => { try { return fs.readdirSync(path.join(ROOT, d)).filter((f) => re.test(f)).map((f) => d + '/' + f); } catch (_) { return []; } };
-const SURFACES = [...ls('zuniga-philosophy', /\.(html|css|js)$/), 'zuniga-philosophy/welcome/index.html', 'shared/zp-apply-form.js', ...ls('emails', /\.(html|mjs)$/), 'shared/gold-title-scene.js', 'shared/zp-hero.js', 'shared/zp-access-offer.js', 'shared/zp-access-prices.js'];
+const SURFACES = [...ls('zuniga-philosophy', /\.(html|css|js)$/), 'zp-member/notes/index.html', 'zp-member/notes/zp-notes-page.js', 'shared/zp-library-ui.js', 'shared/zp-apply-form.js', ...ls('emails', /\.(html|mjs)$/), 'shared/gold-title-scene.js', 'shared/zp-hero.js', 'shared/zp-access-offer.js', 'shared/zp-access-prices.js'];
 // EVERY colour / font literal allowed outside shared/zp-theme.js, with its reason (the report lists these as file:line).
 const EXCEPTIONS = {
   'zuniga-philosophy/zp-entrance.js': { lits: ['#f7e36b', '#efdf8e', '#d8c46a', '#8b7d66', '#86b0dc', '#d63c35', '#5b1e1c'], why: 'notebook MODEL material colours (padSpec: the yellow legal pad object, its own owner; t560u pins them), not UI theme' },
@@ -274,8 +274,12 @@ section('5. landing (dark), apply (dark), welcome (light): each reads its surfac
   // t729u (round 3): the theme-colour meta is BACK in the static head, and its content is the dark paper (first paint, JS off)
   const homeTc = /<meta name="theme-color" content="([^"]*)">/.exec(rd('zuniga-philosophy/index.html'));
   t("landing index.html: <meta name=\"theme-color\"> content === themeFor('landing').color.paper (the static head, no JS needed)", !!homeTc && !!thOk && homeTc[1].toLowerCase() === themeOf('landing').color.paper.toLowerCase(), homeTc ? homeTc[1] : 'missing');
-  const w = rd('zuniga-philosophy/welcome/index.html');
-  t("welcome: installs the welcome (light) surface with the title @font-face from the theme; light paper / ink vars; title font only on h1", /installTheme\(document, \{ surface: 'welcome', fontUrl:/.test(w) && /background:var\(--zp-paper\)/.test(w) && /h1\{[^}]*var\(--zp-font-title\)/.test(w) && (w.match(/var\(--zp-font-title\)/g) || []).length === 1);
+  // t787u RE-TARGET (the welcome page is gone; the notes page is the member landing page and uses the same LIGHT surface). Old row: installTheme(welcome, fontUrl) + inline h1 title rule.
+  // New row (same intent: a light page, paper / ink from vars, the title face only on h1 / [data-zp-title]): zp-member.js installs a light surface (pay = welcome values),
+  // zp-member.css paints background:var(--zp-paper), and the title face is used only on h1 and [data-zp-title] selectors there.
+  const w = rd('zp-member/zp-member.js'), wcss = rd('zp-member/zp-member.css');
+  const notesTitleRules = wcss.replace(/\/\*[\s\S]*?\*\//g, '').split('}').filter((b) => /var\(--zp-font-title\)/.test(b)).map((b) => b.split('{')[0].trim());
+  t("notes page: zp-member.js installs a light surface (pay, same values as welcome); css paints var(--zp-paper); the title face only on h1 / [data-zp-title]", /installTheme\(document, \{ surface: 'pay' \}\)/.test(w) && Z.surfaces.pay === 'light' && /background:\s*var\(--zp-paper\)/.test(wcss) && notesTitleRules.length >= 1 && notesTitleRules.every((x) => /^(h1, \[data-zp-title\]|h1|\[data-zp-title\])$/.test(x)), notesTitleRules.join(' | '));
   const formRaw = rd('shared/zp-apply-form.js'), form = stripJs(formRaw);
   t("apply form: scopes the apply (dark) theme on its dialog (themeBlock) and reads ZP_THEME only; no ZP_OFFER colour", /themeBlock\('dialog\.zpa-dialog', 'apply'\)/.test(form) && /import \{ themeBlock \} from '\.\/zp-theme\.js'/.test(form) && !/ZP_OFFER\.(brandGold|cream|dark)/.test(form));
   const cssLines = form.split('\n').filter((l) => /^\.|^dialog/.test(l.trim()));
@@ -300,10 +304,12 @@ if (thOk && typeof TH.themeCss === 'function') {
   const iStyle = home.indexOf('<style id="zp-theme-tokens">'), iLink = home.indexOf('<link rel="stylesheet" href="zp-landing.css">'), iHeadEnd = home.indexOf('</head>');
   t('landing index.html: the token style is in <head> BEFORE the zp-landing.css link (one style node, no paint before the tokens)', iStyle > 0 && iStyle < iLink && iLink < iHeadEnd && (home.match(/<style id="zp-theme-tokens">/g) || []).length === 1);
   t('landing index.html: the <noscript> pad fallback is in the static markup (JS off still shows the pad)', /<noscript>[\s\S]*class="zp-fallback"[\s\S]*<\/noscript>/.test(home));
-  const wel = rd('zuniga-philosophy/welcome/index.html');
+  // t787u RE-TARGET (welcome page gone): the notes page carries a static token style equal to the LIGHT surface text (no fontUrl: zp-member.js loads the title face
+  // through shared/assets.js loadFont, so installTheme reuses the node), and zp-member.js installs that same surface. Old rows: welcome static node with fontUrl; FONT_URL.
+  const wel = rd('zp-member/notes/index.html');
   const welCss = styleText(wel);
-  t(`welcome index.html: a static token style whose text === themeCss({surface:"welcome", fontUrl: "${WELCOME_FONT}"})`, welCss !== null && welCss === TH.themeCss({ surface: 'welcome', fontUrl: WELCOME_FONT }), welCss === null ? 'missing' : 'differs');
-  t('welcome index.html: installTheme takes the same relative font url (FONT_URL = ../../ + ZP_THEME.font.titleFile)', /const FONT_URL = '\.\.\/\.\.\/' \+ ZP_THEME\.font\.titleFile;/.test(wel) && /installTheme\(document, \{ surface: 'welcome', fontUrl: FONT_URL \}\)/.test(wel));
+  t('notes index.html: a static token style whose text === themeCss({surface:"welcome"}) (the light surface; also === themeCss({surface:"pay"}))', welCss !== null && welCss === TH.themeCss({ surface: 'welcome' }) && welCss === TH.themeCss({ surface: 'pay' }), welCss === null ? 'missing' : 'differs');
+  t('notes page: zp-member.js installTheme reuses that node (surface pay) and takes no fontUrl (the face loads through loadFont)', /installTheme\(document, \{ surface: 'pay' \}\)/.test(rd('zp-member/zp-member.js')) && /loadFont\(\{ family: ZP_FONT\.titleFamily/.test(rd('zp-member/zp-member.js')));
   const pre = rd('emails/zp-24h-access-preview.html');
   const preCss = styleText(pre);
   t('email preview: a static token style whose text === themeCss({surface:"email"})', preCss !== null && preCss === TH.themeCss({ surface: 'email' }));

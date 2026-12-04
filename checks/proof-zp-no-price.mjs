@@ -46,13 +46,14 @@ const priceHits = (s) => PRICE.filter(([, re]) => re.test(s)).map(([n]) => n);
 // ---------------------------------------------------------------- 1. the static import closure of the landing page
 section('1. static import closure of zuniga-philosophy/index.html: no price text anywhere in it');
 const closure = new Set();
+const scanText = (rel) => rd(rel);   // (t791u: the sign-in form has no zp-join edge, so the closure walk needs no exception)
 const SPEC_RE = /(?:\bimport\s*\(\s*|\bfrom\s+|^\s*import\s+)['"]([^'"]+)['"]/gm;
 function visit(rel) {
   if (closure.has(rel) || !exists(rel)) return;
   closure.add(rel);
   if (!/\.(m?js)$/.test(rel)) return;
   const dir = path.posix.dirname(rel);
-  for (const m of rd(rel).matchAll(SPEC_RE)) {
+  for (const m of scanText(rel).matchAll(SPEC_RE)) {
     const s = m[1];
     if (!s.startsWith('.')) continue;                     // bare specifiers (three) are CDN code, not ZP text
     visit(path.posix.normalize(path.posix.join(dir, s)));
@@ -73,12 +74,13 @@ t('the closure holds the landing page, its CSS and zp-landing.js', closure.has('
 // t733u MC (was: the closure holds shared/zp-access-offer.js): the apply form no longer imports the offer, so the trial sentence is not even in reach of the landing
 t('the closure holds the apply form and what it imports (shared/zp-apply-form.js, zp-theme.js) and NOT the offer module (t733u)', ['shared/zp-apply-form.js', 'shared/zp-theme.js'].every((f) => closure.has(f)) && !closure.has('shared/zp-access-offer.js'));
 for (const f of [...closure].sort()) {
-  const hits = priceHits(rd(f));
+  const hits = priceHits(scanText(f));
   t(`${f}: no price text`, hits.length === 0, hits.join('; '));
 }
+t('t791u (NEW): shared/zp-signin-form.js is in the cover closure and imports only zp-signin-paths.js + zp-theme.js (no zp-join, no pay config)', closure.has('shared/zp-signin-form.js') && closure.has('shared/zp-signin-paths.js') && !closure.has('shared/zp-join.js') && !closure.has('shared/zp-pay-config.js'));
 // t733u: nothing before the email hints at a trial either (raw text, comments included)
 const TRIAL = /\b24[- ]hours?\b|test it out|\btrial\b|see if it'?s useful/i;
-for (const f of [...closure].sort()) if (/\.(m?js|css)$/.test(f)) { const m = TRIAL.exec(rd(f)); t(`${f}: no trial hint (24 hours / test it out / trial)`, !m, m ? m[0] : ''); }
+for (const f of [...closure].sort()) if (/\.(m?js|css)$/.test(f)) { const m = TRIAL.exec(scanText(f)); t(`${f}: no trial hint (24 hours / test it out / trial)`, !m, m ? m[0] : ''); }
 { const m = TRIAL.exec(html); t(`${page}: no trial hint`, !m, m ? m[0] : ''); }
 {
   const hits = priceHits(html);
@@ -138,8 +140,8 @@ else {
   for (const [name, out] of [['SAMPLE access', RN.renderAccessEmail(tpl, RN.SAMPLE)], ['access variant', RN.buildAccessEmail(tpl, 'access', RN.SAMPLE_APPLICANTS[0], {})], ['invite variant', RN.buildAccessEmail(tpl, 'invite', RN.SAMPLE_APPLICANTS[0], {})]]) {
     t(`the rendered email (${name}) still carries the price line ($500 and $100)`, /\$500/.test(out) && /\$100/.test(out));
   }
-  const welcome = rd('zuniga-philosophy/welcome/index.html');
-  t('the welcome page (after the email) keeps its offer line from priceOfferLine()', /priceOfferLine/.test(welcome) && !/offerLine\(\)/.test(welcome.replace(/priceOfferLine\(\)/g, '')));
+  const welcome = rd('zp-member/notes/zp-notes-page.js') + rd('zp-member/notes/index.html');   // t787u RE-TARGET: the notes page (behind the gate) replaces the welcome page
+  t('the notes page (after the email; replaces the welcome page, t787u) keeps its offer line from priceOfferLine()', /priceOfferLine/.test(welcome) && !/offerLine\(\)/.test(welcome.replace(/priceOfferLine\(\)/g, '')));
 }
 
 console.log(`\n${fails ? 'FAIL' : 'PASS'} proof-zp-no-price: ${count - fails}/${count} checks passed`);

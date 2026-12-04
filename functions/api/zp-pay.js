@@ -3,7 +3,7 @@
  *
  * GET /api/zp-pay?p=<pay token>  ->  302 Location = the Checkout url for the TOKEN'S plan (Stripe https url, or the relative mock checkout)
  *   The token (shared/zp-access-token.js verifyPayToken) is signed, carries the plan inside the signature and lives TTL.payLinkS (30 days).
- *   It unlocks ONLY this: a checkout for its own plan. Not the welcome page, not member pages / notes, not POST /api/zp-checkout.
+ *   It unlocks ONLY this: a checkout for its own plan. Not the notes page, not member pages, not POST /api/zp-checkout.
  *   Gate order, fail closed: PAY.enabled else 404; ZP_PAY_MODE invalid -> 503; non-GET -> 405 (Allow: GET); cross-site Origin -> 403;
  *   missing / short secret, bad / forged / expired / wrong-kind token, or a plan-like URL param that differs from the token's plan, or a
  *   repeated p -> the by-invitation page (shared/zp-accept-gate.js invitationResponse: 403, no-store, noindex, no price, no token echo).

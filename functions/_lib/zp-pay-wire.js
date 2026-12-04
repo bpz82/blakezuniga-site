@@ -18,7 +18,9 @@ export const hostOf = (request) => new URL(request.url).hostname;
 const MESSAGES = { 400: 'bad request', 402: 'not paid', 403: 'forbidden', 404: 'not found', 410: 'expired', 413: 'too large', 415: 'unsupported media type', 500: 'error', 502: 'payment provider error', 503: 'unavailable' };
 
 export function json(env, status, body, headers = {}) {
-  const h = new Headers({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex', 'X-Content-Type-Options': 'nosniff', ...headers });
+  const { 'Set-Cookie': cookies, ...rest } = headers;   // t792u: Set-Cookie may be a list (the member session + the password marker)
+  const h = new Headers({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex', 'X-Content-Type-Options': 'nosniff', ...rest });
+  for (const c of [].concat(cookies || [])) h.append('Set-Cookie', c);
   if (resolveMode(env) === 'mock') h.set('X-ZP-Pay-Mode', 'mock');
   return new Response(JSON.stringify(body), { status, headers: h });
 }

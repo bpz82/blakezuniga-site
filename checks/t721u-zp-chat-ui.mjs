@@ -413,9 +413,8 @@ const lastLib = (el) => byClass(el, 'zpc-msg--lib').at(-1);
     // the same generated first-paint token node (tools/zp-theme-css.mjs from the theme; proof-zp-light section 7 / proof-zp-light-pay assert
     // each equals themeCss() for its surface). They are pinned to the SAME exact line shape, one per named file; any other copy still FAILS.
     [{ f: 'shared/zp-theme.js', re: /^const GOLD = '#ffc04d';$/ }, { f: 'zp-chat/index.html', re: /^<style id="zp-theme-tokens">:root\{/ }]
-      .concat(['zuniga-philosophy/index.html', 'zuniga-philosophy/welcome/index.html', 'zp-member/mock-checkout/index.html', 'zp-member/notes/index.html', 'zp-member/success/index.html', 'emails/zp-24h-access-preview.html', 'emails/zp-application-received-preview.html', 'emails/zp-approved-preview.html']
-        .map((f) => ({ f, re: /^<style id="zp-theme-tokens">(?:@font-face\{[^}]*\}\n?)?:root\{/ }))
-      .concat([{ f: 'zuniga-philosophy/welcome/index.html', re: /^:root\{--zp-font-title:/ }])));  // the welcome node puts @font-face on its first line and :root{ on the next
+      .concat(['zuniga-philosophy/index.html', 'zp-member/mock-checkout/index.html', 'zp-member/notes/index.html', 'zp-member/success/index.html', 'emails/zp-24h-access-preview.html', 'emails/zp-application-received-preview.html', 'emails/zp-approved-preview.html']
+        .map((f) => ({ f, re: /^<style id="zp-theme-tokens">(?:@font-face\{[^}]*\}\n?)?:root\{/ }))));   // t787u RE-TARGET: the welcome page (and its second-line :root node) is gone; zp-member/notes/index.html (listed above) carries the same node shape
   const gt = fs.readFileSync(path.join(ROOT, 'shared/gold-title.js'), 'utf8');
   expect('(g) shared/gold-title.js reads SITE_GOLD (GOLD_TITLE.color is not retyped)', /import\s*\{\s*SITE_GOLD\s*\}\s*from\s*'\.\/site-gold\.js'/.test(gt) && /color:\s*SITE_GOLD\b/.test(gt));
 }

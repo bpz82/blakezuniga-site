@@ -94,7 +94,7 @@ export function mount(container, deps = {}) {
   try {
     if (!JOIN.enabled || !PAY.enabled || !container || typeof container.querySelector !== 'function') return null;
     const doc = container.ownerDocument;
-    // deps.after (t640u Step 2): mount in the flow right after that element (the welcome page's #offer line), no .zp-apply needed; the
+    // deps.after (t640u Step 2): mount in the flow right after that element (the notes page's #offer line), no .zp-apply needed; the
     // look then comes from the theme tokens (shared/zp-theme.js) instead of the Apply pill. Without deps.after nothing changes.
     const after = deps.after || null;
     const apply = after || container.querySelector('.zp-apply');

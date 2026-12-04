@@ -28,7 +28,7 @@ export const RETRIEVAL = Object.freeze({
   // t780u (Blake t780u, audit: "several retrieved notes are 4-15 characters long"): a note of fewer words than this is never offered to the
   // model and never quoted (a label or a fragment is not an answer). 327 of 2,380 notes are shorter. The coverage decision (covered) is
   // computed before this filter, so the eval gates are unaffected; topK stays 12 (the filter runs before the cut to topK).
-  // Round 4 (Blake 6:45 PM): 8 -> 6 so a short direct note ("Emotional discipline is a cornerstone of success.", 7 words) is offered and quotable.
+  // Round 4 (Blake 6:45 PM): 8 -> 6 so a short direct note (the Rockefeller note n0250, 7 words; t787u: its text removed from this public file, the library leak scan caught it) is offered and quotable.
   // THE ONE OWNER of this number: shared/zp-chat-sources.js isQuotable and the checks READ it; no other file holds a copy.
   minNoteWords: 6,
   // t737u hybrid (meaning) tunables; explained at HYBRID below.
@@ -70,6 +70,7 @@ export const DATA_FILES = Object.freeze({
   anchorsBin: 'anchors.bin',            // t759u: packed int8 probe vectors, topical rows first (same format as the notes)
   anchorsModule: 'anchor-vectors.js',   // generated at stage time from anchors.bin (export default '<base64>')
   suggestions: 'suggestions.json',
+  library: 'notes-library.json',        // t787u: the members' notes page library (tools/build-zp-library.mjs); read by functions/api/zp-library.js
   queryVectors: 'query-vectors.json',   // deploy tool only (probes + check questions + pool); read by the real-data check, never staged
 });
 

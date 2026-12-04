@@ -11,6 +11,8 @@
 #     tools/zp-chat-deploy-data.mjs output. Without it: index from the books file, NO vectors (BM25 only), EMPTY pool.
 #   --with-embed: ALSO stage functions/api/zp-embed.js (the gated deploy-time embed endpoint). The default (the FINAL
 #     deploy) never ships it; the verify step asserts whichever was asked for.
+#   t787u: <out>/zp-chat-data/notes-library.json   the members' notes page library (tools/build-zp-library.mjs: exclusions applied; ids + text
+#                                   only), built from the same books file, with and without --data. Never under site/.
 #   <out>/wrangler.jsonc            Pages project config with the AI binding (no secrets, no env values)
 # Then runs tools/stage-zp-chat-verify.mjs (layout, esbuild bundle, notes not under site/).
 # <out-dir> must be absent or empty (nothing is deleted).
@@ -81,6 +83,9 @@ else
   node "$REPO/tools/zp-chat-stage-data.mjs" "$OUT/zp-chat-data" "$BOOKS"
 fi
 
+# 3b. t787u: the library the notes page browses (GET /api/zp-library imports it). Built from the private books file; counts only are printed.
+node "$REPO/tools/build-zp-library.mjs" "$BOOKS" "$OUT/zp-chat-data/notes-library.json"
+
 # 4. Pages project config. No env values, no keys. ZP_CHAT_PREVIEW_OPEN and ZP_CHAT_DEBUG are set in the dashboard only.
 cat > "$OUT/wrangler.jsonc" <<'JSONC'
 {
@@ -94,8 +99,10 @@ JSONC
 echo "staged site files: $n_site; function files: $n_fn; embed endpoint staged: $WITH_EMBED"
 
 # 5. verify (layout, bundle, notes not under site/, size guard, embed endpoint present only when asked)
-if [ "$WITH_EMBED" = "1" ]; then
-  node "$REPO/tools/stage-zp-chat-verify.mjs" "$OUT" --with-embed
-else
-  node "$REPO/tools/stage-zp-chat-verify.mjs" "$OUT"
-fi
+# t787u: the REAL private books file is named books.clean.json; only then must the library counts equal the landing line (zp-fit.js
+# COPY_LINES[2]). A fixture books file (any other name) is still checked for shape, exclusions and the site/ leak scan.
+VERIFY_ARGS=()
+[ "$WITH_EMBED" = "1" ] && VERIFY_ARGS+=(--with-embed)
+[ "$(basename "$BOOKS")" = "books.clean.json" ] && VERIFY_ARGS+=(--expect-copy-counts)
+node "$REPO/tools/stage-zp-chat-verify.mjs" "$OUT" ${VERIFY_ARGS[@]+"${VERIFY_ARGS[@]}"}
+

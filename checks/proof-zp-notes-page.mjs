@@ -1,0 +1,372 @@
+// checks/proof-zp-notes-page.mjs (t787u, Blake "get rid of the welcome page"): the members' notes page is the member landing page.
+// Browser-free. Run: node checks/proof-zp-notes-page.mjs [--root <dir>] (--root points at another tree, e.g. a copy of the files before this job: fail-before).
+//  1. ONE path value: ZP_MAIL.memberHomePath = '/zp-member/notes/' (shared/zp-mail.js); every other path derives from it; the welcome page + its
+//     middleware are gone; no live reference to the old path anywhere (REGISTRY history, logs and the one 404-pin row excepted).
+//  2. GATE (shared/zp-accept-gate.js through functions/zp-member/_middleware.js and functions/api/zp-library.js): no token -> by-invitation 403 /
+//     JSON 403 {"error":"forbidden"}; valid ?t= -> cookie + 302 to the clean URL -> 200 page + 200 JSON; expired / forged / pay-kind -> 403;
+//     a membership session -> 200 on both.
+//  3. LIBRARY BUILDER (tools/build-zp-library.mjs) on an INVENTED fixture: all 5 exclusion rules, the quote predicate, the shape (no extra field),
+//     whitespace clean, order. REAL data (present on this box) -> 34 books / the number in COPY_LINES[2].
+//  4. UI helpers (shared/zp-library-ui.js): grouping, search (case / accents), highlight ranges, summary line, debounce, DOM builders (text nodes only).
+//  5. The page files: owners imported, text nodes only, chat mounted, tabs, count line from the owner (no retyped 2346 / almost 40).
+//  6. Stage verify catches a quote planted under site/ (in a temp copy under the OS temp dir, never in the repo).
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const ARGV = process.argv.slice(2);
+const ri = ARGV.indexOf('--root');
+const ROOT = path.resolve(ri >= 0 ? ARGV[ri + 1] : path.join(HERE, '..'));
+const FIX = path.join(HERE, 'fixtures');   // fixtures always come from the repo (this proof's own tree)
+const rd = (p) => { try { return fs.readFileSync(path.join(ROOT, p), 'utf8'); } catch (_) { return ''; } };
+const exists = (p) => fs.existsSync(path.join(ROOT, p));
+const imp = async (p, bust = '') => { try { return await import(pathToFileURL(path.join(ROOT, p)).href + '?t=' + Date.now() + bust); } catch (e) { return { __err: e }; } };
+const errMsg = (m) => (m && m.__err ? String(m.__err.message || m.__err).split('\n')[0] : '');
+let fails = 0, count = 0;
+process.on('uncaughtException', (e) => { console.log(`FAIL proof crashed: ${e && e.message ? e.message : e}`); console.log('\nFAIL proof-zp-notes-page: crashed'); process.exit(1); });
+const t = (name, ok, detail = '') => { count++; if (!ok) fails++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? '  [' + detail + ']' : ''}`); return !!ok; };
+const skip = (name, why) => console.log(`SKIP ${name}  [${why}]`);
+const section = (s) => console.log('\n--- ' + s);
+const stripJs = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"\\])\/\/[^\n]*/g, '$1');
+
+const MAIL = await imp('shared/zp-mail.js');
+const CFG = await imp('shared/zp-pay-config.js');
+const GATE = await imp('shared/zp-accept-gate.js');
+const TOK = await imp('shared/zp-access-token.js');
+const MEM = await imp('shared/zp-membership.js');
+const LIST = await imp('shared/zp-invite-list.js');
+const FIT = await imp('zuniga-philosophy/zp-fit.js');
+const UI = await imp('shared/zp-library-ui.js');
+const MW = await imp('functions/zp-member/_middleware.js');
+const BUILD = await imp('tools/build-zp-library.mjs');
+const INDEX = await imp('tools/build-zp-notes-index.mjs');
+const EXCL = await imp('shared/zp-library-exclusions.js');
+
+// ------------------------------------------------------------------------------------------------------------------------------------
+section('1. one path value; the welcome page is gone');
+const HOME = '/zp-member/notes/';
+t('ZP_MAIL.memberHomePath === /zp-member/notes/ and there is no welcomePath key', !MAIL.__err && MAIL.ZP_MAIL.memberHomePath === HOME && !('welcomePath' in MAIL.ZP_MAIL), errMsg(MAIL));
+t('PATHS.notes and PATHS.cancel derive from it (cancel = the notes page ?checkout=cancelled)', !CFG.__err && !MAIL.__err && CFG.PATHS.notes === MAIL.ZP_MAIL.memberHomePath && CFG.PATHS.cancel === MAIL.ZP_MAIL.memberHomePath + '?checkout=cancelled', errMsg(CFG));
+t('the accept gate derives memberPaths from PATHS (notes page = the one value) and gates only /zp-member/', !GATE.__err && !CFG.__err && GATE.ACCEPT_GATE.memberPaths.includes(MAIL.ZP_MAIL.memberHomePath) && GATE.ACCEPT_GATE.gatedPrefixes.join() === '/zp-member/', errMsg(GATE));
+t('tokenLink() = linkOrigin + memberHomePath + ?t=<token> (the email link)', !TOK.__err && !MAIL.__err && typeof TOK.memberHomeUrl === 'function' && TOK.memberHomeUrl() === MAIL.ZP_MAIL.linkOrigin + HOME && await (async () => { try { const tok = await TOK.signAccessToken({ email: 'reader@example.com', name: 'Reader', kind: 'access', now: Math.floor(Date.now() / 1000) }, 'proof-throwaway-secret-0123456789abcdef-NOT-REAL'); return TOK.tokenLink(tok) === MAIL.ZP_MAIL.linkOrigin + HOME + '?t=' + tok; } catch (_) { return false; } })(), errMsg(TOK));
+t('the invite list derives its relative href from it (memberHomeHref = ".." + path)', !LIST.__err && LIST.ZP_INVITE_CONFIG.memberHomeHref === '..' + HOME && LIST.inviteLink(LIST.ZP_INVITE_CONFIG.tokenPlaceholder) === '..' + HOME + '?t=' + LIST.ZP_INVITE_CONFIG.tokenPlaceholder, errMsg(LIST));
+t('the welcome page and its middleware are removed', !exists('zuniga-philosophy/welcome/index.html') && !exists('functions/zuniga-philosophy/welcome/_middleware.js'));
+{
+  // no live reference to the old path: every text file of the tree except history / logs and the two rows that pin its absence
+  const OLD = '/zuniga-philosophy/' + 'welcome';
+  const SKIP_DIR = new Set(['.git', 'node_modules', 'build-t640u', 'retired']);
+  const SKIP_FILE = new Set(['REGISTRY.md', 'proof-zp-notes-page.mjs', 'proof-zp-accept-gate.mjs']);
+  const hits = [];
+  const walk = (d) => { for (const e of fs.readdirSync(path.join(ROOT, d), { withFileTypes: true })) { const rel = path.posix.join(d, e.name); if (e.isDirectory()) { if (!SKIP_DIR.has(e.name)) walk(rel); } else if (/\.(m?js|html|css|json|md|txt|sh|jsonc)$/.test(e.name) && !SKIP_FILE.has(e.name) && !/\.log$/.test(e.name) && rd(rel).includes(OLD)) hits.push(rel); } };
+  walk('.');
+  t('no live reference to the old welcome path anywhere (REGISTRY history, logs, retired/ and the two absence-pin rows excepted)', hits.length === 0, hits.slice(0, 6).join(', '));
+  const lit = [];
+  const walk2 = (d) => { for (const e of fs.readdirSync(path.join(ROOT, d), { withFileTypes: true })) { const rel = path.posix.join(d, e.name); if (e.isDirectory()) { if (!['node_modules', '.git', 'checks', 'build-t640u', 'retired', 'zp-member', 'emails', 'assets', 'photos'].includes(e.name)) walk2(rel); } else if (/\.(m?js|html)$/.test(e.name) && stripJs(rd(rel)).includes("'" + HOME + "'")) lit.push(rel); } };
+  walk2('shared'); walk2('functions'); walk2('tools');
+  t("the path literal '/zp-member/notes/' is typed in ONE code file (shared/zp-mail.js); shared/, functions/, tools/ derive it", lit.length === 1 && lit[0] === 'shared/zp-mail.js', lit.join(','));
+}
+
+// ------------------------------------------------------------------------------------------------------------------------------------
+// the temp layout the library function needs: functions/ + shared/ + zp-chat-data/notes-library.json (the INVENTED fixture), beside each other
+const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'zp-notes-proof-'));
+let FN = { __err: new Error('layout not built') };
+try {
+  fs.cpSync(path.join(ROOT, 'functions'), path.join(TMP, 'functions'), { recursive: true });
+  fs.cpSync(path.join(ROOT, 'shared'), path.join(TMP, 'shared'), { recursive: true });
+  fs.cpSync(path.join(ROOT, 'emails'), path.join(TMP, 'emails'), { recursive: true });
+  fs.mkdirSync(path.join(TMP, 'zp-chat-data'), { recursive: true });
+  fs.copyFileSync(path.join(FIX, 'zp-library.fixture.json'), path.join(TMP, 'zp-chat-data', 'notes-library.json'));
+  FN = await import(pathToFileURL(path.join(TMP, 'functions/api/zp-library.js')).href);
+} catch (e) { FN = { __err: e }; }
+const FIXLIB = JSON.parse(fs.readFileSync(path.join(FIX, 'zp-library.fixture.json'), 'utf8'));
+
+const SECRET = 'proof-throwaway-secret-0123456789abcdef-NOT-REAL';   // in memory only
+const OTHER = 'a-different-throwaway-secret-0123456789abcdef-x';
+const ORIGIN = 'https://bz-zp-preview.pages.dev';
+const PAGE = 'STATIC-NOTES-PAGE-SERVED';
+const nowMs = Date.now();
+const nowS = Math.floor(nowMs / 1000);
+const b64u = (buf) => Buffer.from(buf).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const forge = (secret, payload) => { const part = b64u(JSON.stringify(payload)); return part + '.' + b64u(crypto.createHmac('sha256', secret).update(part).digest()); };
+const sign = async (opts, secret = SECRET) => { try { return await TOK.signAccessToken({ email: 'reader@example.com', name: 'Reader', kind: 'access', now: nowS, ...opts }, secret); } catch (_) { return 'x.y'; } };
+const ttl = TOK.ZP_TOKEN ? TOK.ZP_TOKEN.ttlSeconds : 86400;
+const good = await sign({});
+const goodInvite = await sign({ kind: 'invite' });
+const expired = await sign({ now: nowS - ttl - 5 });
+const forgedOther = await sign({}, OTHER);
+const payKind = forge(SECRET, { v: 1, k: 'pay', h: '0123456789abcdef', n: '', pl: 'monthly', iat: nowS, exp: nowS + 3600 });
+const memberKind = forge(SECRET, { v: 1, k: 'member', h: '0123456789abcdef', n: '', iat: nowS, exp: nowS + ttl });
+
+const runPage = async (urlPath, o = {}) => {
+  const env = 'env' in o ? o.env : { ZP_TOKEN_SECRET: SECRET };
+  let nextCalled = 0;
+  const request = new Request(ORIGIN + urlPath, { method: o.method || 'GET', headers: o.cookie ? { cookie: o.cookie } : {} });
+  const ctx = { request, env, params: {}, data: {}, waitUntil() { }, next: async () => { nextCalled++; return new Response(PAGE, { status: 200 }); } };
+  try { const res = await MW.onRequest(ctx); return { status: res.status, text: await res.text(), nextCalled, h: res.headers }; } catch (e) { return { status: -2, text: '', nextCalled, h: new Headers(), err: String(e && e.message || e) }; }
+};
+const runApi = async (o = {}) => {
+  const env = 'env' in o ? o.env : { ZP_TOKEN_SECRET: SECRET };
+  const request = new Request(ORIGIN + '/api/zp-library' + (o.query || ''), { method: 'GET', headers: o.cookie ? { cookie: o.cookie } : {} });
+  try { const res = await FN.onRequestGet({ request, env, params: {}, data: {}, waitUntil() { } }); const text = await res.text(); let json = null; try { json = JSON.parse(text); } catch (_) { } return { status: res.status, text, json, h: res.headers }; } catch (e) { return { status: -2, text: '', json: null, h: new Headers(), err: String(e && e.message || e) }; }
+};
+const isInvitation = (r) => r.status === 403 && /by invitation/i.test(r.text) && r.nextCalled === 0 && !r.text.includes(PAGE) && /no-store/.test(r.h.get('cache-control') || '') && /noindex/.test(r.h.get('x-robots-tag') || '');
+const isForbiddenJson = (r) => r.status === 403 && r.json && JSON.stringify(r.json) === '{"error":"forbidden"}' && !r.text.includes('fxb-1') && !r.text.includes('bridge');
+const realNow = Date.now;
+const pinned = async (f) => { Date.now = () => nowMs; try { return await f(); } finally { Date.now = realNow; } };
+
+section('2. gate: the notes page and GET /api/zp-library ask the same question');
+t('modules load (gate, middleware, library function)', !GATE.__err && !MW.__err && !FN.__err && !TOK.__err, [errMsg(GATE), errMsg(MW), FN.__err && String(FN.__err.message).split('\n')[0]].filter(Boolean).join(' | '));
+{
+  const p = await pinned(() => runPage(HOME));
+  t('page, no token -> by-invitation 403 (no-store, noindex, next() not called)', isInvitation(p), `status ${p.status} ${p.err || ''}`);
+  const a = await pinned(() => runApi());
+  t('API, no token -> 403 JSON {"error":"forbidden"}, no library in the body', isForbiddenJson(a), `status ${a.status} ${a.err || ''}`);
+  t('API 403: Cache-Control no-store, X-Content-Type-Options nosniff, JSON', /no-store/.test(a.h.get('cache-control') || '') && a.h.get('x-content-type-options') === 'nosniff' && /application\/json/.test(a.h.get('content-type') || ''));
+  const e = await pinned(() => runPage(HOME + '?t=' + encodeURIComponent(expired)));
+  t('page: expired ?t= -> 403', isInvitation(e), `status ${e.status}`);
+  for (const [label, tok] of [['expired', expired], ['forged (another secret)', forgedOther], ['pay-kind', payKind], ['member-kind (not an acceptance kind)', memberKind], ['garbage', 'not-a-token']]) {
+    const pg = await pinned(() => runPage(HOME, { cookie: `zp_accepted=${tok}` }));
+    const ap = await pinned(() => runApi({ cookie: `zp_accepted=${tok}` }));
+    t(`${label} acceptance cookie -> 403 on the page AND on the API`, isInvitation(pg) && isForbiddenJson(ap), `${pg.status}/${ap.status}`);
+    const pq = await pinned(() => runPage(HOME + '?t=' + encodeURIComponent(tok)));
+    t(`${label} as ?t= on the page -> 403, no Set-Cookie`, isInvitation(pq) && !pq.h.get('set-cookie'), `status ${pq.status}`);
+  }
+  // valid ?t= -> cookie + 302 to the clean URL -> the page (200) and the JSON (200) with that cookie
+  const r1 = await pinned(() => runPage(HOME + '?t=' + good));
+  const sc = r1.h.get('set-cookie') || '';
+  const loc = r1.h.get('location') || '';
+  t('valid access ?t= -> 302 to the clean URL (no t), Set-Cookie zp_accepted=<token>; HttpOnly; Secure; SameSite=Lax; Path=/', r1.status === 302 && loc === HOME && sc.startsWith('zp_accepted=' + good + ';') && /; HttpOnly/.test(sc) && /; Secure/.test(sc) && /; SameSite=Lax/.test(sc) && /; Path=\//.test(sc) && r1.nextCalled === 0, `${r1.status} ${loc}`);
+  t('the token is in no header except Set-Cookie', [...r1.h].every(([k, v]) => k === 'set-cookie' || !v.includes(good)));
+  const ck = sc.split(';')[0];
+  const pg = await pinned(() => runPage(loc, { cookie: ck }));
+  t('then the clean URL with that cookie -> 200 page (next called, no-store)', pg.status === 200 && pg.text === PAGE && pg.nextCalled === 1 && /no-store/.test(pg.h.get('cache-control') || ''));
+  const ap = await pinned(() => runApi({ cookie: ck }));
+  t('and the API with that cookie -> 200, the library JSON (v, books, quotes)', ap.status === 200 && ap.json && ap.json.v === 1 && JSON.stringify(ap.json) === JSON.stringify(FIXLIB), `status ${ap.status}`);
+  t('API 200: Cache-Control private, no-store; X-Content-Type-Options nosniff; Content-Type application/json; noindex', /private/.test(ap.h.get('cache-control') || '') && /no-store/.test(ap.h.get('cache-control') || '') && ap.h.get('x-content-type-options') === 'nosniff' && /^application\/json/.test(ap.h.get('content-type') || '') && /noindex/.test(ap.h.get('x-robots-tag') || ''), ap.h.get('cache-control'));
+  const inv = await pinned(() => runApi({ cookie: `zp_accepted=${goodInvite}` }));
+  t('an invite-kind cookie opens the API too', inv.status === 200);
+  const q = await pinned(() => runApi({ query: '?t=' + good }));
+  t('the API does not take ?t= (only the cookie carries the proof) -> 403', isForbiddenJson(q), `status ${q.status}`);
+  // membership session
+  let member = null;
+  try { member = await MEM.issueAccessToken({ ZP_TOKEN_SECRET: SECRET }, { kind: 'member', plan: 'monthly', sub: 'cus_proof', host: 'bz-zp-preview.pages.dev' }); } catch (_) { }
+  const mp = await pinned(() => runPage(HOME, { cookie: `zp_access=${member}` }));
+  const ma = await pinned(() => runApi({ cookie: `zp_access=${member}` }));
+  t('a valid membership session (zp_access) -> 200 page and 200 JSON', !!member && mp.status === 200 && mp.nextCalled === 1 && ma.status === 200 && ma.json && ma.json.books.length === FIXLIB.books.length, `${mp.status}/${ma.status}`);
+  const mg = await pinned(() => runApi({ cookie: 'zp_access=garbage' }));
+  t('a garbage membership cookie -> 403 on the API', isForbiddenJson(mg), `status ${mg.status}`);
+  // t789u step 0 (review finding, Medium): a membership-only session (no acceptance cookie) must be able to load EVERY file the notes page loads.
+  // The set is computed from the files themselves (index.html src/href, then every import / dynamic import, resolved to a site path); every one under
+  // the gated /zp-member/ folder that is not an open asset must be 200 for the membership session and 403 for no token and for a pay-kind cookie.
+  {
+    const SPEC = /(?:\bimport\s*\(\s*|\bfrom\s+|^\s*import\s+)['"]([^'"]+)['"]/gm;
+    const seen = new Set();
+    const sitePath = (rel) => '/' + rel;
+    const walk = (rel) => {
+      if (seen.has(rel) || !/\.(m?js|css)$/.test(rel) || !exists(rel)) return;
+      seen.add(rel);
+      if (/\.m?js$/.test(rel)) for (const m of stripJs(rd(rel)).matchAll(SPEC)) if (m[1].startsWith('.')) walk(path.posix.normalize(path.posix.join(path.posix.dirname(rel), m[1])));
+    };
+    const idx = rd('zp-member/notes/index.html');
+    for (const m of idx.matchAll(/\b(?:src|href)="([^"#?]+)"/g)) if (!/^(https?:|\/\/|data:)/.test(m[1])) walk(path.posix.normalize(path.posix.join('zp-member/notes', m[1])));
+    const gatedAssets = [...seen].filter((r) => sitePath(r).startsWith('/zp-member/') && !(GATE.ACCEPT_GATE ? GATE.ACCEPT_GATE.openAssets : []).includes(sitePath(r)) && !/\/notes\/index\.html$/.test(sitePath(r)));
+    t('the asset walk reaches the page module under the member prefix (/zp-member/notes/zp-notes-page.js) and NOT the old /zp-member/zp-notes-page.js', seen.has('zp-member/notes/zp-notes-page.js') && !seen.has('zp-member/zp-notes-page.js') && !exists('zp-member/zp-notes-page.js'), [...seen].filter((r) => r.startsWith('zp-member/')).join(','));
+    t('every notes-page asset outside /zp-member/ is not gated (shared/*, zuniga-philosophy/* load for anyone)', [...seen].filter((r) => !sitePath(r).startsWith('/zp-member/')).every((r) => !GATE.isGatedPath(sitePath(r))), '');
+    let allOk = gatedAssets.length > 0;
+    const bad = [];
+    for (const a of gatedAssets) {
+      const asMember = await pinned(() => runPage(sitePath(a), { cookie: `zp_access=${member}` }));
+      const noTok = await pinned(() => runPage(sitePath(a)));
+      const asPay = await pinned(() => runPage(sitePath(a), { cookie: `zp_accepted=${payKind}` }));
+      const ok = asMember.status === 200 && asMember.nextCalled === 1 && isInvitation(noTok) && isInvitation(asPay);
+      if (!ok) { allOk = false; bad.push(`${a}: member ${asMember.status} none ${noTok.status} pay ${asPay.status}`); }
+    }
+    t(`every gated notes-page asset (${gatedAssets.join(', ')}) -> 200 for a membership-only session, by-invitation 403 for no token and for a pay-kind cookie`, allOk && !!member, bad.join(' | '));
+    const open = (GATE.ACCEPT_GATE ? GATE.ACCEPT_GATE.openAssets : []).filter((a) => seen.has(a.slice(1)));
+    let openOk = open.length === 2;
+    for (const a of open) { const r = await pinned(() => runPage(a, { cookie: `zp_access=${member}` })); if (r.status !== 200) openOk = false; }
+    t('the two open assets the page loads (zp-member.js, zp-member.css) are 200 for a membership-only session too', openOk, open.join(','));
+  }
+  const ns = await pinned(() => runApi({ env: {}, cookie: `zp_accepted=${good}` }));
+  t('no secret configured -> nobody is let in (not 200; no library in the body)', ns.status !== 200 && !ns.text.includes('bridge'), `status ${ns.status}`);
+  const short = await pinned(() => runApi({ env: { ZP_TOKEN_SECRET: 'too-short' }, cookie: `zp_accepted=${good}` }));
+  t('a short secret -> not 200', short.status !== 200 && !short.text.includes('bridge'), `status ${short.status}`);
+  const src = stripJs(fs.existsSync(path.join(ROOT, 'functions/api/zp-library.js')) ? rd('functions/api/zp-library.js') : '');
+  t('the function asks the gate module (acceptanceOf) and checkAccess; no cookie / token literal of its own', /acceptanceOf\(request,\s*env\)/.test(src) && /checkAccess\(request,\s*env\)/.test(src) && !/zp_accepted|verifyAccessToken|zp-access-token/.test(src));
+  t('the function imports the library JSON statically from ../../zp-chat-data/notes-library.json (the staged private file)', /import LIBRARY from '\.\.\/\.\.\/zp-chat-data\/notes-library\.json' with \{ type: 'json' \}/.test(rd('functions/api/zp-library.js')));
+}
+
+// ------------------------------------------------------------------------------------------------------------------------------------
+section('3. library builder (tools/build-zp-library.mjs) on an INVENTED books fixture');
+const BOOKS_FIX = JSON.parse(fs.readFileSync(path.join(FIX, 'zp-library-books.fixture.json'), 'utf8'));
+let built = null;
+try { built = BUILD.__err ? null : BUILD.buildLibrary(BOOKS_FIX); } catch (_) { built = null; }
+const L = built && built.library;
+t('tools/build-zp-library.mjs loads and builds', !!L, errMsg(BUILD));
+if (L) {
+  t('shape: {v:1, books:[{id,title,author,count}], quotes:[{id,bookId,text}]}: exactly those keys, nothing else', L.v === 1 && Object.keys(L).sort().join() === 'books,quotes,v' && L.books.every((b) => Object.keys(b).sort().join() === 'author,count,id,title') && L.quotes.every((q) => Object.keys(q).sort().join() === 'bookId,id,text'));
+  t('all 5 exclusion rules applied (born-of-this-land, solomeo, ogilvy unpublished, scientific advertising, founders notes): none of those books or texts remain', L.books.length === 3 && !JSON.stringify(L).includes('EXCLUDED') && built.removed.length === 5 && new Set(built.removed.map((x) => x.rule)).size === 5 && !L.books.some((b) => EXCL.isExcludedBook(b)), built.removed.map((x) => x.rule).join(','));
+  t('a title that only SHARES a word with a rule stays (Advertising Ideas)', L.books.some((b) => b.title === 'Advertising Ideas'));
+  t('the exclusion list is imported from shared/zp-library-exclusions.js, not copied', /filterExcludedBooks/.test(rd('tools/build-zp-library.mjs')) && !/born of this land|solomeo|ogilvy unpublished|scientific advertising/i.test(stripJs(rd('tools/build-zp-library.mjs'))));
+  const bridge = L.quotes.filter((q) => q.bookId === 'fx-bridge');
+  t('predicate: only kind quote, not blurb / journal aside / margin note / empty text (the Paper Bridge keeps exactly 3 of 7 notes)', bridge.map((q) => q.id).join() === 'fxb-1,fxb-2,fxb-6' && L.books.find((b) => b.id === 'fx-bridge').count === 3);
+  t('text is whitespace-cleaned (runs of spaces collapse) and source order is kept', bridge[0].text === 'A bridge of paper holds exactly as much as the walker believes.' && bridge[1].text.startsWith('Caf'));
+  t('a book with no quote is left out (Zebra Without Highlights)', !L.books.some((b) => b.id === 'fx-empty'));
+  const flat = JSON.stringify(L);
+  t('no blurb, source_line or other field of the books file reaches the library', !/INVENTED/.test(flat) && !/blurb|source_line|images/.test(flat));
+  t('count per book equals its quotes; the whole count equals the chat index predicate (tools/build-zp-notes-index.mjs counts.quotes)', L.books.every((b) => L.quotes.filter((q) => q.bookId === b.id).length === b.count) && !INDEX.__err && INDEX.buildIndex(BOOKS_FIX).counts.quotes === L.quotes.length && typeof INDEX.isQuoteNote === 'function', INDEX.__err ? errMsg(INDEX) : `${L.quotes.length}`);
+}
+{
+  // the tool end to end (CLI) writes the file and prints counts only
+  const out = path.join(TMP, 'lib-cli.json');
+  const r = spawnSync(process.execPath, [path.join(ROOT, 'tools/build-zp-library.mjs'), path.join(FIX, 'zp-library-books.fixture.json'), out], { encoding: 'utf8' });
+  const o = fs.existsSync(out) ? JSON.parse(fs.readFileSync(out, 'utf8')) : null;
+  t('CLI: writes the library and prints counts only (no quote text on stdout)', r.status === 0 && !!o && /books=\d+ quotes=\d+/.test(r.stdout) && !/bridge|anvil/i.test(r.stdout), (r.stdout + r.stderr).trim().split('\n')[0]);
+}
+
+section('3b. REAL data: 34 books, the quote count equals the landing line (zp-fit.js COPY_LINES[2])');
+{
+  const REAL = process.env.ZP_LIBRARY_BOOKS || '/workspace/website/zuniga-philosophy-notes/data/books.clean.json';
+  const line = FIT.__err ? '' : FIT.COPY_LINES[2];
+  const lineN = Number((/^\d+/.exec(line) || [])[0]);
+  t('the landing count line is imported from zp-fit.js COPY_LINES[2] and starts with a number, "almost 40 books"', Number.isInteger(lineN) && /almost 40 books/.test(line), line);
+  if (!fs.existsSync(REAL)) skip('real library counts', `private books file not found at ${REAL} (set ZP_LIBRARY_BOOKS)`);
+  else {
+    let real = null;
+    try { real = BUILD.buildLibrary(JSON.parse(fs.readFileSync(REAL, 'utf8'))).library; } catch (_) { real = null; }
+    t('real data: library quotes.length === the number in COPY_LINES[2]', !!real && real.quotes.length === lineN, real ? `${real.quotes.length} vs ${lineN}` : 'no build');
+    t('real data: 34 books ("almost 40": under 40), after the exclusions', !!real && real.books.length === 34 && real.books.length < 40, real ? String(real.books.length) : 'no build');
+    t('real data: the library count equals the chat index quote count (one predicate)', !!real && !INDEX.__err && INDEX.buildIndex(JSON.parse(fs.readFileSync(REAL, 'utf8'))).counts.quotes === real.quotes.length);
+    t('real data: every quote has a known book, ids are unique, no excluded book', !!real && new Set(real.quotes.map((q) => q.id)).size === real.quotes.length && real.quotes.every((q) => real.books.some((b) => b.id === q.bookId)) && !real.books.some((b) => EXCL.isExcludedBook(b)));
+  }
+}
+
+// ------------------------------------------------------------------------------------------------------------------------------------
+section('4. UI helpers (shared/zp-library-ui.js)');
+t('shared/zp-library-ui.js loads', !UI.__err, errMsg(UI));
+if (!UI.__err) {
+  const lib = { v: 1, books: [{ id: 'b', title: 'The Zebra', author: 'Ann Z', count: 2 }, { id: 'a', title: 'An Anvil', author: 'José Quill', count: 1 }, { id: 'c', title: 'Cafe Society', author: 'Mo Ng', count: 1 }],
+    quotes: [{ id: 'q1', bookId: 'b', text: 'First stripe.' }, { id: 'q0', bookId: 'a', text: 'Naïve sparks.' }, { id: 'q2', bookId: 'b', text: 'Second stripe, with Café lights.' }, { id: 'q3', bookId: 'c', text: 'Nothing here.' }, { id: 'qx', bookId: 'gone', text: 'Orphan.' }] };
+  const g = UI.groupByBook(lib);
+  t('groupByBook: ordered by title (leading The/An ignored: Anvil, Cafe, Zebra), each book keeps its quote order, orphan quotes dropped', g.map((x) => x.book.id).join() === 'a,c,b' && g[2].quotes.map((q) => q.id).join() === 'q1,q2' && g.reduce((n, x) => n + x.quotes.length, 0) === 4);
+  const prep = UI.prepare(lib);
+  const all = UI.searchLibrary(prep, '');
+  t('empty search = everything (4 highlights in 3 books)', all.quotes === 4 && all.books === 3 && UI.summaryLine(all.quotes, all.books) === '4 highlights in 3 books');
+  t('search is case-insensitive and accent-insensitive: "CAFE" finds the quote with Café AND the book Cafe Society', (() => { const r = UI.searchLibrary(prep, 'CAFE'); return r.quotes === 2 && r.books === 2; })());
+  t('search "naive" finds Naïve; "jose" finds the author José Quill (author match lists the book\'s highlights)', UI.searchLibrary(prep, 'naive').quotes === 1 && UI.searchLibrary(prep, 'jose').quotes === 1);
+  t('search matches the title: "zebra" lists both of its highlights', UI.searchLibrary(prep, 'zebra').quotes === 2);
+  t('every term must match (AND, across text + title + author): "second ann" = 1; "second nothing" = 0', UI.searchLibrary(prep, 'second ann').quotes === 1 && UI.searchLibrary(prep, 'second nothing').quotes === 0);
+  t('no match -> 0 highlights in 0 books; singular wording: "1 highlight in 1 book"', UI.searchLibrary(prep, 'zzz').quotes === 0 && UI.summaryLine(1, 1) === '1 highlight in 1 book' && UI.summaryLine(0, 0) === '0 highlights in 0 books');
+  const text = 'Second stripe, with Café lights.';
+  const rg = UI.highlightRanges(text, UI.parseQuery('cafe stripe'));
+  t('highlightRanges maps folded matches back to the ORIGINAL text (Café = 4 chars incl. the accent), merged and sorted', JSON.stringify(rg.map(([a, b]) => text.slice(a, b))) === JSON.stringify(['stripe', 'Café']), JSON.stringify(rg));
+  t('overlapping terms merge ("strip" + "stripe" -> one range)', UI.highlightRanges('a stripe b', ['strip', 'stripe']).length === 1);
+  t('segmentsOf covers the text exactly, alternating plain / mark', (() => { const s = UI.segmentsOf(text, rg); return s.map((x) => x.text).join('') === text && s.filter((x) => x.mark).length === 2; })());
+  t('an emoji / surrogate pair does not break the index map', (() => { const s = 'x \u{1F600} Caf\u00e9 y'; const r = UI.highlightRanges(s, ['cafe']); return r.length === 1 && s.slice(r[0][0], r[0][1]) === 'Caf\u00e9'; })());
+  // debounce with fake timers
+  const timers = []; let fired = 0, clock = 0;
+  const T = { set: (f, d) => { const h = { f, at: clock + d }; timers.push(h); return h; }, clear: (h) => { h.dead = true; } };
+  const d = UI.debounce((x) => { fired += x; }, 180, T);
+  d(1); d(1); d(1);
+  for (const h of timers) if (!h.dead) h.f();
+  t('debounce: three rapid calls fire once (the last), after the delay', fired === 1 && timers.filter((h) => !h.dead).length === 1 && UI.UI.debounceMs > 0);
+  // DOM builders: a tiny fake document that THROWS on innerHTML
+  const mk = (tag) => ({ tag, children: [], attrs: {}, listeners: {}, className: '', hidden: false, _text: '', get innerHTML() { throw new Error('innerHTML read'); }, set innerHTML(v) { throw new Error('innerHTML written'); }, get outerHTML() { throw new Error('outerHTML'); },
+    appendChild(c) { this.children.push(c); return c; }, append(...cs) { for (const c of cs) this.children.push(c); }, setAttribute(k, v) { this.attrs[k] = String(v); }, getAttribute(k) { return this.attrs[k] ?? null; },
+    addEventListener(ev, fn) { this.listeners[ev] = fn; }, set textContent(v) { this._text = String(v); }, get textContent() { return this._text + this.children.map((c) => c.textContent ?? c.data).join(''); } });
+  const doc = { createElement: mk, createTextNode: (data) => ({ data, textContent: data }) };
+  const grp = UI.searchLibrary(prep, 'cafe').groups.find((x) => x.book.id === 'b');
+  const sec = UI.buildBookNode(doc, grp, ['cafe'], false);
+  const btn = sec.children[0].children[0], ul = sec.children[1];
+  t('book node: a button (aria-expanded false, aria-controls the list), title / author / count, list hidden and NOT built until opened', btn.tag === 'button' && btn.getAttribute('aria-expanded') === 'false' && ul.hidden === true && ul.children.length === 0 && btn.getAttribute('aria-controls') === ul.id && btn.children[2].textContent === '1');
+  btn.listeners.click();
+  t('opening builds the quotes with <mark> on the match and plain text nodes elsewhere (no innerHTML: the fake document throws on it)', btn.getAttribute('aria-expanded') === 'true' && ul.hidden === false && ul.children.length === 1 && ul.children[0].children[0].children.some((c) => c.tag === 'mark' && c.textContent === 'Café') && ul.children[0].textContent === 'Second stripe, with Café lights.');
+  btn.listeners.click();
+  t('closing hides the list again (aria-expanded false) and a re-open does not rebuild it', btn.getAttribute('aria-expanded') === 'false' && ul.hidden === true && (btn.listeners.click(), ul.children.length === 1));
+  const hostile = UI.buildQuoteNode(doc, { id: 'h', bookId: 'b', text: '<img src=x onerror=alert(1)> & <b>bold</b>' }, ['bold']);
+  t('hostile note text stays text (a text node holds the markup characters; only <mark> elements are created)', hostile.children[0].children.every((c) => c.tag === 'mark' || typeof c.data === 'string') && hostile.textContent === '<img src=x onerror=alert(1)> & <b>bold</b>');
+}
+
+// ------------------------------------------------------------------------------------------------------------------------------------
+section('5. the notes page files');
+{
+  const html = rd('zp-member/notes/index.html');
+  const js = stripJs(rd('zp-member/notes/zp-notes-page.js'));
+  const ui = stripJs(rd('shared/zp-library-ui.js'));
+  const mem = stripJs(rd('zp-member/zp-member.js'));
+  const css = rd('zp-member/zp-member.css');
+  t('notes/index.html is a noindex shell with the viewport meta, one module script (zp-member.js) and no note text', /name="robots" content="noindex/.test(html) && /name="viewport"/.test(html) && /<script type="module" src="\.\.\/zp-member\.js">/.test(html) && html.length < 12 * 1024);
+  t('zp-member.js notes() imports the page module (the owner of the notes page logic); the other pages are unaffected', /import\('\.\/notes\/zp-notes-page\.js'\)/.test(mem) && /mockCheckout/.test(mem) && /success/.test(mem));
+  t('the count line comes from zp-fit.js COPY_LINES[2] (imported); "2346" and "almost 40" are typed in none of the page / library files', /import \{ COPY_LINES \} from '\.\.\/\.\.\/zuniga-philosophy\/zp-fit\.js'/.test(js) && /COPY_LINES\[2\]/.test(js) && ![js, ui, html, css, stripJs(rd('functions/api/zp-library.js')), stripJs(rd('tools/build-zp-library.mjs'))].some((s) => /\b2346\b|almost 40/.test(s)));
+  t('the page imports its owners: zp-library-ui, zp-hero, zp-access-prices (price line), zp-join (the ONE Join pop-in), gold-title-scene, zp-chat-ui (the chat)', /from '\.\.\/\.\.\/shared\/zp-library-ui\.js'/.test(js) && /import\('\.\.\/\.\.\/shared\/zp-hero\.js'\)/.test(js) && /import\('\.\.\/\.\.\/shared\/zp-access-prices\.js'\)/.test(js) && /import\('\.\.\/\.\.\/shared\/zp-join\.js'\)/.test(js) && /import\('\.\.\/\.\.\/shared\/gold-title-scene\.js'\)/.test(js) && /import\('\.\.\/\.\.\/shared\/zp-chat-ui\.js'\)/.test(js));
+  t('the notes chat is mounted on the same page (mount(#zpn-chat, { header: false })), the chat css is linked', /mount\(\$\('zpn-chat'\),\s*\{\s*header:\s*false\s*\}\)/.test(js) && /id="zpn-chat"/.test(html) && /href="\.\.\/\.\.\/shared\/zp-chat-ui\.css"/.test(html));
+  t('Join + the offer line are for 24 h visitors only: skipped when /api/zp-session says kind member (paid)', /\/api\/zp-session/.test(js) && /j\.kind === 'member'/.test(js) && /if \(!paid\)/.test(js) && js.indexOf("if (!paid)") < js.indexOf('mountJoin('));
+  t('library data comes from GET /api/zp-library only; 403 -> the members-only block; any other failure -> the "Couldn\'t load" message (static in the HTML)', /\/api\/zp-library/.test(js) && /res\.status === 403/.test(js) && /show\('zpn-locked'\)/.test(js) && /show\('zpn-failed'\)/.test(js) && /Couldn't load the notes\. Refresh to try again\./.test(html) && /id="zpn-locked"/.test(html));
+  t('NO innerHTML / outerHTML / insertAdjacentHTML / document.write / eval anywhere in the page, library-ui, zp-member.js', ![js, ui, mem].some((s) => /innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(|new Function/.test(s)));
+  t('note text only through textContent / createTextNode (the builders never concatenate markup)', /createTextNode/.test(ui) && /textContent = /.test(ui) && !/['"`]<[a-z]/i.test(js + ui));
+  t('no window.__* / globalThis.__* global, no localStorage', ![js, ui].some((s) => /window\.__|globalThis\.__|localStorage|sessionStorage/.test(s)));
+  t('tabs: role=tablist with two role=tab buttons (Notes, Ask), aria-selected, aria-controls; tabpanels labelled; phones only', /role="tablist"/.test(html) && (html.match(/role="tab"/g) || []).length === 2 && /aria-selected="true"/.test(html) && /aria-controls="zpn-lib"/.test(html) && /aria-controls="zpn-ask"/.test(html) && (html.match(/role="tabpanel"/g) || []).length === 2 && /@media \(min-width: 1024px\)[\s\S]*\.zpn-tabs \{ display: none; \}/.test(css) && /aria-selected/.test(js) && /ArrowRight/.test(js));
+  t('layout css: two columns >= 1024px with the chat column sticky; phones show one panel by data-tab; Notes first', /@media \(min-width: 1024px\)/.test(css) && /grid-template-columns: minmax\(0, 1fr\) minmax\(360px, 440px\)/.test(css) && /position: sticky/.test(css) && /\.zpn-cols\[data-tab="notes"\] \.zpn-ask \{ display: none; \}/.test(css) && /id="zpn-cols" data-tab="notes"/.test(html));
+  t('390px: search is full width and 16px (no iOS zoom), tap targets >= 44px (search, book buttons, tabs), long words wrap', /\.zpn-search \{[^}]*width: 100%[^}]*min-height: 44px/.test(css) && /\.zpn-search \{[^}]*font: 16px/.test(css) && /\.zpl-book-btn \{[^}]*min-height: 44px/.test(css) && /\.zpn-tab \{[^}]*min-height: 44px/.test(css) && /overflow-wrap: anywhere/.test(css));
+  t('the css has no colour literal and no font stack (tokens only)', !/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/.test(css.replace(/\/\*[\s\S]*?\*\//g, '')) && !/font-family:\s*['"]?(Times|Zuniga)/.test(css));
+  t('the Mission face is used only by title selectors (h1, [data-zp-title]); the page h1 is the ZUNIGA PHILOSOPHY kicker', (() => { const rules = css.replace(/\/\*[\s\S]*?\*\//g, '').split('}').filter((b) => /var\(--zp-font-title\)/.test(b)).map((b) => b.split('{')[0].trim()); return rules.every((x) => /^(h1, \[data-zp-title\]|h1|\[data-zp-title\])$/.test(x)) && /<h1 class="zpn-sr" data-zp-title>ZUNIGA PHILOSOPHY<\/h1>/.test(html); })());
+  t('library file + function + builder are not served: zp-chat-data/ is gitignored and the stage writes it only beside functions (checked in section 6)', /^zp-chat-data\/$/m.test(rd('.gitignore')) && /notes-library\.json/.test(rd('tools/stage-zp-chat-preview.sh')) && /DATA_FILES\.library/.test(rd('tools/stage-zp-chat-verify.mjs')));
+  t('ZP_MAIL.sending stays false and live false', !MAIL.__err && MAIL.ZP_MAIL.sending === false && MAIL.ZP_MAIL.live === false);
+}
+
+// ------------------------------------------------------------------------------------------------------------------------------------
+section('6. stage verify: the library is present, shaped, and catches a quote planted under site/ (temp copy only)');
+{
+  const STAGE = path.join(TMP, 'stage');
+  const r = spawnSync('bash', [path.join(ROOT, 'tools/stage-zp-chat-preview.sh'), STAGE, path.join(FIX, 'zp-library-books.fixture.json')], { encoding: 'utf8', cwd: ROOT, timeout: 300000 });
+  const libPath = path.join(STAGE, 'zp-chat-data', 'notes-library.json');
+  t('stage (invented books fixture, no --data) writes zp-chat-data/notes-library.json beside functions, and verify PASSES', r.status === 0 && fs.existsSync(libPath) && /PASS zp-chat stage verify/.test(r.stdout), `exit ${r.status}`);
+  const stagedLib = fs.existsSync(libPath) ? JSON.parse(fs.readFileSync(libPath, 'utf8')) : null;
+  t('the staged library equals the builder output for the fixture (3 quotes of the Paper Bridge, 2 of the Anvil, 1 of Advertising Ideas; exclusions applied)', !!stagedLib && !!L && JSON.stringify(stagedLib) === JSON.stringify(L) && stagedLib.quotes.length === 6);
+  t('the library is NOT under site/ (no notes-library.json, no quote text in any site file)', !!stagedLib && !fs.readdirSync(path.join(STAGE, 'site'), { recursive: true }).some((f) => /notes-library\.json$/.test(String(f))));
+  const verify = (args = []) => spawnSync(process.execPath, [path.join(ROOT, 'tools/stage-zp-chat-verify.mjs'), STAGE, ...args], { encoding: 'utf8', timeout: 300000 });
+  const v0 = verify();
+  t('verify: library asserts are present (shape, counts, no excluded book, leak scan) and PASS on the clean stage', v0.status === 0 && /PASS library zp-chat-data\/notes-library\.json/.test(v0.stdout) && /PASS library shape/.test(v0.stdout) && /PASS no library text/.test(v0.stdout), `exit ${v0.status}`);
+  const vc = verify(['--expect-copy-counts']);
+  t('verify --expect-copy-counts FAILS on a fixture library (6 quotes != the landing line number)', vc.status === 1 && /FAIL library quotes 6 !== landing line number/.test(vc.stdout), `exit ${vc.status}`);
+  // plant: a library quote (>= 30 chars) appended to a text file under site/
+  const planted = stagedLib ? stagedLib.quotes.find((q) => q.text.length >= 30) : null;
+  const target = path.join(STAGE, 'site', 'zp-member', 'zp-member.css');
+  const original = fs.readFileSync(target);
+  if (planted) fs.appendFileSync(target, `\n/* ${planted.text} */\n`);
+  const v1 = verify();
+  t('verify FAILS (exit 1) when a library quote is planted in a site text file', !!planted && v1.status === 1 && /FAIL 1 site file\(s\) contain library text/.test(v1.stdout) && /library text in site\/zp-member\/zp-member\.css/.test(v1.stdout), `exit ${v1.status}`);
+  fs.writeFileSync(target, original);   // restore the temp copy (an overwrite, no delete)
+  // plant in a NON-text file (a font: bytes appended), a first-of-book quote is always in the sample
+  const font = path.join(STAGE, 'site', 'assets', 'fonts', fs.readdirSync(path.join(STAGE, 'site', 'assets', 'fonts')).find((f) => /\.woff2$/.test(f)));
+  const fontOrig = fs.readFileSync(font);
+  const first = stagedLib ? stagedLib.quotes.find((q) => q.text.length >= 30 && q.bookId === stagedLib.books[0].id) : null;
+  if (first) fs.appendFileSync(font, Buffer.from(first.text, 'utf8'));
+  const v2 = verify();
+  t('verify FAILS (exit 1) when a library quote is hidden in a non-text file (the sample scan)', !!first && v2.status === 1 && /library text in site\/assets\/fonts\//.test(v2.stdout), `exit ${v2.status}`);
+  fs.writeFileSync(font, fontOrig);
+  // the library missing from the stage
+  fs.renameSync(libPath, libPath + '.moved');
+  const v3 = verify();
+  t('verify FAILS (exit 1) when the library file is missing beside the functions', v3.status === 1 && /FAIL layout missing zp-chat-data\/notes-library\.json/.test(v3.stdout), `exit ${v3.status}`);
+  fs.renameSync(libPath + '.moved', libPath);
+  // an excluded book in the library
+  const bad = JSON.parse(JSON.stringify(stagedLib));
+  bad.books.push({ id: 'ogilvy-unpublished', title: 'Ogilvy Unpublished', author: 'X', count: 1 });
+  bad.quotes.push({ id: 'zz', bookId: 'ogilvy-unpublished', text: 'x' });
+  fs.writeFileSync(libPath, JSON.stringify(bad));
+  const v4 = verify();
+  t('verify FAILS (exit 1) when the library holds an excluded book', v4.status === 1 && /FAIL library holds an excluded book/.test(v4.stdout), `exit ${v4.status}`);
+  fs.writeFileSync(libPath, JSON.stringify({ ...stagedLib, books: stagedLib.books.map((b) => ({ ...b, extra: 'x' })) }));
+  const v5 = verify();
+  t('verify FAILS (exit 1) when a book carries an extra field (shape is exact)', v5.status === 1 && /FAIL library has extra/.test(v5.stdout), `exit ${v5.status}`);
+  fs.writeFileSync(libPath, JSON.stringify(stagedLib));
+  t('the temp stage is restored and verifies again', verify().status === 0);
+}
+
+console.log(`\n${fails === 0 ? 'PASS' : 'FAIL'} proof-zp-notes-page: ${count - fails}/${count} rows${fails ? ', ' + fails + ' failing' : ''}`);
+process.exit(fails === 0 ? 0 : 1);

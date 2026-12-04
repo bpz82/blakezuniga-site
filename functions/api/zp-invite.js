@@ -16,7 +16,7 @@
  * CHECKS    every address goes through checkEmail (shared/zp-invite-list.js). A typo is rejected WITH a suggestion, never
  *           corrected silently. Duplicates (case-insensitive) are dropped. The list is capped at ZP_INVITE_API.maxEmails.
  *
- * INVITE LINK (t717u, built): https://<linkOrigin><welcomePath>?t=<token> (tokenLink() in shared/zp-access-token.js).
+ * INVITE LINK (t717u, built): https://<linkOrigin><memberHomePath>?t=<token> (tokenLink() in shared/zp-access-token.js).
  *   token   a signed HMAC-SHA256 token (shared/zp-access-token.js) carrying a hash of the address, the kind and the times.
  *   expiry  ZP_OFFER.trialHours (24 hours) from signing. STATELESS: the link can be reused until it expires.
  *   NEXT STEP (needs a store, D1 or KV, not built): single use and redeem, and a redeem window that starts on redeem, not on send.

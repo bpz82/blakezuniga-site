@@ -9,6 +9,8 @@
  */
 import { LIMITS, PAY, TTL, planById } from '../../shared/zp-pay-config.js';
 import { cookieHeader, issueAccessToken } from '../../shared/zp-membership.js';
+import { allowCookieHeader } from '../../shared/zp-accept-gate.js';
+import { allowFor, pwvOf } from '../../shared/zp-signin.js';
 import { errorResponse, fail, hostOf, json, modeInvalid, notFound, providerFor } from '../_lib/zp-pay-wire.js';
 
 export async function onRequestGet({ request, env }) {
@@ -28,10 +30,14 @@ export async function onRequestGet({ request, env }) {
   if (!Number.isInteger(s.created) || nowS - s.created > TTL.claimWindowS) return fail(env, 410);
   let token;
   try {
-    token = await issueAccessToken(env, { kind: 'member', plan: plan.id, email: s.email || undefined, sub: s.customer || undefined, host });
+    token = await issueAccessToken(env, { kind: 'member', plan: plan.id, email: s.email || undefined, sub: s.customer || undefined, pwv: await pwvOf(env, s.email || ''), host });
   } catch (_) {
     return fail(env, 503);
   }
   const maxAge = TTL.memberS[plan.id];
-  return json(env, 200, { member: true, plan: plan.id, expiresAt: (nowS + maxAge) * 1000 }, { 'Set-Cookie': cookieHeader(token, maxAge) });
+  const cookies = [cookieHeader(token, maxAge)];
+  // t792u: a payer whose account has NO password yet (e.g. invited by the older invite variant) gets the short password marker, so the notes page
+  // prompts them to create one. An account that already has a password (set at approval) gets nothing extra.
+  try { const a = await allowFor({ env, email: s.email || '', customerId: s.customer || '' }); if (a) cookies.push(allowCookieHeader(a.token, a.maxAgeS)); } catch (_) { /* no marker: the member session still works */ }
+  return json(env, 200, { member: true, plan: plan.id, expiresAt: (nowS + maxAge) * 1000 }, { 'Set-Cookie': cookies });
 }

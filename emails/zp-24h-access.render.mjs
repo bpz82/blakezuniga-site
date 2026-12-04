@@ -141,8 +141,8 @@ const BASE = Object.freeze({
   font_body: ZP_THEME.font.body,
   font_title_family: ZP_THEME.font.titleFamily,
   font_url: '../' + ZP_THEME.font.titleFile,
-  access_url: ZP_INVITE_CONFIG.welcomeHref,
-  welcome_url: ZP_INVITE_CONFIG.welcomeHref,
+  access_url: ZP_INVITE_CONFIG.memberHomeHref,
+  welcome_url: ZP_INVITE_CONFIG.memberHomeHref,
   view_in_browser_url: '#view-in-browser-placeholder',
   unsubscribe_url: '#unsubscribe-placeholder',
   img_hero: '../' + ZP_HERO.path,                 // t718u: the animated gold title GIF (relative = the preview; sender passes opts.heroUrl)
@@ -254,7 +254,7 @@ export function variantValues(variantName, applicant, opts = {}) {
   const pf = v.personal
     ? personalFields(applicant)
     : { first_name: firstName(a.name, ''), full_name: '', personal_line: '' };
-  const inviteUrl = opts.inviteUrl || inviteLink(opts.token === undefined ? INVITE_TOKEN_PLACEHOLDER : opts.token, ZP_INVITE_CONFIG.welcomeHref);
+  const inviteUrl = opts.inviteUrl || inviteLink(opts.token === undefined ? INVITE_TOKEN_PLACEHOLDER : opts.token, ZP_INVITE_CONFIG.memberHomeHref);
   const accessUrl = v.button === 'invite_url' ? inviteUrl : (opts.accessUrl || BASE.access_url);
   return {
     ...BASE,

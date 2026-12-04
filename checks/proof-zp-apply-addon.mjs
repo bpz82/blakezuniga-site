@@ -131,7 +131,7 @@ if (!PZ.__err && typeof PZ.personalFields === 'function' && !RN.__err && !LS.__e
   t('invite copy says Blake invited you and comes from VARIANTS (not typed in the template)', /Blake invited you/.test(I) && VARIANTS.invite.intro.includes('Blake invited you') && !/invited/.test(TPL));
   const btn = (/<a class="zp-btn" href="([^"]*)"/.exec(I) || [])[1] || '';
   t('invite: the access button uses the invite link (?t=INVITE-TOKEN-PLACEHOLDER)', btn.endsWith('?t=INVITE-TOKEN-PLACEHOLDER'), btn);
-  t('access: the button goes to the welcome page (no invite token)', (/<a class="zp-btn" href="([^"]*)"/.exec(A) || [])[1] === '../zuniga-philosophy/welcome/');
+  t('access: the button goes to the welcome page (no invite token)', (/<a class="zp-btn" href="([^"]*)"/.exec(A) || [])[1] === '../zp-member/notes/');
   t('invite: the personal block is omitted (no quote, no greeting by name)', !/“/.test(I) && !I.includes('Hi friend'));
   t('invite: the admin note shows when given, labelled, sanitised', I.includes('A note from Blake: Glad you could make it, see you Thursday.'));
   t('invite: no note given -> the note block is omitted', !buildAccessEmail(TPL, 'invite', { email: 'friend@example.com' }).includes('A note from Blake'));
@@ -149,7 +149,8 @@ if (!PZ.__err && typeof PZ.personalFields === 'function' && !RN.__err && !LS.__e
   // exact set (no third file, no rename), not a count of one. Each email has its own render module; both are listed here.
   // t774u MEASUREMENT CHANGE (Blake t774u: EMAIL 2, the acceptance email): old bound = exactly two templates (zp-24h-access.html,
   // zp-application-received.html). New bound = exactly these three, in this order (sorted); still no fourth file, no rename, never a >=.
-  t('ONE layout per email: exactly three emails/*.html templates (zp-24h-access.html, zp-application-received.html, zp-approved.html)', emailHtml.length === 3 && JSON.stringify([...emailHtml].sort()) === JSON.stringify(['zp-24h-access.html', 'zp-application-received.html', 'zp-approved.html']), emailHtml.join(', '));
+  // t792u MEASUREMENT CHANGE (Blake t792u: the sign-in email): old bound = exactly three templates. New bound = exactly these four, sorted; still no fifth file, never a >=.
+  t('ONE layout per email: exactly four emails/*.html templates (zp-24h-access.html, zp-application-received.html, zp-approved.html, zp-signin.html)', emailHtml.length === 4 && JSON.stringify([...emailHtml].sort()) === JSON.stringify(['zp-24h-access.html', 'zp-application-received.html', 'zp-approved.html', 'zp-signin.html']), emailHtml.join(', '));
   // t727u MC (Blake t727u: light mode): same template, same branding, now LIGHT: the theme paper + paperRaised + the brand gold, no dark panel
   t('t727u MC: invite and access both come from that one template (same branding: gold rule, LIGHT paper panels, no #0b0b0e / #121217)', [A, I].every((h) => /#f8f5ee/i.test(h) && /#ffffff/i.test(h) && /#ffc04d/i.test(h) && !/#0b0b0e|#121217/i.test(h)));
   t('invite preview works through the renderer with the placeholder token only', I.includes('INVITE-TOKEN-PLACEHOLDER') && !/https?:\/\/[^"]*[?&]t=(?!INVITE-TOKEN-PLACEHOLDER)/.test(I));
@@ -162,7 +163,7 @@ if (!PZ.__err && typeof PZ.personalFields === 'function' && !RN.__err && !LS.__e
   t('duplicate in another case is dropped (good@example.com once)', C.results.filter((r) => r.email.toLowerCase() === 'good@example.com').length === 1);
   t('garbage is rejected with a reason and no suggestion', C.results.some((r) => r.status === 'rejected' && r.reason === 'shape' && !r.suggestion));
   t('makeInviteToken() throws not wired (fail closed)', (() => { try { LS.makeInviteToken(); return false; } catch (e) { return /not wired/.test(e.message); } })());
-  t("inviteLink rejects a token with a bad shape (fail closed)", (() => { try { LS.inviteLink('a b'); return false; } catch (_) { return true; } })() && LS.inviteLink(LS.INVITE_TOKEN_PLACEHOLDER) === '../zuniga-philosophy/welcome/?t=INVITE-TOKEN-PLACEHOLDER');
+  t("inviteLink rejects a token with a bad shape (fail closed)", (() => { try { LS.inviteLink('a b'); return false; } catch (_) { return true; } })() && LS.inviteLink(LS.INVITE_TOKEN_PLACEHOLDER) === '../zp-member/notes/?t=INVITE-TOKEN-PLACEHOLDER');
   t('the placeholder token is INVITE-TOKEN-PLACEHOLDER (one frozen config)', LS.INVITE_TOKEN_PLACEHOLDER === 'INVITE-TOKEN-PLACEHOLDER' && Object.isFrozen(LS.ZP_INVITE_CONFIG));
   t('a 51-entry list is over the cap (too many)', LS.checkInviteList(Array.from({ length: 51 }, (_, i) => `u${i}@example.com`)).tooMany === true);
   t('the cap is exactly 50 (50 entries are accepted)', LS.checkInviteList(Array.from({ length: 50 }, (_, i) => `u${i}@example.com`)).ok === true);
@@ -339,7 +340,7 @@ t('the admin token NAME is in code only in functions/api/zp-invite.js (once, cod
 t('ZP_INVITE_API is defined once in the repo (the stub flag lives in one place)', codeFiles.reduce((n, f) => n + countOf(rd(f), 'export const ZP_INVITE_API'), 0) === 1);
 t('the invite limit 50 is written once (shared/zp-invite-list.js), referenced elsewhere', countOf(rd(LIST), 'maxEmails: 50') === 1 && countOf(rd(INVITE_FN), 'maxEmails: 50') === 0 && countOf(rd(INVITE_FN), 'ZP_INVITE_CONFIG.maxEmails') === 1);
 t('the personal line cap (quoteMaxChars: 110) is written once', countOf(rd(PERS), 'quoteMaxChars: 110') === 1 && codeFiles.reduce((n, f) => n + countOf(rd(f), 'quoteMaxChars: 110'), 0) === 1);
-t("the welcome path is typed once ('/zuniga-philosophy/welcome/' in zp-mail.js ZP_MAIL.welcomePath); ZP_INVITE_CONFIG.welcomeHref derives from it", codeFiles.reduce((n, f) => n + countOf(rd(f), "'../zuniga-philosophy/welcome/'"), 0) === 0 && countOf(rd(LIST), "welcomeHref: '..' + ZP_MAIL.welcomePath") === 1 && countOf(rd('shared/zp-mail.js'), "'/zuniga-philosophy/welcome/'") === 1);
+t("the member landing path is typed once ('/zp-member/notes/' in zp-mail.js ZP_MAIL.memberHomePath; t787u RE-TARGET of the welcome-path row); ZP_INVITE_CONFIG.memberHomeHref derives from it; no code file types the relative '../zp-member/notes/' or the old welcome path", codeFiles.reduce((n, f) => n + countOf(rd(f), "'../zp-member/notes/'") + countOf(rd(f), '/zuniga-philosophy/' + 'welcome/'), 0) === 0 && countOf(rd(LIST), "memberHomeHref: '..' + ZP_MAIL.memberHomePath") === 1 && countOf(rd('shared/zp-mail.js'), "'/zp-member/notes/'") === 1);
 t('the personal copy frame "You said you want" is written once (shared/zp-email-personalize.js)', codeFiles.reduce((n, f) => n + countOf(rd(f), 'You said you want'), 0) === 1);
 t('the placeholder token text is written once (shared/zp-invite-list.js)', codeFiles.reduce((n, f) => n + countOf(rd(f), "'INVITE-TOKEN-PLACEHOLDER'"), 0) === 1);
 t('the brand gold hex is still not copied into the new files (it comes from ZP_OFFER)', !/ffc04d/i.test(rd(PERS)) && !/ffc04d/i.test(rd(LIST)) && !/ffc04d/i.test(rd(INVITE_FN)) && !/ffc04d/i.test(rd(CLI)) && [PERS, LIST, INVITE_FN, CLI].every((f) => !/255, ?192, ?77/.test(rd(f))));

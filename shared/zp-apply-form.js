@@ -6,7 +6,7 @@
  * Zuniga Mission ONLY on the title / success heading, everything else 'Times New Roman'), the typo + TLD check from
  * shared/zp-email-check.js, the field rules and limits (name required, paragraph minimum) from shared/zp-apply-validate.js. The modal title is the page's own button
  * text; the gold submit button says COPY.submit (t733u: Submit Application, no longer the cover button's text). t733u: NO offer or price
- * line anywhere in this form (the offer is first shown on the welcome page and in the email, after the email address is given).
+ * line anywhere in this form (the offer is first shown on the notes page and in the email, after the email address is given).
  *
  * POP IN / OUT: ZP_APPLY.enabled (below). false => mount() adds NO listener and returns null, so the button does nothing, exactly as
  * before t715u. zuniga-philosophy/zp-landing.js has ONE mount line (import + mount(document)), caught like the gold-title mount.

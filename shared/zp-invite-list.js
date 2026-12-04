@@ -28,8 +28,8 @@ export const ZP_INVITE_CONFIG = Object.freeze({
   maxEmails: 50,                          // addresses per DRY-RUN call (duplicates count). A SEND call is capped lower: ZP_MAIL.maxSendsPerCall
   bodyMaxBytes: 32 * 1024,                // request body cap for the endpoint
   noteMaxChars: PERSONALIZE.noteMaxChars, // the invite note cap (value lives in the personalize module)
-  welcomeHref: '..' + ZP_MAIL.welcomePath, // relative for the preview and the CLI output (derived from the ONE welcome path in zp-mail.js)
-  inviteParam: ZP_MAIL.tokenParam,        // the query parameter on the welcome page: '?t=', the same as the real signed links
+  memberHomeHref: '..' + ZP_MAIL.memberHomePath, // relative for the preview and the CLI output (derived from the ONE member landing path in zp-mail.js)
+  inviteParam: ZP_MAIL.tokenParam,        // the query parameter on the member landing page: '?t=', the same as the real signed links
   tokenBytes: 16,                         // planned: 128 random bits, base64url, minted and stored by the token store (not built)
   redeemDays: 7,                          // planned (not built, needs a store): a redeem window. Signed links today last ZP_OFFER.trialHours.
   tokenPlaceholder: 'INVITE-TOKEN-PLACEHOLDER', // the only token this shell ever uses
@@ -94,7 +94,7 @@ export function checkInviteList(input) {
 }
 
 // inviteLink(token, base): the link for one invitee. The token is checked for shape; a bad token throws (fail closed).
-export function inviteLink(token, base = ZP_INVITE_CONFIG.welcomeHref) {
+export function inviteLink(token, base = ZP_INVITE_CONFIG.memberHomeHref) {
   if (typeof token !== 'string' || !TOKEN_SHAPE_RE.test(token)) throw new Error('invite: token has the wrong shape');
   return base + '?' + ZP_INVITE_CONFIG.inviteParam + '=' + token;
 }

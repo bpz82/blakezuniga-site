@@ -184,7 +184,7 @@ t('c: the template and renderer exist', tplOk);
 if (tplOk) {
   const tpl = rd('emails/zp-24h-access.html');
   const R = await import(pathToFileURL(path.join(ROOT, 'emails/zp-24h-access.render.mjs')).href + '?t=' + Date.now());
-  const html = R.buildAccessEmail(tpl, 'access', R.SAMPLE_APPLICANTS[0], { welcomeUrl: 'https://example.test/zuniga-philosophy/welcome/' });
+  const html = R.buildAccessEmail(tpl, 'access', R.SAMPLE_APPLICANTS[0], { welcomeUrl: 'https://example.test/zp-member/notes/' });
   const imgM = /<img\b[^>]*\bsrc="([^"]+)"[^>]*\balt="ZUNIGA PHILOSOPHY in gold"[^>]*>/.exec(html);
   t('c: the hero <img> has alt "ZUNIGA PHILOSOPHY in gold"', !!imgM);
   const src = imgM ? imgM[1] : '';
@@ -194,7 +194,7 @@ if (tplOk) {
   t('c: hero width <= 600 and height 338 (matches the GIF)', !!wM && !!hM && +wM[1] <= 600 && +hM[1] === 338, (wM && wM[1]) + 'x' + (hM && hM[1]));
   const before = imgM ? html.slice(Math.max(0, imgM.index - 260), imgM.index) : '';
   const linkM = /<a\b[^>]*\bhref="([^"]+)"[^>]*>\s*$/.exec(before);
-  t('c: the hero image is linked to welcome_url', !!linkM && linkM[1] === 'https://example.test/zuniga-philosophy/welcome/', linkM ? linkM[1] : 'no link before the image');
+  t('c: the hero image is linked to welcome_url', !!linkM && linkM[1] === 'https://example.test/zp-member/notes/', linkM ? linkM[1] : 'no link before the image');
   t('c: no PLACEHOLDER hero image left', !/PLACEHOLDER hero/i.test(html) && !/hero\.png/.test(html));
   t('c: no <script> in the email', !/<script\b/i.test(html));
   t('c: photo placeholders kept (photo-1.png)', /photo-1\.png/.test(html));
@@ -232,17 +232,16 @@ if (sceneOk) {
   t('d: zp-landing.js does not use the scene', !/gold-title-scene/.test(landing));
 }
 
-// ---------- (e) the welcome page ----------
-const wOk = exists('zuniga-philosophy/welcome/index.html');
-t('e: the welcome page exists', wOk);
+// ---------- (e) the notes page (t787u RE-TARGET: was the welcome page; same rows, read from notes/index.html + zp-notes-page.js) ----------
+const wOk = exists('zp-member/notes/index.html') && exists('zp-member/notes/zp-notes-page.js');
+t('e: the notes page (index.html + zp-notes-page.js) exists', wOk);
 if (wOk) {
-  const h = rd('zuniga-philosophy/welcome/index.html');
-  const js = (h.match(/<script type="module">([\s\S]*?)<\/script>/) || [])[1] || '';
-  const jsc = code(js);
-  t('e: one module script (the page code)', (h.match(/<script type="module">/g) || []).length === 1);
-  t('e: noindex', /<meta name="robots" content="noindex">/.test(h));
-  t('e: poster fallback img (id poster) whose src is set from ZP_HERO.poster', /id="poster"/.test(h) && /poster\.src\s*=\s*'\.\.\/\.\.\/' \+ ZP_HERO\.poster/.test(jsc));
-  t('e: welcome offer text from priceOfferLine() in zp-access-prices.js (after the email; not retyped)', /priceOfferLine\(\)/.test(jsc) && !/Test it out for/.test(h));
+  const h = rd('zp-member/notes/index.html');
+  const jsc = code(rd('zp-member/notes/zp-notes-page.js'));
+  t('e: one module script (the page loads zp-member.js, which imports the page code)', (h.match(/<script type="module"/g) || []).length === 1 && /<script type="module" src="\.\.\/zp-member\.js">/.test(h));
+  t('e: noindex', /<meta name="robots" content="noindex/.test(h));
+  t('e: poster fallback img (id poster) whose src is set from ZP_HERO.poster', /id="zpn-poster"/.test(h) && /poster\.src\s*=\s*'\/' \+ ZP_HERO\.poster/.test(jsc));
+  t('e: notes page offer text from priceOfferLine() in zp-access-prices.js (after the email; not retyped)', /priceOfferLine\(\)/.test(jsc) && !/Test it out for/.test(h));
   t('e: the live scene via createGoldScene, GOLD_SCENE flag honoured (null = poster only)',
     /createGoldScene\(/.test(jsc) && /if \(!scene\) return;/.test(jsc));
   t('e: reduced motion keeps a still frame (the scene handles it; no loop)', /reduced/.test(jsc) && /scene\.start\(\)/.test(jsc));
@@ -251,9 +250,9 @@ if (wOk) {
   // (the token in the page URL). New, as strict: the one fetch is GET (no method / body option) to exactly '/api/zp-access' with NO query string,
   // credentials 'same-origin' (the zp_accepted cookie carries the proof), and the page reads no token from location; 200 / 401 only.
   const apiFetch = jsc.match(/fetch\(\s*'\/api\/zp-access'\s*,\s*\{([^}]*)\}\s*\)/);
-  t('e: the access line calls /api/zp-access once (GET, same-origin cookie, no ?t=, no token from location) and maps 200 / 401 only',
+  t('e: the access line calls /api/zp-access once (GET, same-origin cookie, no ?t=, no token from location) and maps 200 / 401 only; the page fetches exactly zp-session, zp-access, zp-library',
     !!apiFetch && /credentials:\s*'same-origin'/.test(apiFetch[1]) && !/\bmethod\s*:|\bbody\s*:/.test(apiFetch[1])
-    && (jsc.match(/fetch\(/g) || []).length === 1 && (jsc.match(/\/api\/zp-access/g) || []).length === 1
+    && [...jsc.matchAll(/fetch\(\s*'([^']+)'/g)].map((m) => m[1]).join() === '/api/zp-session,/api/zp-access,/api/zp-library' && (jsc.match(/\/api\/zp-access/g) || []).length === 1
     && !/zp-access\?/.test(jsc) && !/location\.(search|href|hash)|URLSearchParams|searchParams|[?&]t=/.test(jsc)
     && /r\.status === 200/.test(jsc) && /r\.status === 401/.test(jsc) && !/r\.status\s*(?:===|!==|==|!=|<|>|<=|>=)\s*(?!200\b|401\b)\d{3}/.test(jsc));
   t('e: the importmap three line equals the home page line (one owner of the URL is index.html; this is the copy the report names)',

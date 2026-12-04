@@ -26,7 +26,7 @@ html, body { margin: 0; background: var(--zp-paper); color: var(--zp-ink); font-
   <iframe id="zpx-frame" title="Approved email (placeholders, not sent)" sandbox="allow-same-origin" referrerpolicy="no-referrer"></iframe>
 </div>
 <script type="module">
-// Preview only: fetches the real template, fills it through the email's renderer (placeholder first name Alex, the welcome-page link
+// Preview only: fetches the real template, fills it through the email's renderer (placeholder first name Alex, the notes-page link
 // in place of the signed link) and shows it in a sandboxed iframe (no scripts in the email; allow-same-origin only lets this page
 // size the frame to the email's height). No window globals, no storage, no network besides this one template fetch.
 import { renderApproved } from './zp-approved.render.mjs';
