@@ -15,7 +15,7 @@ export const ZP_ASK = Object.freeze({
     'How do I build self discipline?',
     'What do the notes say about money and wealth?',
     'What makes a good leader?',
-    'What does Marcus Aurelius say about death?',
+    'What is virtue?',
     'How do I be creative?',
     'How should I think about work?',
     'What can I do about fear?',

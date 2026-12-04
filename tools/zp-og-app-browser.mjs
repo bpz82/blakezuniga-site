@@ -476,7 +476,25 @@ if (OLD) {
     await settle(dc.page, 900);
     const d = await dc.page.evaluate(() => { const panel = document.querySelector('.zpc-panel'); const kids = [...panel.children].map((c) => c.className.split(' ')[0]); return { bar: !!document.querySelector('.zpc--bar, .zpc-panel--bar, .zpc-chips'), kids, greeting: panel.querySelectorAll('.zpc-msg--lib').length, sugg: [...panel.querySelectorAll('.zpc-suggest .zpc-suggestion')].map((b) => b.textContent), listOverflow: getComputedStyle(panel.querySelector('.zpc-list')).overflowY, hasData: panel.hasAttribute('data-bar'), beta: !!document.querySelector('.zpc > .zpc-beta') }; });
     row('the default chat (zp-chat/) is unchanged: list, form, privacy in that order; the greeting; the two canned suggestions from SUGGEST_API; the list scrolls itself; no bar classes', !d.bar && d.kids.join() === 'zpc-list,zpc-form,zpc-privacy' && d.greeting >= 1 && d.sugg.length === 2 && d.listOverflow === 'auto' && !d.hasData && d.beta, JSON.stringify(d));
+    const dl = await dc.page.evaluate(() => ({ tag: (document.querySelector('.zpc > .zpc-beta .zpc-beta-tag') || {}).textContent, line: (document.querySelector('.zpc > .zpc-beta .zpc-beta-line') || {}).textContent }));
+    row('t821u the default chat (zp-chat/) STILL shows the Beta mark with "Help make it better." next to it (owner ZP_CHAT_UI.betaLabel / betaLine)', dl.tag === ZP_CHAT_UI.betaLabel && dl.line === ZP_CHAT_UI.betaLine && /help make it better/i.test(dl.line), JSON.stringify(dl));
     await dc.ctx.close();
+  });
+  // t821u: Ask (layout bar) keeps only the Beta mark at the bottom; no "help make it better" text anywhere on the page
+  await guard('Ask beta mark only', async () => {
+    const ab = await newPage();
+    await ab.page.goto(origin + PAGE + '#zp/ask');
+    await ab.page.reload({ waitUntil: 'load' });
+    await ab.page.waitForSelector('.zp-ask .zpc--bar', { timeout: 15000 }).catch(() => {});
+    await settle(ab.page, 700);
+    const b = await ab.page.evaluate(() => {
+      const root = document.querySelector('.zp-ask .zpc--bar'), beta = root.querySelector('.zpc-beta'), panel = root.querySelector('.zpc-panel--bar');
+      return { tag: (root.querySelector('.zpc-beta .zpc-beta-tag') || {}).textContent, betas: root.querySelectorAll('.zpc-beta').length, lines: document.querySelectorAll('.zpc-beta-line').length, betaText: beta ? beta.textContent : '', body: document.body.innerText, last: root.lastElementChild === beta, below: !!beta && !!panel && beta.getBoundingClientRect().y > panel.getBoundingClientRect().y };
+    });
+    row('t821u Ask: the Beta mark is present at the bottom (last child of the bar, below the panel) and reads only the owner label', b.betas === 1 && b.tag === ZP_CHAT_UI.betaLabel && b.betaText === ZP_CHAT_UI.betaLabel && b.last && b.below, JSON.stringify({ n: b.betas, t: b.tag, last: b.last, below: b.below }));
+    row('t821u Ask: no .zpc-beta-line and no "help make it better" (any case) in the page text', b.lines === 0 && !/help make it better/i.test(b.body), `lines ${b.lines}`);
+    await shotTo(ab.page, 'ask-beta-390-bottom.png');
+    await ab.ctx.close();
   });
   // ---- Feed ----
   await page.goto(origin + PAGE + '#zp/feed');

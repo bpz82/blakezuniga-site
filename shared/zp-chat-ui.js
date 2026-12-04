@@ -842,7 +842,7 @@ export function mount(el, opts = {}) {
   // t754u: the BETA label and line, under the tabs and above the panel (a small paragraph; the body face, not a title)
   const beta = make(doc, 'p', 'zpc-beta');
   beta.appendChild(make(doc, 'span', 'zpc-beta-tag', cfg.betaLabel));
-  beta.appendChild(make(doc, 'span', 'zpc-beta-line', cfg.betaLine));
+  if (ctx.layout !== 'bar') beta.appendChild(make(doc, 'span', 'zpc-beta-line', cfg.betaLine));   // t821u: the bar (members Ask) shows the Beta mark only
   if (ctx.layout !== 'bar') root.appendChild(beta);   // bar layout: the Beta line goes under the panel (small, below the bar)
 
   const tabEls = [];
