@@ -499,6 +499,14 @@ body.zpc-page > main {
   padding-top: 8px;
   border-top: 1px solid var(--zpc-line);
 }
+.zpc-privacy {
+  flex: none;
+  margin: 6px 4px 0;
+  font-family: var(--zpc-ui);
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--zpc-dim);
+}
 .zpc-input {
   flex: 1 1 auto;
   min-width: 0;

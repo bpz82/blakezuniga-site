@@ -163,6 +163,12 @@ try {
     expect(`${P} one tab "Ask the Notes" selected; Back -> ../zuniga-philosophy/; list aria-live polite; input labelled`,
       m0.tabs.join() === `${ZP_CHAT_UI.tabs[0].label}:true` && m0.backHref === '../zuniga-philosophy/' && m0.live === 'polite' && m0.label === ZP_CHAT_UI.inputLabel);
 
+    // t779u (appended): the privacy line sits under the input, is visible, small and light, and stays after an answer.
+    const privBox = () => page.evaluate(() => { const p = document.querySelector('.zpc-privacy'); const i = document.querySelector('.zpc-input'); if (!p || !i) return null; const pb = p.getBoundingClientRect(), ib = i.getBoundingClientRect(), cs = getComputedStyle(p);
+      return { text: p.textContent, tag: p.tagName, top: pb.top, bottom: pb.bottom, inputBottom: ib.bottom, vh: innerHeight, fs: parseFloat(cs.fontSize), vis: cs.visibility !== 'hidden' && cs.display !== 'none' && pb.height > 0, color: cs.color }; });
+    const pv0 = await privBox();
+    expect(`${P} t779u: the privacy line "${ZP_CHAT_UI.privacyLine}" is a visible paragraph under the input, inside the viewport, small (${pv0 && pv0.fs}px)`,
+      !!pv0 && pv0.text === ZP_CHAT_UI.privacyLine && pv0.tag === 'P' && pv0.vis && pv0.top >= pv0.inputBottom && pv0.bottom <= pv0.vh && pv0.fs <= 14 && pv0.fs >= 11, JSON.stringify(pv0));
     // 1. a notes answer with sources (send with Enter); typing line + disabled input while waiting
     await page.fill('.zpc-input', 'How do I build good habits?');
     await page.press('.zpc-input', 'Enter');
@@ -177,6 +183,8 @@ try {
         enabled: !document.querySelector('.zpc-input').disabled };
     });
     expect(`${P} notes answer: reply + "From: Atomic Habits, James Clear; Meditations, Marcus Aurelius", no contact link`, m1.reply === NOTES_REPLY && m1.src === `${ZP_CHAT_UI.sourcesPrefix}Atomic Habits, James Clear; Meditations, Marcus Aurelius` && !m1.contact && m1.enabled);
+    const pv1 = await privBox();
+    expect(`${P} t779u: the privacy line is still visible under the input after an answer`, !!pv1 && pv1.text === ZP_CHAT_UI.privacyLine && pv1.vis && pv1.top >= pv1.inputBottom && pv1.bottom <= pv1.vh, JSON.stringify(pv1));
     expect(`${P} reply + sources compute 'Times New Roman' (${m1.ffR} | ${m1.ffS})`, startsWith(m1.ffR, 'Times New Roman') && startsWith(m1.ffS, 'Times New Roman'));
     if (v.shot && v.phone) await page.screenshot({ path: path.join(SHOTS, v.shot) });
 

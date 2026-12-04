@@ -13,7 +13,7 @@
 #     deploy) never ships it; the verify step asserts whichever was asked for.
 #   t787u: <out>/zp-chat-data/notes-library.json   the members' notes page library (tools/build-zp-library.mjs: exclusions applied; ids + text
 #                                   only), built from the same books file, with and without --data. Never under site/.
-#   <out>/wrangler.jsonc            Pages project config with the AI binding (no secrets, no env values)
+#   <out>/wrangler.jsonc            Pages project config: top-level AI binding; env.preview = AI + the question-log KV binding (t779u; no secrets, no env values)
 # Then runs tools/stage-zp-chat-verify.mjs (layout, esbuild bundle, notes not under site/).
 # <out-dir> must be absent or empty (nothing is deleted).
 # Deploy steps: see the t721u build report (how to stage, upload with wrangler pages deploy <out>/site, and set the
@@ -87,12 +87,27 @@ fi
 node "$REPO/tools/build-zp-library.mjs" "$BOOKS" "$OUT/zp-chat-data/notes-library.json"
 
 # 4. Pages project config. No env values, no keys. ZP_CHAT_PREVIEW_OPEN and ZP_CHAT_DEBUG are set in the dashboard only.
-cat > "$OUT/wrangler.jsonc" <<'JSONC'
+#    t779u: the question-log KV namespace (free, title zp-chat-questions, created by WEBSITE) is bound ONLY under env.preview, so preview
+#    deployments get it and production deployments do not. THIS LINE IS THE ONE OWNER of the namespace id (it is an id, not a secret);
+#    the binding NAME is owned by shared/zp-chat-log.js (BINDING) and is read from there, never retyped here.
+#    Pages does not inherit bindings into env.preview, so the AI binding is repeated there (top-level ai stays for production).
+ZP_CHAT_LOG_KV_ID="69746c612c3244b3a22714d1a89cd44e"
+ZP_CHAT_LOG_BINDING="$(node --input-type=module -e "import('$REPO/shared/zp-chat-log.js').then((m) => process.stdout.write(m.BINDING))")"
+if [ -z "$ZP_CHAT_LOG_BINDING" ]; then echo "FAIL could not read BINDING from shared/zp-chat-log.js" >&2; exit 2; fi
+cat > "$OUT/wrangler.jsonc" <<JSONC
 {
   "name": "bz-zp-preview",
   "compatibility_date": "2026-12-01",
   "pages_build_output_dir": "./site",
-  "ai": { "binding": "AI" }
+  "ai": { "binding": "AI" },
+  "env": {
+    "preview": {
+      "ai": { "binding": "AI" },
+      "kv_namespaces": [
+        { "binding": "$ZP_CHAT_LOG_BINDING", "id": "$ZP_CHAT_LOG_KV_ID" }
+      ]
+    }
+  }
 }
 JSONC
 
