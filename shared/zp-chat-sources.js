@@ -500,6 +500,14 @@ export const EXTRACT = Object.freeze({
   maxRawPicks: RETRIEVAL.topK,    // a pick list longer than the notes offered is not the JSON shape
   maxSentenceNumbers: 12,
   maxTopicWords: 6,               // the topic words copied from the question in the absent-author line
+  // Round 4 (Blake 6:45 PM), 1) THIN ANSWERS: fewer quotes than this triggers the deterministic FILL (completePicks): other offered notes with a sentence that holds a topic stem.
+  minAnswerQuotes: 2,
+  lightWords: Object.freeze(['deal', 'handle', 'build', 'good', 'better', 'best', 'believe', 'cope', 'manage', 'make', 'get', 'help', 'want', 'need', 'use', 'take', 'keep', 'become', 'way', 'start']),   // FILL ONLY, see LIGHT_STEMS
+  maxFillTotal: 3,                // the fill tops an answer up to this many quotes at most (deterministic word matching can not judge "answers": fewer is better than a weak pick); 2 to 4 good quotes come from the model's own picks (maxPicks)
+  // Round 4, 2) QUALIFIER: the sentence right after the picked run is kept in the same quote when it is short and opens like a qualifier of the run.
+  qualifierMaxWords: 25,          // the qualifying sentence is at most this long
+  maxQualifiedQuoteWords: 70,     // DOCUMENTED BUMP over maxQuoteWords (45): a qualifier is kept rather than dropped, so a run plus its qualifier may reach this (never mid-sentence; the answer cap maxTotalWords still drops a later pick)
+  qualifierOpeners: Object.freeze(['if', 'when', 'whenever', 'because', 'unless', 'though', 'although', 'even if', 'only if', 'as long as', 'so that', 'which is why']),
   maxNameChars: 40,
 });
 
@@ -528,6 +536,10 @@ export function parseSelection(raw) {
   }
   return { ok: true, picks };
 }
+
+// Round 4 FILL ONLY: question words that name an action or a quality, not the subject ("deal with fear", "handle criticism", "build good habits"). A
+// sentence that holds only one of these is not an answer, so the fill never counts them (topicMatch .head). The relevance gate does not use this list.
+const LIGHT_STEMS = new Set(EXTRACT.lightWords.flatMap((w) => tokenize(w)));
 
 const MARKUP_UNSAFE = /[\[\]*`\\]/;   // characters the safe markdown subset would eat or turn into formatting: such a sentence is not quoted
 const wordsOf = (t) => countWords(t);
@@ -570,15 +582,15 @@ export function cleanQuote(text) {
 // -> { required, matched, share }: how many required stems the text holds, and the idf share (0..1) of them (used to rank picks for the cap).
 // No topic stems (or topic null) -> nothing is required (share 1).
 export function topicMatch(text, hit, topic) {
-  if (!Array.isArray(topic) || !topic.length) return { required: 0, matched: 0, share: 1 };
+  if (!Array.isArray(topic) || !topic.length) return { required: 0, matched: 0, share: 1, head: true };
   const by = new Set(tokenize(hit && hit.author ? hit.author : ''));
   const named = new Set(tokenize(hit && hit.title ? hit.title : ''));
   const need = topic.filter((s) => !by.has(s.stem));
-  if (!need.length || need.every((s) => named.has(s.stem))) return { required: 0, matched: 0, share: 1 };
+  if (!need.length || need.every((s) => named.has(s.stem))) return { required: 0, matched: 0, share: 1, head: true };
   const have = new Set(tokenize(String(text ?? '')));
-  let all = 0, got = 0, matched = 0;
-  for (const s of need) { all += s.idf; if (have.has(s.stem)) { got += s.idf; matched++; } }
-  return { required: need.length, matched, share: all > 0 ? got / all : 1 };
+  let all = 0, got = 0, matched = 0, head = false;
+  for (const s of need) { all += s.idf; if (have.has(s.stem)) { got += s.idf; matched++; if (!LIGHT_STEMS.has(s.stem)) head = true; } }
+  return { required: need.length, matched, share: all > 0 ? got / all : 1, head };   // head: the text holds a CONTENT stem of the question, not only a generic verb (deal, handle, build ...); only the round-4 FILL asks for it
 }
 
 // The quote of one pick: whole sentences only, joined by a space, always ONE contiguous run of the note (no splice, no reorder, no ellipsis).
@@ -616,6 +628,8 @@ export function buildQuote(hit, s = [], topic = null) {
     if (topicMatch(all.join(' '), hit, topic).matched >= EXTRACT.minTopicStems) return { ok: false, reason: 'offtopic' };
     share = 0;
   }
+  const runWords = () => run.reduce((a, k) => a + wordsOf(all[k - 1]), 0);
+  const runChars = () => run.reduce((a, k) => a + all[k - 1].length, 0) + run.length - 1;
   if (opensWithReferent(all[run[0] - 1])) {
     const prev = run[0] - 1;
     const room = EXTRACT.maxQuoteWords - words;
@@ -623,9 +637,28 @@ export function buildQuote(hit, s = [], topic = null) {
     run.unshift(prev);
   }
   if (!run.every((k) => sentenceOk(all[k - 1]))) return { ok: false, reason: 'unquotable' };
-  const text = cleanQuote(run.map((k) => all[k - 1]).join(' '));
-  if (!text || wordsOf(text) < EXTRACT.minQuoteWords || text.length > CITE_MAX_CHARS) return { ok: false, reason: 'unquotable' };
+  const finish = (ks) => {
+    const t = cleanQuote(ks.map((k) => all[k - 1]).join(' '));
+    return t && wordsOf(t) >= EXTRACT.minQuoteWords && t.length <= CITE_MAX_CHARS ? t : null;
+  };
+  // ROUND 4 QUALIFIER: the NEXT sentence of the same note is kept in this quote (one contiguous verbatim run) when it is short, quotable, opens like
+  // a qualifier (EXTRACT.qualifierOpeners: If / When / Because / Unless / Though / Although / So that / which is why ...) and fits the (bumped) cap.
+  // A new unrelated claim never qualifies. If the qualified text can not be cleaned (a stray quote mark), the plain run is shown.
+  const next = run[run.length - 1];
+  if (next < all.length && qualifies(all[next]) && runWords() + wordsOf(all[next]) <= EXTRACT.maxQualifiedQuoteWords && runChars() + 1 + all[next].length <= CITE_MAX_CHARS) {
+    const withQ = finish([...run, next + 1]);
+    if (withQ) return { ok: true, text: withQ, sentences: [...run, next + 1], share };
+  }
+  const text = finish(run);
+  if (!text) return { ok: false, reason: 'unquotable' };
   return { ok: true, text, sentences: run, share };
+}
+
+// ROUND 4: a sentence that qualifies the sentence before it: short, quotable, and it opens with one of EXTRACT.qualifierOpeners.
+function qualifies(sentence) {
+  if (!sentenceOk(sentence) || wordsOf(sentence) > EXTRACT.qualifierMaxWords) return false;
+  const t = String(sentence).replace(/^[^\p{L}\p{N}]+/u, '').toLowerCase();
+  return EXTRACT.qualifierOpeners.some((o) => t === o || t.startsWith(o + ' ') || t.startsWith(o + ','));
 }
 
 // True when the note can be offered to the model and quoted: id shape, long enough, not a library-excluded book, and at least one of its
@@ -668,6 +701,50 @@ export function resolvePicks(picks, ordered, { topic = null } = {}) {
   }
   kept.sort((a, b) => a.n - b.n);
   return { picks: kept.map(({ hit, quote, sentences }) => ({ hit, quote, sentences })), dropped };
+}
+
+// ROUND 4 THIN-ANSWER FILL (Blake 6:45 PM: grief, time and "What can you do about fear?" each showed one quote though other offered notes answered).
+// Deterministic, no model words. current: resolvePicks().picks; ordered: the notes offered (prompt order); topic: topicStems(). When fewer than
+// EXTRACT.minAnswerQuotes quotes survived, other OFFERED notes are scanned sentence by sentence: a sentence qualifies only when it (a) holds a topic stem of the
+// question (the SAME topicMatch / stemmer / stop list as the relevance gate; a question with no topic stems fills nothing), (b) passes buildQuote (referent, cleanup,
+// min words, word cap, qualifier), and (c) is not a duplicate quote. Per note the best sentence (topic share, then earliest) is a candidate; candidates are
+// taken best share first, preferring a book not yet shown, up to EXTRACT.maxFillTotal quotes in all and EXTRACT.maxTotalWords words. FILL-ONLY extra rule: the sentence holds a CONTENT stem of the question, not only a generic verb from EXTRACT.lightWords (topicMatch .head).
+// TRADE-OFF (documented): with 0 survivors the fill is shown only when it finds at least EXTRACT.minAnswerQuotes quotes (two on-topic sentences beat a false "not in the notes",
+// one lexical hit alone does not override the model's / gates' "nothing"); with 1 survivor any number found is added. Nothing is filled when the question has no topic stem.
+// -> { picks:[{ hit, quote, sentences }] in reading order, filled: number added }
+export function completePicks(current, ordered, { topic = null } = {}) {
+  const cur = Array.isArray(current) ? current : [];
+  if (cur.length >= EXTRACT.minAnswerQuotes || !Array.isArray(topic) || !topic.length) return { picks: cur, filled: 0 };
+  const list = Array.isArray(ordered) ? ordered : [];
+  const bookOf = (h) => String(h.bookId !== undefined ? h.bookId : h.title);
+  const shown = new Set(cur.map((p) => p.hit.id)), texts = new Set(cur.map((p) => p.quote.toLowerCase())), books = new Set(cur.map((p) => bookOf(p.hit)));
+  let total = cur.reduce((a, p) => a + wordsOf(p.quote), 0);
+  const pool = [];
+  list.forEach((hit, i) => {
+    if (shown.has(hit.id) || !isQuotable(hit)) return;
+    let best = null;
+    usableSentences(hit).forEach((x, k) => {
+      const tm = topicMatch(x, hit, topic);
+      if (tm.required < 1 || tm.matched < EXTRACT.minTopicStems || !tm.head) return;   // FILL ONLY: a lone "deal" / "handle" / "believe" is not an answer
+      const q = buildQuote(hit, [k + 1], topic);
+      if (!q.ok || q.share <= 0) return;
+      if (!best || q.share > best.share + 1e-9) best = { n: i + 1, hit, quote: q.text, sentences: q.sentences, share: q.share, words: wordsOf(q.text) };
+    });
+    if (best) pool.push(best);
+  });
+  pool.sort((a, b) => b.share - a.share || a.n - b.n);
+  const added = [];
+  while (cur.length + added.length < EXTRACT.maxFillTotal && pool.length) {
+    let at = pool.findIndex((c) => !books.has(bookOf(c.hit)));
+    if (at < 0) at = 0;
+    const c = pool.splice(at, 1)[0];
+    if (texts.has(c.quote.toLowerCase()) || total + c.words > EXTRACT.maxTotalWords) continue;
+    texts.add(c.quote.toLowerCase()); books.add(bookOf(c.hit)); total += c.words; added.push(c);
+  }
+  if (!cur.length && added.length < EXTRACT.minAnswerQuotes) return { picks: cur, filled: 0 };
+  const idxOf = (h) => list.indexOf(h);
+  const all = [...cur, ...added.map(({ hit, quote, sentences }) => ({ hit, quote, sentences }))].sort((a, b) => idxOf(a.hit) - idxOf(b.hit));
+  return { picks: all, filled: added.length };
 }
 
 // The fallback when the model's output is not the JSON shape: for each retrieved note the sentence holding the most of the question's topic

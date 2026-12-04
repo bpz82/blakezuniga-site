@@ -58,6 +58,7 @@ if (HANDLER.__error) {
   const st = spawnSync('bash', [path.join(ROOT, 'tools', 'stage-zp-chat-preview.sh'), path.join(STAGE0, 'o'), FIX0], { encoding: 'utf8', timeout: 120000, env: { ...process.env, ZP_CHAT_DATA_DIR: '' } });
   HANDLER = st.status === 0 ? await import(pathToFileURL(path.join(STAGE0, 'o', 'functions', 'api', 'zp-chat.js')).href).catch((e) => ({ __error: String(e.message).split('\n')[0] })) : { __error: `stage exit ${st.status}` };
 }
+if (HANDLER.__error) console.log(`info handler not importable: ${HANDLER.__error}`);   // round 4: say why the (d)/(r3)/(r4) handler rows are skipped
 const NEW = !SRC.__error && typeof SRC.assembleAnswer === 'function' && typeof SRC.parseSelection === 'function' && typeof SRC.resolvePicks === 'function' && !PERS.__error && typeof PERS.buildSelectionMessages === 'function';
 expect('extractive modules present (sources: parseSelection / resolvePicks / assembleAnswer; persona: buildSelectionMessages)', NEW, String(SRC.__error || PERS.__error || 'exports missing'));
 
@@ -239,7 +240,7 @@ if (NEW) {
   const clipped = hit('cl-1', 'b9', 'Clipped Book', 'Pat Writer', 'A first sentence is complete and long enough to quote. A second sentence was cut off by the clip and …', { clipped: true });
   const qc = SRC.resolvePicks([{ n: 1, s: [1, 2] }], [clipped]).picks[0];
   rows('(b) a CLIPPED note never quotes its cut-off last sentence (no ellipsis, ends at a real sentence end) and a pick of only that sentence is dropped', () => qc && qc.quote === 'A first sentence is complete and long enough to quote.' && !qc.quote.includes('…') && SRC.resolvePicks([{ n: 1, s: [2] }], [clipped]).picks.length === 0);
-  rows('(b) a note under RETRIEVAL.minNoteWords words is dropped even when the model picks it', () => SRC.resolvePicks([{ n: 1, s: [1] }], [hit('sh-1', 'b9', 'Short', 'Pat Writer', 'Too short to quote.')]).picks.length === 0 && RET.RETRIEVAL.minNoteWords === 8);
+  rows('(b) a note under RETRIEVAL.minNoteWords words is dropped even when the model picks it', () => SRC.resolvePicks([{ n: 1, s: [1] }], [hit('sh-1', 'b9', 'Short', 'Pat Writer', 'Too short to quote.')]).picks.length === 0 && RET.RETRIEVAL.minNoteWords === 6);   // round 4 MEASUREMENT CHANGE (Blake 6:45 PM): 8 -> 6, old -> new
   rows('(b) a quote under EXTRACT.minQuoteWords words is a fragment and is dropped (no leading-sentence substitute); a longer sentence of the same note is quoted when picked', () => { const n = hit('fr-1', 'b9', 'Frag Book', 'Pat Writer', 'Fear. Courage is what you do while afraid, and it is always a practice. Rest.'); return SRC.resolvePicks([{ n: 1, s: [1] }], [n]).picks.length === 0 && SRC.resolvePicks([{ n: 1, s: [2] }], [n]).picks[0].quote.startsWith('Courage is'); });
   for (const ch of ['[', ']', '*', '`', '\\']) {
     const unsafe = hit('us-1', 'b9', 'Unsafe Book', 'Pat Writer', `This note holds a ${ch} markup character in its middle and is long enough to quote.`);
@@ -361,16 +362,16 @@ if (NEW && HANDLER.createHandler) {
     ['a huge list of ids', () => JSON.stringify({ pick: Array.from({ length: 300 }, (_, i) => ({ n: i + 1 })) }), 'fallback'],
     ['a huge raw reply', () => `${MARK} ` + 'x'.repeat(50000), 'fallback'],
     ['ids not offered (0, 99, -1, 1.5, "2")', () => '{"pick":[{"n":0},{"n":99},{"n":-1},{"n":1.5},{"n":"2"}]}', 'fallback'],
-    ['ids not offered but well-formed (7, 8, 99)', () => '{"pick":[{"n":7,"s":[1]},{"n":8,"s":[1]},{"n":99,"s":[1]}]}', 'none'],
-    ['an empty pick list', () => '{"pick":[]}', 'none'],
+    ['ids not offered but well-formed (7, 8, 99)', () => '{"pick":[{"n":7,"s":[1]},{"n":8,"s":[1]},{"n":99,"s":[1]}]}', 'model'],   // round 4: old 'none' -> 'model' (every pick dropped, the FILL finds 2+ on-topic notes: better than a false "not in the notes")
+    ['an empty pick list', () => '{"pick":[]}', 'model'],   // round 4: old 'none' -> 'model' (the fill finds 2+ on-topic notes); the none path stays when the fill finds under 2, see (r4)
     ['the old NOT_IN_NOTES sentinel', () => 'NOT_IN_NOTES', 'none'],
-    ['sentence numbers out of range (no valid sentence: the pick is dropped, nothing is shown)', (u) => JSON.stringify({ pick: [{ n: numbers(u)[0], s: [50, 99, 3] }] }), 'none'],
+    ['sentence numbers out of range (no valid sentence: the pick is dropped, nothing is shown)', (u) => JSON.stringify({ pick: [{ n: numbers(u)[0], s: [50, 99, 3] }] }), 'model'],   // round 4: old 'none' -> 'model' (fill)
     ['a missing "s"', () => '{"pick":[{"n":1}]}', 'fallback'],
     ['an empty "s"', () => '{"pick":[{"n":1,"s":[]}]}', 'fallback'],
     ['"s" holding strings', () => '{"pick":[{"n":1,"s":["1","2"]}]}', 'fallback'],
     ['sentences out of order and repeated ([2,1,1,2]) on a two-sentence note', (u) => JSON.stringify({ pick: [pk(numbers(u)[0], [2, 1, 1, 2])] }), 'model'],
     ['non-contiguous numbers ([1,3]): the first run only, 3 is out of range', (u) => JSON.stringify({ pick: [pk(numbers(u)[0], [1, 3])] }), 'model'],
-    ['an OFF-TOPIC leading sentence only (Dust gathers ...): the relevance gate drops it and nothing else is picked', (u) => JSON.stringify({ pick: [pk(dustN(u), [1])] }), 'none'],
+    ['an OFF-TOPIC leading sentence only (Dust gathers ...): the relevance gate drops it and nothing else is picked', (u) => JSON.stringify({ pick: [pk(dustN(u), [1])] }), 'model'],   // round 4: old 'none' -> 'model' (the Dust pick is still dropped; the fill adds on-topic notes, never the Dust leading sentence, see (r4))
     ['a pronoun-opening sentence (It is patience that ...): the referent rule extends it back one sentence', (u) => JSON.stringify({ pick: [pk(dustN(u), [3])] }), 'model'],
     ['a code-fenced JSON reply', (u) => '```json\n' + JSON.stringify({ pick: [pk(numbers(u)[0])] }) + '\n```', 'model'],
     ['duplicates and a stray unknown id among valid ones', (u) => JSON.stringify({ pick: [pk(numbers(u)[0]), pk(numbers(u)[0]), pk(99), pk(numbers(u)[1])] }), 'model'],
@@ -383,9 +384,11 @@ if (NEW && HANDLER.createHandler) {
   const rfb = await ask(mk(() => `${MARK} prose`));
   expect('(d) the fallback shows at most 3 notes (rank order; never prose) and its path is logged by name with the parse reason, counts only', rfb.body.sources.length > 0 && rfb.body.sources.length <= SRC.EXTRACT.fallbackPicks && rfb.logs.some((l) => /"via":"fallback"/.test(l) && /"parse":"not-json"/.test(l)) && rfb.logs.every((l) => !l.includes('patience early')));
   const rsent = await ask(mk((u) => JSON.stringify({ pick: [{ n: numbers(u)[0], s: [50, 99] }] })));
-  expect('(d) out-of-range sentence numbers: the pick is dropped (there is NO whole-note or leading-sentence default) and the answer is the none path: the contact reply, no cards, no sources', rsent.body.kind === 'none' && rsent.body.cards.length === 0 && (rsent.body.sources || []).length === 0 && rsent.body.reply.startsWith(PERS.PERSONA.copy.notCovered) && rsent.logs.some((l) => /"gates":/.test(l) && /"nosentence":1/.test(l)));
+  // round 4 MEASUREMENT CHANGE (old -> new): was "the answer is the none path: contact reply, no cards, no sources"; now the broken pick is still dropped with NO whole-note default (counted nosentence) and the answer is built only from the FILL (other on-topic notes, verbatim sentences), never from the broken pick's note as a default
+  expect('(d) out-of-range sentence numbers: the pick is dropped (there is NO whole-note or leading-sentence default, counted nosentence 1); the answer is the fill of other on-topic notes (kind notes, 0 unsupported), not the broken pick\'s note', rsent.body.kind === 'notes' && classify(rsent.body.reply, ALL).unsupported === 0 && rsent.logs.some((l) => /"gates":/.test(l) && /"nosentence":1/.test(l)) && rsent.logs.some((l) => /"filled":[2-9]/.test(l)));
   const rbest = await ask(mk((u) => JSON.stringify({ pick: [pk(dustN(u), [2])] })));
-  expect('(d) BEST SENTENCE through the handler: picking sentence 2 of the Dust note shows exactly that sentence (not the leading one), under its book lead, as a verbatim linked quote', rbest.body.kind === 'notes' && rbest.body.reply.split('\n\n').join(' / ') === 'From Blake’s notes, 1 book: / From “Dust Chronicles”, by Wren Alder: / [Patience early is the whole of the craft.](#n:g-n1)' && classify(rbest.body.reply, ALL).unsupported === 0, rbest.body.reply.slice(0, 120));
+  // round 4 MEASUREMENT CHANGE (old -> new): was "the reply is exactly: opener / Dust lead / the one quote" (1 survivor); now the picked sentence 2 is still shown alone (never the leading sentence) and the fill may add other on-topic notes after it
+  expect('(d) BEST SENTENCE through the handler: picking sentence 2 of the Dust note shows exactly that sentence (not the leading one), as a verbatim linked quote under the Dust book lead; any other quote is a fill of another note', rbest.body.kind === 'notes' && /From “Dust Chronicles”, by Wren Alder:\n\n\[Patience early is the whole of the craft\.\]\(#n:g-n1\)/.test(rbest.body.reply) && !rbest.body.reply.includes('Dust gathers') && classify(rbest.body.reply, ALL).unsupported === 0, rbest.body.reply.slice(0, 120));
   const rref = await ask(mk((u) => JSON.stringify({ pick: [pk(dustN(u), [3])] })));
   expect('(d) REFERENT rule through the handler: the "It is patience ..." sentence is shown with the sentence before it (never alone)', rref.body.kind === 'notes' && /\[Patience early is the whole of the craft\. It is patience that rises early before the noise\.\]\(#n:g-n1\)/.test(rref.body.reply) && classify(rref.body.reply, ALL).unsupported === 0, rref.body.reply.slice(0, 160));
   const rlog = await ask(mk((u) => JSON.stringify({ pick: [pk(dustN(u), [1])] })));
@@ -393,11 +396,12 @@ if (NEW && HANDLER.createHandler) {
   // the excluded book is never offered to the model and a pick of its number can not exist
   let offered = '';
   await ask(mk((u) => { offered = u; return '{"pick":[]}'; }));
-  expect('(d) an excluded book (Scientific Advertising) and a note under 8 words are never in the prompt, though they match the question', !/Scientific Advertising|Hopkins/.test(offered) && !/Patience early\./.test(offered) && /== "The Glass River"/.test(offered), offered.slice(0, 60));
+  expect('(d) an excluded book (Scientific Advertising) and a note under RETRIEVAL.minNoteWords (6) words are never in the prompt, though they match the question', !/Scientific Advertising|Hopkins/.test(offered) && !/Patience early\./.test(offered) && /== "The Glass River"/.test(offered), offered.slice(0, 60));
   // privacy: the response never carries the text of an unpicked note
   const one = await ask(mk((u) => JSON.stringify({ pick: [pk(numbers(u)[0])] })));
   const sentText = JSON.stringify(one.body);
-  expect('(d) only the PICKED notes\' text leaves the server (the other offered notes\' text is not in the response)', one.body.cards.length === 1 && INDEX.passages.filter((p) => !one.body.cards[0].highlights.some((h) => h.id === p.id) && /patience/i.test(p.text)).every((p) => !sentText.includes(p.text.slice(0, 40))));
+  // round 4 MEASUREMENT CHANGE (old -> new): was "cards.length === 1 (one pick)"; now a thin answer is topped up by the fill, so the cards hold every QUOTED note (picked or filled) and nothing else
+  expect('(d) only the QUOTED (picked or filled) notes\' text leaves the server (every other offered note\'s text is not in the response); each card note is quoted in the reply', one.body.cards.length >= 1 && one.body.cards.every((c) => c.highlights.every((h) => one.body.reply.includes(`(#n:${h.id})`))) && INDEX.passages.filter((p) => !one.body.cards.some((c) => c.highlights.some((h) => h.id === p.id)) && /patience/i.test(p.text)).every((p) => !sentText.includes(p.text.slice(0, 40))));
   const hdrs = [...one.res.headers.keys()].join(',');
   expect('(d) no x-zp-shape header any more; the debug header names the path only (x-zp-picks: model:N / fallback:N)', !/x-zp-shape/.test(hdrs) && /x-zp-picks/.test(hdrs));
   // selection call carries no history and no free text from the browser except the question
@@ -434,7 +438,7 @@ if (!RET.__error && RET.RETRIEVAL) {
   const mkIdx = (texts) => ({ books: [{ id: 'x', title: 'Fixture Book', author: 'Fix Writer' }], passages: texts.map((t, i) => ({ id: `r-${i}`, bookId: 'x', text: t })) });
   const idx = mkIdx(['Patience.', 'Patience wins.', 'Patience is a slow and steady habit kept every single day.', ...Array.from({ length: 30 }, (_, i) => `Unrelated invented sentence number ${i} about marsh reeds and copper kettles in the fog.`)]);
   const r = RET.search(idx, 'patience');
-  expect(`(f) a note under RETRIEVAL.minNoteWords (${RET.RETRIEVAL.minNoteWords}) words is never in hits, though it matches; the long note is`, typeof RET.RETRIEVAL.minNoteWords === 'number' && RET.RETRIEVAL.minNoteWords >= 8 && r.hits.length === 1 && r.hits[0].id === 'r-2', JSON.stringify(r.hits.map((h) => h.id)));
+  expect(`(f) a note under RETRIEVAL.minNoteWords (${RET.RETRIEVAL.minNoteWords}) words is never in hits, though it matches; the long note is`, typeof RET.RETRIEVAL.minNoteWords === 'number' && RET.RETRIEVAL.minNoteWords >= 6 && r.hits.length === 1 && r.hits[0].id === 'r-2', JSON.stringify(r.hits.map((h) => h.id)));
   const many = mkIdx([...Array.from({ length: 5 }, () => 'Patience.'), ...Array.from({ length: 20 }, (_, i) => `Patience number ${i} is a slow and steady habit kept every single day without fuss.`)]);
   expect('(f) the filter runs BEFORE the cut to topK: 5 short matches do not use up the 12 slots (topK stays 12)', RET.RETRIEVAL.topK === 12 && RET.search(many, 'patience').hits.length === 12 && RET.search(many, 'patience').hits.every((h) => h.id >= 'r-5' || true));
   expect('(f) coverage is decided before the filter (eval gates are retrieval-side and unchanged): a question covered only by a short note is still "covered" but offers no note', (() => { const s = RET.search(mkIdx(['Patience patience patience.', ...Array.from({ length: 30 }, (_, i) => `Unrelated invented sentence number ${i} about marsh reeds and copper kettles in the fog.`)]), 'patience'); return s.covered === true && s.hits.length === 0; })());
@@ -683,13 +687,206 @@ else {
     const t2 = await run({ 'stub/e1': truncated, 'stub/e2': '{"pick":[{"n":1,"s":[' });
     expect('(r3) when ALL engines return truncated JSON the lexical fallback answers (path fallback) and both engines were tried first', t2.calls.join() === 'stub/e1,stub/e2' && /^fallback:/.test(t2.hdr || '') && t2.body.kind === 'notes', `${t2.calls} ${t2.hdr} ${t2.body.kind}`);
     const t3 = await run({ 'stub/e1': '{"pick":[{"n":1,"s":[1]}]}', 'stub/e2': 'unused' });
-    expect('(r3) a valid first reply is used at once (one call, model path)', t3.calls.join() === 'stub/e1' && /^model:1$/.test(t3.hdr || ''), `${t3.calls} ${t3.hdr}`);
+    expect('(r3) a valid first reply is used at once (one call, model path; round 4 MEASUREMENT CHANGE old model:1 -> model:2: the fill adds the other on-topic note)', t3.calls.join() === 'stub/e1' && /^model:2$/.test(t3.hdr || ''), `${t3.calls} ${t3.hdr}`);
     const lg = (t1.logs.concat(t2.logs, t3.logs)).map((l) => { try { return JSON.parse(l); } catch (_) { return null; } }).filter((x) => x && x.ev === 'zp-chat');
     const okLog = lg.filter((l) => l.kind === 'notes');
     expect('(r3) the log line carries path (model|fallback|none) and picksBefore / picksAfter as numbers, with only counts and ids (no note text, no question)', okLog.length === 3 && okLog.every((l) => ['model', 'fallback', 'none'].includes(l.path) && Number.isInteger(l.picksBefore) && Number.isInteger(l.picksAfter) && l.picksAfter <= l.picksBefore + 3) && okLog.map((l) => l.path).join() === 'model,fallback,model' && lg.every((l) => !/Patience|walnut|Glass River/i.test(JSON.stringify(l))), JSON.stringify(okLog.map((l) => [l.path, l.picksBefore, l.picksAfter])));
     const t4 = await run({ 'stub/e1': 'plain words only', 'stub/e2': 'unused' });
     expect('(r3) plain non-JSON prose is not retried (unchanged behaviour): one call, fallback path', t4.calls.join() === 'stub/e1' && /^fallback:/.test(t4.hdr || ''), `${t4.calls} ${t4.hdr}`);
   } else skip('(r3) failover / log rows', 'handler or new modules not importable');
+}
+
+// ===== ROUND 4 (append-only; Blake 6:45 PM): (1) offering floor 8 -> 6, (2) thin answers topped up by a deterministic fill, (3) a qualifying next sentence stays in the quote =====
+// Evidence: build-t640u/fail-before-zpchat-strict4.log (HEAD d9de4f7) and build-t640u/pass-after-zpchat-strict4.log.
+{
+  const HAVE = NEW && typeof SRC.completePicks === 'function';
+  const r4 = (id, fn) => rows(id, fn);
+  const R4 = (picks, ordered, topic = null) => SRC.resolvePicks(picks, ordered, { topic }).picks;
+  // ---- (1) the ONE copy of the offering floor
+  const readSrc = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
+  r4('(r4) offering floor: RETRIEVAL.minNoteWords is 6 (Blake 6:45 PM: "~6"; was 8), one number in one owner', () => RET.RETRIEVAL.minNoteWords === 6);
+  r4('(r4) offering floor: exactly ONE definition "minNoteWords:" exists across shared/ and functions/ (shared/zp-chat-retrieval.js), the literal old value 8 is gone from it, and no other file assigns a number to it', () => {
+    const files = [...fs.readdirSync(path.join(ROOT, 'shared')).filter((f) => f.endsWith('.js')).map((f) => `shared/${f}`), 'functions/api/zp-chat.js'];
+    const defs = files.filter((f) => /\bminNoteWords\s*:/.test(readSrc(f)));
+    return defs.join() === 'shared/zp-chat-retrieval.js' && !/minNoteWords:\s*8\b/.test(readSrc('shared/zp-chat-retrieval.js')) && /minNoteWords:\s*6\b/.test(readSrc('shared/zp-chat-retrieval.js')) && !files.some((f) => /minNoteWords\s*=\s*\d/.test(readSrc(f)));
+  });
+  const wN = (n) => Array.from({ length: n }, (_, i) => `word${i}`).join(' ') + '.';
+  r4('(r4) offering floor through isQuotable (reads RETRIEVAL.minNoteWords): a 5-word note is not quotable, a 6-word and a 7-word note are; no second floor', () => {
+    const mkn = (n) => hit(`fl-${n}`, 'flb', 'Floor Book', 'Pat Writer', wN(n));
+    return SRC.isQuotable(mkn(5)) === false && SRC.isQuotable(mkn(6)) === true && SRC.isQuotable(mkn(7)) === true;
+  });
+  // ---- Rockefeller-discipline on the REAL private index
+  const realFile = path.join(DATA_DIR, 'notes-index.json');
+  const real4 = fs.existsSync(realFile) ? JSON.parse(fs.readFileSync(realFile, 'utf8')) : null;
+  const ROCK = '38-letters-from-rockefeller-to-his-son-n0250';
+  const qRock = 'What did Rockefeller believe about discipline?';
+  if (!real4) skip('(r4) Rockefeller-discipline rows', 'private index absent');
+  else {
+    const found = RET.search(real4, qRock).hits;
+    const h250 = found.find((h) => h.id === ROCK);
+    r4(`(r4) Rockefeller-discipline: note ${ROCK} (${h250 ? MD.countWords(h250.text) : '?'} words) is among the OFFERABLE notes for "${qRock}" (retrieval hit, isQuotable true, words >= minNoteWords ${RET.RETRIEVAL.minNoteWords})`, () => Boolean(h250) && SRC.isQuotable(h250) && MD.countWords(h250.text) >= RET.RETRIEVAL.minNoteWords && MD.countWords(h250.text) === 7);
+    r4('(r4) Rockefeller-discipline: a deterministic stub that picks that note\'s sentence assembles an answer that QUOTES it verbatim under "38 Letters from Rockefeller to his Son" / John D. Rockefeller, and the strict classifier reports 0 unsupported', () => {
+      const ordered = PERS.groupByBook(found.filter(SRC.isQuotable));
+      const n = ordered.findIndex((h) => h.id === ROCK) + 1;
+      const res = SRC.resolvePicks([{ n, s: [1] }], ordered, { topic: RET.topicStems(real4, qRock) });
+      const ans = SRC.assembleAnswer(res.picks, SRC.absentAuthor(qRock, real4));
+      const note = real4.passages.find((p) => p.id === ROCK);
+      const notes = [{ id: ROCK, book: '38 Letters from Rockefeller to his Son', author: 'John D. Rockefeller', text: note.text }];
+      if (SHOW) console.log(`\n--- ${qRock} (stub picks the note)\n${ans.reply}\n`);
+      return n >= 1 && res.picks.length === 1 && res.picks[0].quote === note.text && ans.reply.includes('From “38 Letters from Rockefeller to his Son”, by John D. Rockefeller:') && ans.reply.includes(`[${note.text}](#n:${ROCK})`) && classify(ans.reply, notes).unsupported === 0;
+    });
+  }
+  // ---- (2) THIN ANSWERS: the fill
+  const FI = { v: 1, books: [{ id: 'fa', title: 'Glass Fire', author: 'Ada Fenwick' }, { id: 'fb', title: 'Orchard Fire', author: 'Tomas Ilveri' }, { id: 'fc', title: 'Bridge Fire', author: 'Mara Ostrand' }, { id: 'fd', title: 'Marsh Notes', author: 'Pat Writer' }],
+    passages: [
+      { id: 'fi-1', bookId: 'fa', text: 'Courage is learned by facing a small fear every morning. It never needs an audience at all.' },
+      { id: 'fi-2', bookId: 'fa', text: 'Fear loosens its grip when you walk straight toward the door it guards.' },
+      { id: 'fi-3', bookId: 'fb', text: 'Name your fear out loud and it shrinks to the size of the room you are in.' },
+      { id: 'fi-4', bookId: 'fc', text: 'A fear that is written down stops echoing and starts to look like a plain list.' },
+      { id: 'fi-5', bookId: 'fd', text: 'You can deal with a mess only by sweeping one corner at a time without complaint.' },
+      { id: 'fi-6', bookId: 'fd', text: 'It is a quiet habit that shrinks the hours of the day and fills the evenings.' },
+      ...Array.from({ length: 30 }, (_, i) => ({ id: `fz-${i}`, bookId: 'fd', text: `Unrelated invented sentence number ${i} about marsh reeds and copper kettles in the fog.` })),
+    ] };
+  const fh = (id) => { const p = FI.passages.find((x) => x.id === id); const b = FI.books.find((x) => x.id === p.bookId); return hit(id, p.bookId, b.title, b.author, p.text); };
+  const fiAll = ['fi-1', 'fi-2', 'fi-3', 'fi-4', 'fi-5', 'fi-6'].map(fh);
+  const fiNotes = fiAll.map((h) => ({ id: h.id, book: h.title, author: h.author, text: h.text }));
+  const tFear = RET.topicStems(FI, 'How do I deal with fear?');
+  r4('(r4) fill: 4 on-topic notes (3 books), the model returns ONE pick -> after the fill 3 quotes (EXTRACT.maxFillTotal), all verbatim, 0 unsupported, grouped by book (one lead per book), a book not yet shown is preferred over a second note of the first book', () => {
+    if (!HAVE) return false;
+    const ordered = PERS.groupByBook(fiAll.slice(0, 4));
+    const res = SRC.resolvePicks([{ n: 1, s: [1] }], ordered, { topic: tFear });
+    const done = SRC.completePicks(res.picks, ordered, { topic: tFear });
+    const ans = SRC.assembleAnswer(done.picks);
+    const ids = done.picks.map((p) => p.hit.id).join();
+    return res.picks.length === 1 && done.filled === 2 && done.picks.length === 3 && ids === 'fi-1,fi-3,fi-4' && ans.books === 3 && (ans.reply.match(/^From “/gm) || []).length === 3 && classify(ans.reply, fiNotes).unsupported === 0 && SRC.EXTRACT.maxFillTotal === 3 && SRC.EXTRACT.minAnswerQuotes === 2;
+  });
+  r4('(r4) fill: the fill only adds when fewer than EXTRACT.minAnswerQuotes (2) quotes survive; 2 survivors are returned unchanged (filled 0), so a strong model answer is never padded', () => {
+    if (!HAVE) return false;
+    const ordered = PERS.groupByBook(fiAll.slice(0, 4));
+    const res = SRC.resolvePicks([{ n: 1, s: [1] }, { n: 3, s: [1] }], ordered, { topic: tFear });
+    const done = SRC.completePicks(res.picks, ordered, { topic: tFear });
+    return res.picks.length === 2 && done.filled === 0 && done.picks.length === 2;
+  });
+  r4('(r4) fill keeps the weak out: a sentence holding ONLY a generic verb of the question ("deal"), a sentence with no topic stem, a sentence that opens with a pronoun with nothing before it, and a duplicate of a shown quote are NOT added', () => {
+    if (!HAVE) return false;
+    const ordered = PERS.groupByBook([fh('fi-1'), fh('fi-5'), fh('fi-6'), hit('fi-7', 'fb', 'Orchard Fire', 'Tomas Ilveri', 'It is fear that keeps the door shut for most people alone at night.'), hit('fi-8', 'fc', 'Bridge Fire', 'Mara Ostrand', 'Courage is learned by facing a small fear every morning. It never needs an audience at all.')]);
+    const res = SRC.resolvePicks([{ n: 1, s: [1] }], ordered, { topic: tFear });
+    const done = SRC.completePicks(res.picks, ordered, { topic: tFear });
+    return tFear.some((t) => t.stem === 'deal') && done.filled === 0 && done.picks.length === 1;
+  });
+  r4('(r4) fill: with 0 survivors the fill is shown only when it finds at least 2 quotes (one lexical hit alone stays the none path); 0 relevant notes or no topic stem fill nothing', () => {
+    if (!HAVE) return false;
+    const one = PERS.groupByBook([fh('fi-2'), fh('fi-5'), fh('fi-6')]);
+    const two = PERS.groupByBook([fh('fi-2'), fh('fi-3'), fh('fi-5')]);
+    const none = PERS.groupByBook([fh('fi-5'), fh('fi-6')]);
+    return SRC.completePicks([], one, { topic: tFear }).picks.length === 0 && SRC.completePicks([], two, { topic: tFear }).picks.length === 2 && SRC.completePicks([], none, { topic: tFear }).picks.length === 0 && SRC.completePicks([], two, { topic: [] }).picks.length === 0 && SRC.completePicks([], two, { topic: null }).picks.length === 0;
+  });
+  r4('(r4) fill respects the answer caps: never past EXTRACT.maxTotalWords quote words, and the quotes keep reading order (note number)', () => {
+    if (!HAVE) return false;
+    const big = (id, b) => hit(id, b, `Big ${b}`, 'Pat Writer', `Fear ${id} ${Array.from({ length: 43 }, (_, k) => `w${k}`).join(' ')} ends.`);
+    const ordered = [big('k1', 'k1b'), big('k2', 'k2b'), big('k3', 'k3b'), big('k4', 'k4b')];
+    const done = SRC.completePicks([], ordered, { topic: RET.topicStems({ v: 1, books: [], passages: [{ id: 'x', bookId: 'x', text: 'fear' }] }, 'fear') });
+    const words = done.picks.reduce((a, p) => a + MD.countWords(p.quote), 0);
+    return done.picks.length >= 2 && words <= SRC.EXTRACT.maxTotalWords && done.picks.map((p) => p.hit.id).join() === ['k1', 'k2', 'k3'].slice(0, done.picks.length).join();
+  });
+  // handler level: the same idea through the real handler (stub engine), counts only
+  if (HANDLER.createHandler && NEW) {
+    const BKS = [['a', 'The Glass River', 'Ada Fenwick', 'Resolve is the first small habit, kept early and kept quiet. If it is kept only for show, it fades by spring.'], ['b', 'Orchard Rules', 'Tomas Ilveri', 'Resolve ripens the walnut slowly, so start early in the season and then wait.'], ['c', 'Bridges of Salt', 'Mara Ostrand', 'Resolve at the bridge means crossing early, before the water turns and the wind rises.'], ['d', 'Lantern Hours', 'Ben Hollis', 'A lantern teaches resolve, because the early light is the honest light, and it lasts.'], ['w', 'Walnut Diary', 'Lia Ferne', 'The single walnut tree behind the barn drops its fruit every autumn without fuss.'], ...Array.from({ length: 40 }, (_, i) => [`f${i}`, `Filler Book ${i}`, `Author ${i}`, `Unrelated invented sentence number ${i} about marsh reeds and copper kettles in the fog.`])];
+    const IDX = { v: 1, books: BKS.map(([id, title, author]) => ({ id, title, author })), passages: BKS.map(([id, , , text]) => ({ id: `${id}-n1`, bookId: id, text })) };
+    const eng = { id: 'e4', enabled: true, kind: 'groq', model: 'stub/e4', url: 'https://stub.invalid/v1', keyName: 'GROQ_API_KEY', timeoutMs: 2000, maxOutputTokens: 800, reasoningEffort: 'low' };
+    const ask4 = async (message, reply) => {
+      const h = HANDLER.createHandler({ index: IDX, limiter: LIM.createLimiter({ ...LIM.LIMITS, perIpPerMinute: 100000, perIpPerDay: 100000, globalPerDay: 100000 }), engines: [eng], fetchImpl: async () => new Response(JSON.stringify({ choices: [{ message: { content: reply } }] }), { status: 200, headers: { 'content-type': 'application/json' } }) });
+      const logs = []; const orig = console.log; console.log = (...a) => logs.push(a.join(' '));
+      let res; try { res = await h(new Request('https://zp.test/api/zp-chat', { method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': '203.0.113.12' }, body: JSON.stringify({ message }) }), { GROQ_API_KEY: 'SENTINEL-t780u-r4', ZP_CHAT_PREVIEW_OPEN: '1', ZP_CHAT_DEBUG: '1' }); } finally { console.log = orig; }
+      return { body: await res.json(), logs, hdr: res.headers.get('x-zp-picks') };
+    };
+    const ALL4 = BKS.map(([id, title, author, text]) => ({ id: `${id}-n1`, book: title, author, text }));
+    const t1 = await ask4('What do the notes say about resolve?', '{"pick":[{"n":1,"s":[1]}]}');
+    expect('(r4) handler: the model returns ONE pick among 4 on-topic notes -> 3 quotes in 3 books after the fill (header model:3), 0 unsupported, the log carries filled as a number', t1.body.kind === 'notes' && t1.hdr === 'model:3' && classify(t1.body.reply, ALL4).unsupported === 0 && t1.body.cards.length === 3 && t1.logs.some((l) => /"filled":2/.test(l)), `${t1.body.kind} ${t1.hdr}`);
+    const t2 = await ask4('What do the notes say about walnut?', '{"pick":[]}');
+    expect('(r4) handler: the model returns {"pick":[]} and the offered notes give the fill fewer than 2 quotes -> the none path stays (contact reply, no cards, no sources)', t2.body.kind === 'none' && t2.body.cards.length === 0 && (t2.body.sources || []).length === 0 && t2.body.reply.startsWith(PERS.PERSONA.copy.notCovered), `${t2.body.kind}`);
+    const t3 = await ask4('What do the notes say about walnut?', '{"pick":[{"n":1,"s":[1]}]}');
+    expect('(r4) handler: one valid pick and nothing else on-topic to fill from -> the answer is the quotes of the walnut notes only, each verbatim, and still 0 unsupported', t3.body.kind === 'notes' && classify(t3.body.reply, ALL4).unsupported === 0, `${t3.body.kind} ${t3.hdr}`);
+  } else skip('(r4) handler fill rows', 'handler or fill missing');
+  // ---- (3) QUALIFIER
+  const mq = (id, t) => hit(id, 'qb-' + id, 'Qualifier Book', 'Pat Writer', t);
+  const qTopic = RET.topicStems({ v: 1, books: [], passages: [{ id: 'x', bookId: 'x', text: 'criticism fear' }] }, 'criticism');
+  const qual = mq('q-1', 'Do not be put off by other people\'s comments or criticism. If it is right to say or do, then it is the right thing for you to do or say.');
+  r4('(r4) qualifier: a two-sentence invented note whose second sentence opens with "If" and qualifies the first shows BOTH sentences as one verbatim run (sentences 1,2), 0 unsupported', () => {
+    const p = R4([{ n: 1, s: [1] }], [qual], qTopic);
+    const ans = SRC.assembleAnswer(p);
+    return p.length === 1 && p[0].sentences.join() === '1,2' && p[0].quote === qual.text && classify(ans.reply, asNotes([qual])).unsupported === 0;
+  });
+  r4('(r4) qualifier: a second sentence that is a NEW unrelated claim is NOT added; neither is one that opens with a plain connective (But) or a pronoun', () => {
+    const a = mq('q-2', 'Do not be put off by other people\'s comments or criticism. Courage arrives uninvited on quiet mornings.');
+    const b = mq('q-3', 'Do not be put off by other people\'s comments or criticism. But the sea is wide and the nights are long.');
+    const c = mq('q-4', 'Do not be put off by other people\'s comments or criticism. It is the long road that teaches the traveller.');
+    return [a, b, c].every((h) => { const p = R4([{ n: 1, s: [1] }], [h], qTopic); return p.length === 1 && p[0].sentences.join() === '1' && p[0].quote === 'Do not be put off by other people\'s comments or criticism.'; });
+  });
+  r4('(r4) qualifier: every opener (If When Because Unless Though Although So that, Which is why, Even if, Only if, As long as, Whenever) is accepted; the qualifier is capped at EXTRACT.qualifierMaxWords (25): a 26-word "If ..." sentence is not added, a 25-word one is', () => {
+    const open = ['If', 'When', 'Because', 'Unless', 'Though', 'Although', 'So that', 'Which is why', 'Even if', 'Only if', 'As long as', 'Whenever'];
+    const okAll = open.every((o) => { const p = R4([{ n: 1, s: [1] }], [mq('q-5', `Do not be put off by other people's comments or criticism. ${o} you are honest with yourself about it, the answer follows.`)], qTopic); return p.length === 1 && p[0].sentences.join() === '1,2'; });
+    const qual25 = (n) => `If ${Array.from({ length: n }, (_, i) => `w${i}`).join(' ')} then act.`;
+    const first = 'Do not be put off by other people\'s comments or criticism.';
+    const w25 = mq('q-6', `${first} ${qual25(22)}`), w26 = mq('q-7', `${first} ${qual25(23)}`);
+    return okAll && SRC.EXTRACT.qualifierMaxWords === 25 && MD.countWords(qual25(22)) === 25 && MD.countWords(qual25(23)) === 26 && R4([{ n: 1, s: [1] }], [w25], qTopic)[0].sentences.join() === '1,2' && R4([{ n: 1, s: [1] }], [w26], qTopic)[0].sentences.join() === '1';
+  });
+  r4('(r4) qualifier bump (documented): a 50-word first sentence + a 15-word "If" qualifier (65 words) is kept whole (never cut mid-sentence, <= EXTRACT.maxQualifiedQuoteWords 70 and CITE_MAX_CHARS); one that would pass 70 words is not added, the plain run stays', () => {
+    const first = (n) => `Criticism ${Array.from({ length: n - 1 }, (_, i) => `a${i}`).join(' ')}.`;
+    const qk = (n) => `If ${Array.from({ length: n - 2 }, (_, i) => `b${i}`).join(' ')} done.`;
+    const fits = mq('q-8', `${first(50)} ${qk(15)}`);
+    const over = mq('q-9', `${first(50)} ${qk(24)}`);
+    const a = R4([{ n: 1, s: [1] }], [fits], qTopic)[0], b = R4([{ n: 1, s: [1] }], [over], qTopic)[0];
+    return a.sentences.join() === '1,2' && MD.countWords(a.quote) === 65 && a.quote.length <= MD.CITE_MAX_CHARS && b.sentences.join() === '1' && SRC.EXTRACT.maxQualifiedQuoteWords === 70 && SRC.EXTRACT.maxQualifiedQuoteWords > SRC.EXTRACT.maxQuoteWords;
+  });
+  r4('(r4) qualifier through the answer cap: a complete quote + its qualifier beats a later weak pick (the cap drops the later pick, never the qualifier)', () => {
+    const q1 = mq('q-10', `Criticism ${Array.from({ length: 48 }, (_, i) => `a${i}`).join(' ')}. If ${Array.from({ length: 18 }, (_, i) => `b${i}`).join(' ')} done.`);
+    const more = ['q-11', 'q-12', 'q-13'].map((id) => hit(id, 'o-' + id, 'Other ' + id, 'Pat Writer', `Criticism ${id} ${Array.from({ length: 40 }, (_, i) => `c${i}`).join(' ')} ends.`));
+    const p = R4([q1, ...more].map((_, i) => ({ n: i + 1, s: [1] })), [q1, ...more], qTopic);
+    return p[0].hit.id === 'q-10' && p[0].sentences.join() === '1,2' && p.reduce((a, x) => a + MD.countWords(x.quote), 0) <= SRC.EXTRACT.maxTotalWords && p.length < 4;
+  });
+  if (!real4) skip('(r4) real-index replay rows (criticism qualifier, fill)', 'private index absent');
+  else {
+    const med = real4.passages.find((p) => p.id === 'meditations-n0082');
+    const medHit = { id: med.id, bookId: med.bookId, title: 'Meditations', author: 'Marcus Aurelius', text: med.text, clipped: false, score: 1 };
+    const sents = PERS.sentencesOf(med.text);
+    r4(`(r4) replay meditations-n0082 (criticism): picking sentence 1 now assembles BOTH sentences (${sents.length} sentences in the note; the qualifying "If ..." one is kept), verbatim, 0 unsupported`, () => {
+      const p = R4([{ n: 1, s: [1] }], [medHit], RET.topicStems(real4, 'How should I handle criticism?'));
+      const ans = SRC.assembleAnswer(p);
+      if (SHOW) console.log(`\n--- criticism (n0082 picked)\n${ans.reply}\n`);
+      return p.length === 1 && p[0].sentences.join() === '1,2' && p[0].quote === `${sents[0]} ${sents[1]}` && /^If /.test(sents[1]) && classify(ans.reply, [{ id: med.id, book: 'Meditations', author: 'Marcus Aurelius', text: med.text }]).unsupported === 0;
+    });
+  }
+  // ---- (b) PRIVATE REPLAY: the 10 audit questions on the real index, new offering floor (BM25 offered sets), model stub returns ONE pick, then the fill
+  if (!real4) skip('(r4) private replay (10 questions)', 'private index absent');
+  else if (!HAVE) expect('(r4) private replay (10 questions): completePicks present', false, 'old tree');
+  else {
+    const qs = ['How do I deal with fear?', 'What do the notes say about grief?', 'How should I think about my time?', qRock, 'What can you do about fear?', 'What do the notes say about love?', 'How do I build good habits?', 'What do the notes say about failure?', 'How should I handle criticism?', 'What do the notes say about money?'];
+    const bookOf = new Map(real4.books.map((b) => [b.id, b]));
+    const notesAll = real4.passages.map((p) => ({ id: p.id, book: bookOf.get(p.bookId)?.title, author: bookOf.get(p.bookId)?.author || '', text: p.text }));
+    let unsup = 0, units = 0;
+    const per = [];
+    qs.forEach((q, i) => {
+      const found = RET.search(real4, q).hits;
+      const ordered = PERS.groupByBook(found.filter(SRC.isQuotable));
+      const topic = RET.topicStems(real4, q);
+      const stems = new Set(RET.tokenize(q));
+      const cand = [];
+      ordered.forEach((h, k) => { let best = null; PERS.usableSentences(h).forEach((x, j) => { const ov = new Set(RET.tokenize(x).filter((t) => stems.has(t))).size; if (ov > 0 && (!best || ov > best.ov)) best = { ov, s: j + 1 }; }); if (best) cand.push({ n: k + 1, s: [best.s], ov: best.ov }); });
+      cand.sort((a, b) => b.ov - a.ov || a.n - b.n);
+      const one = SRC.resolvePicks(cand.slice(0, 1).map(({ n, s }) => ({ n, s })), ordered, { topic });
+      const done = SRC.completePicks(one.picks, ordered, { topic });
+      const ans = done.picks.length ? SRC.assembleAnswer(done.picks, SRC.absentAuthor(q, real4)) : null;
+      const c = ans ? classify(ans.reply, notesAll, { question: q }) : { total: 0, unsupported: 0 };
+      unsup += c.unsupported; units += c.total;
+      per.push({ q, offered: ordered.length, survived: one.picks.length, shown: done.picks.length, filled: done.filled });
+      info(`REPLAY4 q${i} "${q}": offered ${ordered.length}, model stub survivors ${one.picks.length}, filled ${done.filled}, quotes shown ${done.picks.length}, books ${ans ? ans.books : 0}, ${c.total} units, ${c.unsupported} unsupported, ids ${done.picks.map((p) => p.hit.id).join(',')}`);
+      if (SHOW && [0, 1, 2, 3, 4].includes(i) && ans) console.log(`\n--- ${q}\n${ans.reply}\n`);
+    });
+    expect(`(r4) replay (10 questions, real index, offering floor ${RET.RETRIEVAL.minNoteWords}): the assembled answers classify 0 unsupported (${unsup} of ${units} units)`, unsup === 0 && units > 0);
+    const get = (q) => per.find((x) => x.q === q);
+    expect(`(r4) replay: both fear questions, time and Rockefeller-discipline show 2 or more quotes (fear ${get(qs[0]).shown}/${get(qs[4]).shown}, time ${get(qs[2]).shown}, Rockefeller ${get(qs[3]).shown}); grief is limited by retrieval (${get(qs[1]).offered} offered note, ${get(qs[1]).shown} quote) and never padded`, [qs[0], qs[2], qs[3], qs[4]].every((q) => get(q).shown >= 2) && get(qs[1]).shown <= get(qs[1]).offered && per.every((x) => x.shown <= SRC.EXTRACT.maxPicks));
+  }
 }
 
 console.log(failures.length ? `\nFAIL t780u-zp-chat-grounded: ${pass} passed, ${failures.length} failed` : `\nPASS t780u-zp-chat-grounded (${pass} checks)`);

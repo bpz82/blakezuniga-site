@@ -30,7 +30,7 @@ import { hybridSearch, semanticFloor, anchorsBound, topicStems, HYBRID } from '.
 import { guardReason } from '../../shared/zp-chat-guard.js';
 import { EMBED, embedQuery, unpackVectors, bytesFromBase64 } from '../../shared/zp-chat-embed.js';
 import { clipMarkdown } from '../../shared/zp-chat-md.js';
-import { EXTRACT, isQuotable, parseSelection, resolvePicks, fallbackPicks, absentAuthor, assembleAnswer } from '../../shared/zp-chat-sources.js';
+import { EXTRACT, isQuotable, parseSelection, resolvePicks, completePicks, fallbackPicks, absentAuthor, assembleAnswer } from '../../shared/zp-chat-sources.js';
 import { matchSetAnswer } from '../../shared/zp-chat-setanswers.js';
 import { ENGINES, runChat, forcedEngineIds, engineTrail } from '../../shared/zp-chat-engines.js';
 import { LIMITS, createLimiter, validateInput, contentLengthTooBig } from '../../shared/zp-chat-limits.js';
@@ -219,14 +219,18 @@ export function createHandler({
       const via = parsed.ok ? 'model' : 'fallback';
       const engineId = out.ok ? out.engine : 'none';
       const rawPicks = parsed.ok ? parsed.picks : fallbackPicks(ranked, ordered, v.message, topic);
-      const resolved = resolvePicks(rawPicks, ordered, { topic });
+      const first = resolvePicks(rawPicks, ordered, { topic });
+      // Round 4: a thin answer (fewer than EXTRACT.minAnswerQuotes quotes) is topped up by the deterministic fill (shared/zp-chat-sources.js completePicks):
+      // other offered notes with a sentence holding a topic stem, same gates, no model words. 0 survivors + under 2 fill quotes stays the none path.
+      const done = completePicks(first.picks, ordered, { topic });
+      const resolved = { picks: done.picks, dropped: first.dropped };
       if (!resolved.picks.length) {
         logCounts({ kind: 'none', engine: engineId, via, path: 'none', picksBefore: rawPicks.length, picksAfter: 0, reason: parsed.ok ? 'no-valid-pick' : parsed.reason, gates: resolved.dropped });
         return respond('none', shapeResponse({ ok: true, kind: 'none', reply: `${PERSONA.copy.notCovered} ${contactLine()}`, contact: PERSONA.contactEmail }), engineHeader);
       }
       const ans = assembleAnswer(resolved.picks, absentAuthor(v.message, index));
       const dropped = Object.values(resolved.dropped).reduce((a, b) => a + b, 0);
-      logCounts({ kind: 'notes', engine: engineId, via, path: via, picksBefore: rawPicks.length, picksAfter: resolved.picks.length, picks: resolved.picks.length, books: ans.books, words: ans.words, dropped, gates: resolved.dropped, meaning: queryVec !== null, ...(parsed.ok ? {} : { parse: parsed.reason }) });
+      logCounts({ kind: 'notes', engine: engineId, via, path: via, picksBefore: rawPicks.length, picksAfter: resolved.picks.length, filled: done.filled, picks: resolved.picks.length, books: ans.books, words: ans.words, dropped, gates: resolved.dropped, meaning: queryVec !== null, ...(parsed.ok ? {} : { parse: parsed.reason }) });
       const pickHeader = debugOn ? { 'x-zp-picks': `${via}:${resolved.picks.length}` } : {};
       return respond('notes', shapeResponse({
         ok: true,

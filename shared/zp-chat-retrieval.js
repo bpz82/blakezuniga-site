@@ -28,7 +28,9 @@ export const RETRIEVAL = Object.freeze({
   // t780u (Blake t780u, audit: "several retrieved notes are 4-15 characters long"): a note of fewer words than this is never offered to the
   // model and never quoted (a label or a fragment is not an answer). 327 of 2,380 notes are shorter. The coverage decision (covered) is
   // computed before this filter, so the eval gates are unaffected; topK stays 12 (the filter runs before the cut to topK).
-  minNoteWords: 8,
+  // Round 4 (Blake 6:45 PM): 8 -> 6 so a short direct note ("Emotional discipline is a cornerstone of success.", 7 words) is offered and quotable.
+  // THE ONE OWNER of this number: shared/zp-chat-sources.js isQuotable and the checks READ it; no other file holds a copy.
+  minNoteWords: 6,
   // t737u hybrid (meaning) tunables; explained at HYBRID below.
   hybrid: Object.freeze({
     enabled: true,
