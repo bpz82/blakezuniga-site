@@ -20,6 +20,22 @@ body { margin: 0; height: auto; min-height: 100%; overflow: visible; background:
 .zp-ask .zpc-panel { flex: none; min-height: 0; }
 .zp-ask .zpc-list { flex: none; overflow: visible; overscroll-behavior: auto; scroll-behavior: auto; }
 
+/* 2b. the Ask view LOOK (t807u, Blake t807u: "one central bar that pops up ... questions that scroll left to right"). The chat's layout 'bar' (shared/zp-chat-ui.css,
+   structure + motion) takes its colours from the --zpc-* tokens: remapped here to the notebook's cream palette (no gold, nothing dark). Chrome = Zuniga Mission pills
+   (the 58fa965 .zp-btn look); the typed text and the answers stay Times New Roman. */
+.zp-ask .zpc { --zpc-card: #fffaf0; --zpc-line: rgba(42, 34, 29, .16); --zpc-gold: #b83a28; --zpc-gold-ink: #9c2f20; --zpc-dim: rgba(42, 34, 29, .66); --zpc-text: #2a221d; --zpc-link: #9c2f20; --zp-chip-bg: rgba(184, 58, 40, .07); --zp-focus-ring: rgba(184, 58, 40, .25); }
+.zp-ask .zpc--bar .zpc-form { box-shadow: 0 6px 22px rgba(42, 34, 29, .1); }
+.zp-ask .zpc--bar .zpc-form:focus-within { border-color: #b83a28; }
+.zp-ask .zpc--bar .zpc-input { font-family: 'Times New Roman', Times, serif; color: #1a1512; }
+.zp-ask .zpc--bar .zpc-input::placeholder { font-family: 'Times New Roman', Times, serif; color: rgba(42, 34, 29, .5); }
+.zp-ask .zpc--bar .zpc-send { min-width: 72px; padding: 0 18px; font: 13px 'Zuniga Mission', system-ui, sans-serif; letter-spacing: .1em; text-transform: uppercase; color: #fffaf0; background: #b83a28; border-color: #b83a28; }
+.zp-ask .zpc--bar .zpc-send:hover:not(:disabled) { background: #9c2f20; border-color: #9c2f20; box-shadow: none; }
+.zp-ask .zpc--bar .zpc-chip { min-height: 44px; padding: 6px 16px; background: rgba(42, 34, 29, .05); border: 1px solid rgba(42, 34, 29, .16); border-radius: 999px; font: 13px 'Zuniga Mission', system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #2a221d; }
+.zp-ask .zpc--bar .zpc-chip:hover:not(:disabled) { background: rgba(42, 34, 29, .11); border-color: rgba(42, 34, 29, .16); }
+.zp-ask .zpc--bar .zpc-privacy, .zp-ask .zpc--bar .zpc-beta { font-family: 'Zuniga Mission', system-ui, sans-serif; letter-spacing: .04em; }
+.zp-ask .zpc--bar .zpc-beta-tag { font-family: 'Zuniga Mission', system-ui, sans-serif; letter-spacing: .1em; text-transform: uppercase; color: #9c2f20; }
+.zp-ask .zpc--bar .zpc-act, .zp-ask .zpc--bar .zpc-report, .zp-ask .zpc--bar .zpc-viewall { font-family: 'Zuniga Mission', system-ui, sans-serif; letter-spacing: .06em; }
+
 /* 3. the password step */
 .zpn-pw { max-width: 26rem; margin: 0 auto; padding: 44px 18px 56px; }
 .zpa-title { margin: 0 0 26px; font-family: 'Zuniga Mission', system-ui, sans-serif; font-weight: 400; font-size: 22px; letter-spacing: .08em; text-transform: uppercase; text-align: center; color: #1a1512; }

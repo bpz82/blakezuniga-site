@@ -3,7 +3,7 @@
 // (--root points at another tree, e.g. an export of 0a543ab, the page before this job: the fail-before run; the git baseline is always this repo's.)
 //  1. THE PORT: zp-member/notes/app/ holds the module (byte-identical to 58fa965 except the listed hunks: a diff summary is printed and PINNED), the 32 jackets and
 //     books-meta.json (byte-identical to 58fa965 blobs); NO sample.json anywhere; nothing else in app/ but the page css.
-//  2. THREE TABS: VIEWS === ['ask','feed','books'] in that order, Ask the default; #zp/search and #zp/saved fall back to Ask; no Search / Saved / localStorage / star /
+//  2. THREE TABS: VIEWS === ['feed','ask','books'] in that order (t807u: Feed the default, was Ask first); #zp/search and #zp/saved fall back to Feed; no Search / Saved / localStorage / star /
 //     "Sample preview" in the module; the CSS block changed only by removals (search / saved / sample) and the Join button rule.
 //  3. DATA: fullUrl is PATHS.library (one owner), the only fetch of the library; a failure shows the module's short line, a 403 the members-only line; no sample fallback.
 //  4. ESCAPING: every data field of every view goes through esc(); a planted <img onerror> / <script> / <svg onload> in every field renders as inert text.
@@ -11,6 +11,7 @@
 //  6. GATE: a membership-only session loads every file the new page loads (app module, css, meta, a jacket); no token / a pay-kind cookie gets the by-invitation 403.
 //  7. PORTED from 58fa965 (where they apply): t459u-zp-typography, t463u-zp-light-theme, t469u-zp-feed-thumb, t467u-zp-no-fragments.
 //  8. BEHAVIOUR (headless Chrome, tools/zp-og-app-browser.mjs): scroll works at 390x844 on Ask, Feed, Books and a book page (wheel and touch), and the rest of the page rows.
+//  9. t807u: Feed first, and the Ask bar: the curated suggestion owner (8-12, unique, none blocklisted, each returns >= 1 real quote), the UI reads it, the engine / gate / sign-in are untouched, the css rules.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -120,13 +121,13 @@ section('2. three tabs: Ask (default), Feed, Books');
 const M = await imp(APP + '/zuniga-philosophy.js');
 t('the module imports in Node', !M.__err, errMsg(M));
 if (!M.__err) {
-  t("VIEWS === ['ask','feed','books'] in that order", JSON.stringify(M.VIEWS) === '["ask","feed","books"]', JSON.stringify(M.VIEWS));
+  t("VIEWS === ['feed','ask','books'] in that order (t807u re-target of ['ask','feed','books']: Feed first)", JSON.stringify(M.VIEWS) === '["feed","ask","books"]', JSON.stringify(M.VIEWS));
   const R = M.parseRoute;
-  t('routes: #zp and #zp/ask -> Ask (the default when empty); #zp/feed, #zp/books are views', R('#zp').view === 'ask' && R('#zp/ask').view === 'ask' && R('#zp/feed').view === 'feed' && R('#zp/books').view === 'books' && R('#nothing') === null);
-  t('routes: #zp/search and #zp/saved (retired tabs) fall back to Ask, never a book called "search"', R('#zp/search').view === 'ask' && R('#zp/saved').view === 'ask' && !R('#zp/search').bookId);
+  t('routes (t807u re-target: Feed is the default when empty): #zp and #zp/feed -> Feed; #zp/ask -> Ask; #zp/books is a view; a hash that is not #zp is null; and the default state of a fresh mount is Feed', R('#zp').view === 'feed' && R('#zp/').view === 'feed' && R('#zp/feed').view === 'feed' && R('#zp/ask').view === 'ask' && R('#zp/books').view === 'books' && R('#nothing') === null && R('') === null && /const state = \{ view: 'feed',/.test(newText));
+  t('routes (t807u re-target: fall back to Feed, was Ask): #zp/search and #zp/saved (retired tabs) open Feed, never a book called "search"', R('#zp/search').view === 'feed' && R('#zp/saved').view === 'feed' && !R('#zp/search').bookId && !R('#zp/saved').bookId);
   t('routes: #zp/{bookId} and #zp/{bookId}/{noteId} are a book (and its note); round trip through routeHash', JSON.stringify(R('#zp/meditations')) === '{"view":"book","bookId":"meditations","noteId":null}' && JSON.stringify(R('#zp/meditations/m-n0001')) === '{"view":"book","bookId":"meditations","noteId":"m-n0001"}' && M.routeHash(R('#zp/meditations/m-n0001')) === '#zp/meditations/m-n0001' && M.routeHash({ view: 'ask' }) === '#zp/ask');
   const nav = (h) => [...h.matchAll(/data-view="(\w+)"[^>]*>([^<]+)</g)].map((x) => x[1] + ':' + x[2]).join();
-  t('the header has exactly three tab buttons, in order Ask, Feed, Books; the current one has aria-current', nav(M.renderHeader({ view: 'ask' }, false, false)) === 'ask:Ask,feed:Feed,books:Books' && /data-view="ask" aria-current="page"/.test(M.renderHeader({ view: 'ask' }, false, false)) && /data-view="books" aria-current="page"/.test(M.renderHeader({ view: 'book' }, false, false)));
+  t('the header has exactly three tab buttons, in order Feed, Ask, Books (t807u re-target of Ask, Feed, Books); the current one has aria-current (Feed, Ask, Books and a book page -> Books)', nav(M.renderHeader({ view: 'feed' }, false, false)) === 'feed:Feed,ask:Ask,books:Books' && /data-view="feed" aria-current="page"/.test(M.renderHeader({ view: 'feed' }, false, false)) && /data-view="ask" aria-current="page"/.test(M.renderHeader({ view: 'ask' }, false, false)) && /data-view="books" aria-current="page"/.test(M.renderHeader({ view: 'book' }, false, false)) && (M.renderHeader({ view: 'feed' }, false, false).match(/aria-current/g) || []).length === 1);
   t('the header has no Sample label; Join is ONE small header button, only when the page asks for it (hasJoin); Close only with onBack', !/Sample/i.test(M.renderHeader({ view: 'ask' }, true, true)) && (M.renderHeader({ view: 'ask' }, false, true).match(/data-act="join"/g) || []).length === 1 && !/data-act="join"/.test(M.renderHeader({ view: 'ask' }, false, false)) && !/data-act="close"/.test(M.renderHeader({ view: 'ask' }, false, true)));
   const code = strip(newText);
   t('no Search / Saved view, no localStorage / sessionStorage, no star button, no ☆, no highlight / search function left', !/localStorage|sessionStorage|☆|zp-fav|data-fav|data-view="(?:search|saved)"|renderSearch|renderSaved|searchLibrary|highlight\(|SAVED_KEY|SEARCH_MAX/.test(code) && !('searchLibrary' in M) && !('renderSaved' in M) && !('highlight' in M) && !('SAVED_KEY' in M));
@@ -221,7 +222,7 @@ const HTML = rd('zp-member/notes/index.html');
   const iPw = PAGE_CODE.indexOf('const st = await passwordState()'), iNb = PAGE_CODE.indexOf('startNotebook();', iPw);
   t('run(): the password state is asked FIRST; only state none starts the notebook (no tabs, no library, no chat before the password exists)', iPw > 0 && iNb > iPw && /if \(st\.state !== 'none'\) \{ passwordStep\(st\); return; \}/.test(PAGE_CODE) && /id="zp-app" class="zpa-app" hidden/.test(HTML) && /app\.hidden = false/.test(PAGE_CODE) && PAGE_CODE.indexOf('app.hidden = false') > PAGE_CODE.indexOf('async function startNotebook'));
   t('the password step copy is intact: Enter your email, Create your password, Confirm password, Set / Reset your password; the form markup keeps its ids and new-password autocomplete', /Enter your email/.test(PAGE_CODE) && /Create your password/.test(PAGE_CODE) && /Confirm password/.test(PAGE_CODE) && /Set your password/.test(PAGE_CODE) && /Reset your password/.test(PAGE_CODE) && /id="zpn-pw-confirm"/.test(HTML) && /autocomplete="new-password"/.test(HTML));
-  t('the notebook is the ONLY thing the page mounts after the password: mountZunigaPhilosophy from ./app/zuniga-philosophy.js with hash:true; the chat is shared/zp-chat-ui.js mount(host, { header: false }) through mountAsk (no chat copy)', /import\('\.\/app\/zuniga-philosophy\.js'\)/.test(PAGE_CODE) && /hash: true/.test(PAGE_CODE) && /import\('\.\.\/\.\.\/shared\/zp-chat-ui\.js'\)\.then\(\(\{ mount \}\) => mount\(host, \{ header: false \}\)\)/.test(PAGE_CODE) && !/zpc-|zp-chat-md|zp-chat-contract/.test(PAGE_CODE));
+  t('the notebook is the ONLY thing the page mounts after the password: mountZunigaPhilosophy from ./app/zuniga-philosophy.js with hash:true; the chat is shared/zp-chat-ui.js mount(host, { header: false, layout: \'bar\' }) through mountAsk (t807u re-target: the layout option added; no chat copy)', /import\('\.\/app\/zuniga-philosophy\.js'\)/.test(PAGE_CODE) && /hash: true/.test(PAGE_CODE) && /import\('\.\.\/\.\.\/shared\/zp-chat-ui\.js'\)\.then\(\(\{ mount \}\) => mount\(host, \{ header: false, layout: 'bar' \}\)\)/.test(PAGE_CODE) && !/zpc-|zp-chat-md|zp-chat-contract/.test(PAGE_CODE));
   t('Join: set as onJoin only `if (!paid)` (GET /api/zp-session {member:true, kind:member} = paid): the pop-in (shared/zp-join.js) is reachable only from the header button, never a tab', /\/api\/zp-session/.test(PAGE_CODE) && /j\.kind === 'member'/.test(PAGE_CODE) && /if \(!paid\) opts\.onJoin = openJoin;/.test(PAGE_CODE) && PAGE_CODE.indexOf('if (!paid)') < PAGE_CODE.indexOf('mountJoin(') && /\{\s*mount:\s*mountJoin\s*\}/.test(PAGE_CODE) && /mountJoin\(card, \{ after: offer \}\)/.test(PAGE_CODE) && PAGE_CODE.indexOf('textContent = priceOfferLine()') < PAGE_CODE.indexOf('mountJoin('));
   t('the price line (priceOfferLine) is inside the pop-in only: not in index.html, not in the module; the page types no price and no Join label', /priceOfferLine/.test(PAGE_CODE) && !/priceOfferLine|\$\s?\d|Join (Monthly|Lifetime)/.test(HTML + strip(newText)) && !/Join (Monthly|Lifetime)|\$\s?\d/.test(PAGE_CODE));
   t('the page fetches exactly: GET /api/zp-session, SIGNIN_PATHS.password (GET + POST), and (through the notebook) PATHS.library; no /api/zp-access line, no localStorage, no location use', [...PAGE_CODE.matchAll(/fetch\(\s*([^,)]+)/g)].map((m) => m[1].trim()).join() === "url,SIGNIN_PATHS.password,'/api/zp-session'" && /postJson\(SIGNIN_PATHS\.password, body\)/.test(PAGE_CODE) && !/localStorage|sessionStorage|location\.(search|hash|href)/.test(PAGE_CODE) && !/\/api\/zp-access/.test(PAGE_CODE));
@@ -407,13 +408,76 @@ section('8. behaviour: headless Chrome at 390x844 (tools/zp-og-app-browser.mjs; 
 if (NO_BROWSER) skip('browser behaviour', '--no-browser');
 else {
   const old = !exists(APP);
-  const r = spawnSync(process.execPath, [path.join(REPO, 'tools/zp-og-app-browser.mjs'), '--root', ROOT, ...(old ? ['--old'] : []), '--out', path.join(os.tmpdir(), 'zp-og-app-proof-shots')], { encoding: 'utf8', timeout: 280000 });
+  const r = spawnSync(process.execPath, [path.join(REPO, 'tools/zp-og-app-browser.mjs'), '--root', ROOT, ...(old ? ['--old'] : []), '--out', path.join(os.tmpdir(), 'zp-og-app-proof-shots'), '--shots', path.join(os.tmpdir(), 'zp-og-app-proof-shots')], { encoding: 'utf8', timeout: 280000 });
   const out = (r.stdout || '') + (r.stderr || '');
   const lines = out.split('\n').filter((l) => /^(PASS|FAIL) /.test(l));
   for (const l of lines) console.log('  ' + l);
   const verdict = lines.filter((l) => /^(PASS|FAIL) zp-og-app-browser/.test(l)).pop() || '(no verdict line)';
   t(`the browser behaviour pass exits 0 (every scroll / tab / route / escaping / Join / password row PASS): ${verdict}`, r.status === 0, `exit ${r.status}`);
   t('scroll rows present for Ask, Feed, Books and a book page, wheel AND touch', ['Ask tab', 'Feed tab', 'Books tab', 'book page'].every((tab) => ['mouse wheel moves window.scrollY', 'touch swipe moves window.scrollY'].every((w) => lines.some((l) => l.startsWith('PASS') && l.includes(tab) && l.includes(w)))) || old, old ? 'old page (rows are the old page\'s own)' : '');
+}
+
+// ------------------------------------------------------------------------------------------------------------------------------------
+section('9. t807u: Feed first, and the Ask bar (one central bar, a swipe row of curated questions)');
+{
+  const OWN = 'shared/zp-ask-suggestions.js';
+  const AS = await imp(OWN);
+  const SUG = await imp('shared/zp-chat-suggest.js');
+  const LIM = await imp('shared/zp-chat-limits.js');
+  const CONTRACT = await imp('shared/zp-chat-contract.js');
+  const qs = AS.__err ? [] : (AS.ZP_ASK && Array.isArray(AS.ZP_ASK.questions) ? AS.ZP_ASK.questions : []);
+  t('the suggestion owner shared/zp-ask-suggestions.js exists and exports ZP_ASK { min, max, questions } (data only: no function, no import, no fetch)', !AS.__err && !!AS.ZP_ASK && AS.ZP_ASK.min === 8 && AS.ZP_ASK.max === 12 && !/^\s*import\b|\bfetch\(|=>|function\s/m.test(strip(rd(OWN))), errMsg(AS) || String(qs.length));
+  t(`the owner holds 8 to 12 questions (${qs.length}), every one a non-empty string within LIMITS.maxMessageChars, all unique (case-insensitive)`, qs.length >= 8 && qs.length <= 12 && qs.every((q) => typeof q === 'string' && q.trim() === q && q.length > 5 && q.length <= (LIM.LIMITS ? LIM.LIMITS.maxMessageChars : 0)) && new Set(qs.map((q) => q.toLowerCase())).size === qs.length, String(qs.length));
+  t('no suggestion holds a SUGGEST.blocklist word (hasBlockedWord of shared/zp-chat-suggest.js, whole word + s / es / ing / ed forms; blocklist size ' + (SUG.SUGGEST ? SUG.SUGGEST.blocklist.length : '?') + ')', !SUG.__err && qs.length > 0 && qs.every((q) => !SUG.hasBlockedWord(q)), qs.filter((q) => SUG.hasBlockedWord && SUG.hasBlockedWord(q)).join(' | '));
+  t('the themes come from the real library: discipline, money / wealth, leadership, Stoicism (Marcus Aurelius), creativity, work, fear, habits, success, patience are each covered by one question', ['discipline', 'money', 'leader', 'Marcus Aurelius', 'creative', 'work', 'fear', 'habits', 'succeed', 'patience'].every((w) => qs.some((q) => q.toLowerCase().includes(w.toLowerCase()))));
+  // the UI reads the owner; no question string is typed in any UI / page / css / tool file
+  const UI = rd('shared/zp-chat-ui.js');
+  t("shared/zp-chat-ui.js imports ZP_ASK from './zp-ask-suggestions.js' and builds the chips from ZP_ASK.questions", /import \{ ZP_ASK \} from '\.\/zp-ask-suggestions\.js';/.test(UI) && /ZP_ASK\.questions\.filter\(/.test(strip(UI)));
+  const typed = [];
+  const scan = (d) => { if (!exists(d)) return; for (const e of fs.readdirSync(path.join(ROOT, d), { withFileTypes: true })) { const rel = d + '/' + e.name; if (e.isDirectory()) { if (!['node_modules', '.git', 'build-t640u', 'retired', 'photos', 'assets', 'models', 'covers'].includes(e.name)) scan(rel); } else if (/\.(m?js|css|html|json)$/.test(e.name) && rel !== OWN) { const txt = rd(rel); for (const q of qs) if (txt.includes(q)) typed.push(rel + ': ' + q.slice(0, 30)); } } };
+  for (const d of ['shared', 'zp-member', 'zp-chat', 'functions', 'tools', 'zuniga-philosophy']) scan(d);
+  t('no suggested question is typed in any other file of shared/, zp-member/, zp-chat/, functions/, tools/ (one value, one file: only the owner holds the strings)', qs.length > 0 && typed.length === 0, typed.slice(0, 3).join(' || '));
+  // ---- the real retrieval: every question returns >= 1 real quote (counts + book titles only)
+  const VER = await imp('tools/zp-ask-suggest-verify.mjs');
+  let idx = null;
+  try { idx = VER.loadIndex ? VER.loadIndex() : null; } catch (e) { idx = null; }
+  if (!idx) skip('every suggestion returns >= 1 real quote through the real retrieval', 'private notes index not found (ZP_CHAT_DATA_DIR): run tools/zp-ask-suggest-verify.mjs where it exists' + (VER.__err ? ' / ' + errMsg(VER) : ''));
+  else {
+    const rows = VER.verifyAll(idx, qs);
+    for (const r of rows) t(`retrieval: "${r.q}" -> ${r.quotes} quote(s) from ${r.books.length} book(s) [${r.books.join(' | ')}] (BM25 + the engine's extractive pick path, guard passed, covered)`, !r.guard && r.covered && r.quotes >= 1, `quotes ${r.quotes}, offered ${r.offered}, guard ${r.guard || '-'}`);
+    t(`all ${qs.length} suggestions return >= 1 quote (none has 0 hits)`, rows.length === qs.length && rows.every((r) => r.quotes >= 1), rows.filter((r) => r.quotes < 1).map((r) => r.q).join(' | '));
+    t('the verify tool fails (exit 1) for a question with 0 hits: a nonsense question is not covered, and an unguarded fragment is refused', (() => { const bad = VER.verifyQuestion(idx, 'zxqv plmk wrtn'); const frag = VER.verifyQuestion(idx, 'ok'); return bad.quotes === 0 && frag.quotes === 0; })());
+  }
+  // ---- the engine / contract / gate are untouched (git diff vs the previous tip is empty)
+  const untouched = ['functions', 'shared/zp-chat-contract.js', 'shared/zp-chat-retrieval.js', 'shared/zp-chat-engines.js', 'shared/zp-chat-persona.js', 'shared/zp-chat-sources.js', 'shared/zp-chat-guard.js', 'shared/zp-chat-limits.js', 'shared/zp-chat-embed.js', 'shared/zp-chat-setanswers.js', 'shared/zp-chat-log.js', 'shared/zp-chat-suggest.js', 'shared/zp-chat-md.js', 'shared/zp-chat-tokens.js', 'shared/zp-chat-gate.js', 'shared/zp-accept-gate.js', 'shared/zp-membership.js', 'shared/zp-member-store.js', 'shared/zp-password.js', 'shared/zp-signin.js', 'shared/zp-signin-form.js', 'shared/zp-signin-paths.js', 'shared/zp-pay-config.js', 'shared/zp-join.js', 'zp-member/zp-member.js', 'tools/zp-chat-deploy-data.mjs', 'tools/build-zp-library.mjs'];
+  let dirty = [];
+  try { dirty = execFileSync('git', ['diff', '--name-only', '183f020', '--', ...untouched.filter((f) => fs.existsSync(path.join(REPO, f)))], { cwd: REPO }).toString('utf8').split('\n').filter(Boolean); } catch (e) { dirty = ['git diff failed: ' + String(e.message).split('\n')[0]]; }
+  t(`unchanged vs 183f020: the chat engine + contract + functions, the sign-in / password / ZP_MEMBERS store / gate / Join / library builder (${untouched.length} paths, git diff empty)`, dirty.length === 0, dirty.join(','));
+  t('the generated suggestions endpoint is untouched (SUGGEST_API still in the contract; fetchSuggestions still in shared/zp-chat-ui.js for the default layout) and the bar layout never calls it', !CONTRACT.__err && !!CONTRACT.SUGGEST_API && /export async function fetchSuggestions/.test(UI) && /if \(barMode\) \{[\s\S]*?ctx\.api\.suggestionsReady = Promise\.resolve\(\);\s*\} else \{/.test(UI));
+  // ---- the layout option: only 'bar' changes anything; the default chat keeps its structure
+  const code = strip(UI);
+  t("opts.layout === 'bar' is the ONLY switch: ctx.layout is 'bar' or 'default'; the bar branches (greeting + fetch skipped, chips, panel order, beta position, scrollIntoView) all sit behind barMode / ctx.layout", /layout: opts\.layout === 'bar' \? 'bar' : 'default'/.test(code) && /const barMode = ctx\.layout === 'bar'/.test(code) && /if \(ctx\.layout !== 'bar'\) root\.appendChild\(beta\)/.test(code) && /else \{ panel\.appendChild\(list\); panel\.appendChild\(form\); \}/.test(code) && !/layout/.test(rd('zp-chat/index.html')));
+  t('zp-chat/index.html (the default chat page) still mounts the chat with no layout option', /zp-chat-ui\.js/.test(rd('zp-chat/index.html')) && !/layout\s*:/.test(rd('zp-chat/index.html')));
+  // ---- css: structure + motion in the chat css, colours / fonts only as tokens there; the page css skins it
+  const CCSS = rd('shared/zp-chat-ui.css');
+  const bar = CCSS.slice(CCSS.indexOf("/* t807u: layout 'bar'"));
+  const barCode = bar.replace(/\/\*[\s\S]*?\*\//g, '');
+  t('chat css, bar block: NO colour literal and NO font-stack literal (hex / rgb / hsl / named font): only var(--zpc-*) tokens (the file rule)', bar.length > 500 && !/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(|font-family\s*:\s*['"]|Times|Zuniga/i.test(barCode), '');
+  const chipsRule = (barCode.match(/\.zpc-chips\s*\{[^}]*\}/) || [''])[0];
+  t('chat css: the chip row is ONE nowrap flex row with overflow-x:auto, scroll-snap, contained (width 100%, min-width 0, max-width 100%), scrollbar hidden (scrollbar-width:none + ::-webkit-scrollbar{display:none})', /display:\s*flex/.test(chipsRule) && /flex-wrap:\s*nowrap/.test(chipsRule) && /overflow-x:\s*auto/.test(chipsRule) && /scroll-snap-type:\s*x/.test(chipsRule) && /max-width:\s*100%/.test(chipsRule) && /min-width:\s*0/.test(chipsRule) && /scrollbar-width:\s*none/.test(chipsRule) && /\.zpc-chips::-webkit-scrollbar\s*\{\s*display:\s*none/.test(barCode));
+  const kf = (barCode.match(/@keyframes zpc-chip-pop\s*\{[\s\S]*?\}\s*\}/) || [''])[0];
+  t('chat css: the pop animations are transform / opacity only (keyframes zpc-chip-pop; the bar pop is a transform transition), 200-300 ms, staggered by --i', /opacity/.test(kf) && /transform/.test(kf) && !/(?:width|height|top|left|margin|padding)\s*:/.test(kf) && /\.zpc--bar \.zpc-form\s*\{[^}]*transition:\s*transform 260ms/.test(barCode) && /animation:\s*zpc-chip-pop 280ms/.test(barCode) && /animation-delay:\s*calc\(var\(--i, 0\) \* 35ms\)/.test(barCode));
+  t('chat css: prefers-reduced-motion turns the bar pop transition and the chip animation off', /@media \(prefers-reduced-motion: reduce\)\s*\{[^@]*\.zpc--bar \.zpc-form\s*\{\s*transition:\s*none[^@]*\.zpc-chips \.zpc-chip\s*\{\s*animation:\s*none/.test(barCode));
+  t('chat css: no overflow hidden / clip, no fixed height and no 100vh lock in the bar block (min-height only, in svh with a vh fallback, so the page scrolls with the document)', !/overflow(?:-y)?:\s*(?:hidden|clip)/.test(barCode.replace(/\.zpc-chips\s*\{[^}]*\}/, '')) && !/(?:^|[;{\s])height:\s*\d/.test(barCode) && !/100(?:vh|svh|dvh)/.test(barCode) && /min-height:\s*74svh/.test(barCode));
+  // ---- t808u marquee (the behaviour is proved in tools/zp-og-app-browser.mjs; these rows pin where the numbers and rules live)
+  const { ZP_CHAT_UI: CFG } = await import('../shared/zp-chat-ui.js');
+  const marqueeNames = /marqueePxPerS|marqueeResumeMs/;
+  const strays = ['shared/zp-chat-ui.css', 'shared/zp-ask-suggestions.js', 'zp-member/notes/zp-notes-page.js', APP + '/zuniga-philosophy.js', APP + '/zp-app.css', 'tools/zp-og-app-browser.mjs'].filter((f) => marqueeNames.test(rd(f)));
+  t('t808u marquee: the speed (px per second) and the resume delay (ms) are two numbers in ONE place, ZP_CHAT_UI (shared/zp-chat-ui.js); no other file names or retypes them', CFG.marqueePxPerS > 0 && CFG.marqueePxPerS <= 60 && CFG.marqueeResumeMs >= 1000 && CFG.marqueeResumeMs <= 3000 && strays.length === 0 && /cfg\.marqueePxPerS/.test(code) && /cfg\.marqueeResumeMs/.test(code), strays.join(','));
+  t('t808u marquee: one frame loop at a time (requestAnimationFrame only inside createMarquee), cancelled by stop(), destroyed on unmount, reads prefers-reduced-motion, observes visibility, and holds on pointer / touch / hover / focus', (code.match(/requestAnimationFrame/g) || []).length === 2 && /cancelAnimationFrame/.test(code) && /prefers-reduced-motion: reduce/.test(code) && /IntersectionObserver/.test(code) && /state\.marquee\.destroy\(\)/.test(code) && /state\.marquee\.setWanted\(false\)/.test(code) && ['pointerdown', 'pointerup', 'pointerenter', 'pointerleave', 'touchstart', 'touchend', 'focusin', 'focusout'].every((e) => code.includes(`'${e}'`)));
+  t('t808u marquee: the duplicate chips are aria-hidden and tabindex -1, hidden by css under prefers-reduced-motion, and scroll-snap is off while the loop runs', /aria-hidden', 'true'/.test(code) && /'tabindex', '-1'/.test(code) && /\.zpc-chips \.zpc-chip--dup\s*\{\s*display:\s*none/.test(barCode) && /\.zpc-chips\[data-marquee='on'\]\s*\{\s*scroll-snap-type:\s*none/.test(barCode));
+  const APPCSS = rd(APP + '/zp-app.css');
+  t('page css (zp-app.css): the Ask look is the notebook cream (the chat tokens remapped: no gold, no dark), Zuniga Mission pills for the chips and Ask button, Times for the typed text', /\.zp-ask \.zpc \{[^}]*--zpc-card: #fffaf0[^}]*--zpc-gold: #b83a28/.test(APPCSS) && /\.zpc--bar \.zpc-chip \{[^}]*border-radius: 999px[^}]*'Zuniga Mission'/.test(APPCSS) && /\.zpc--bar \.zpc-input \{[^}]*'Times New Roman'/.test(APPCSS) && !/#ffc04d|#7a5810|#1d1a16|gold-fill/i.test(APPCSS.replace(/\/\*[\s\S]*?\*\//g, '')));
 }
 
 console.log(`\n${fails === 0 ? 'PASS' : 'FAIL'} proof-zp-members-app: ${count - fails}/${count} rows${fails ? ', ' + fails + ' failing' : ''}`);

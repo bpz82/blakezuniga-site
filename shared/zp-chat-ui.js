@@ -21,6 +21,12 @@
  *   opts.header (default true): the title "Zuniga Philosophy", the Back link and the tab bar. false = the panel only (for a
  *            host page that already shows its own title, e.g. the ZP landing later).
  *   opts.fetch: fetch implementation (tests); default globalThis.fetch. opts.config: a ZP_CHAT_UI-shaped object (tests).
+ *   opts.layout (t807u, default 'default'): 'bar' = the members notes page Ask: ONE central ask bar (no greeting); tapping it pops it open and shows ONE
+ *            swipeable row of curated suggestion chips (the questions of shared/zp-ask-suggestions.js, none typed here; the SUGGEST_API fetch is NOT made);
+ *            a tapped chip goes through the same ask() path as typing (same request, limits, history). After the first question the bar stays at the TOP of
+ *            the conversation (not sticky) and the chips go away; the page scrolls with the document. Any other value = the unchanged panel.
+ *            t808u: the open chip row scrolls by itself, slowly, as a seamless loop (createMarquee; ZP_CHAT_UI.marqueePxPerS / marqueeResumeMs),
+ *            paused by touch / drag / hover / focus, off under prefers-reduced-motion, stopped when hidden or unmounted.
  *   unmount() aborts the request in flight, clears timers, removes every listener it added and empties el.
  *
  * POP IN / OUT
@@ -37,6 +43,7 @@ import { LIMITS } from './zp-chat-limits.js';
 import { installTheme } from './zp-theme.js';
 import { parseMarkdown, blocksToPlain } from './zp-chat-md.js';
 import { chatTokensCss, CHAT_TOKENS_STYLE_ID } from './zp-chat-tokens.js';
+import { ZP_ASK } from './zp-ask-suggestions.js';
 
 export const ZP_CHAT_UI = Object.freeze({
   enabled: true,                                   // THE flag: false = mount() adds nothing
@@ -60,6 +67,9 @@ export const ZP_CHAT_UI = Object.freeze({
   retryIn: 'You can ask again in {s} seconds.',    // {s} = the Retry-After seconds (when <= maxRetryWaitS)
   retryLater: 'You can ask again in a little while.',
   suggestTimeoutMs: 8000,                          // the suggestions request gives up after this (then no suggestions)
+  // t808u (Blake t808u) bar layout: the open chip row scrolls by itself, slowly, as a seamless loop (createMarquee below). The ONE home of both numbers.
+  marqueePxPerS: 30,                               // auto-scroll speed, CSS px per second (about 2 chips every 3 seconds)
+  marqueeResumeMs: 1800,                           // the auto-scroll waits this long after a touch / drag / hover / focus ends (or the row is scrolled by hand)
   timeoutMs: 30000,                                // client timeout per question (AbortController)
   maxRetryWaitS: 60,                               // longest the input stays disabled after a 429
   // t754u BETA (Blake t754u): a small label + one line under the tabs. Not a title: the body face, muted.
@@ -408,11 +418,91 @@ async function copyToClipboard(doc, text) {
 let SEQ = 0;   // unique ids when more than one panel is mounted on a page
 
 // Panels per tab id. A tab renders only when enabled AND it has a panel here.
+// t808u MARQUEE (bar layout): the open chip row advances by itself, slowly, as a seamless loop. The row holds the chip set TWICE (the second set is the
+// .zpc-chip--dup clones, aria-hidden, tabindex -1); one set's width is the period and scrollLeft wraps by it, so the wrap is invisible.
+// Speed and resume delay: cfg.marqueePxPerS / cfg.marqueeResumeMs (ZP_CHAT_UI, the only home). One requestAnimationFrame at a time, only while the
+// row is wanted (bar open, no question asked yet), on screen (IntersectionObserver + isConnected) and motion is allowed (prefers-reduced-motion off).
+// Held (no advance) while a finger / mouse button is down, a mouse hovers, a chip has focus, or for cfg.marqueeResumeMs after any of these ends or the
+// row was scrolled by something else (a swipe's momentum, the wheel, the keyboard). row[data-marquee] is 'on' while the frame loop is scheduled, else 'off'.
+// Returns { setWanted(bool), destroy() }; every listener goes through `on` so unmount removes it.
+function createMarquee(row, doc, cfg, on) {
+  const win = doc.defaultView || globalThis;
+  const raf = typeof win.requestAnimationFrame === 'function' ? (f) => win.requestAnimationFrame(f) : null;
+  const caf = typeof win.cancelAnimationFrame === 'function' ? (i) => win.cancelAnimationFrame(i) : () => {};
+  const mq = typeof win.matchMedia === 'function' ? win.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  const clock = () => (win.performance && typeof win.performance.now === 'function' ? win.performance.now() : Date.now());
+  const speed = Number(cfg.marqueePxPerS), resume = Number(cfg.marqueeResumeMs);
+  let id = 0, wanted = false, onScreen = true, dead = false, io = null;
+  let pos = 0, setTo = 0, last = 0, holdUntil = 0, down = false, touching = false, hover = false, focused = false;
+  const flag = (v) => row.setAttribute('data-marquee', v);
+  flag('off');
+  const reduced = () => !!(mq && mq.matches);
+  const visible = () => row.isConnected !== false && !row.hidden && (typeof row.getClientRects !== 'function' || row.getClientRects().length > 0);
+  const canRun = () => !dead && wanted && onScreen && !!raf && speed > 0 && !reduced() && visible();
+  const period = () => {
+    const a = row.querySelector('.zpc-chip:not(.zpc-chip--dup)'), d = row.querySelector('.zpc-chip--dup');
+    return a && d ? d.offsetLeft - a.offsetLeft : 0;
+  };
+  // a detached / hidden row may never get pointerup / pointerleave / focusout: stopping clears every hold so a return starts clean
+  const stop = () => { if (id) caf(id); id = 0; down = touching = hover = focused = false; flag('off'); };
+  const frame = (ts) => {
+    id = 0;
+    if (!canRun()) { flag('off'); return; }
+    const dt = Math.min(Math.max(ts - last, 0), 100);
+    last = ts;
+    if (Math.abs(row.scrollLeft - setTo) > 1.5) { pos = setTo = row.scrollLeft; holdUntil = ts + resume; }   // scrolled by hand / momentum / wheel: follow it, wait
+    const p = period();
+    if (!(down || touching || hover || focused || ts < holdUntil) && p > 0) {
+      pos += speed * dt / 1000;
+      while (pos >= p) pos -= p;                     // the second set looks exactly like the first: the wrap is invisible
+      row.scrollLeft = pos;
+      setTo = row.scrollLeft;
+    }
+    id = raf(frame);
+  };
+  const start = () => {
+    if (id || !canRun()) return;
+    if (row.scrollLeft < 1 && pos > 1) row.scrollLeft = pos;   // a re-attached row lost its scroll: go back to where the loop was
+    pos = setTo = row.scrollLeft;
+    last = clock();
+    flag('on');
+    id = raf(frame);
+  };
+  const release = () => { holdUntil = clock() + resume; };
+  on(row, 'pointerdown', () => { down = true; });
+  on(row, 'pointerup', (e) => { down = false; if (!e || e.pointerType !== 'touch') release(); });
+  on(row, 'pointercancel', () => { down = false; });
+  on(row, 'pointerenter', (e) => { if (e && (e.pointerType === 'mouse' || e.pointerType === 'pen')) hover = true; });
+  on(row, 'pointerleave', (e) => { if (e && (e.pointerType === 'mouse' || e.pointerType === 'pen')) { hover = false; release(); } });
+  on(row, 'touchstart', () => { touching = true; });
+  const touchEnd = (e) => { if (!e || !e.targetTouches || e.targetTouches.length === 0) { touching = false; down = false; release(); } };
+  on(row, 'touchend', touchEnd);
+  on(row, 'touchcancel', touchEnd);
+  on(row, 'focusin', () => { focused = true; });
+  on(row, 'focusout', () => { focused = false; release(); });
+  if (mq && typeof mq.addEventListener === 'function') on(mq, 'change', () => { if (reduced()) stop(); else start(); });
+  if (typeof win.IntersectionObserver === 'function') {
+    onScreen = false;                                // until the observer says the row is on screen
+    io = new win.IntersectionObserver((entries) => {
+      const e = entries[entries.length - 1];
+      onScreen = !!(e && e.isIntersecting);
+      if (onScreen) start(); else stop();
+    });
+    io.observe(row);
+  }
+  return {
+    setWanted(v) { wanted = !!v; if (wanted) start(); else stop(); },
+    destroy() { dead = true; stop(); if (io) io.disconnect(); io = null; },
+  };
+}
+
 const PANELS = Object.freeze({ ask: askPanel });
 
 function askPanel(doc, ctx) {
   const { cfg, on, state } = ctx;
-  const panel = make(doc, 'div', 'zpc-panel');
+  const barMode = ctx.layout === 'bar';   // t807u: the central ask bar layout (see mount opts.layout)
+  const panel = make(doc, 'div', 'zpc-panel' + (barMode ? ' zpc-panel--bar' : ''));
+  if (barMode) panel.setAttribute('data-bar', 'idle');   // idle -> open (bar tapped) -> talk (a question was asked)
   const list = make(doc, 'div', 'zpc-list');
   list.setAttribute('role', 'log');
   list.setAttribute('aria-live', 'polite');
@@ -599,11 +689,42 @@ function askPanel(doc, ctx) {
   const status = (text, extra = '') => add(make(doc, 'p', 'zpc-status' + extra, text));
 
   // opening line; then this visit's suggestions, fetched (never typed). Shown only if they arrive before the first question.
-  librarian({ kind: 'set', reply: PERSONA.copy.greeting, sourcesLine: '', contact: null, failed: false });
+  // t807u bar layout: no greeting, no fetch; the chips are the curated owner list (shared/zp-ask-suggestions.js), shown when the bar is opened.
   let suggest = null;
   const suggestButtons = [];
+  let chips = null;
   const sctrl = new AbortController();
   state.suggestCtrl = sctrl;
+  if (barMode) {
+    chips = make(doc, 'div', 'zpc-chips');
+    chips.setAttribute('role', 'group');
+    chips.setAttribute('aria-label', cfg.suggestLabel);
+    chips.hidden = true;
+    const asks = ZP_ASK.questions.filter((q) => typeof q === 'string' && q.trim() && q.length <= LIMITS.maxMessageChars).slice(0, ZP_ASK.max);
+    // the set twice: the second pass is the loop's seamless wrap (t808u); a clone is hidden from assistive tech and the tab order, a tap sends its question
+    for (const dup of [false, true]) {
+      asks.forEach((q, i) => {
+        const b = make(doc, 'button', 'zpc-suggestion zpc-chip' + (dup ? ' zpc-chip--dup' : ''), q);   // textContent only
+        b.setAttribute('type', 'button');
+        if (dup) { b.setAttribute('aria-hidden', 'true'); b.setAttribute('tabindex', '-1'); }
+        b.style.setProperty('--i', String(i));
+        on(b, 'click', () => ask(q, false));
+        chips.appendChild(b);
+        suggestButtons.push(b);
+      });
+    }
+    state.marquee = createMarquee(chips, doc, cfg, on);
+    const openBar = () => {
+      if (panel.getAttribute('data-bar') !== 'idle') return;
+      panel.setAttribute('data-bar', 'open');
+      chips.hidden = false;
+      state.marquee.setWanted(true);
+    };
+    on(form, 'focusin', openBar);
+    on(form, 'click', (e) => { openBar(); if (e && e.target === form && typeof input.focus === 'function') input.focus(); });
+    ctx.api.suggestionsReady = Promise.resolve();
+  } else {
+  librarian({ kind: 'set', reply: PERSONA.copy.greeting, sourcesLine: '', contact: null, failed: false });
   ctx.api.suggestionsReady = fetchSuggestions({ fetchImpl: ctx.fetchImpl, timeoutMs: cfg.suggestTimeoutMs, signal: sctrl.signal }).then((qs) => {
     if (state.gone || state.asked || !qs.length) return;
     suggest = make(doc, 'div', 'zpc-suggest');
@@ -619,6 +740,7 @@ function askPanel(doc, ctx) {
     }
     add(suggest);
   });
+  }
 
   const setBusy = (busy) => {
     input.disabled = busy;
@@ -635,13 +757,16 @@ function askPanel(doc, ctx) {
     state.asked = true;
     setBusy(true);
     if (suggest) { list.removeChild(suggest); suggest = null; }
+    const followUp = barMode && panel.getAttribute('data-bar') === 'talk';
+    if (barMode) { panel.setAttribute('data-bar', 'talk'); chips.hidden = true; state.marquee.setWanted(false); }
     if (fromInput) input.value = '';
     // t770u retry: the answer being retried leaves the history, so the model is not shown its own earlier reply to the same question
     if (isRetry) {
       const h = state.history;
       if (h.length >= 2 && h[h.length - 2].role === 'user' && h[h.length - 2].content === text) state.history = h.slice(0, -2);
     }
-    user(text);
+    const asked = user(text);
+    if (followUp && typeof asked.scrollIntoView === 'function') asked.scrollIntoView({ block: 'start' });   // bar layout: the page scrolls to the new question (css scroll-margin keeps it under the header)
     const typing = status(cfg.typing, ' zpc-typing');
     const ctrl = new AbortController();
     state.ctrl = ctrl;
@@ -672,8 +797,8 @@ function askPanel(doc, ctx) {
   on(form, 'submit', (e) => { if (e && typeof e.preventDefault === 'function') e.preventDefault(); ask(input.value, true); });
   on(input, 'keydown', (e) => { if (e && e.key === 'Escape' && typeof input.blur === 'function') input.blur(); });
 
-  panel.appendChild(list);
-  panel.appendChild(form);
+  if (barMode) { panel.appendChild(form); panel.appendChild(chips); panel.appendChild(list); }   // the bar first: it stays at the top of the conversation
+  else { panel.appendChild(list); panel.appendChild(form); }
   panel.appendChild(make(doc, 'p', 'zpc-privacy', cfg.privacyLine));
   ctx.api.ask = (q) => ask(q, false);
   return panel;
@@ -694,12 +819,12 @@ export function mount(el, opts = {}) {
   }   // light tokens, reuses the page's first-paint node
   const listeners = [];
   const on = (t, type, fn) => { t.addEventListener(type, fn); listeners.push([t, type, fn]); };
-  const state = { busy: false, gone: false, asked: false, history: [], ctrl: null, suggestCtrl: null, timers: [] };
+  const state = { busy: false, gone: false, asked: false, history: [], ctrl: null, suggestCtrl: null, marquee: null, timers: [] };
   const api = {};
-  const ctx = { cfg, on, state, api, fetchImpl: opts.fetch || globalThis.fetch, uid: ++SEQ };
+  const ctx = { cfg, on, state, api, fetchImpl: opts.fetch || globalThis.fetch, uid: ++SEQ, layout: opts.layout === 'bar' ? 'bar' : 'default' };
 
   const tabs = cfg.tabs.filter((t) => t && t.enabled && PANELS[t.id]);
-  const root = make(doc, 'div', 'zpc');
+  const root = make(doc, 'div', ctx.layout === 'bar' ? 'zpc zpc--bar' : 'zpc');
 
   if (opts.header !== false) {
     const head = make(doc, 'header', 'zpc-head');
@@ -718,7 +843,7 @@ export function mount(el, opts = {}) {
   const beta = make(doc, 'p', 'zpc-beta');
   beta.appendChild(make(doc, 'span', 'zpc-beta-tag', cfg.betaLabel));
   beta.appendChild(make(doc, 'span', 'zpc-beta-line', cfg.betaLine));
-  root.appendChild(beta);
+  if (ctx.layout !== 'bar') root.appendChild(beta);   // bar layout: the Beta line goes under the panel (small, below the bar)
 
   const tabEls = [];
   const select = (i) => {
@@ -742,6 +867,7 @@ export function mount(el, opts = {}) {
     tabEls.push({ tab, panel });
   });
   select(0);
+  if (ctx.layout === 'bar') root.appendChild(beta);
   el.appendChild(root);
 
   return {
@@ -753,6 +879,7 @@ export function mount(el, opts = {}) {
       state.gone = true;
       if (state.ctrl) state.ctrl.abort();
       if (state.suggestCtrl) state.suggestCtrl.abort();
+      if (state.marquee) state.marquee.destroy();
       for (const t of state.timers) clearTimeout(t);
       for (const [t, type, fn] of listeners) t.removeEventListener(type, fn);
       listeners.length = 0;

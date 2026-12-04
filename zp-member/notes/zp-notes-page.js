@@ -2,10 +2,10 @@
  * zp-member/notes/zp-notes-page.js (t787u; t803u: the 58fa965 notebook put back, preview only). The notes page's glue (zp-member/notes/index.html), loaded by
  * zp-member.js when body data-page is 'notes'. THE MEMBER LANDING PAGE: an approved (24 h link) or paying member lands here (ZP_MAIL.memberHomePath).
  *   1. the password step (t793u, below, unchanged): until the password exists the page shows only "Enter your email" / "Create your password".
- *   2. then the notebook: app/zuniga-philosophy.js (the 58fa965 UI, small edits: see its header) with THREE tabs, Ask first, then Feed, then Books.
+ *   2. then the notebook: app/zuniga-philosophy.js (the 58fa965 UI, small edits: see its header) with THREE tabs: Feed first (the default), then Ask, then Books (t807u).
  *        data  GET PATHS.library (/api/zp-library, the same gate as this page): 403 -> the notebook's members-only line, any other failure -> its short
  *              error line. No sample, no second source. The count lines ("87 notes") come from the payload.
- *        Ask   shared/zp-chat-ui.js mounted into the Ask view (unchanged behaviour, same API, same privacy line): mountAsk below.
+ *        Ask   shared/zp-chat-ui.js mounted into the Ask view with layout 'bar' (t807u: one central ask bar + a swipe row of curated chips; same request path, same privacy line): mountAsk below.
  *        Join  Blake t801u: three tabs, nothing else. The ONE Join pop-in (shared/zp-join.js, with the price line inside it) opens from one small quiet
  *              "Join" button in the notebook header, shown to visitors on the 24 h link only (GET /api/zp-session -> {member:true, kind:'member'} = paid
  *              = no button, no offer, no Join). Not a tab.
@@ -101,7 +101,7 @@ async function startNotebook() {
   const opts = {
     fullUrl: PATHS.library,
     hash: true,
-    mountAsk: (host) => import('../../shared/zp-chat-ui.js').then(({ mount }) => mount(host, { header: false })).catch(() => { /* the notebook still works without the chat */ }),
+    mountAsk: (host) => import('../../shared/zp-chat-ui.js').then(({ mount }) => mount(host, { header: false, layout: 'bar' })).catch(() => { /* the notebook still works without the chat */ }),
   };
   if (!paid) opts.onJoin = openJoin;
   try {

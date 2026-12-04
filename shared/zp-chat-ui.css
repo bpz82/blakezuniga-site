@@ -589,3 +589,133 @@ body.zpc-page > main {
     scroll-behavior: auto;
   }
 }
+
+/* t807u: layout 'bar' (shared/zp-chat-ui.js opts.layout, the members notes page Ask). Structure + motion only; every colour is a var(--zpc-*) token and
+   the page (zp-member/notes/app/zp-app.css) sets the tokens. Default layout: none of these selectors match, nothing above changes.
+   idle: ONE centred ask bar (the chip row's height is reserved below it so opening does not move the bar) -> open: the bar pops (transform) and the chips
+   pop in, staggered (opacity + transform) -> talk: the bar sits at the top of the conversation and the page scrolls with the document.
+   The chip row scrolls sideways on its own (overflow-x:auto, no scrollbar, contained: it never widens the page). No overflow hidden, no vh lock, no inner scroll. */
+.zpc--bar {
+  overflow: visible;
+}
+.zpc--bar::after {
+  display: none;
+}
+.zpc-panel--bar {
+  flex: none;
+  min-width: 0;
+  max-width: 100%;
+  align-items: stretch;
+  gap: 0;
+}
+.zpc--bar .zpc-panel--bar[data-bar='idle'],
+.zpc--bar .zpc-panel--bar[data-bar='open'] {
+  min-height: 74vh;
+  min-height: 74svh;
+  justify-content: center;
+}
+.zpc--bar .zpc-panel--bar[data-bar='idle'] {
+  padding-bottom: 66px;       /* the reserved height of the chip row (one 44px chip + its margins): opening the bar does not move it */
+}
+.zpc-panel--bar[data-bar='talk'] {
+  padding-top: 14px;
+}
+.zpc--bar .zpc-form {
+  align-items: center;
+  gap: 6px;
+  padding: 6px 6px 6px 20px;
+  border: 1px solid var(--zpc-line);
+  border-radius: 999px;
+  background: var(--zpc-card);
+  transform-origin: 50% 50%;
+  transition: transform 260ms cubic-bezier(0.2, 0.9, 0.3, 1.15), border-color 200ms ease;
+}
+.zpc-panel--bar[data-bar='idle'] .zpc-form {
+  transform: scale(0.95);
+}
+.zpc-panel--bar[data-bar='open'] .zpc-form,
+.zpc-panel--bar[data-bar='talk'] .zpc-form {
+  transform: scale(1);
+}
+.zpc--bar .zpc-form:focus-within {
+  border-color: var(--zpc-gold);
+}
+.zpc--bar .zpc-input {
+  min-height: 48px;
+  padding: 0;
+  font-size: 18px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+.zpc--bar .zpc-input:focus-visible {
+  outline: none;
+}
+.zpc--bar .zpc-send {
+  min-height: 44px;
+}
+.zpc-chips {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  margin: 14px 0 8px;
+  padding: 2px 2px 6px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  -webkit-overflow-scrolling: touch;
+}
+.zpc-chips::-webkit-scrollbar {
+  display: none;
+}
+.zpc-chips[hidden] {
+  display: none;
+}
+.zpc-chips[data-marquee='on'] {
+  scroll-snap-type: none;     /* t808u: the auto-scroll sets scrollLeft every frame; a snap point would pull it back */
+}
+.zpc-chips .zpc-chip {
+  flex: none;
+  max-width: none;
+  white-space: nowrap;
+  scroll-snap-align: start;
+  animation: zpc-chip-pop 280ms cubic-bezier(0.2, 0.9, 0.3, 1.1) both;
+  animation-delay: calc(var(--i, 0) * 35ms);
+}
+@keyframes zpc-chip-pop {
+  from { opacity: 0; transform: translateY(10px) scale(0.94); }
+  to { opacity: 1; transform: none; }
+}
+.zpc--bar .zpc-privacy,
+.zpc--bar .zpc-beta {
+  text-align: center;
+}
+.zpc--bar .zpc-privacy {
+  margin-top: 10px;
+}
+.zpc--bar .zpc-beta {
+  margin: 4px 0 0;
+}
+.zpc--bar .zpc-list {
+  padding-top: 14px;
+}
+.zpc--bar .zpc-msg {
+  scroll-margin-top: 130px;   /* a follow-up question scrolls into view under the sticky page header */
+}
+@media (prefers-reduced-motion: reduce) {
+  .zpc--bar .zpc-form {
+    transition: none;
+  }
+  .zpc-chips .zpc-chip {
+    animation: none;
+  }
+  .zpc-chips .zpc-chip--dup {
+    display: none;            /* t808u: no auto-scroll, so no loop copy: a plain swipeable row */
+  }
+}

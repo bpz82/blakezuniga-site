@@ -9,15 +9,15 @@
  *   import { mountZunigaPhilosophy } from './zuniga-philosophy.js';
  *   const h = mountZunigaPhilosophy(el, { fullUrl, mountAsk?, onJoin?, onBack?, hash?, scroller? });   // -> { unmount() }
  *
- * MEMBERS PAGE (t803u, Blake t800u/t801u): this is the 58fa965 notebook UI put back as the members page (zp-member/notes/app/). THREE tabs,
- * in this order: Ask (the notes chat, the default), Feed, Books. No Search, no Saved, no sample.
+ * MEMBERS PAGE (t803u, Blake t800u/t801u; t807u order): this is the 58fa965 notebook UI put back as the members page (zp-member/notes/app/). THREE tabs,
+ * in this order: Feed (the default), Ask (the notes chat), Books. No Search, no Saved, no sample.
  *   fullUrl   the gated library endpoint (GET, same origin; the page passes PATHS.library). The only data source: no sample file. 403 shows the
  *             members-only line; any other failure shows the short error line.
  *   mountAsk  function(host) -> handle | undefined. Fills the Ask view (the page passes the notes chat, shared/zp-chat-ui.js). The host element
- *             is created once and moved between views, so a conversation survives a tab switch. Without it the Ask view is empty.
+ *             is created once and moved between views, so a conversation survives a tab switch. Without it the Ask view is empty. (t807u: the page mounts it with layout 'bar', the central ask bar.)
  *   onJoin    optional. Shows one small "Join" header button (24 h visitors only; the page decides) that calls it.
  *   onBack    optional. Shows a "Close" button that calls it.
- *   hash      optional (default false). true = deep links #zp/{ask|feed|books}, #zp/{bookId}[/{noteId}]. Empty / unknown tab -> Ask.
+ *   hash      optional (default false). true = deep links #zp/{feed|ask|books}, #zp/{bookId}[/{noteId}]. Empty / unknown tab -> Feed.
  *   scroller  optional element that scrolls the app (default: window).
  *
  * This app is its own failure domain. mountZunigaPhilosophy never throws: a bad fetch shows a short message in `el` and logs
@@ -32,7 +32,7 @@
 export const BODY_FONT = "'Times New Roman', Times, serif";
 export const UI_FONT = "'Zuniga Mission', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
 const FONT_URL = new URL('../../../assets/fonts/ZunigaMission-Regular-v3.woff2', import.meta.url).href;
-export const VIEWS = ['ask', 'feed', 'books'];
+export const VIEWS = ['feed', 'ask', 'books'];
 const FEED_BATCH = 12;
 const FEED_MAX_CARDS = 240;
 const LOG = '[zuniga-philosophy]';
@@ -409,7 +409,7 @@ export function renderItem(book, note, opts = {}) {
 
 export function renderHeader(state, hasBack, hasJoin) {
   const v = state.view === 'book' ? 'books' : state.view;
-  const nav = [['ask', 'Ask'], ['feed', 'Feed'], ['books', 'Books']]
+  const nav = [['feed', 'Feed'], ['ask', 'Ask'], ['books', 'Books']]
     .map(([id, label]) => `<button type="button" data-act="view" data-view="${id}"${v === id ? ' aria-current="page"' : ''}>${label}</button>`).join('');
   return `<header class="zp-head"><div class="zp-brand"><h1 class="zp-title">Zuniga Philosophy</h1>` +
     `${hasJoin ? '<button type="button" class="zp-btn zp-joinbtn" data-act="join">Join</button>' : ''}</div>` +
@@ -488,15 +488,15 @@ export function renderFeed(cardsHtml) {
     `<div class="zp-feed-more"><button type="button" class="zp-btn zp-more" data-act="more">More</button></div></section>`;
 }
 
-// the two tabs of the old notebook that are gone (Search, Saved): an old link opens Ask, never a book called "search"
+// the two tabs of the old notebook that are gone (Search, Saved): an old link opens Feed (t807u: the default tab), never a book called "search"
 const RETIRED_VIEWS = ['search', 'saved'];
 
-/** '#zp/feed' -> {view:'feed'}; '#zp' / '#zp/ask' / '#zp/search' / '#zp/saved' -> {view:'ask'}; '#zp/meditations/meditations-n0001' -> {view:'book', bookId, noteId}. Anything else -> null. */
+/** '#zp/ask' -> {view:'ask'}; '#zp' / '#zp/feed' / '#zp/search' / '#zp/saved' -> {view:'feed'}; '#zp/meditations/meditations-n0001' -> {view:'book', bookId, noteId}. Anything else -> null. */
 export function parseRoute(hash) {
   const m = /^#zp(?:\/([^/?#]*))?(?:\/([^/?#]*))?/.exec(String(hash || ''));
   if (!m) return null;
   const a = m[1] ? safeDecode(m[1]) : '', b = m[2] ? safeDecode(m[2]) : '';
-  if (!a || RETIRED_VIEWS.includes(a)) return { view: 'ask' };
+  if (!a || RETIRED_VIEWS.includes(a)) return { view: 'feed' };
   if (VIEWS.includes(a)) return { view: a };
   return { view: 'book', bookId: a, noteId: b || null };
 }
@@ -539,7 +539,7 @@ export function mountZunigaPhilosophy(el, opts = {}) {
   const useHash = opts.hash === true && typeof window !== 'undefined' && typeof location !== 'undefined';
   const hasBack = typeof opts.onBack === 'function';
   const hasJoin = typeof opts.onJoin === 'function';
-  const state = { view: 'ask', bookId: null, noteId: null, bq: '', sort: 'toc', layout: 'grid' };
+  const state = { view: 'feed', bookId: null, noteId: null, bq: '', sort: 'toc', layout: 'grid' };
   if (useHash) { const r0 = parseRoute(location.hash); if (r0) { state.view = r0.view; state.bookId = r0.bookId || null; state.noteId = r0.noteId || null; } }
   let lib = null;
   let feed = null, feedCount = 0;
