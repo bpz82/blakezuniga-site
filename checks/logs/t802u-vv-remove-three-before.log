@@ -1,0 +1,32 @@
+t802u-vv-remove-three: FAIL (30 of 188 assertions)
+  - records.json has exactly 111 records (got 114)
+  - id 081 removed from records.json
+  - Kansas / Two for the Show absent by artist+album
+  - no record points at covers/081-kansas-two-for-the-show.jpg
+  - cover file apps/vinyl-vault/covers/081-kansas-two-for-the-show.jpg is gone
+  - id 102 removed from records.json
+  - Bad Company / Bad Company absent by artist+album
+  - no record points at covers/102-bad-company-bad-company.jpg
+  - cover file apps/vinyl-vault/covers/102-bad-company-bad-company.jpg is gone
+  - id 111 removed from records.json
+  - Bruce Springsteen & the E Street Band / Live/1975–85 absent by artist+album
+  - no record points at covers/111-bruce-springsteen-the-e-street-band-live-1975-85.jpg
+  - cover file apps/vinyl-vault/covers/111-bruce-springsteen-the-e-street-band-live-1975-85.jpg is gone
+  - remaining ids are exactly base ids minus 081/102/111, same order, no extras, no renumbering
+  - collection.jsonld collectionSize 111 (got 114)
+  - collection.jsonld hasPart 111 (got 114)
+  - collection.jsonld lacks Kansas / Two for the Show
+  - collection.jsonld lacks image covers/081-kansas-two-for-the-show.jpg
+  - collection.jsonld lacks Bad Company / Bad Company
+  - collection.jsonld lacks image covers/102-bad-company-bad-company.jpg
+  - collection.jsonld lacks Bruce Springsteen & the E Street Band / Live/1975–85
+  - collection.jsonld lacks image covers/111-bruce-springsteen-the-e-street-band-live-1975-85.jpg
+  - sitemap has 111 vault cover image:loc (got 114)
+  - sitemap has 111 covers + OG = 112 image:loc (got 115)
+  - sitemap lacks covers/081-kansas-two-for-the-show.jpg
+  - sitemap lacks covers/102-bad-company-bad-company.jpg
+  - sitemap lacks covers/111-bruce-springsteen-the-e-street-band-live-1975-85.jpg
+  - index.html Collection collectionSize 111 (got 114)
+  - llms.txt says 111 albums
+  - llms.txt no longer says 114 albums
+exit 1

@@ -7,7 +7,7 @@
  "creator": {
   "@id": "https://blakezuniga.com/#blake"
  },
- "collectionSize": 114,
+ "collectionSize": 111,
  "hasPart": [
   {
    "@type": "MusicAlbum",
@@ -1131,20 +1131,6 @@
   },
   {
    "@type": "MusicAlbum",
-   "name": "Two for the Show",
-   "byArtist": {
-    "@type": "MusicGroup",
-    "name": "Kansas"
-   },
-   "datePublished": "1978",
-   "image": "https://blakezuniga.com/apps/vinyl-vault/covers/081-kansas-two-for-the-show.jpg",
-   "description": "Kansas – Two for the Show (1978) vinyl record cover, in the Zuniga Music record collection",
-   "isPartOf": {
-    "@id": "https://blakezuniga.com/#vinyl-vault"
-   }
-  },
-  {
-   "@type": "MusicAlbum",
    "name": "Please Please Me",
    "byArtist": {
     "@type": "MusicGroup",
@@ -1425,20 +1411,6 @@
   },
   {
    "@type": "MusicAlbum",
-   "name": "Bad Company",
-   "byArtist": {
-    "@type": "MusicGroup",
-    "name": "Bad Company"
-   },
-   "datePublished": "1974",
-   "image": "https://blakezuniga.com/apps/vinyl-vault/covers/102-bad-company-bad-company.jpg",
-   "description": "Bad Company – Bad Company (1974) vinyl record cover, from Blake Zuniga's record collection",
-   "isPartOf": {
-    "@id": "https://blakezuniga.com/#vinyl-vault"
-   }
-  },
-  {
-   "@type": "MusicAlbum",
    "name": "Ram",
    "byArtist": {
     "@type": "MusicGroup",
@@ -1545,20 +1517,6 @@
    "datePublished": "1980",
    "image": "https://blakezuniga.com/apps/vinyl-vault/covers/110-billy-joel-glass-houses.jpg",
    "description": "Billy Joel – Glass Houses (1980) vinyl record cover, from Zuniga's vinyl collection",
-   "isPartOf": {
-    "@id": "https://blakezuniga.com/#vinyl-vault"
-   }
-  },
-  {
-   "@type": "MusicAlbum",
-   "name": "Live/1975–85",
-   "byArtist": {
-    "@type": "MusicGroup",
-    "name": "Bruce Springsteen & the E Street Band"
-   },
-   "datePublished": "1986",
-   "image": "https://blakezuniga.com/apps/vinyl-vault/covers/111-bruce-springsteen-the-e-street-band-live-1975-85.jpg",
-   "description": "Bruce Springsteen & the E Street Band – Live/1975–85 (1986) vinyl record cover, from the Zuniga Music vinyl vault",
    "isPartOf": {
     "@id": "https://blakezuniga.com/#vinyl-vault"
    }

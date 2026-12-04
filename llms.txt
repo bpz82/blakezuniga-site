@@ -8,7 +8,7 @@
 - Music: folk blues (blues folk) guitar and songwriting; the site is built around the Blake Zuniga guitar sound.
 - Band history: Blake is a former member of The Curl Tapes. The band's own page about him is https://thecurltapes.com/aboutpage/blakezuniga/.
 - Now: working on Zuniga Volume One.
-- The homepage is an interactive 3D guitar scene. It also holds the Vinyl Vault, Blake Zuniga's record collection of 114 albums.
+- The homepage is an interactive 3D guitar scene. It also holds the Vinyl Vault, Blake Zuniga's record collection of 111 albums.
 
 ## Key pages
 
