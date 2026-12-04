@@ -9,7 +9,7 @@
  * One owner per value (nothing is typed here):
  *   prices, button labels   shared/zp-pay-config.js  priceAmount() / joinLabel() (PLANS)
  *   trial hours             shared/zp-access-offer.js ZP_OFFER.trialHours
- *   subject                 emails/zp-24h-access.render.mjs VARIANTS.access.subject (via subjectFor('access'))
+ *   subject                 THIS module: SUBJECT / subject() (t786u; like Email 1). Not VARIANTS.access; the 24h subjects are unchanged.
  *   colours and fonts       shared/zp-theme.js (light paper, dark ink)
  *   first name              shared/zp-email-personalize.js firstName() ('there' when there is no usable name, like Email 1)
  * The access link ({{access_url}}) is the signed accept-gate link (the notes page with ?t=<token>) that the SENDER builds with
@@ -23,7 +23,7 @@ import { ZP_OFFER } from '../shared/zp-access-offer.js';
 import { priceAmount, joinLabel } from '../shared/zp-pay-config.js';
 import { ZP_INVITE_CONFIG } from '../shared/zp-invite-list.js';
 import { payTokenLink } from '../shared/zp-access-token.js';
-import { renderAccessEmail, subjectFor } from './zp-24h-access.render.mjs';
+import { renderAccessEmail } from './zp-24h-access.render.mjs';
 import { HERO, HERO_WIDTH, HERO_HEIGHT, SIGNATURE, SIGNATURE_HEIGHT } from './zp-application-received.render.mjs';
 
 const EMAIL = themeFor('email');
@@ -33,8 +33,9 @@ const EMAIL = themeFor('email');
 const PLACEHOLDER_SIG = 'NOT-VALID-'.repeat(5).slice(0, 43);
 export const PAY_PLACEHOLDER = Object.freeze({ monthly: 'PLACEHOLDER-PAY-TOKEN-NOT-VALID-MONTHLY.' + PLACEHOLDER_SIG, lifetime: 'PLACEHOLDER-PAY-TOKEN-NOT-VALID-LIFETIME.' + PLACEHOLDER_SIG });
 
-// the sender's subject line: the existing 24h one (Blake t774u: keep it). An import, not a copy.
-export function subject() { return subjectFor('access'); }
+// The sender's subject line (Blake t786u): THE ONE COPY, like Email 1. U+2019 apostrophe, as in "Here’s" in this email. Future sends import these.
+export const SUBJECT = 'You’re Approved for Zuniga Philosophy';
+export function subject() { return SUBJECT; }
 
 // The token values for one applicant. applicant: { name }. opts: { accessUrl?, heroUrl?, signatureUrl? } (the sender passes absolute
 // https URLs; the preview uses the relative paths from emails/ and the notes page link).

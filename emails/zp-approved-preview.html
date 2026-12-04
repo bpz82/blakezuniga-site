@@ -13,6 +13,8 @@
 <style>
 html, body { margin: 0; background: var(--zp-paper); color: var(--zp-ink); font-family: var(--zp-font-body); }
 .zpx-banner { padding: 12px 16px; text-align: center; font-weight: 700; letter-spacing: 0.08em; font-size: 15px; color: var(--zp-ink); background: var(--zp-gold-fill); }
+.zpx-subj { padding: 10px 16px; font-size: 16px; text-align: center; color: var(--zp-ink); border-bottom: 1px solid var(--zp-rule); }
+.zpx-subj span { font-weight: 700; }
 .zpx-status { padding: 10px 16px; font-size: 14px; color: var(--zp-ink-muted); text-align: center; min-height: 1em; }
 .zpx-status.zpx-err { color: var(--zp-error); }
 .zpx-stage { display: flex; justify-content: center; padding: 16px 0 40px; }
@@ -21,6 +23,7 @@ html, body { margin: 0; background: var(--zp-paper); color: var(--zp-ink); font-
 </head>
 <body>
 <div class="zpx-banner" role="note">PREVIEW - placeholders, not sent</div>
+<div class="zpx-subj" role="note">Subject: <span id="zpx-subject"></span></div>
 <div class="zpx-status" id="zpx-status" aria-live="polite">Loading the template...</div>
 <div class="zpx-stage">
   <iframe id="zpx-frame" title="Approved email (placeholders, not sent)" sandbox="allow-same-origin" referrerpolicy="no-referrer"></iframe>
@@ -29,12 +32,13 @@ html, body { margin: 0; background: var(--zp-paper); color: var(--zp-ink); font-
 // Preview only: fetches the real template, fills it through the email's renderer (placeholder first name Alex, the notes-page link
 // in place of the signed link) and shows it in a sandboxed iframe (no scripts in the email; allow-same-origin only lets this page
 // size the frame to the email's height). No window globals, no storage, no network besides this one template fetch.
-import { renderApproved } from './zp-approved.render.mjs';
+import { renderApproved, subject } from './zp-approved.render.mjs';
 import { installTheme } from '../shared/zp-theme.js';
 
 installTheme(document, { surface: 'email' });   // the light email surface's token style for this page's chrome
 
 const SAMPLE = Object.freeze({ name: 'Alex', email: 'alex@example.com' });   // placeholder applicant (the heading reads 'Alex, ...')
+document.getElementById('zpx-subject').textContent = subject();   // t786u: the sender subject, from the renderer (its one owner), shown in the chrome only
 const frame = document.getElementById('zpx-frame');
 const status = document.getElementById('zpx-status');
 let template = null;

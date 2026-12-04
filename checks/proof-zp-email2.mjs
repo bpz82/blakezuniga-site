@@ -27,12 +27,15 @@ const E1_TEMPLATE = 'emails/zp-application-received.html';
 
 // Blake t774u, copied exactly (typographic apostrophe U+2019 in Here’s)
 const H1 = 'Alex, Blake approved you!';
-const P1 = 'Here’s a 24 hour link to test it out, just enter your email once it launches you to the login page.';
+// t784u retarget (Blake, one word): old bound P1 was '...just enter your email once it launches you to the login page.' ("once"); now "after". Still the exact sentence, required once.
+const P1 = 'Here’s a 24 hour link to test it out, just enter your email after it launches you to the login page.';
 const P2 = 'After the 24 hours is up, you can gain full access at $100 a month or $500 for a lifetime membership.';
 const P3 = 'The buttons below let you pay in just a few clicks.';
 const P4 = 'Thanks again,';
 const LINK_TEXT = '24 hour link';
-const SUBJECT = 'Your 24-hour access is ready';
+const SUBJECT = 'Your 24-hour access is ready';   // VARIANTS.access.subject (the 24h email's; UNCHANGED, not Email 2's)
+// t786u (Blake): Email 2's own sender subject, owned by emails/zp-approved.render.mjs (mirrors Email 1). U+2019, same mark as "Here’s" in P1.
+const E2_SUBJECT = 'You’re Approved for Zuniga Philosophy';
 const TITLE_STACK = "'Zuniga Mission', 'Times New Roman', Times, serif";
 const BODY_STACK = "'Times New Roman', Times, serif";
 const PAPER = '#f8f5ee', INK = '#1d1a16';
@@ -185,7 +188,10 @@ section('6. prices and hours: tokens only in the template; the render follows PL
       const txt = plain(h2.replace(/<style[\s\S]*?<\/style>/gi, '').replace(/<!--[\s\S]*?-->/g, '').replace(/<img\b[^>]*>/gi, ''));
       t('PLANS changed to 12300 / 77700 -> the sentence says $123 and $777 and the buttons say Join Monthly - $123 / Join Lifetime - $777', txt.includes('at $123 a month or $777 for a lifetime') && txt.includes('Join Monthly - $123') && txt.includes('Join Lifetime - $777') && !/\$100|\$500/.test(txt), txt.slice(0, 220));
       t('ZP_OFFER.trialHours changed to 36 -> "36 hour link" and "After the 36 hours"', txt.includes('Here’s a 36 hour link to test') && txt.includes('After the 36 hours is up'));
-      t('the subject follows VARIANTS (subject() === subjectFor("access") of the scratch copy: "Your 36-hour access is ready")', R2.subject() === 'Your 36-hour access is ready');
+      // t786u retarget. Old bound: R2.subject() === 'Your 36-hour access is ready' (Email 2 followed VARIANTS.access). New: Email 2 subject() does NOT follow trialHours; VARIANTS.access still does.
+      const A2 = await imp('emails/zp-24h-access.render.mjs', tmp);
+      t('trialHours 36 does NOT change Email 2 subject() (still the t786u string)', R2.subject() === E2_SUBJECT, String(R2.subject()));
+      t('trialHours 36: VARIANTS.access / subjectFor("access") on the scratch copy still becomes "Your 36-hour access is ready"', !A2.__err && A2.subjectFor('access') === 'Your 36-hour access is ready' && A2.VARIANTS.access.subject === 'Your 36-hour access is ready' && R2.subject() !== A2.subjectFor('access'));
     }
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 }
@@ -223,13 +229,25 @@ section('7. the look: Email 1 top (GIF), h1 style equal to Email 1, fonts, signa
 }
 
 // ---------------------------------------------------------------- 8. subject
-section('8. the subject: kept, one owner (VARIANTS.access.subject), imported');
+section('8. the subject (t786u): Email 2 owns "You’re Approved for Zuniga Philosophy"; the 24h subject is unchanged');
+// t786u MEASUREMENT CHANGE (Blake). Old bound, in full:
+//   - subject() === subjectFor("access") === VARIANTS.access.subject === "Your 24-hour access is ready"
+//   - the subject string not retyped, "imported" via subjectFor (renderer had to contain subjectFor)
+//   - the 36-hour scratch subject() === "Your 36-hour access is ready" (section 6)
+//   - the template AND the preview carry no "subject" word
+// New bound (not looser; stricter where the preview now shows it): the rows below.
 {
-  t('VARIANTS.access.subject is "Your 24-hour access is ready" (unchanged)', !ACC.__err && ACC.VARIANTS.access.subject === SUBJECT);
-  t('the new module exports a zero-arg subject() that equals subjectFor("access") === VARIANTS.access.subject === the string', !RN.__err && typeof RN.subject === 'function' && RN.subject.length === 0 && RN.subject() === ACC.subjectFor('access') && RN.subject() === ACC.VARIANTS.access.subject && RN.subject() === SUBJECT);
-  const lit = (s) => (s.match(/Your \d+-hour access is ready|-hour access is ready/g) || []).length;
-  t('the subject string is not retyped in the renderer, the template or the preview (import only)', [RENDER, TEMPLATE, PREVIEW].every((f) => lit(rd(f)) === 0) && /subjectFor/.test(rd(RENDER)));
-  t('the template and the preview carry no subject line', [TEMPLATE, PREVIEW].every((f) => !/subject/i.test(rd(f).replace(/<title>[\s\S]*?<\/title>/i, ''))));
+  const rsrc = rd(RENDER), tsrc = rd(TEMPLATE), psrc = rd(PREVIEW), a24 = rd('emails/zp-24h-access.render.mjs');
+  const cnt = (s, needle) => s.split(needle).length - 1;
+  const code = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+  t('Email 2 SUBJECT is exactly "You’re Approved for Zuniga Philosophy" (U+2019)', !RN.__err && RN.SUBJECT === E2_SUBJECT && E2_SUBJECT.codePointAt(3) === 0x2019, String(RN.SUBJECT));
+  t('subject() is a zero-arg function that returns SUBJECT', !RN.__err && typeof RN.subject === 'function' && RN.subject.length === 0 && RN.subject() === RN.SUBJECT);
+  t('VARIANTS.access.subject is "Your 24-hour access is ready" (UNCHANGED) and subjectFor("access") returns it', !ACC.__err && ACC.VARIANTS.access.subject === SUBJECT && ACC.subjectFor('access') === SUBJECT);
+  t('Email 2 subject() is NOT the access subject (no longer subjectFor("access"))', !RN.__err && !ACC.__err && RN.subject() !== ACC.subjectFor('access'));
+  t('the string is typed once, in the owner (the renderer); not in the template, the preview or the 24h renderer', cnt(rsrc, E2_SUBJECT) === 1 && cnt(tsrc, E2_SUBJECT) === 0 && cnt(psrc, E2_SUBJECT) === 0 && cnt(a24, E2_SUBJECT) === 0 && !/Approved for Zuniga/.test(psrc + tsrc + a24));
+  t('the renderer code no longer calls subjectFor (the 24h subject is not Email 2\'s owner)', !/subjectFor/.test(code(rsrc)));
+  t('the template has no subject line and no "subject" word (comments included)', !/subject/i.test(tsrc));
+  t('the preview chrome shows the subject via the imported subject(): imports it, assigns textContent, once, no literal, no window global', /import\s*\{[^}]*\bsubject\b[^}]*\}\s*from\s*'\.\/zp-approved\.render\.mjs'/.test(psrc) && cnt(psrc, 'subject()') === 1 && /id="zpx-subject"/.test(psrc) && /getElementById\('zpx-subject'\)\.textContent\s*=\s*subject\(\)/.test(psrc) && !/window\.__/.test(psrc));
 }
 
 // ---------------------------------------------------------------- 9. plain text
