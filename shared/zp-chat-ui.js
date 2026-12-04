@@ -51,6 +51,7 @@ export const ZP_CHAT_UI = Object.freeze({
   listLabel: 'Conversation with the librarian',
   inputLabel: 'Your question',
   placeholder: 'Ask a question about the notes',
+  privacyLine: 'Chat questions are reviewed during the beta.',   // t779u: under the input; the one owner of this sentence
   sendLabel: 'Ask',
   typing: 'The librarian is looking through the notes',
   suggestLabel: 'Examples',
@@ -673,6 +674,7 @@ function askPanel(doc, ctx) {
 
   panel.appendChild(list);
   panel.appendChild(form);
+  panel.appendChild(make(doc, 'p', 'zpc-privacy', cfg.privacyLine));
   ctx.api.ask = (q) => ask(q, false);
   return panel;
 }

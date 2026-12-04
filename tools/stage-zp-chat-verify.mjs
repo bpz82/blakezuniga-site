@@ -35,6 +35,7 @@ const bad = (msg) => { fails.push(msg); console.log(`FAIL ${msg}`); };
 const imp = (rel) => import(pathToFileURL(path.join(HERE, '..', rel)).href);
 const { EMBED, unpackVectors, bytesFromBase64, idsHash } = await imp('shared/zp-chat-embed.js');
 const { DATA_FILES } = await imp('shared/zp-chat-retrieval.js');
+const { BINDING: LOG_BINDING } = await imp('shared/zp-chat-log.js');
 // t737u fix2: a pool question byte-identical to a question already hand-typed in the PUBLIC probe lists reveals nothing
 // about the private notes, so the pool-leak scan skips exactly those (exact string equality, no substring, no normalizing).
 // The lists are imported, never copied: every string in TOPICAL_PROBES / OFF_TOPIC_PROBES and every .q in the check lists.
@@ -179,6 +180,29 @@ if (fs.existsSync(vecModule) && idx) {
 }
 const cal = readJson(D(DATA_FILES.calibration), {});
 console.log(`info calibration model=${cal.model === EMBED.model ? 'EMBED.model' : cal.model ? 'other' : 'none'} minCosine=${typeof cal.minCosine === 'number' ? cal.minCosine.toFixed(4) : 'none'} pool=${pool.length}`);
+
+// 5. wrangler.jsonc (t779u): the question-log KV binding (name from shared/zp-chat-log.js) only under env.preview, exactly one KV id in the whole file,
+//    none at the top level, no other binding kinds, the AI binding at the top level and under env.preview. No values are printed except the id (not a secret).
+try {
+  const w = JSON.parse(fs.readFileSync(path.join(root, 'wrangler.jsonc'), 'utf8'));
+  const kvTop = w.kv_namespaces;
+  !kvTop || kvTop.length === 0 ? ok('wrangler: no top-level kv_namespaces (production gets no question log)') : bad('wrangler: top-level kv_namespaces present');
+  const pv = (w.env && w.env.preview) || {};
+  const kvPv = pv.kv_namespaces || [];
+  const idMatches = JSON.stringify(w).match(/"id"\s*:\s*"([^"]+)"/g) || [];
+  kvPv.length === 1 && kvPv[0].binding === LOG_BINDING && /^[0-9a-f]{32}$/.test(kvPv[0].id || '')
+    ? ok(`wrangler: env.preview.kv_namespaces = [{ binding ${LOG_BINDING}, id ${kvPv[0].id} }] (binding name read from shared/zp-chat-log.js)`)
+    : bad('wrangler: env.preview.kv_namespaces must be exactly one { binding: BINDING, id: 32 hex }');
+  idMatches.length === 1 ? ok('wrangler: exactly one namespace id in the file') : bad(`wrangler: ${idMatches.length} id fields (expected 1)`);
+  JSON.stringify(w).split(LOG_BINDING).length === 2 ? ok(`wrangler: ${LOG_BINDING} appears once (env.preview only)`) : bad(`wrangler: ${LOG_BINDING} must appear exactly once`);
+  w.ai && w.ai.binding === 'AI' ? ok('wrangler: top-level AI binding kept') : bad('wrangler: top-level AI binding missing');
+  pv.ai && pv.ai.binding === 'AI' ? ok('wrangler: env.preview repeats the AI binding (Pages does not inherit bindings)') : bad('wrangler: env.preview AI binding missing');
+  const kinds = new Set([...Object.keys(w), ...Object.keys(pv)]);
+  const extra = ['d1_databases', 'r2_buckets', 'durable_objects', 'services', 'queues', 'vars', 'secrets'].filter((k) => kinds.has(k));
+  extra.length === 0 ? ok('wrangler: no other bindings, no vars') : bad(`wrangler: unexpected keys ${extra.join(', ')}`);
+} catch (e) {
+  bad(`wrangler.jsonc not readable as JSON: ${String(e && e.message).split('\n')[0]}`);
+}
 
 console.log(fails.length ? `FAIL zp-chat stage verify (${fails.length} failing)` : 'PASS zp-chat stage verify');
 process.exit(fails.length ? 1 : 0);

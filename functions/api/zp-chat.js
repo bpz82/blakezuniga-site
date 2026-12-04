@@ -20,6 +20,7 @@
 // Env switches (set in the Pages dashboard for a preview only, never in code): ZP_CHAT_PREVIEW_OPEN='1' opens the
 // gate; ZP_CHAT_DEBUG='1' enables the X-ZP-Engine and X-ZP-Engine-Trail headers and the x-zp-force-429 test hook.
 // Logging: counts and ids only. Never the question text, never a key, never a stack trace.
+// t779u: the append-only question log (shared/zp-chat-log.js owns binding, key, record, scrub). This file only calls appendQuestion once a validated question has a kind.
 import NOTES_INDEX from '../../zp-chat-data/notes-index.json' with { type: 'json' };
 import NOTES_VECTORS_B64 from '../../zp-chat-data/notes-vectors.js';
 import CALIBRATION from '../../zp-chat-data/calibration.json' with { type: 'json' };
@@ -35,6 +36,7 @@ import { matchSetAnswer } from '../../shared/zp-chat-setanswers.js';
 import { ENGINES, runChat, forcedEngineIds, engineTrail } from '../../shared/zp-chat-engines.js';
 import { LIMITS, createLimiter, validateInput, contentLengthTooBig } from '../../shared/zp-chat-limits.js';
 import { checkAccess, MEMBERSHIP_CHECK } from '../../shared/zp-chat-gate.js';
+import { appendQuestion } from '../../shared/zp-chat-log.js';
 
 const SECURITY_HEADERS = Object.freeze({
   'content-type': 'application/json; charset=utf-8',
@@ -97,7 +99,7 @@ export function createHandler({
   calibration = CALIBRATION,
   embedImpl = null,
 } = {}) {
-  return async function handle(request, env) {
+  return async function handle(request, env, waitUntil = null) {
     try {
       const access = await checkAccess(request, env, membership);
       if (!access.allowed) {
@@ -135,10 +137,16 @@ export function createHandler({
         return respond('invalid', shapeResponse({ ok: false, kind: 'invalid', reply: PERSONA.copy.invalid }));
       }
 
+      // t779u: one call per validated question (never for denied / rate / invalid). Fire and forget; never throws; the module scrubs and shapes the record.
+      const record = (kind, path = null, picksBefore = 0, picksAfter = 0) => {
+        const p = appendQuestion(env, { question: v.message, kind, path, picksBefore, picksAfter });
+        if (typeof waitUntil === 'function') { try { waitUntil(p); } catch (_) { /* the log never breaks a reply */ } }
+      };
       const debugOn = env && env.ZP_CHAT_DEBUG === '1';
       const set = matchSetAnswer(v.message, { index });
       if (set) {
         logCounts({ kind: 'set', id: set.id });
+        record('set');
         return respond('set', shapeResponse({ ok: true, kind: 'set', reply: set.reply }));
       }
 
@@ -146,6 +154,7 @@ export function createHandler({
       const guard = guardReason(v.message);
       if (guard) {
         logCounts({ kind: 'none', guard });
+        record('none');
         return respond('none', shapeResponse({
           ok: true,
           kind: 'none',
@@ -168,6 +177,7 @@ export function createHandler({
       const found = hybridSearch(index, v.message, { queryVec, vectors: vecs, minCosine, anchors: ready ? anc : null });
       if (!found.covered) {
         logCounts({ kind: 'none' });
+        record('none');
         return respond('none', shapeResponse({
           ok: true,
           kind: 'none',
@@ -182,6 +192,7 @@ export function createHandler({
       const ordered = groupByBook(ranked);
       if (!ordered.length) {
         logCounts({ kind: 'none', reason: 'no-quotable' });
+        record('none');
         return respond('none', shapeResponse({ ok: true, kind: 'none', reply: `${PERSONA.copy.notCovered} ${contactLine()}`, contact: PERSONA.contactEmail }));
       }
       const messages = buildSelectionMessages({ question: v.message, passages: ordered, maxPicks: EXTRACT.maxPicks });
@@ -192,16 +203,19 @@ export function createHandler({
       const engineHeader = debugOn ? { ...(out.ok ? { 'x-zp-engine': out.engine } : {}), 'x-zp-engine-trail': engineTrail(out.attempts) } : {};
       if (!out.ok && !out.rejected) {
         logCounts({ kind: 'unavailable', attempts: out.attempts.map((a) => `${a.id}:${a.outcome}:${a.reason || ''}`) });
+        record('unavailable');
         return unavailable(engineHeader);
       }
       // A key-shaped string in the model's output is never shown: treat the engine as failed.
       if (out.ok && /gsk_[A-Za-z0-9]/.test(out.text)) {
         logCounts({ kind: 'unavailable', reason: 'key-shaped-output' });
+        record('unavailable');
         return unavailable(engineHeader);
       }
 
       if (out.ok && out.text === NOT_IN_NOTES) {
         logCounts({ kind: 'none', engine: out.engine });
+        record('none', 'model');
         return respond('none', shapeResponse({
           ok: true,
           kind: 'none',
@@ -225,12 +239,14 @@ export function createHandler({
       const done = completePicks(first.picks, ordered, { topic });
       const resolved = { picks: done.picks, dropped: first.dropped };
       if (!resolved.picks.length) {
+        record('none', 'none', rawPicks.length, 0);
         logCounts({ kind: 'none', engine: engineId, via, path: 'none', picksBefore: rawPicks.length, picksAfter: 0, reason: parsed.ok ? 'no-valid-pick' : parsed.reason, gates: resolved.dropped });
         return respond('none', shapeResponse({ ok: true, kind: 'none', reply: `${PERSONA.copy.notCovered} ${contactLine()}`, contact: PERSONA.contactEmail }), engineHeader);
       }
       const ans = assembleAnswer(resolved.picks, absentAuthor(v.message, index));
       const dropped = Object.values(resolved.dropped).reduce((a, b) => a + b, 0);
       logCounts({ kind: 'notes', engine: engineId, via, path: via, picksBefore: rawPicks.length, picksAfter: resolved.picks.length, filled: done.filled, picks: resolved.picks.length, books: ans.books, words: ans.words, dropped, gates: resolved.dropped, meaning: queryVec !== null, ...(parsed.ok ? {} : { parse: parsed.reason }) });
+      record('notes', via, rawPicks.length, resolved.picks.length);
       const pickHeader = debugOn ? { 'x-zp-picks': `${via}:${resolved.picks.length}` } : {};
       return respond('notes', shapeResponse({
         ok: true,
@@ -250,7 +266,7 @@ export function createHandler({
 const HANDLE = createHandler();
 
 export async function onRequestPost(context) {
-  return HANDLE(context.request, context.env);
+  return HANDLE(context.request, context.env, context.waitUntil ? (p) => context.waitUntil(p) : null);
 }
 
 function methodNotAllowed() {
