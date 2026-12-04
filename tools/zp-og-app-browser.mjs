@@ -436,6 +436,38 @@ if (OLD) {
     row('prefers-reduced-motion: the bar pop and the chip pop-in are off (animation none, transition 0s) and the chips are fully shown at once', m.chip === 'none' && /^0s(, 0s)*$/.test(m.form) && m.chips === m.n && m.n === ASK_N, JSON.stringify(m));
     await rm.ctx.close();
   });
+  // t820u GRAIN: the paper grain overlay (shared/zp-chat-ui.css .zpc::after) shows on Ask (layout bar), idle and after an answer, and on the default chat
+  const grainOf = (sel) => document.querySelector(sel) && (() => { const s = getComputedStyle(document.querySelector(sel), '::after'); return { display: s.display, opacity: parseFloat(s.opacity), bg: s.backgroundImage, blend: s.mixBlendMode, pe: s.pointerEvents, anim: s.animationName, content: s.content }; })();
+  const grainOk = (g) => !!g && g.display !== 'none' && g.opacity > 0 && /url\(/.test(g.bg) && g.blend === 'multiply' && g.pe === 'none' && g.anim !== 'none';
+  await guard('t820u grain rows', async () => {
+    const ga = await newPage();
+    await ga.page.goto(origin + PAGE + '#zp/ask');
+    await ga.page.waitForSelector('.zp-ask .zpc--bar', { timeout: 15000 }).catch(() => {});
+    await settle(ga.page, 500);
+    const idle = await ga.page.evaluate(grainOf, '.zp-ask .zpc--bar');
+    row('t820u grain: Ask (layout bar), idle: the paper grain overlay is present and visible (not display none, opacity > 0, svg background, multiply, pointer-events none, animated)', grainOk(idle), JSON.stringify(idle).slice(0, 140));
+    await shotTo(ga.page, 'ask-grain-390-ask.png');
+    await ga.page.fill('.zp-ask .zpc-input', 'What do the notes say about courage?');
+    await ga.page.press('.zp-ask .zpc-input', 'Enter');
+    await ga.page.waitForSelector('.zp-ask .zpc-msg--lib', { timeout: 15000 }).catch(() => {});
+    await settle(ga.page, 500);
+    const ans = await ga.page.evaluate(grainOf, '.zp-ask .zpc--bar');
+    row('t820u grain: Ask (layout bar), after an answer: the grain overlay is still present and visible', grainOk(ans), JSON.stringify(ans).slice(0, 140));
+    await ga.ctx.close();
+    const gd = await newPage();
+    await gd.page.goto(origin + '/zp-chat/');
+    await gd.page.waitForSelector('.zpc-panel', { timeout: 15000 }).catch(() => {});
+    await settle(gd.page, 400);
+    row('t820u grain: the default chat (zp-chat/) still has the same grain', grainOk(await gd.page.evaluate(grainOf, '.zpc')));
+    await gd.ctx.close();
+    const gr = await newPage({ reducedMotion: 'reduce' });
+    await gr.page.goto(origin + PAGE + '#zp/ask');
+    await gr.page.waitForSelector('.zp-ask .zpc--bar', { timeout: 15000 }).catch(() => {});
+    await settle(gr.page, 400);
+    const rmg = await gr.page.evaluate(grainOf, '.zp-ask .zpc--bar');
+    row('t820u grain: prefers-reduced-motion keeps the grain but stops its motion (visible, animation none)', !!rmg && rmg.display !== 'none' && rmg.opacity > 0 && /url\(/.test(rmg.bg) && rmg.anim === 'none', JSON.stringify(rmg).slice(0, 140));
+    await gr.ctx.close();
+  });
   // the DEFAULT layout is unchanged (zp-chat/): greeting + fetched suggestions + the form under a scrolling list, no bar classes
   await guard('default chat row', async () => {
     const dc = await newPage();

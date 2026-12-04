@@ -598,8 +598,10 @@ body.zpc-page > main {
 .zpc--bar {
   overflow: visible;
 }
+/* the same paper grain as .zpc::after (inherited: texture, multiply, --zp-grain-opacity, zpc-grain, no taps); fixed to the viewport so its
+   -64px bleed and the drift never widen or lengthen the scrolling document (this layout is not overflow hidden) */
 .zpc--bar::after {
-  display: none;
+  position: fixed;
 }
 .zpc-panel--bar {
   flex: none;
