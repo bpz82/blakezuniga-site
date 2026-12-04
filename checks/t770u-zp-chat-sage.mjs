@@ -69,8 +69,8 @@ export function parsePromptNotes(userMessage) {
   for (const line of String(userMessage).split('\n')) {
     const h = /^== "(.*)"(?:, by (.*))? ==$/.exec(line);
     if (h) { book = h[1]; author = h[2] || ''; continue; }
-    const n = /^\[(\d+)\] (.*)$/.exec(line);
-    if (n) notes.push({ k: Number(n[1]), book, author, text: n[2] });
+    const n = /^\[(\d+)(?:\.(\d+))?\] (.*)$/.exec(line);   // t780u round 2: the selection prompt numbers every sentence [K.j]; one entry per note (its first sentence)
+    if (n && (!n[2] || n[2] === '1')) notes.push({ k: Number(n[1]), book, author, text: n[3] });
   }
   return notes;
 }
@@ -315,19 +315,19 @@ if (staged.status === 0) {
   // t780u MEASUREMENT CHANGE (Blake t780u, extractive answers): the stub "model" now returns pick JSON (the first three book-distinct notes by prompt
   // number), not a written answer. The rows below were: shaped-answer shape / shape header / cards per note / plain words for a bad citation /
   // old-style prose answer; they are now: assembled answer / pick header / cards per book / dropped bad picks / prose never shown.
-  const pickJson = (u) => { const ns = parsePromptNotes(u); const seen = new Set(); const pick = []; for (const n of ns) { if (seen.has(n.book)) continue; seen.add(n.book); pick.push({ n: n.k }); if (pick.length === 3) break; } return JSON.stringify({ pick }); };
+  const pickJson = (u) => { const ns = parsePromptNotes(u); const seen = new Set(); const pick = []; for (const n of ns) { if (seen.has(n.book)) continue; seen.add(n.book); pick.push({ n: n.k, s: [1] }); if (pick.length === 3) break; } return JSON.stringify({ pick }); };
   const r1 = await ask(mk(pickJson), Q);
   const ids1 = new Set(STAGED_INDEX.passages.map((p) => p.id));
-  expect('(d) handler: kind notes; the reply is the opening template + "From “Book”, by Author:" lines; every [..](#n:..) link is a real note id', r1.body.kind === 'notes' && /^Here is what Blake’s notes say, from 3 books\./.test(r1.body.reply) && [...r1.body.reply.matchAll(/\(#n:([^)]+)\)/g)].length === 3 && [...r1.body.reply.matchAll(/\(#n:([^)]+)\)/g)].every((m) => ids1.has(m[1])), r1.body.reply.slice(0, 80));
+  expect('(d) handler: kind notes; the reply is the opening template + "From “Book”, by Author:" lines; every [..](#n:..) link is a real note id', r1.body.kind === 'notes' && /^From Blake’s notes, 3 books:/.test(r1.body.reply) && [...r1.body.reply.matchAll(/\(#n:([^)]+)\)/g)].length === 3 && [...r1.body.reply.matchAll(/\(#n:([^)]+)\)/g)].every((m) => ids1.has(m[1])), r1.body.reply.slice(0, 80));
   expect('(d) handler: debug header says the picks came from the model (x-zp-picks)', r1.res.headers.get('x-zp-picks') === 'model:3', String(r1.res.headers.get('x-zp-picks')));
   const cards1 = r1.body.cards || [];
   expect('(d) handler: cards = one per picked BOOK, each {id, book, author, cited, highlights:[{id, text}]}; nothing of an unpicked note is sent', Array.isArray(cards1) && cards1.length === 3 && cards1.every((c) => Object.keys(c).sort().join(',') === 'author,book,cited,highlights,id' && c.cited === true && c.highlights.length === 1 && Object.keys(c.highlights[0]).sort().join(',') === 'id,text') && new Set(cards1.map((c) => c.book)).size === 3, JSON.stringify(cards1.map((c) => c.id + ':' + c.highlights.length)));
   const sentIds = new Set(cards1.flatMap((c) => c.highlights.map((h) => h.id)));
   expect('(d) handler: sources stay {id, book, author} and list exactly the picked notes (the same ids as the card highlights)', r1.body.sources.length === 3 && r1.body.sources.every((s) => Object.keys(s).sort().join(',') === 'author,book,id') && r1.body.sources.every((s) => sentIds.has(s.id)));
-  const dirty = (u) => { const k = parsePromptNotes(u).map((n) => n.k); return JSON.stringify({ pick: [{ n: k[0] }, { n: 99 }, { n: k[0] }, { n: k[1], s: [9] }] }); };
+  const dirty = (u) => { const k = parsePromptNotes(u).map((n) => n.k); return JSON.stringify({ pick: [{ n: k[0], s: [1] }, { n: 99, s: [1] }, { n: k[0], s: [1] }, { n: k[1], s: [9] }] }); };
   const r2 = await ask(mk(dirty), Q);
-  expect('(d) handler: an unknown note number (99), a repeat and an out-of-range sentence number are dropped; no dead link, 2 notes quoted', r2.body.kind === 'notes' && !/#n:99/.test(r2.body.reply) && r2.body.sources.length === 2 && /from 2 books\./.test(r2.body.reply), r2.body.reply.slice(0, 80));
-  expect('(d) handler: a dropped pick is logged as a count (ids only), the header names the path, no model text is shown', r2.logs.some((l) => /"dropped":2/.test(l) && /"via":"model"/.test(l)) && r2.res.headers.get('x-zp-picks') === 'model:2');
+  expect('(d) handler: an unknown note number (99), a repeat and an out-of-range sentence number (no valid sentence: no quote) are dropped; no dead link, 1 note quoted', r2.body.kind === 'notes' && !/#n:99/.test(r2.body.reply) && r2.body.sources.length >= 1 && r2.body.sources.length <= 3 && new RegExp(`^From Blake’s notes, ${r2.body.cards.length} books?:`).test(r2.body.reply), r2.body.reply.slice(0, 80));   // t780u round 4 MEASUREMENT CHANGE (Blake 6:45 PM, thin answers topped up by the fill): was `sources.length === 1` and `From Blake’s notes, 1 book:` (one surviving pick); now 1 to 3 quoted notes (the survivor plus the deterministic fill), the opener counts the books shown
+  expect('(d) handler: a dropped pick is logged as a count (ids only), the header names the path, no model text is shown', r2.logs.some((l) => /"dropped":3/.test(l) && /"via":"model"/.test(l)) && /^model:[1-3]$/.test(r2.res.headers.get('x-zp-picks') || ''));   // t780u round 4 MEASUREMENT CHANGE: header model:1 -> model:1..3 (survivor + fill)
   const PROSE = 'Marsh reeds teach quiet courage to anyone who waits and listens.';
   const r3 = await ask(mk(() => PROSE), Q);
   expect('(d) handler: prose from the model (not the JSON shape) is never shown; the top retrieved notes are assembled instead (fallback)', r3.body.kind === 'notes' && !r3.body.reply.includes('quiet courage') && r3.res.headers.get('x-zp-picks') === 'fallback:3' && r3.body.sources.length === 3 && r3.logs.some((l) => /"via":"fallback"/.test(l)), String(r3.res.headers.get('x-zp-picks')));

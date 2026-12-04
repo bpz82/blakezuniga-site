@@ -28,7 +28,9 @@ export const RETRIEVAL = Object.freeze({
   // t780u (Blake t780u, audit: "several retrieved notes are 4-15 characters long"): a note of fewer words than this is never offered to the
   // model and never quoted (a label or a fragment is not an answer). 327 of 2,380 notes are shorter. The coverage decision (covered) is
   // computed before this filter, so the eval gates are unaffected; topK stays 12 (the filter runs before the cut to topK).
-  minNoteWords: 8,
+  // Round 4 (Blake 6:45 PM): 8 -> 6 so a short direct note ("Emotional discipline is a cornerstone of success.", 7 words) is offered and quotable.
+  // THE ONE OWNER of this number: shared/zp-chat-sources.js isQuotable and the checks READ it; no other file holds a copy.
+  minNoteWords: 6,
   // t737u hybrid (meaning) tunables; explained at HYBRID below.
   hybrid: Object.freeze({
     enabled: true,
@@ -210,6 +212,18 @@ function hitFor(built, i, score, cfg) {
 function offerable(built, ranked, cfg) {
   const min = cfg.minNoteWords || 0;
   return min ? ranked.filter(([i]) => countWords(built.docs[i].p.text) >= min) : ranked;
+}
+
+// t780u round 2: the question's content stems with their BM25 idf over this index, rarest first. A stem that no note holds is left out (no
+// sentence could match it). This is the ONE owner of "what are the question's topic words": the same tokenize() (stop list + stemming) and the
+// same idf as the ranking above; shared/zp-chat-sources.js reads it for the relevance gate. -> [{ stem, idf }]
+export function topicStems(index, question) {
+  const { N, postings } = indexFor(index);
+  if (!N) return [];
+  return [...new Set(tokenize(question))]
+    .map((stem) => { const post = postings.get(stem); return post ? { stem, idf: Math.log(1 + (N - post.length + 0.5) / (post.length + 0.5)) } : null; })
+    .filter(Boolean)
+    .sort((a, b) => b.idf - a.idf || (a.stem < b.stem ? -1 : 1));
 }
 
 // Returns { covered, hits }. hits: up to topK passages with score > 0, best first, each
