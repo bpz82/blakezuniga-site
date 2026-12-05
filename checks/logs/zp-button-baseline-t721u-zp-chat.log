@@ -1,0 +1,187 @@
+PASS modules present (shared/zp-chat-*.js, tools/build-zp-notes-index.mjs)
+PASS (g) stage script builds the layout from the fixture, verify exit 0
+{"ev":"zp-chat","kind":"none"}
+FAIL (a) a question matching a fixture passage gets kind notes: status 200 kind none
+FAIL (a) sources include that passage id and its book
+FAIL (a) exactly one engine call for a matched question: calls 0
+FAIL (a) the prompt handed to the engine contains the matched passage text
+PASS (a) the prompt does not contain an unrelated passage
+FAIL (a) the reply names the book the note came from: That isn’t in the notes. You can reach Blake directly at blake@blakezuniga.com.
+PASS (a) retrieval: the matched passage ranks first and is covered
+{"ev":"zp-chat","kind":"none"}
+PASS (b) off-topic question returns kind none
+PASS (b) contact is the email
+PASS (b) zero engine calls for an off-topic question
+PASS (b) the reply contains the email
+PASS (b) retrieval: no covered passage for a question with no matching words
+PASS (c) primary 429 -> secondary answers, engine id recorded
+PASS (c) primary network error -> secondary
+PASS (c) primary timeout -> secondary
+PASS (c) primary 429 + secondary 5xx -> third answers
+PASS (c) all engines fail -> kind unavailable (fail closed)
+PASS (c) engine with missing credentials is skipped, not fatal
+PASS (c) enabled:false is skipped (only the enabled engine is called)
+{"ev":"zp-chat","kind":"none"}
+FAIL (c) force header with ZP_CHAT_DEBUG=1: forced engine (first, groq-120b) not called, next engine (workers-ai) answers, X-ZP-Engine set: calls [[null,1]] engine null
+{"ev":"zp-chat","kind":"none"}
+FAIL (c) force header with ZP_CHAT_DEBUG unset does nothing (first engine groq-120b called, no X-ZP-Engine): calls [[null,1]]
+{"ev":"zp-chat","kind":"none"}
+FAIL (c) force header with ZP_CHAT_DEBUG=0 does nothing
+PASS (c) forcedEngineIds is empty unless debug is exactly "1"
+PASS (c) reader: chat shape
+PASS (c) reader: Responses shape skips reasoning
+PASS (c) reader: plain response string
+PASS (c) reader: reasoning-only output is malformed (moves on), never shown
+PASS (c) runner default list has exactly the three engines, all enabled, distinct
+{"ev":"zp-chat","kind":"denied"}
+PASS (d) gate denies by default: 403 with contact
+PASS (d) gate: ZP_CHAT_PREVIEW_OPEN unset/0 still denied
+PASS (d) gate hook null by default in shared/zp-chat-gate.js
+PASS (d) gate: membership hook allowed -> allowed
+PASS (d) gate: membership hook throwing -> denied
+PASS (d) denial body contains no stack text
+PASS (d) exception in retrieval -> calm 503 unavailable with contact
+PASS (d) exception: no stack text, no error message in body or logs
+{"ev":"zp-chat","kind":"invalid","reason":"body-size"}
+PASS (d) body over 8 KB -> invalid (400)
+{"ev":"zp-chat","kind":"invalid","reason":"message-type"}
+PASS (d) wrong type (message not a string) -> invalid
+{"ev":"zp-chat","kind":"invalid","reason":"message-long"}
+PASS (d) message over 500 characters -> invalid
+{"ev":"zp-chat","kind":"invalid","reason":"content-type"}
+PASS (d) wrong content type -> invalid
+{"ev":"zp-chat","kind":"invalid","reason":"json"}
+PASS (d) malformed JSON -> invalid
+{"ev":"zp-chat","kind":"none"}
+{"ev":"zp-chat","kind":"none"}
+{"ev":"zp-chat","kind":"rate","reason":"minute"}
+PASS (d) rate limit -> 429 with Retry-After
+FAIL (d) rate-limited request never reaches an engine: calls 0
+FAIL (d) key is sent only as the Authorization header to the engine
+PASS (d) no response body or log line contains the key value
+FAIL (d) failure path answers 503 unavailable with contact, no CORS header
+PASS (d) responses carry no-store, nosniff, JSON type
+PASS (d) GET -> 405
+PASS (d) validateInput: empty message invalid
+PASS (d) validateInput: control characters stripped
+PASS (d) validateInput: history capped to 6 turns and 800 chars
+PASS (d) limiter memory bound: with maxKeys 3 the oldest key is evicted and gets a fresh allowance
+PASS (d) LIMITS.store hook exists and is null (in-memory default)
+PASS (e) price question states $100 a month and $500 lifetime (from PERSONA.pricing)
+PASS (e) price copy uses the persona numbers
+PASS (e) coming-soon topics: mix philosophies and breakdowns, guitar lessons and philosophies
+PASS (e) contact set answer gives the email
+PASS (e) access set answer points to Apply for Access, no invented process
+PASS (e) what-is-ZP answer
+PASS (e) who-are-you: a librarian, not a person
+PASS (e) book count is computed from the index (fixture: 3 books)
+PASS (e) greeting and thanks answered as set answers
+PASS (e) an ordinary question is not a set answer
+      price literals in: (none)
+      email literal in: shared/zp-chat-persona.js
+PASS (e) combined MC: no typed price literal ($100 / $500 / monthly: 100 / lifetime: 500) in any source file; PERSONA.pricing equals shared/zp-pay-config.js PLANS
+PASS (e) contact email literal in exactly one source file
+PASS (e) API path literal lives in the contract only
+PASS (f) passages handed to the prompt are clipped to maxPassageChars
+PASS (f) worst-case grounded prompt <= 2500 estimated tokens (measured 2407)
+PASS (f) estimator is a pure chars/4 rule
+PASS (f) system prompt has the prompt-injection guard
+PASS (f) system prompt has the persona facts ($100, $500, mix philosophies, guitar lessons, every book)
+PASS (f) system prompt tells the model the not-in-notes sentinel and to answer only from the notes
+PASS (f) system prompt says it is not a person and never reveals keys
+PASS (f) retrieval tunables are in one frozen object
+PASS (f) tokenizer: unicode letters kept, empty and one-word input handled
+PASS (f) one-word input tokenizes
+PASS (g) five long sentences chosen from the real notes (read only)
+PASS (g) none of the 5 real sentences appears in any tracked or unignored worktree file (1288 files scanned)
+PASS (g) none of the 5 real sentences appears under the staged site/
+PASS (g) staged layout: index sits beside functions/ and shared/, not under site/
+PASS (g) staged wrangler.jsonc names the AI binding and no key
+PASS (g) go-live (c): staged wrangler.jsonc is exactly name/compatibility_date/pages_build_output_dir/ai/kv_namespaces/vars/env.preview (go-live b: vars = the one production link-origin flag "1", none under env.preview); top-level kv = [log, members] production ids, env.preview kv = [log, members] preview ids, four distinct 32-hex ids, no vars/secrets
+PASS (g) staged site has no CNAME, checks/, tools/, functions/
+PASS (h) F1 workers-ai run input keys are exactly the documented set (messages, max_tokens)
+PASS (h) F1 workers-ai model is @cf/openai/gpt-oss-20b and max_tokens is its engine budget
+PASS (h) F1 workers-ai output budget is larger than groq (reasoning shares max_tokens)
+PASS (h) F1 tolerant parser still reads chat choices
+PASS (h) F1 tolerant parser still reads Responses output[]
+PASS (h) F1 tolerant parser still reads output_text
+PASS (h) F1 tolerant parser still reads response
+{"ev":"zp-chat","kind":"none"}
+FAIL (h) F1b debug=1: trail lists engine ids with reason codes and the top-level keys of a malformed output: null
+FAIL (h) F1b trail never carries response content or env values
+{"ev":"zp-chat","kind":"none"}
+FAIL (h) F1b trail shows http-400 then ok: null
+{"ev":"zp-chat","kind":"none"}
+PASS (h) F1b debug unset: no trail header
+{"ev":"zp-chat","kind":"none"}
+PASS (h) F1b debug=0: no trail header
+PASS (h) F2 note question is not a set answer: How does Marcus apply reason to anger?
+PASS (h) F2 note question is not a set answer: What does the author say about the cost of fear?
+PASS (h) F2 note question is not a set answer: Which note talks about contact with the sea?
+PASS (h) F2 note question is not a set answer: How much of Meditations is about death?
+PASS (h) F2 note question is not a set answer: How do I apply stoicism at work?
+PASS (h) F2 note question is not a set answer: How do I join my thoughts together?
+PASS (h) F2 note question is not a set answer: How much does it cost to be free?
+PASS (h) F2 note question is not a set answer: What do the notes say about lifetime access to wisdom?
+PASS (h) F2 note question is not a set answer: What is this idea of eternal recurrence?
+PASS (h) F2 note question is not a set answer: Who are you meant to become, per Nietzsche?
+PASS (h) F2 note question is not a set answer: how can I get in touch with my emotions?
+PASS (h) F2 note question is not a set answer: Is there anything about upcoming change?
+PASS (h) F2 note question is not a set answer: How many books did Seneca write?
+PASS (h) F2 set question still matches access: How do I get access?
+PASS (h) F2 set question still matches access: how can I join
+PASS (h) F2 set question still matches access: How do I apply?
+PASS (h) F2 set question still matches price: How much does it cost?
+PASS (h) F2 set question still matches price: how much is zp
+PASS (h) F2 set question still matches price: What's the price?
+PASS (h) F2 set question still matches price: what is the pricing
+PASS (h) F2 set question still matches contact: How do I contact Blake?
+PASS (h) F2 set question still matches contact: contact blake
+PASS (h) F2 set question still matches who-are-you: Who are you?
+PASS (h) F2 set question still matches what-is-zp: What is this?
+PASS (h) F2 set question still matches what-is-zp: What is Zuniga Philosophy?
+PASS (h) F2 set question still matches access: How can I apply?
+PASS (h) F2 set question still matches access: How do I join?
+PASS (h) F2 set question still matches coming-soon: What's coming soon?
+PASS (h) F2 set question still matches count: How many books are in the collection?
+PASS (h) F2 set question still matches greeting: hi
+PASS (h) F2 set question still matches thanks: thanks
+PASS (h) F3 short message + 9000-char extra field -> invalid body-size (validateInput)
+PASS (h) F3 handler: same body -> kind invalid, reason body-size
+{"ev":"zp-chat","kind":"invalid","reason":"body-size"}
+PASS (h) F3 Content-Length over the cap is refused before request.text() is read
+PASS (h) F4 no assistant or system role is forwarded from history
+PASS (h) F4 a prior assistant turn is labeled as unverified data
+PASS (h) F4 each history turn is clipped to the cap
+PASS (h) F4 system prompt tells the model history is data
+{"ev":"zp-chat","kind":"none"}
+FAIL (h) F4 sources are {id, book, author} only, no passage text
+PASS (h) F4 a 5000-character model reply never reaches the answer; the reply stays within LIMITS.maxReplyChars
+FAIL (h) F4 the engine call carried no assistant role
+PASS (h) F5 eviction never drops the global counter (globalPerDay still enforced after many keys)
+PASS (i) "What do the notes say about discipline?" is covered and hits a passage with the word
+PASS (i) "What does Seneca say about time?" stays uncovered (Seneca is not in the index)
+PASS (i) topical "Tell me about patience" is covered
+PASS (i) topical "Does Blake mention the garden?" is covered
+PASS (i) topical "What do the quotes say about the forge?" is covered
+PASS (i) topical "Any highlights on iron and shape?" is covered
+PASS (i) topical "Please show me something about the walnut" is covered
+PASS (i) off-topic "What's the weather in Paris?" stays uncovered
+PASS (i) off-topic "Please give me a recipe for pancakes" stays uncovered
+PASS (i) off-topic "Who won the football game last night?" stays uncovered
+PASS (i) "thought" and "philosophy" are not dropped as filler (can be the topic)
+PASS (i) filler words are dropped: notes say what does about
+PASS (j) shared/zp-chat-sources.js present, QUOTED frozen
+PASS (j) a reply quoting two of six hits lists exactly those two, in retrieval order
+PASS (j) live shape: Meditations n0052 and n0027 quoted -> exactly 2 sources
+PASS (j) a paraphrase that names the book lists only the first hit of that book
+PASS (j) an unrelated reply lists no sources
+PASS (j) empty reply or no hits -> []
+PASS (j) curly quotes and apostrophes still match
+PASS (j) ellipsis variants match on each side, a run never spans the ellipsis
+PASS (j) maxSources caps the list
+PASS (j) results are the hit objects only (no new text)
+{"ev":"zp-chat","kind":"notes","engine":"none","via":"fallback","path":"fallback","picksBefore":2,"picksAfter":2,"filled":0,"picks":2,"books":2,"words":32,"dropped":0,"gates":{"unknown":0,"repeat":0,"unquotable":0,"nosentence":0,"offtopic":0,"referent":0,"cap":0},"meaning":false,"parse":"all-engines-invalid"}
+PASS (j) handler: sources hold only the two picked notes
+PASS (j) handler: sources stay {id, book, author}
+FAIL t721u-zp-chat (16 failing, 147 passing)

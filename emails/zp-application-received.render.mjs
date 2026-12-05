@@ -38,6 +38,8 @@ export const SIGNATURE_HEIGHT = Math.round((SIGNATURE.natural.height * SIGNATURE
 // The sender's subject line (t760u, Blake): THE ONE COPY. Email 1 has one subject, no variants. Future sends import these.
 export const SUBJECT = 'Zuniga Philosophy';
 export function subject() { return SUBJECT; }
+// The clean URL of emails/zp-application-received.html on the site (the Pages ASSETS binding serves it without '.html'): the ONE copy; the sender reads it.
+export const TEMPLATE_PATH = '/emails/zp-application-received';
 
 // The token values for one applicant. applicant: { name }. opts: { heroUrl?, signatureUrl? } (the sender passes absolute https
 // URLs; the preview uses the relative paths below, from emails/).

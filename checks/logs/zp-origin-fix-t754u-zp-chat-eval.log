@@ -1,0 +1,26 @@
+PASS modules present (tools/zp-chat-eval-questions.mjs, shared/zp-chat-*.js)
+PASS loadEvalQuestions loads and validates every part file
+info questions 366 {"theme":142,"author":58,"book":68,"offtopic":80,"edge":18}
+PASS >= 300 questions (366)
+PASS >= 120 theme questions (142)
+PASS >= 70 offtopic questions (80)
+PASS >= 10 edge questions (18)
+PASS author (58) and book (68) questions exist
+PASS every topical question expects answer, every offtopic / edge expects none
+PASS no question equals a calibration probe or check question (held out)
+PASS theme questions vary: > 10 one-word, > 10 lowercase-no-question-mark, > 5 with 15+ words
+PASS split: dev 244 + holdout 122 = all, disjoint
+PASS split: deterministic (same sets for a reversed input)
+PASS split: ~2/3 dev per kind (within 1 question)
+PASS split: both halves hold every kind
+PASS split: no Math.random in the loader
+PASS loader: a valid dir loads
+PASS loader: not an array / bad JSON / empty dir
+PASS loader: missing id / q / bad kind / bad expect / kind-expect mismatch all throw
+PASS loader: q longer than 300 throws
+PASS loader: duplicate id (also across files) and duplicate text (case-insensitive) throw
+PASS loader: a calibration probe / check question throws (held out)
+PASS loader: author / book questions need author / title
+SKIP every author and every book of the index has >= 2 author / book questions (real index absent)
+SKIP real rows (engine decision on every eval question) (private data absent in /workspace/website/preview-zp-button/zp-chat-data)
+PASS t754u-zp-chat-eval 22 PASS 0 FAIL

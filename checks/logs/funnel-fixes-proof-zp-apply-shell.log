@@ -1,0 +1,169 @@
+
+== 0. files
+ok   file shared/zp-access-offer.js exists
+ok   file shared/zp-email-check.js exists
+ok   file shared/zp-apply-validate.js exists
+ok   file shared/zp-apply-form.js exists
+ok   file functions/api/zp-apply.js exists
+ok   file emails/zp-24h-access.html exists
+ok   file emails/zp-24h-access.render.mjs exists
+ok   file emails/zp-24h-access-preview.html exists
+ok   file zp-member/notes/index.html exists
+ok   file assets/email-placeholders/hero.png exists
+ok   file assets/email-placeholders/photo-1.png exists
+ok   file assets/email-placeholders/photo-2.png exists
+ok   file assets/email-placeholders/photo-3.png exists
+ok   notes (member landing) page is noindex and under 12 KB (t787u RE-TARGET of the welcome-page row; same bound) -- 4326 B
+
+== 1. checkEmail (typo / TLD / shape)
+ok   zp-email-check.js imports in Node (pure)
+ok   'alex@gmail.con' flagged + corrected: ok false, reason typo, suggestion alex@gmail.com -- {"ok":false,"email":"alex@gmail.con","suggestion":"alex@gmail.com","reason":"typo"}
+ok   'alex@gmail.cmo' -> alex@gmail.com
+ok   'alex@gmial.com' -> alex@gmail.com
+ok   'alex@gmal.com' -> alex@gmail.com
+ok   'alex@yaho.com' -> alex@yahoo.com
+ok   'alex@hotmial.com' -> alex@hotmail.com
+ok   'alex@hotmail.con' -> alex@hotmail.com
+ok   'alex@icloud.con' -> alex@icloud.com
+ok   'alex@outlok.com' -> alex@outlook.com
+ok   'alex@gmail.co' -> alex@gmail.com
+ok   'alex@gmail.om' -> alex@gmail.com (the real slip: big mail domains with .om)
+ok   'a@yahoo.om', 'a@hotmail.om', 'a@outlook.om', 'a@icloud.om' are flagged and corrected
+ok   'alex@gmail.nte' -> alex@gmail.net
+ok   Oman's real ending is NOT a typo: a@gov.om and someone@omantel.net.om are ok as typed
+ok   'alex@gmail.com' is ok with no suggestion
+ok   'a.b+tag@sub.example.co.uk' is ok with no suggestion
+ok   domain lower-cased, local part untouched (Alex.B+X@GMAIL.COM -> Alex.B+X@gmail.com)
+ok   local part untouched in a typo suggestion (Alex.B+X@GMAIL.CON -> Alex.B+X@gmail.com)
+ok   shape blocked: "alex"
+ok   shape blocked: "alex@"
+ok   shape blocked: "@gmail.com"
+ok   shape blocked: "al ex@gmail.com"
+ok   shape blocked: "a@b"
+ok   shape blocked: "a..b@gmail.com"
+ok   shape blocked: ".a@gmail.com"
+ok   shape blocked: "a@gmail..com"
+ok   shape blocked: "a@.com"
+ok   shape blocked: "a@gmail.com."
+ok   shape blocked: "a@gmail,com"
+ok   shape blocked: "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+ok   shape blocked: "a@@gmail.com"
+ok   shape blocked: 42
+ok   shape blocked: ""
+ok   'x@y.z1' blocked (tld: non-letters) -- {"ok":false,"email":"x@y.z1","suggestion":null,"reason":"tld"}
+ok   'x@y.z' blocked (tld shorter than 2)
+ok   'x@y.123' blocked (numeric tld)
+ok   'x@host.invalid' blocked (reserved)
+ok   'x@host.localhost' blocked (reserved)
+ok   'x@box.internal' blocked (reserved)
+ok   'x@xn--p1ai.xn--p1ai' (punycode) is allowed
+ok   typo tables are frozen and exported once (EMAIL_TYPOS)
+
+== 2. offer copy and numbers (shared/zp-access-offer.js)
+ok   zp-access-offer.js imports in Node (pure)
+ok   offerLine() equals the exact offer copy -- Test it out for 24 hours, see if it's useful to you.
+ok   t728u MC: ZP_OFFER frozen with trialHours 24 only (no price field, no colour; the prices live in shared/zp-access-prices.js ZP_PRICE)
+ok   pricingLine() (zp-access-prices.js, t728u MC) carries the 500 and 100 -- Lifetime membership $500 · Monthly $100
+ok   t727u MC: the landing (dark) theme goldFill equals GOLD_TITLE.color in shared/gold-title.js (one gold, parity proof) -- #ffc04d
+ok   t774u-2: emails/zp-approved.html holds Blake's exact sentence exactly once -- 1
+ok   no offer sentence / offer numbers in any other shared / function / email / ZP file (t728u: the trial hours live in shared/zp-access-offer.js, the prices only in shared/zp-access-prices.js)
+
+== 3. validateSubmission (shared/zp-apply-validate.js)
+ok   zp-apply-validate.js imports in Node (pure)
+ok   valid submission ok, no bot, no errors -- {}
+ok   10-digit US number normalised to +1 E.164, original kept -- {"phone":"(555) 123-4567","phoneE164":"+15551234567","email":"alex@gmail.com","name":"Alex","paragraph":"I want to read the notes for a week to see if they help my songwriting."}
+ok   a + number keeps its E.164
+ok   phone with letters rejected
+ok   phone under 7 digits rejected
+ok   phone over 15 digits rejected
+ok   missing phone -> required
+ok   email typo blocks and gives the suggestion
+ok   paragraph under the minimum rejected
+ok   paragraph over 2000 rejected
+ok   name over 100 rejected
+ok   t733u MC: name is REQUIRED (blank -> required message, not ok; was: optional, blank -> null)
+ok   honeypot filled -> bot, nothing else
+ok   control characters stripped from the paragraph
+ok   wrong type (object) for phone -> type error, no crash
+ok   non-object body -> form error
+ok   t733u MC (paragraphMin 20 -> 50): limits object frozen and has the numbers the form uses
+
+== 4. functions/api/zp-apply.js (sending off, temp copy; stub true = mocked, nothing else)
+ok   functions/api/zp-apply.js imports in Node
+ok   valid POST -> 200 mocked -- 200 {"ok":true,"mocked":true,"message":"Thanks. We got your request and will be in touch."}
+ok   valid POST makes no fetch() and reads no env
+ok   response headers: application/json, Cache-Control no-store, no CORS wildcard
+ok   alex@gmail.con -> 422 with suggestion alex@gmail.com (never a success) -- {"ok":false,"errors":{"email":"Fix the email address to continue."},"field":"email","suggestion":"alex@gmail.com"}
+ok   honeypot filled -> 200 generic, nothing done (no fetch)
+ok   GET -> 405 with Allow: POST
+ok   text/plain -> 415
+ok   oversize body (declared) -> 413
+ok   oversize body (streamed, no length) -> 413
+ok   invalid JSON -> 400
+ok   missing phone -> 422 with errors.phone -- {"ok":false,"errors":{"phone":"This field is required."}}
+ok   missing paragraph -> 422 with errors.paragraph
+ok   Origin not the same origin -> 403
+ok   same Origin -> 200 mocked
+ok   422 never echoes the whole submission back
+ok   thrown error -> 500 generic, no stack -- {"ok":false,"error":"Something went wrong. Please try again."}
+ok   zero fetch() calls across the whole run -- fetch calls: 0
+ok   stub flag line found exactly once in the function
+ok   stub false -> 501 {ok:false, error:"not wired"} -- 501 {"ok":false,"error":"not wired"}
+
+== 5. source greps (secrets, env, fetch, globals, storage, copy)
+ok   no secret-looking string in functions/api/zp-apply.js
+ok   no secret-looking string in shared/zp-access-offer.js
+ok   no secret-looking string in shared/zp-email-check.js
+ok   no secret-looking string in shared/zp-apply-validate.js
+ok   no secret-looking string in shared/zp-apply-form.js
+ok   no secret-looking string in emails/zp-24h-access.render.mjs
+ok   no secret-looking string in emails/zp-24h-access.html
+ok   no secret-looking string in emails/zp-24h-access-preview.html
+ok   no secret-looking string in zp-member/notes/index.html
+ok   function: no process.env and no bracket read of env outside comments
+ok   function: no fetch( call outside comments
+ok   function: no console output of the submission
+ok   function: no KV / D1 / R2 / Resend / Twilio call
+ok   form: no localStorage / sessionStorage / cookie writes
+ok   form: no console output (no values logged)
+ok   no window.__ global in any new file or the page wiring
+ok   no window. assignment in the new shared modules (no new globals)
+ok   consent line present exactly once (form copy, EXACT) -- 1
+ok   paragraph label present exactly once (form copy, EXACT) -- 1
+ok   consent line is not re-typed in any other file
+FAIL success / failure copy present once each (form)
+ok   t733u MC: the gold submit label is COPY.submit 'Submit Application' (once); the form never types the cover label 'Apply for Access' (the title still reads the page button)
+ok   form: honeypot is aria-hidden, tabindex -1, named website
+ok   form: field order phone, email, name, paragraph
+ok   form: phone type tel + autocomplete tel + inputmode tel
+ok   form: email type email, autocapitalize off, autocorrect off, spellcheck false
+ok   form: inputs 16px+ and targets 44px+ (iOS no-zoom, touch)
+ok   form: every visible input / textarea carries class zpa-input (the 16px font rule applies to all of them) -- 4 field lines
+ok   form: reduced motion gates the animation
+ok   form: no "use what I typed" option anywhere (typo / tld are a hard block)
+ok   form: ZP_APPLY.enabled flag exists exactly once
+
+== 6. pop-out and page wiring
+ok   zp-landing.js has exactly one mount line for the apply form
+ok   the mount is caught (a failed import cannot break the page)
+ok   enabled flag line found exactly once
+node:internal/modules/esm/resolve:272
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/tmp/zp-apply-popout-NkRKSU/shared/zp-email-personalize.js' imported from /tmp/zp-apply-popout-NkRKSU/shared/zp-apply-form.js
+    at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+    at moduleResolve (node:internal/modules/esm/resolve:879:10)
+    at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+    at ModuleLoader.resolveSync (node:internal/modules/esm/loader:763:56)
+    at #resolve (node:internal/modules/esm/loader:687:17)
+    at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:607:35)
+    at ModuleJob.syncLink (node:internal/modules/esm/module_job:276:33)
+    at ModuleJob.link (node:internal/modules/esm/module_job:381:17) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///tmp/zp-apply-popout-NkRKSU/shared/zp-email-personalize.js'
+}
+
+Node.js v24.22.1

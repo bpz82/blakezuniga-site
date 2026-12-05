@@ -1,6 +1,6 @@
 /*
  * shared/zp-email-personalize.js (t716u, Blake t716u: "each applicant's access email must be personally tailored").
- * Pure: no DOM, no network, no side effects, no env. The ONE owner of the personal wording of the 24-hour email.
+ * Pure: no DOM, no network, no side effects, no env. The ONE owner of the personal wording of the access emails and of firstName() (also read by the apply form's thank-you heading, which ships on the cover: keep offer wording out of this file's comments).
  *
  * Readers (none of them re-types a limit or a sentence frame):
  *   - emails/zp-24h-access.render.mjs  (variantValues -> first_name, full_name, personal_line, the invite note)

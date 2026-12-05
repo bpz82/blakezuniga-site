@@ -20,6 +20,7 @@
 import { checkEmail } from './zp-email-check.js';
 import { validateSubmission, VALIDATION_MESSAGES, HONEYPOT_FIELD, ZP_APPLY_LIMITS } from './zp-apply-validate.js';
 import { themeBlock } from './zp-theme.js';
+import { firstName, PERSONALIZE } from './zp-email-personalize.js';
 
 // THE pop-in flag and the wiring. enabled=false: the page's Apply button does nothing (no listener is added).
 export const ZP_APPLY = Object.freeze({
@@ -46,8 +47,11 @@ const COPY = Object.freeze({
   sending: 'Sending…',
   invalid: 'Please fix the highlighted fields.',
   failure: "Couldn't send that right now, please try again.",
-  successTitle: "You're in the queue",
-  successBody: 'Thanks. We have your request and will be in touch. We will text you soon.',
+  // pt836u (Blake, live test): the success state reads "<first name>, thank you." then the body. The first name comes from the Name field
+  // through firstName() (shared/zp-email-personalize.js); no usable name -> thankBlank. Both frames live here once.
+  thankName: (n) => `${n}, thank you.`,
+  thankBlank: 'Thank you.',
+  successBody: 'We got your request and will reach out soon.',
   done: 'Close',
 });
 
@@ -86,7 +90,7 @@ textarea.zpa-input{min-height:112px;resize:vertical;}
 .zpa-form-err{margin:10px 2px 0;font-size:15px;line-height:1.35;color:var(--zp-error);}
 .zpa-done h3{margin:0 0 10px;font-family:var(--zp-font-title);font-weight:400;font-size:26px;color:var(--zp-gold-ink);outline:none;}
 .zpa-done p{margin:0 0 18px;font-size:17px;line-height:1.5;color:var(--zp-ink-soft);}
-.zpa-done .zpa-submit{display:inline-block;width:auto;min-width:50%;}
+.zpa-done .zpa-submit{display:block;width:50%;margin-left:auto;margin-right:auto;}
 @media (prefers-reduced-motion: no-preference){
   .zpa-sheet{animation:zpa-in .28s ease-out both;}
   .zpa-submit::after{animation:zpa-sheen 3.6s ease-in-out infinite;}
@@ -162,7 +166,13 @@ function createController(doc, trigger) {
   const refreshCount = () => { refs.count.textContent = COPY.count(refs.fields.paragraph.input.value.trim().length, ZP_APPLY_LIMITS.paragraphMin); };
   const refreshSubmit = () => { if (!busy) refs.submit.disabled = !validateSubmission(currentBody()).ok; };
 
-  const showDone = () => {
+  // the success heading for the name that was submitted (captured BEFORE the form resets). textContent only: a hostile name stays plain text.
+  const thanksFor = (rawName) => {
+    const n = firstName(rawName, '');
+    return n === PERSONALIZE.firstNameFallback ? COPY.thankBlank : COPY.thankName(n);
+  };
+  const showDone = (submittedName) => {
+    refs.doneTitle.textContent = thanksFor(submittedName);
     refs.form.hidden = true;
     refs.done.hidden = false;
     refs.form.reset();
@@ -198,7 +208,7 @@ function createController(doc, trigger) {
     busy = false;
     refs.submit.textContent = COPY.submit;
     refreshSubmit();
-    if (res && res.ok && data && data.ok === true) { showDone(); return; }
+    if (res && res.ok && data && data.ok === true) { showDone(body.name); return; }
     if (res && res.status === 422 && data && data.errors) {
       for (const k of Object.keys(data.errors)) if (refs.fields[k]) setErr(k, data.errors[k]);
       if (data.field === 'email' && data.suggestion) showNotice(data.suggestion);
@@ -275,7 +285,7 @@ function createController(doc, trigger) {
     form.addEventListener('submit', onSubmit);
     form.addEventListener('input', () => { refreshCount(); refreshSubmit(); });
 
-    const doneTitle = h(doc, 'h3', { tabindex: -1, text: COPY.successTitle });
+    const doneTitle = h(doc, 'h3', { tabindex: -1, text: COPY.thankBlank });
     const done = h(doc, 'div', { class: 'zpa-done', hidden: true }, [
       doneTitle,
       h(doc, 'p', { text: COPY.successBody }),

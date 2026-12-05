@@ -1,0 +1,141 @@
+ok   apps-row.js exists and exports rowLayout / activeDot
+ok   no shrink: vw 360 count 3 sc 1: size 81 == 81, label 12.96px == 12.96
+ok   no shrink: vw 360 count 3 sc 1.16: size 81 == 81, label 12.96px == 12.96
+ok   no shrink: vw 360 count 4 sc 1: size 81 == 81, label 12.96px == 12.96
+ok   no shrink: vw 360 count 4 sc 1.16: size 81 == 81, label 12.96px == 12.96
+ok   no shrink: vw 360 count 5 sc 1: size 81 == 81, label 12.96px == 12.96
+ok   no shrink: vw 360 count 5 sc 1.16: size 81 == 81, label 12.96px == 12.96
+ok   no shrink: vw 360 count 6 sc 1: size 81 == 81, label 12.96px == 12.96
+ok   no shrink: vw 360 count 6 sc 1.16: size 81 == 81, label 12.96px == 12.96
+ok   no shrink: vw 393 count 3 sc 1: size 88 == 88, label 14.08px == 14.08
+ok   label >= 14px at 393 (count 3, sc 1)
+ok   no shrink: vw 393 count 3 sc 1.16: size 88 == 88, label 14.08px == 14.08
+ok   label >= 14px at 393 (count 3, sc 1.16)
+ok   no shrink: vw 393 count 4 sc 1: size 88 == 88, label 14.08px == 14.08
+ok   label >= 14px at 393 (count 4, sc 1)
+ok   no shrink: vw 393 count 4 sc 1.16: size 88 == 88, label 14.08px == 14.08
+ok   label >= 14px at 393 (count 4, sc 1.16)
+ok   no shrink: vw 393 count 5 sc 1: size 88 == 88, label 14.08px == 14.08
+ok   label >= 14px at 393 (count 5, sc 1)
+ok   no shrink: vw 393 count 5 sc 1.16: size 88 == 88, label 14.08px == 14.08
+ok   label >= 14px at 393 (count 5, sc 1.16)
+ok   no shrink: vw 393 count 6 sc 1: size 88 == 88, label 14.08px == 14.08
+ok   label >= 14px at 393 (count 6, sc 1)
+ok   no shrink: vw 393 count 6 sc 1.16: size 88 == 88, label 14.08px == 14.08
+ok   label >= 14px at 393 (count 6, sc 1.16)
+ok   no shrink: vw 430 count 3 sc 1: size 97 == 97, label 15.52px == 15.52
+ok   no shrink: vw 430 count 3 sc 1.16: size 97 == 97, label 15.52px == 15.52
+ok   no shrink: vw 430 count 4 sc 1: size 97 == 97, label 15.52px == 15.52
+ok   no shrink: vw 430 count 4 sc 1.16: size 97 == 97, label 15.52px == 15.52
+ok   no shrink: vw 430 count 5 sc 1: size 97 == 97, label 15.52px == 15.52
+ok   no shrink: vw 430 count 5 sc 1.16: size 97 == 97, label 15.52px == 15.52
+ok   no shrink: vw 430 count 6 sc 1: size 97 == 97, label 15.52px == 15.52
+ok   no shrink: vw 430 count 6 sc 1.16: size 97 == 97, label 15.52px == 15.52
+ok   no shrink: vw 768 count 3 sc 1: size 129 == 129, label 20.64px == 20.64
+ok   label >= 16px at desktop 768 (count 3)
+ok   no shrink: vw 768 count 3 sc 1.16: size 129 == 129, label 20.64px == 20.64
+ok   label >= 16px at desktop 768 (count 3)
+ok   no shrink: vw 768 count 4 sc 1: size 129 == 129, label 20.64px == 20.64
+ok   label >= 16px at desktop 768 (count 4)
+ok   no shrink: vw 768 count 4 sc 1.16: size 129 == 129, label 20.64px == 20.64
+ok   label >= 16px at desktop 768 (count 4)
+ok   no shrink: vw 768 count 5 sc 1: size 129 == 129, label 20.64px == 20.64
+ok   label >= 16px at desktop 768 (count 5)
+ok   no shrink: vw 768 count 5 sc 1.16: size 129 == 129, label 20.64px == 20.64
+ok   label >= 16px at desktop 768 (count 5)
+ok   no shrink: vw 768 count 6 sc 1: size 129 == 129, label 20.64px == 20.64
+ok   label >= 16px at desktop 768 (count 6)
+ok   no shrink: vw 768 count 6 sc 1.16: size 129 == 129, label 20.64px == 20.64
+ok   label >= 16px at desktop 768 (count 6)
+ok   no shrink: vw 1280 count 3 sc 1: size 129 == 129, label 20.64px == 20.64
+ok   label >= 16px at desktop 1280 (count 3)
+ok   no shrink: vw 1280 count 3 sc 1.16: size 129 == 129, label 20.64px == 20.64
+ok   label >= 16px at desktop 1280 (count 3)
+ok   no shrink: vw 1280 count 4 sc 1: size 129 == 129, label 20.64px == 20.64
+ok   label >= 16px at desktop 1280 (count 4)
+ok   no shrink: vw 1280 count 4 sc 1.16: size 129 == 129, label 20.64px == 20.64
+ok   label >= 16px at desktop 1280 (count 4)
+ok   no shrink: vw 1280 count 5 sc 1: size 129 == 129, label 20.64px == 20.64
+ok   label >= 16px at desktop 1280 (count 5)
+ok   no shrink: vw 1280 count 5 sc 1.16: size 129 == 129, label 20.64px == 20.64
+ok   label >= 16px at desktop 1280 (count 5)
+ok   no shrink: vw 1280 count 6 sc 1: size 129 == 129, label 20.64px == 20.64
+ok   label >= 16px at desktop 1280 (count 6)
+ok   no shrink: vw 1280 count 6 sc 1.16: size 129 == 129, label 20.64px == 20.64
+ok   label >= 16px at desktop 1280 (count 6)
+ok   no shrink: vw 1920 count 3 sc 1: size 129 == 129, label 20.64px == 20.64
+ok   label >= 16px at desktop 1920 (count 3)
+ok   no shrink: vw 1920 count 3 sc 1.16: size 129 == 129, label 20.64px == 20.64
+ok   label >= 16px at desktop 1920 (count 3)
+ok   no shrink: vw 1920 count 4 sc 1: size 129 == 129, label 20.64px == 20.64
+ok   label >= 16px at desktop 1920 (count 4)
+ok   no shrink: vw 1920 count 4 sc 1.16: size 129 == 129, label 20.64px == 20.64
+ok   label >= 16px at desktop 1920 (count 4)
+ok   no shrink: vw 1920 count 5 sc 1: size 129 == 129, label 20.64px == 20.64
+ok   label >= 16px at desktop 1920 (count 5)
+ok   no shrink: vw 1920 count 5 sc 1.16: size 129 == 129, label 20.64px == 20.64
+ok   label >= 16px at desktop 1920 (count 5)
+ok   no shrink: vw 1920 count 6 sc 1: size 129 == 129, label 20.64px == 20.64
+ok   label >= 16px at desktop 1920 (count 6)
+ok   no shrink: vw 1920 count 6 sc 1.16: size 129 == 129, label 20.64px == 20.64
+ok   label >= 16px at desktop 1920 (count 6)
+ok   393 x 4 tiles sc 1: overflows
+ok   393 x 4 tiles sc 1: peek 0.45 of a tile in 0.25..0.6
+ok   393 x 4 tiles sc 1: 2 dots (maxScroll clamps tile 2/3 snaps), fade on, not centred
+ok   393 x 4 tiles sc 1: leading pad within 8..56 px (first tile still near the left margin)
+ok   393 x 4 tiles sc 1.16: overflows
+ok   393 x 4 tiles sc 1.16: peek 0.30 of a tile in 0.25..0.6
+ok   393 x 4 tiles sc 1.16: 2 dots (maxScroll clamps tile 2/3 snaps), fade on, not centred
+ok   393 x 4 tiles sc 1.16: leading pad within 8..56 px (first tile still near the left margin)
+ok   1280 x 4 tiles fits: overflow false, no dots, no fade, no peek, centred
+ok   1280 x 4 tiles: row is centred (equal left / right space)
+ok   1920 x 4 tiles fits: overflow false, no dots, no fade, no peek, centred
+ok   1920 x 4 tiles: row is centred (equal left / right space)
+ok   activeDot: 0 at rest, last at the far end, middle follows scroll
+ok   pagePositions 393/4 tiles: [0, 88] -> 2 dots, nearest-active
+ok   360 x 6 tiles: 4 dots = reachable pages (0,97,194,255), expected 4
+ok   harness.js no longer shrinks tiles (no `size = Math.max(... fit)`, no `size > fit`)
+ok   harness.js still has the phone / desktop tile size formulas
+ok   harness.js imports rowLayout from apps-row.js and calls it in layout()
+ok   harness.js no JS scroll offset var (`let scroll`) any more; tiles live in the native track
+ok   wheel handler maps deltaY to horizontal only while overflowing (maxScroll > 0), non-passive, preventDefault
+ok   keyboard focus scrolls the focused tile into view
+ok   a drag by ANY pointer type (mouse, touch, pen; start not gated on s.mouse) scrolls the track and never clicks (lastDrag guard)
+ok   dots element has an aria-label, buttons have aria-labels, click scrolls to the tile
+ok   reduced motion: dot jump uses behavior 'auto' (no smooth animation)
+ok   fades and dots only while overflowing: zg-more-left / zg-more-right gated on lay.overflow && maxScroll > 0; dots hidden when it fits
+ok   active dot updates on scroll (scroll listener -> updateScrollState)
+ok   CSS .zg-track has scroll-snap-type x (mandatory / proximity)
+ok   CSS .zg-track hides the scrollbar (scrollbar-width none + ::-webkit-scrollbar display none)
+ok   CSS .zg-track overscroll-behavior-x contain + touch-action pan-x
+ok   CSS overflow-x auto/scroll on the row only when .zg-scrollable
+ok   CSS scroll-snap-align start on tiles (when scrollable) and tiles use touch-action pan-x then
+ok   CSS mask-image fade classes .zg-more-right / .zg-more-left (and both) live on the NON-scrolling .zg-trackwrap, never on the scroller .zg-track
+ok   pass4: .zg-trackwrap has explicit mask-size 100% 100% + mask-repeat no-repeat
+ok   pass4: track fills the wrapper (height 100%), wrapper is pointer-events none
+ok   pass4: both-sides fade is a valid 4-stop gradient with an opaque middle and non-zero alpha ends
+ok   pass4: harness.js puts the fade classes on trackWrap (not the scroller) and appends track inside it
+ok   pass4: apps-row.js exports dotsPlacement; harness.js uses it for the dots top
+ok   dots 360x780 tiles.y 0 sc 1: gap y 661..685, no overlap with tiles (563..644) / Explore (top 701), >= 4px clear
+ok   dots 360x780 tiles.y 0 sc 1.16: gap y 661..685, no overlap with tiles (550..644) / Explore (top 701), >= 4px clear
+ok   dots 360x780 tiles.y 42 sc 1: above y 577..601, no overlap with tiles (605..686) / Explore (top 701), >= 4px clear
+ok   dots 360x780 tiles.y 42 sc 1.16: above y 564..588, no overlap with tiles (592..686) / Explore (top 701), >= 4px clear
+ok   dots 393x852 tiles.y 0 sc 1: gap y 733..757, no overlap with tiles (628..716) / Explore (top 773), >= 4px clear
+ok   dots 393x852 tiles.y 0 sc 1.16: gap y 733..757, no overlap with tiles (614..716) / Explore (top 773), >= 4px clear
+ok   dots 393x852 tiles.y 42 sc 1: above y 642..666, no overlap with tiles (670..758) / Explore (top 773), >= 4px clear
+ok   dots 393x852 tiles.y 42 sc 1.16: above y 628..652, no overlap with tiles (656..758) / Explore (top 773), >= 4px clear
+ok   dots 430x932 tiles.y 0 sc 1: gap y 813..837, no overlap with tiles (699..796) / Explore (top 853), >= 4px clear
+ok   dots 430x932 tiles.y 0 sc 1.16: gap y 813..837, no overlap with tiles (683..796) / Explore (top 853), >= 4px clear
+ok   dots 430x932 tiles.y 42 sc 1: above y 713..737, no overlap with tiles (741..838) / Explore (top 853), >= 4px clear
+ok   dots 430x932 tiles.y 42 sc 1.16: above y 697..721, no overlap with tiles (725..838) / Explore (top 853), >= 4px clear
+ok   dots 320x568 tiles.y 0 sc 1: gap y 449..473, no overlap with tiles (360..432) / Explore (top 489), >= 4px clear
+ok   dots 320x568 tiles.y 0 sc 1.16: gap y 449..473, no overlap with tiles (348..432) / Explore (top 489), >= 4px clear
+ok   dots 320x568 tiles.y 42 sc 1: above y 374..398, no overlap with tiles (402..474) / Explore (top 489), >= 4px clear
+ok   dots 320x568 tiles.y 42 sc 1.16: above y 362..386, no overlap with tiles (390..474) / Explore (top 489), >= 4px clear
+ok   dotsPlacement: roomy gap -> centred in the gap
+ok   dotsPlacement: the measured 15 px gap (758..773) is too small -> dots above the tiles (y 628..652)
+ok   dotsPlacement: unknown Explore -> above the tiles
+ok   CSS dots: .zg-dots, .zg-dot (>= 24 px hit area), active .zg-dot-on, hidden attribute respected
+ok   CSS reduced motion: no dot transition, scroll-behavior auto
+ok   CSS: tile look untouched (white glass, 1px #fff border, radius 22%, glimmer ::after, no scroll-behavior smooth)
+PASS

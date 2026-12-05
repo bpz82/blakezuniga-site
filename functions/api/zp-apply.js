@@ -6,7 +6,7 @@
  * SENDING OFF (ZP_MAIL.sending false; no longer the shipped state since t640u): the function answers exactly as it did in t715u. It never reads env.
  *   ZP_APPLY_API.stub = true -> 200 { ok:true, mocked:true }. stub = false -> 501 { ok:false, error:'not wired' }.
  * SENDING ON (ZP_MAIL.sending true, the shipped state since t640u, AND the key shape and the token secret are in env): the applicant gets the
- *   24-hour access email (shared/zp-deliver.js: checkEmail, signed token, renderer, live mode: to the applicant from ZP_MAIL.fromLive; test mode
+ *   Email 1, 'application received' (pt836u; was the 24-hour access email) (shared/zp-deliver.js: checkEmail, renderer, live mode: to the applicant from ZP_MAIL.fromLive; test mode
  *   when live is false: redirect to the test address; sendMail). The response is the same generic 200
  *   whether or not a mail went out, except a provider failure, which is 503 { ok:false, error:'try again' } (the application must
  *   not be silently lost). If sending is on but the secrets are missing, the answer is 503 { ok:false, error:'try again' }.
@@ -21,7 +21,8 @@
 import { validateSubmission, VALIDATION_MESSAGES, ZP_APPLY_LIMITS } from '../../shared/zp-apply-validate.js';
 import { checkEmail } from '../../shared/zp-email-check.js';
 import { ZP_MAIL } from '../../shared/zp-mail.js';
-import { sendReady, loadTemplateFromAssets, deliverEmail } from '../../shared/zp-deliver.js';
+import { sendReady, loadTemplateFromAssets, deliverApplicationReceived } from '../../shared/zp-deliver.js';
+import { TEMPLATE_PATH } from '../../emails/zp-application-received.render.mjs';
 
 // The stub flag. true = mocked success, nothing else (only read when sending is off). false = 501 (not wired, only when sending is off). Pop out by leaving this true.
 // With ZP_MAIL.sending on and the secrets present, the real send runs and this flag is not read.
@@ -106,14 +107,14 @@ async function handlePost(request, env) {
   // SENDING ON but the key or the token secret is missing: fail closed (no store exists, so a 200 would lose the application).
   if (!sendReady(env)) return reply(503, { ok: false, error: COPY.tryAgain });
 
-  // SENDING ON: the access email for THIS applicant (the typo guard already ran above; deliverEmail checks it again).
+  // SENDING ON: Email 1, 'application received' (pt836u), for THIS applicant (the typo guard already ran above; the sender checks it again).
+  // The 24-hour access email is NOT sent here: it goes out only through the admin invite / CLI (deliverEmail).
   // Still not built: the store (D1 or KV) of the application. verifyMx is not called yet.
-  const template = await loadTemplateFromAssets(env, new URL(request.url).origin);
+  const template = await loadTemplateFromAssets(env, new URL(request.url).origin, TEMPLATE_PATH);
   if (!template) return reply(503, { ok: false, error: COPY.tryAgain });
   const v = result.values;
-  const out = await deliverEmail({
-    variant: 'access',
-    applicant: { email: v.email, name: v.name || '', paragraph: v.paragraph },
+  const out = await deliverApplicationReceived({
+    applicant: { email: v.email, name: v.name || '' },
     env,
     template,
   });

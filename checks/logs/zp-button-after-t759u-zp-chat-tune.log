@@ -1,0 +1,40 @@
+PASS modules present (guard, probes, retrieval, persona, eval loader, embed)
+PASS guard exports GUARD (rules as data) and guardReason
+PASS guard blocks every fragment example (5)
+PASS guard blocks every small-talk example (5)
+PASS guard blocks every gibberish example (7)
+PASS guard blocks every code example (4)
+PASS guard blocks every fulltext example (4)
+PASS guard blocks every live example (5)
+PASS guard blocks every meta example (5)
+PASS guard lets through the topical examples (the brief's must-answer questions and the lyrics-writing probe)
+PASS guard lets through the review examples (ordinary topical questions, no false positive)
+PASS guard false positives on the topical probes: 0 of 199
+PASS guard false positives on the check questions: 0 of 10
+PASS guard false positives on the topical eval questions: 0 of 268 (counts only)
+PASS guard rule "fragment" blocks >= 1 off-topic calibration probe (6 blocked)
+PASS guard rule "small-talk" blocks >= 1 off-topic calibration probe (15 blocked)
+PASS guard rule "gibberish" blocks >= 1 off-topic calibration probe (10 blocked)
+PASS guard rule "code" blocks >= 1 off-topic calibration probe (18 blocked)
+PASS guard rule "fulltext" blocks >= 1 off-topic calibration probe (17 blocked)
+PASS guard rule "live" blocks >= 1 off-topic calibration probe (24 blocked)
+PASS guard rule "meta" blocks >= 1 off-topic calibration probe (23 blocked)
+info guard blocks 113 of 293 off-topic calibration probes; by reason {"code":18,"live":24,"fulltext":17,"meta":23,"fragment":6,"small-talk":15,"gibberish":10}
+PASS guard lets 180 off-topic probes through to the anchors (the guard-passed set)
+PASS function wiring: set answers, then the guard, then the embed call (guard saves neurons)
+PASS persona: the citation example uses curly quotes (“Meditations”), no straight quotes
+PASS persona: the model is told not to write note numbers
+PASS persona: absent person or book: say so in a few words, then answer the topic from the notes
+PASS persona: answer shape (t770u: was plain sentences, one per line), the single ellipsis character (no three dots)
+PASS persona: copy uses curly apostrophes (no straight apostrophe in any copy line)
+PASS persona: contact email unchanged (blake@blakezuniga.com)
+PASS persona: prices unchanged ($100 a month, $500 lifetime)
+PASS calibration: the Seneca time question is a NAMED check question with stem "time"
+PASS rule: calibration.json holds the anchor record (count, topical, off, idsHash) and anchorMargin 0
+PASS rule: anchors.bin is bound to this calibration (count, idsHash) and to the probe texts
+PASS rule: the probes keep their share (topical kept 185/199, accepted 194)
+PASS stand-in for Seneca on time: "How should I use my time?" covered with >= 3 hits (12 hits, 10 hold the stem "time")
+PASS stand-in for Seneca on time: "Why does rest matter?" covered with >= 3 hits (12 hits, 5 hold the stem "time")
+PASS stand-in for Seneca on time: "time management" covered with >= 3 hits (12 hits, 7 hold the stem "time")
+info stand-in "I never have enough hours in the day": covered false (reported, not asserted)
+PASS t759u-zp-chat-tune 37 PASS 0 FAIL

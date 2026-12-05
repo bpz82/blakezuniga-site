@@ -1,0 +1,113 @@
+
+--- 1. the files exist, and the t740u template is the only new layout
+ok   the template exists (emails/zp-application-received.html)
+ok   the renderer exists (emails/zp-application-received.render.mjs)
+ok   the preview exists at the clean path (emails/zp-application-received-preview.html -> /emails/zp-application-received-preview)
+ok   the signature PNG exists (assets/email/blake-signature.png)
+ok   the compressed gold title GIF exists (assets/email/zp-application-received-title.gif)
+ok   the 24h template, its renderer and its preview are kept (email 2 needs them later)
+ok   the original signature JPG and the notes folder are NOT in the repo
+
+--- 2. the renderer fills every token and fails closed
+ok   the renderer imports in Node
+ok   the rendered email has no unfilled {{token}}
+ok   every token the template uses is in the shared token list (TOKEN_TYPES)  [first_name, font_body, font_title, font_title_family, font_url, hero_height, hero_width, img_hero, img_signature, ink, paper, signature_height, signature_width]
+ok   the renderer reuses the one substitution engine (renderAccessEmail, no second copy of the fill code)
+ok   an unknown token in the template throws
+ok   a refused URL throws (javascript: hero)
+ok   a URL with a quote in it throws (no attribute breakout)
+ok   a template token with no value throws (missing value)
+
+--- 3. the body copy, the name + comma, the blank line between the two sentences
+ok   the email has exactly four text blocks: the heading, then three paragraphs  [h1,p,p,p]
+ok   the heading is the name + comma: "Alex," (the comma is in the template, the name is the data)  [Alex,]
+ok   the heading reads the template's {{first_name}}, (the comma sits in the template)
+ok   body sentence 1 is exact: "Thank you so much for your interest in Zuniga Philosophy."
+ok   body paragraph 2 is exact: "Blake reviews every applicant personally."
+ok   body paragraph 3 is exact (no comma after "text"): "If he has any questions regarding your submission, you may get a call, text or email."
+ok   the three sentences are in the template as written (raw)
+ok   a blank line between paragraph 1 and 2 (paragraph 1's bottom margin is a full line, >= 18 px)  [27px]
+ok   a blank line between paragraph 2 and 3 (paragraph 2's bottom margin is a full line, >= 18 px)  [27px]
+ok   the name is larger than the body (heading 34 px > body 18 px)  [34 vs 18]
+ok   the greeting is the first name from the form: "MARIA SANTOS" -> "Maria,"  [Maria,]
+ok   a lower-case name is capitalised: "sam" -> "Sam,"  [Sam,]
+ok   no name at all falls back to the existing personalisation fallback (not an empty greeting)  [there,]
+
+--- 4. fonts: Zuniga Mission on the heading only; everything else exactly Times New Roman, Times, serif
+ok   every element that sets a font-family sets one of the two stacks (no Georgia, Impact, Arial)  ['Times New Roman', Times, serif | 'Zuniga Mission', 'Times New Roman', Times, serif]
+ok   the Mission stack appears only on the heading (h1)
+ok   the body stack is exactly "Times New Roman", Times, serif on every other element
+ok   the body (html body tag) is Times New Roman, Times, serif
+ok   the @font-face is the Mission family (the one title face), the file is the woff2 of the theme
+
+--- 5. the gold title GIF: present, small-to-medium, not full-bleed (same asset)
+ok   the asset is a GIF at the renderer's native geometry (RN.HERO.natural, 400 x 225)  [400x225]
+ok   the GIF is within the size cap (<= 150 KB; the original was ~1 MB)  [86710 bytes]
+ok   the renderer points Email 1 at the new file (RN.HERO.path)
+ok   the original assets/email/zp-gold-title.gif is not what Email 1 uses
+ok   the GIF is in the email (img src = the gold title GIF)
+ok   the GIF is small-to-medium: 240 to 320 px wide (the brief: ~240-320 px)  [300 px]
+ok   the GIF keeps the ratio of the file (height = width x 225/400)  [300 x 169]
+ok   the GIF is not full-bleed (well under the 600 px column)
+ok   the GIF alt text is set
+ok   the GIF is NOT a link (nothing to click; no new destination)
+ok   the GIF size comes from the renderer, the hero geometry is not retyped in the template (img tags only)
+
+--- 6. the signature: Blake’s PNG, transparent, black ink, shown at half size
+ok   the signature is a PNG (decodes: 8-bit, not interlaced)  [ok]
+ok   the signature is 440 x 108 px (the supplied file, not re-derived)  [440 x 108]
+ok   the signature has an alpha channel (RGBA, colour type 6)  [colour type 6]
+ok   the background is transparent (all four corners alpha 0)  [0,0,0,0]
+ok   the ink is dark (mean RGB of the opaque pixels < 80: black ink on the light paper)  [3293 ink px, mean 17.1]
+info  signature bytes 19898
+ok   the signature is in the email, at the bottom (the last image, after the body)
+ok   the signature alt is "Blake Zuniga"
+ok   the signature is shown at about half width (220 px of a 440 px file = 2x on retina)
+ok   the signature is the only other image (two images in all: the GIF and the signature)
+
+--- 7. NOTHING ELSE: no prices, no trial, no section cards, no second call to action, no footer
+ok   the visible text is exactly the greeting and the three paragraphs (nothing else)  [Alex, Thank you so much for your interest in Zuniga Philosophy. Blake reviews every applicant personally. If he has any questions regarding your submission, you]
+ok   no link at all (no CTA, no view-in-browser, no unsubscribe)
+ok   no button, no form, no table of cards beyond the layout (no bullet lists)
+ok   no footer, no unsubscribe, no view-in-browser copy in the output
+ok   no price, plan or trial words in the rendered email (raw HTML, comments excluded: none in the text)
+ok   no price, plan or trial words in the TEMPLATE (raw, comments included)
+ok   the template has no colour literal and no font literal (every colour and font is a token)
+
+--- 8. light paper, dark ink, from shared/zp-theme.js (surface email)
+ok   the email surface is the light theme (paper #f8f5ee, ink #1d1a16)  [light]
+ok   the rendered body is on that paper, in that ink
+ok   the paper is light and the ink reads on it (WCAG contrast >= 4.5)  [15.92:1]
+ok   no dark surface colour in the email (no #000000, #0a0a0d, #0b0b0e, #121217)
+
+--- 9. the preview: the application-received email, the theme installed, Alex as the placeholder
+ok   the preview fetches the application-received template and renders it through its renderer
+ok   the preview installs the light email theme (installTheme(document, { surface: 'email' }))
+ok   the static token style node in the preview is the text themeCss({ surface: 'email' }) returns (one value, one owner; whitespace at the ends ignored)
+ok   the preview greets the placeholder Alex
+ok   the preview is marked as not sent
+ok   the preview (a page) has no colour literal in its own script or chrome (only the generated token node)
+
+--- 10. sending is ON in ZP_MAIL (t640u) but the renderer and preview send nothing; the apply path keeps its off-branch; no new window.__ globals
+ok   ZP_MAIL.sending is true (the one switch, shipped ON by t640u; the renderer and the preview below still send nothing)
+ok   the renderer and the preview send nothing (no sendMail / deliverEmail / provider URL / Authorization)
+ok   the preview makes one fetch only (its own template; no outside request)
+FAIL the apply endpoint is the same: the sending-off branch still answers the mocked reply and renders nothing
+ok   no new window.__ global in any file of this step (the renderer, the template, the preview)
+ok   the preview assigns no window property (no global of any name)
+
+--- 11. the one copy: each sentence is typed in one file only
+ok   body sentence 1 is typed once (the template)
+ok   body sentence 2 is typed once (the template)
+ok   body sentence 3 is typed once (the template)
+
+--- 12. the sender subject: exactly "Zuniga Philosophy", one owner (the Email 1 renderer)
+ok   the renderer exports SUBJECT and a zero-arg subject()
+ok   SUBJECT is exactly "Zuniga Philosophy" (no period, no other words)
+ok   subject() returns SUBJECT
+ok   the string is typed once as a literal in the Email 1 renderer
+ok   the string is not typed as a literal in the template, the preview, zp-mail.js, zp-deliver.js or the 24h renderer
+ok   the template and the preview carry no subject (no "subject" word)
+ok   the 24h subjects are unchanged (access "Your N-hour access is ready", invite "Blake invited you to the notes")
+
+FAIL proof-zp-email1: 85/86 checks passed

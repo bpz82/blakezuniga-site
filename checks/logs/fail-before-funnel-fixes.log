@@ -1,0 +1,75 @@
+
+== 1. success Close button is centered (CSS rule evaluated, then applied to the real done button)
+ok   zp-apply-form.js imports in Node
+ok   the done button carries class zpa-submit inside .zpa-done (so the rule applies to it)
+FAIL computed: display:block with margin-left:auto and margin-right:auto -- {"d":"inline-block","l":"0","r":"0"}
+FAIL computed: the button is narrower than the sheet (width 50% / fit-content), so the centering is visible -- width auto
+ok   form-state submit unchanged: .zpa-submit is display:block, width:100%, margin 8px 0 0
+ok   done heading rule has no text-align change (heading alignment untouched)
+ok   no colour or font literal in the done button rule (tokens only)
+ok   the corner x close rule is unchanged (absolute, top 6px, right 6px, 44x44)
+note  no browser layout pass in this check: the CSS rule evaluation above is the required proof
+
+== 2. success copy: "<first name>, thank you." / "We got your request and will reach out soon."
+FAIL name "Alex Doe" -> heading "Alex, thank you." -- "You're in the queue"
+FAIL body is exactly "We got your request and will reach out soon." -- "Thanks. We have your request and will be in touch. We will text you soon."
+ok   the heading is the h3 inside .zpa-done and the body the p
+FAIL name "Mary Ann Smith" -> heading "Mary, thank you." -- "You're in the queue"
+FAIL name "12345" -> heading "Thank you." -- "You're in the queue"
+FAIL name "😀😀" -> heading "Thank you." -- "You're in the queue"
+FAIL name "---" -> heading "Thank you." -- "You're in the queue"
+FAIL name "12345 Alex" -> heading "Thank you." -- "You're in the queue"
+FAIL name "😀 Alex" -> heading "Thank you." -- "You're in the queue"
+FAIL name "(((" -> heading "Thank you." -- "You're in the queue"
+FAIL a validator-accepted name that firstName rejects shows exactly "Thank you." (never "there, thank you.")
+ok   hostile name "<img src=x onerror=alert(1)>": heading has NO child elements and textContent has no raw tag -- "You're in the queue"
+ok   hostile name "</h3><script>alert(1)</script> Bob": heading has NO child elements and textContent has no raw tag -- "You're in the queue"
+ok   hostile name "Bob</h3><script>x</script>": heading has NO child elements and textContent has no raw tag -- "You're in the queue"
+ok   hostile name "\"><svg onload=alert(1)> Eve": heading has NO child elements and textContent has no raw tag -- "You're in the queue"
+ok   at least one hostile name passes the validator and was rendered as plain text (so the injection row is not vacuous) -- 4 of 4
+ok   the heading is set with textContent / the h() text option: no innerHTML, insertAdjacentHTML, outerHTML, document.write in the form
+FAIL a second apply replaces the heading (Alex, thank you. -> Sam, thank you.) -- You're in the queue
+FAIL the old strings are gone from shared/zp-apply-form.js
+FAIL the new body sentence lives once in the file (APPLY_COPY.successBody)
+ok   form closure (cover dynamic import) is only apply-form, apply-validate, email-check, theme, email-personalize: no mail, pay or price module -- shared/zp-apply-form.js, shared/zp-theme.js, shared/zp-apply-validate.js, shared/zp-email-check.js
+ok   form closure holds no pay route and no price string
+
+== 3. font: success heading uses the same Zuniga Mission token as the modal title
+ok   .zpa-done h3 font-family is var(--zp-font-title), the same as .zpa-title
+ok   shared/zp-theme.js: the title font family is Zuniga Mission -- 'Zuniga Mission', 'Times New Roman', Times, serif
+ok   the apply theme block sets --zp-font-title to that family -- --zp-font-title:'Zuniga Mission', 'Times New Roman', Times, serif
+
+== 4. the apply POST sends Email 1 (the approved render), through the one send path
+ok   apply POST -> 200 {ok:true, message} -- 200
+ok   EXACTLY ONE fetch, to the provider (api.resend.com) -- 1 calls
+FAIL the function read the Email 1 template (not the 24-hour one) -- /emails/zp-24h-access
+FAIL subject === 'Zuniga Philosophy' (the Email 1 owner's SUBJECT) -- Your 24-hour access is ready
+ok   to is exactly the applicant (live mode) -- ["alex@example.com"]
+FAIL html: h1 is 'Alex,' and the three exact paragraphs follow -- ["ZUNIGA PHILOSOPHY","Hi Alex,","PLACEHOLDER headline: the notes, the highlights, the room.","PLACEHOLDER subline: a short line about what you are getting.","Thanks for telling us what you are after. We read every note.","&mdash; Alex Doe","Your 24 hours start now","PLACEHOLDER intro: you applied for access, and here is your link.","Valid for 24 hours","01 &middot; PLACEHOLDER","PLACEHOLDER: what you will find in the notes","PLACEHOLDER copy: a short paragraph about the notes this photo stands for.","02 &middot; PLACEHOLDER","PLACEHOLDER: the people behind the music","PLACEHOLDER copy: a short paragraph about the people this photo stands for.","03 &middot; PLACEHOLDER","PLACEHOLDER: how the library works","PLACEHOLDER copy: a short paragraph about how to use the notes.","PLACEHOLDER copy: highlights line goes here (not the landing copy).","Lifetime membership $500 · Monthly $100","Blake Zuniga &middot; Zuniga Philosophy","You are getting this because you applied for access. PLACEHOLDER: postal address goes here.","Unsubscribe"]
+FAIL html: the gold title GIF and the signature are on the link origin (preview origin, no live flag) -- https://zp.bz-zp-preview.pages.dev
+FAIL ZP_LINK_LIVE=1: the assets are on the zp-origin owner, read from shared/zp-origin.js (not retyped)
+FAIL html has none of PLACEHOLDER / 24-hour / access_url / zp-member / {{ / a token link / a price -- PLACEHOLDER, 24-hour, 24 hour, zp-member, ?t=, welcome, $
+FAIL html and text hold no token-looking string
+FAIL text part present: the greeting and the three paragraphs of the html, blank-line separated, no tags -- "Hi Alex,\n\nThanks for telling us what you are after. We read every note.\n\nYour 24 hours start now\nPLACEHOLDER intro: you applied for access, and here is your link.\n\nPLACEHOLDER: start my 24 hours: https://zp.bz-zp-preview.pages.dev/zp-member/notes/?t=eyJ2IjoxLCJrIjoiYWNjZXNzIiwiaCI6IjZkYjYxZTZkY2JjZjIzOTAiLCJuIjoiQWxleCIsImlhdCI6MTc5NjQ4NTYxMywiZXhwIjoxNzk2NTcyMDEzfQ.Uf2em1wthPERbtKgSV8RPlZJmNHdlzbrfDAgPGaplUo\n\nLifetime membership $500 · Monthly $100\nYou are getting this because you applied for access.\n"
+FAIL html is byte-identical to renderApplicationReceived(template from disk, the applicant, same opts): the shipped email IS the approved render
+FAIL idempotency key matches ^[A-Za-z0-9_.:-]{8,200}$ and has the zp-received- shape -- zp-access-aef59e4c557338f2809a3b303ec0603b
+ok   same email the same day -> same key (case-insensitive); a different email -> a different key -- zp-access-aef59e4c557338f2809a3b303ec0603b zp-access-a979628a6cb022dd80b616b50d65404c
+FAIL the key is zp-received- + first 16 hex of SHA-256(lowercased email + ":" + UTC date) -- zp-access-aef59e4c557338f2809a3b303ec0603b
+ok   provider 403 -> 503 {ok:false, error:'try again'} -- {"ok":false,"error":"try again"}
+ok   missing template -> 503 and zero provider calls -- 503 calls=0
+ok   no key / secret -> 503 and zero provider calls
+ok   typo address -> 422 and zero provider calls
+note  sending-off (mocked 200) and the honeypot branch are proved by proof-zp-apply-shell / proof-zp-sending; this change leaves them untouched
+FAIL functions/api/zp-apply.js sends deliverApplicationReceived and no longer sends variant 'access'
+FAIL shared/zp-deliver.js exports deliverApplicationReceived, reuses the Email 1 render module, holds no second copy of the sentences
+FAIL Email 1 module exports TEMPLATE_PATH = /emails/zp-application-received (the clean URL of the html)
+ok   zp-invite.js, tools/zp-invite.mjs, zp-mail.js, zp-pay-config.js, _middleware.js, zp-routes.js: git diff empty
+ok   zp-invite and the CLI still send through deliverEmail / deliverInvites
+
+== 5. staging carries the Email 1 template so ASSETS can serve /emails/zp-application-received
+ok   stage script copies every tracked / untracked file into site/ (git ls-files --cached --others), so emails/zp-application-received.html is served
+ok   the stage also copies emails/ beside shared/ (the render module the function imports)
+ok   emails/zp-application-received.html is not git-ignored and not excluded by the stage
+ok   the zp route table allows /emails/ and /assets/email/ (template read, email images)
+
+32/61 ok, 29 FAILING

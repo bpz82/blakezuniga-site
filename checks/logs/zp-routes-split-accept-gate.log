@@ -1,0 +1,153 @@
+
+--- 0. modules load
+ok   shared/zp-accept-gate.js imports
+ok   shared/zp-access-token.js imports
+ok   shared/zp-membership.js imports
+ok   shared/zp-pay-config.js imports
+ok   shared/zp-mail.js imports
+ok   functions/zp-member/_middleware.js imports
+ok   functions/api/zp-checkout.js imports
+
+--- 1. no token: by-invitation 403 on every gated path (the static page is never fetched)
+ok   /zp-member/mock-checkout/ no token -> 403 by-invitation, next() not called, no price, no Join, no-store, noindex  [status 403 next 0 ]
+ok   /zp-member/success/ no token -> 403 by-invitation, next() not called, no price, no Join, no-store, noindex  [status 403 next 0 ]
+ok   /zp-member/notes/ no token -> 403 by-invitation, next() not called, no price, no Join, no-store, noindex  [status 403 next 0 ]
+ok   /zp-member/other.js (an asset-like path under the gated folder, not on the open list) no token -> 403 by-invitation  [status 403]
+ok   /zp-member/zp-member.js.map (an asset-like path under the gated folder, not on the open list) no token -> 403 by-invitation  [status 403]
+ok   /zp-member/zp-member.min.js (an asset-like path under the gated folder, not on the open list) no token -> 403 by-invitation  [status 403]
+ok   /zp-member/notes/zp-member.js (an asset-like path under the gated folder, not on the open list) no token -> 403 by-invitation  [status 403]
+ok   /zp-member/zp-member.css/x (an asset-like path under the gated folder, not on the open list) no token -> 403 by-invitation  [status 403]
+ok   /zp-member/zp-member.jsx (an asset-like path under the gated folder, not on the open list) no token -> 403 by-invitation  [status 403]
+ok   /zp-member//notes/ (an asset-like path under the gated folder, not on the open list) no token -> 403 by-invitation  [status 403]
+ok   the open asset list is exactly zp-member.css + zp-member.js, both on disk, no price literal and no Join in them
+ok   /zp-member (no trailing slash) no token -> 403 by-invitation  [status 403]
+ok   /zp-member/notes/index.html no token -> 403 by-invitation  [status 403]
+ok   POST to a gated path with no token -> 403 by-invitation  [status 403]
+ok   the by-invitation page: Mission title via var(--zp-font-title), Times body, light paper, link back to the cover, no price / Join / digits-as-money
+
+--- 2. bad / forged / tampered / expired / wrong-kind tokens: the same 403, in the URL and in the cookie
+ok   /zp-member/mock-checkout/ garbage: ?t= -> 403 by-invitation (token not echoed); cookie -> 403  [403/403]
+ok   /zp-member/mock-checkout/ empty: ?t= -> 403 by-invitation (token not echoed); cookie -> 403  [403/403]
+ok   /zp-member/mock-checkout/ forged (another secret): ?t= -> 403 by-invitation (token not echoed); cookie -> 403  [403/403]
+ok   /zp-member/mock-checkout/ tampered payload: ?t= -> 403 by-invitation (token not echoed); cookie -> 403  [403/403]
+ok   /zp-member/mock-checkout/ expired: ?t= -> 403 by-invitation (token not echoed); cookie -> 403  [403/403]
+ok   /zp-member/mock-checkout/ wrong kind member: ?t= -> 403 by-invitation (token not echoed); cookie -> 403  [403/403]
+ok   /zp-member/mock-checkout/ wrong kind admin: ?t= -> 403 by-invitation (token not echoed); cookie -> 403  [403/403]
+ok   /zp-member/mock-checkout/ membership-shaped: ?t= -> 403 by-invitation (token not echoed); cookie -> 403  [403/403]
+ok   /zp-member/success/ garbage: ?t= -> 403 by-invitation (token not echoed); cookie -> 403  [403/403]
+ok   /zp-member/success/ empty: ?t= -> 403 by-invitation (token not echoed); cookie -> 403  [403/403]
+ok   /zp-member/success/ forged (another secret): ?t= -> 403 by-invitation (token not echoed); cookie -> 403  [403/403]
+ok   /zp-member/success/ tampered payload: ?t= -> 403 by-invitation (token not echoed); cookie -> 403  [403/403]
+ok   /zp-member/success/ expired: ?t= -> 403 by-invitation (token not echoed); cookie -> 403  [403/403]
+ok   /zp-member/success/ wrong kind member: ?t= -> 403 by-invitation (token not echoed); cookie -> 403  [403/403]
+ok   /zp-member/success/ wrong kind admin: ?t= -> 403 by-invitation (token not echoed); cookie -> 403  [403/403]
+ok   /zp-member/success/ membership-shaped: ?t= -> 403 by-invitation (token not echoed); cookie -> 403  [403/403]
+ok   /zp-member/notes/ garbage: ?t= -> 403 by-invitation (token not echoed); cookie -> 403  [403/403]
+ok   /zp-member/notes/ empty: ?t= -> 403 by-invitation (token not echoed); cookie -> 403  [403/403]
+ok   /zp-member/notes/ forged (another secret): ?t= -> 403 by-invitation (token not echoed); cookie -> 403  [403/403]
+ok   /zp-member/notes/ tampered payload: ?t= -> 403 by-invitation (token not echoed); cookie -> 403  [403/403]
+ok   /zp-member/notes/ expired: ?t= -> 403 by-invitation (token not echoed); cookie -> 403  [403/403]
+ok   /zp-member/notes/ wrong kind member: ?t= -> 403 by-invitation (token not echoed); cookie -> 403  [403/403]
+ok   /zp-member/notes/ wrong kind admin: ?t= -> 403 by-invitation (token not echoed); cookie -> 403  [403/403]
+ok   /zp-member/notes/ membership-shaped: ?t= -> 403 by-invitation (token not echoed); cookie -> 403  [403/403]
+ok   a token issued in the future (beyond the skew) -> 403  [status 403]
+ok   a cookie that has since expired -> 403 (the cookie is re-verified every request)  [status 403]
+
+--- 3. a valid ?t=: 302 to the clean URL + the cookie with the right attributes
+ok   /zp-member/mock-checkout/ valid access token -> 302 Location /zp-member/mock-checkout/ (no t), Set-Cookie zp_accepted=<token>; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age <= remaining life  [302 /zp-member/mock-checkout/ age 86400]
+ok   /zp-member/success/ valid access token -> 302 Location /zp-member/success/ (no t), Set-Cookie zp_accepted=<token>; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age <= remaining life  [302 /zp-member/success/ age 86400]
+ok   /zp-member/notes/ valid access token -> 302 Location /zp-member/notes/ (no t), Set-Cookie zp_accepted=<token>; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age <= remaining life  [302 /zp-member/notes/ age 86400]
+ok   /zp-member/mock-checkout/ valid invite token -> 302 Location /zp-member/mock-checkout/ (no t), Set-Cookie zp_accepted=<token>; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age <= remaining life  [302 /zp-member/mock-checkout/ age 86400]
+ok   /zp-member/success/ valid invite token -> 302 Location /zp-member/success/ (no t), Set-Cookie zp_accepted=<token>; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age <= remaining life  [302 /zp-member/success/ age 86400]
+ok   /zp-member/notes/ valid invite token -> 302 Location /zp-member/notes/ (no t), Set-Cookie zp_accepted=<token>; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age <= remaining life  [302 /zp-member/notes/ age 86400]
+ok   other query parameters are kept, only t is dropped (Location ?checkout=cancelled&x=1 on the notes page)  [/zp-member/notes/?checkout=cancelled&x=1]
+ok   Max-Age is the REMAINING life of a token issued an hour ago (ttl - 3600, +/- 2 s), never the full ttl  [age 82800 want ~82800]
+ok   the token appears in no header except Set-Cookie (not in Location, not in anything a Referer could carry)
+ok   open redirect: //zp-member/x with a valid ?t= -> 302 whose Location starts with exactly one '/' (never '//'), keeps other params, never contains the token  [302 /zp-member/x?a=1]
+ok   open redirect: ///zp-member/notes/ with a valid ?t= -> 302 whose Location starts with exactly one '/' (never '//'), keeps other params, never contains the token  [302 /zp-member/notes/]
+ok   a response that PASSES the gate (next()) carries Cache-Control: no-store  [cc no-store]
+ok   the notes page (index.html) passing the gate is also no-store
+ok   passing responses keep their other headers (X-Keep, Content-Type)
+ok   a valid ?t= on a POST does not set a cookie (GET / HEAD only) -> 403  [status 403]
+
+--- 4. a valid cookie opens the page; a membership session counts on success / notes only
+ok   /zp-member/mock-checkout/ valid acceptance cookie -> next() (the static page), nothing rewritten  [status 200]
+ok   /zp-member/success/ valid acceptance cookie -> next() (the static page), nothing rewritten  [status 200]
+ok   /zp-member/notes/ valid acceptance cookie -> next() (the static page), nothing rewritten  [status 200]
+ok   a valid invite-kind cookie opens the notes page
+ok   /zp-member/success/ a valid membership session (zp_access cookie) -> next()  [status 200]
+ok   /zp-member/notes/ a valid membership session (zp_access cookie) -> next()  [status 200]
+ok   /zp-member/mock-checkout/ a membership session alone does NOT open the checkout page -> 403  [status 403]
+ok   a gated path that is not a memberPath (/zp-member/zp-member-other/) is not opened by a membership session -> 403  [status 403]
+ok   a garbage membership cookie on notes -> 403 by-invitation  [status 403]
+ok   a path outside the gate is passed straight to next() (the cover is never gated)  [status 200]
+ok   isGatedPath: /zp-member (bare, deep, index.html, upper case, double slash, %2e dot segment, bad escape) is gated (t787u: the welcome entries are gone with the page)
+ok   t787u NEW: the removed welcome page is no longer a gated path (it 404s; no middleware): gatedPrefixes is exactly [/zp-member/], memberPaths exactly [PATHS.success, PATHS.notes]
+ok   isGatedPath: the cover, its assets, the home page, the chat page and the API are NOT gated
+
+--- 5. missing or short secret: by-invitation for everyone (fail closed)
+ok   no env at all: /zp-member/mock-checkout/ with a token-shaped ?t= and with a cookie -> 403 by-invitation, no cookie set  [403/403]
+ok   no env at all: /zp-member/success/ with a token-shaped ?t= and with a cookie -> 403 by-invitation, no cookie set  [403/403]
+ok   no env at all: /zp-member/notes/ with a token-shaped ?t= and with a cookie -> 403 by-invitation, no cookie set  [403/403]
+ok   secret unset: /zp-member/mock-checkout/ with a token-shaped ?t= and with a cookie -> 403 by-invitation, no cookie set  [403/403]
+ok   secret unset: /zp-member/success/ with a token-shaped ?t= and with a cookie -> 403 by-invitation, no cookie set  [403/403]
+ok   secret unset: /zp-member/notes/ with a token-shaped ?t= and with a cookie -> 403 by-invitation, no cookie set  [403/403]
+ok   secret too short: /zp-member/mock-checkout/ with a token-shaped ?t= and with a cookie -> 403 by-invitation, no cookie set  [403/403]
+ok   secret too short: /zp-member/success/ with a token-shaped ?t= and with a cookie -> 403 by-invitation, no cookie set  [403/403]
+ok   secret too short: /zp-member/notes/ with a token-shaped ?t= and with a cookie -> 403 by-invitation, no cookie set  [403/403]
+ok   secret empty: /zp-member/mock-checkout/ with a token-shaped ?t= and with a cookie -> 403 by-invitation, no cookie set  [403/403]
+ok   secret empty: /zp-member/success/ with a token-shaped ?t= and with a cookie -> 403 by-invitation, no cookie set  [403/403]
+ok   secret empty: /zp-member/notes/ with a token-shaped ?t= and with a cookie -> 403 by-invitation, no cookie set  [403/403]
+ok   secret not a string: /zp-member/mock-checkout/ with a token-shaped ?t= and with a cookie -> 403 by-invitation, no cookie set  [403/403]
+ok   secret not a string: /zp-member/success/ with a token-shaped ?t= and with a cookie -> 403 by-invitation, no cookie set  [403/403]
+ok   secret not a string: /zp-member/notes/ with a token-shaped ?t= and with a cookie -> 403 by-invitation, no cookie set  [403/403]
+ok   undefined env: /zp-member/mock-checkout/ with a token-shaped ?t= and with a cookie -> 403 by-invitation, no cookie set  [403/403]
+ok   undefined env: /zp-member/success/ with a token-shaped ?t= and with a cookie -> 403 by-invitation, no cookie set  [403/403]
+ok   undefined env: /zp-member/notes/ with a token-shaped ?t= and with a cookie -> 403 by-invitation, no cookie set  [403/403]
+
+--- 6. /api/zp-checkout asks the same question (mock provider; no network)
+ok   POST /api/zp-checkout with no cookie -> 403 {error}, no url, no-store  [status 403 ]
+ok   with a garbage cookie -> 403  [status 403]
+ok   with an expired acceptance token -> 403  [status 403]
+ok   with a wrong-kind token -> 403  [status 403]
+ok   the acceptance token under the membership cookie name does not count -> 403  [status 403]
+ok   no token secret in the env -> 403 (fail closed), even with a cookie  [status 403]
+ok   with a valid acceptance cookie -> 200 {url} from the provider (mock checkout page)  [status 200 {"url":"/zp-member/mock-checkout/?session=cs_mock_eyJwIjoibW9udGhseSIsIm4iOiJlZD]
+ok   an invite-kind acceptance cookie also reaches the provider -> 200  [status 200]
+ok   the gate does not skip the other checks: a valid cookie with an unknown plan -> 400  [status 400]
+
+--- 7. the cover, the apply form and the main home page carry no route to pay and no price
+ok   the cover (zuniga-philosophy/index.html): static closure (23 files) has no pay route and no price
+ok   the apply form (shared/zp-apply-form.js): static closure (4 files) has no pay route and no price
+ok   the main home page (index.html): static closure (35 files) has no pay route
+ok   t791u: shared/zp-signin-form.js (in the cover closure) imports only ./zp-signin-paths.js and ./zp-theme.js: no zp-join, no pay config, no checkout
+ok   t791u: no cover file names zp-join (the cover itself shows no Join)
+ok   PATHS.cancel returns to the notes page, ZP_MAIL.memberHomePath + ?checkout=cancelled (not the cover)  [/zp-member/notes/?checkout=cancelled]
+ok   the notes page (behind the gate) keeps its price line (priceOfferLine) and does not read ?t= (the cookie carries it)
+ok   the apply form never links to a member / checkout path
+
+--- 8. one owner, thin callers, nothing sent
+ok   shared/zp-accept-gate.js exists and is the ONE owner (gated paths, cookie name, by-invitation copy, one verify call)
+ok   functions/zp-member/_middleware.js is a thin call (imports gateRequest only; no verify, cookie, copy or path literal)
+ok   functions/api/zp-checkout.js asks acceptanceOf (the gate module); no second verify, no cookie literal
+ok   the cookie name zp_accepted is written in ONE file of the site and functions (shared/zp-accept-gate.js)  [shared/zp-accept-gate.js]
+ok   the by-invitation sentence is written in ONE file (shared/zp-accept-gate.js)  [shared/zp-accept-gate.js]
+ok   ZP_MAIL is shipped sending true, live true, fromLive the updates.blakezuniga.com sender (t640u)
+ok   no new window.__* global in the gate module or the middleware files
+ok   no secret value is written in the gate files (only the env NAME is read, from ZP_MAIL)
+
+--- 9. after acceptance the notes page (t787u: was the welcome page) mounts the ONE Join pop-in under #offer (cover / apply / home still do not)
+ok   notes page imports mount from shared/zp-join.js (the one pop-in, no second copy)
+ok   notes page mounts it directly after the #offer line (after: offer)
+ok   notes page types no price or Join label (labels + prices come from the owner)
+ok   shared/zp-join.js imports
+ok   zp-join.js mount() takes deps.after (no .zp-apply needed) and keeps the .zp-apply path
+ok   no new window.__* global in zp-join.js or the notes page
+ok   mount(main, {after: #offer}) with NO .zp-apply returns a row placed right after #offer
+ok   the row buttons carry the owner labels and prices (Join Monthly / Join Lifetime)  [Join Monthly - $100|Join Lifetime - $500]
+ok   mount(main) with no .zp-apply and no after mounts nothing (cover behaviour: null)
+ok   the cover (zuniga-philosophy/index.html): still no zp-join in the closure
+ok   the apply form (shared/zp-apply-form.js): still no zp-join in the closure
+ok   the main home page (index.html): still no zp-join in the closure
+
+PASS proof-zp-accept-gate: 131/131 rows

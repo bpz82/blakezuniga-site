@@ -1,0 +1,78 @@
+
+--- 1. the owner: shared/zp-mail.js
+ok   ZP_MAIL.linkOrigin is still the preview origin exactly
+ok   ZP_MAIL.linkOriginLive is the live origin exactly  [https://zp.blakezuniga.com]
+ok   ZP_MAIL.linkOriginEnvFlag is the plain var name ZP_LINK_LIVE  [ZP_LINK_LIVE]
+ok   linkOriginFor is an exported function
+ok   linkOriginFor(undefined) = the preview origin (fails to preview, never to live)  [https://zp.bz-zp-preview.pages.dev]
+ok   linkOriginFor(null) = the preview origin (fails to preview, never to live)  [https://zp.bz-zp-preview.pages.dev]
+ok   linkOriginFor(a string) = the preview origin (fails to preview, never to live)  [https://zp.bz-zp-preview.pages.dev]
+ok   linkOriginFor({}) = the preview origin (fails to preview, never to live)  [https://zp.bz-zp-preview.pages.dev]
+ok   linkOriginFor({flag:'0'}) = the preview origin (fails to preview, never to live)  [https://zp.bz-zp-preview.pages.dev]
+ok   linkOriginFor({flag:'true'}) = the preview origin (fails to preview, never to live)  [https://zp.bz-zp-preview.pages.dev]
+ok   linkOriginFor({flag:' 1'}) = the preview origin (fails to preview, never to live)  [https://zp.bz-zp-preview.pages.dev]
+ok   linkOriginFor({flag:'1 '}) = the preview origin (fails to preview, never to live)  [https://zp.bz-zp-preview.pages.dev]
+ok   linkOriginFor({flag:1} (number)) = the preview origin (fails to preview, never to live)  [https://zp.bz-zp-preview.pages.dev]
+ok   linkOriginFor({flag:true}) = the preview origin (fails to preview, never to live)  [https://zp.bz-zp-preview.pages.dev]
+ok   linkOriginFor({flag:''}) = the preview origin (fails to preview, never to live)  [https://zp.bz-zp-preview.pages.dev]
+ok   linkOriginFor({other:'1'}) = the preview origin (fails to preview, never to live)  [https://zp.bz-zp-preview.pages.dev]
+ok   linkOriginFor({ZP_LINK_LIVE:'1'}) = the live origin  [https://zp.blakezuniga.com]
+ok   linkOriginFor reads the flag NAME from ZP_MAIL.linkOriginEnvFlag (not a retyped string)
+
+--- 2. the link builders
+ok   a shape-valid token for the link builders
+ok   memberHomeUrl(live env) = live origin + memberHomePath  [https://zp.blakezuniga.com/zp-member/notes/]
+ok   memberHomeUrl(preview env) and memberHomeUrl() = preview origin + memberHomePath
+ok   tokenLink(token, live env) starts with the live origin and ends ?t=<token>
+ok   tokenLink(token, preview env) and tokenLink(token) start with the preview origin
+ok   payTokenLink(token, live env) starts with the live origin, followed by the pay path
+ok   payTokenLink(token, preview env) and payTokenLink(token) start with the preview origin
+ok   signinLink(token, live env) starts with the live origin
+ok   signinLink(token, preview env) and signinLink(token) start with the preview origin
+ok   a bad token still throws (fail closed) with the live env
+
+--- 3. the deliver path (apply, invite, sign-in link): every link and the hero GIF
+ok   deliverEmail(access) sends one message in each env (fake fetch)  [[{"ok":true,"status":200},{"ok":true,"status":200},{"ok":true,"status":200}]]
+ok   deliverEmail(access, live env): the member link, the home link and the hero GIF all start with https://zp.blakezuniga.com; no preview origin anywhere in the message  [https://zp.blakezuniga.com/zp-member/notes/ https://zp.blakezuniga.com/assets/email/zp-gold-title.gif https://zp.blakezuniga.com/zp-member/notes/?t=eyJ2IjoxLCJrIjoiYWNjZXNzIiwiaCI6IjZkYjYxZTZkY2JjZjIzOTAiLCJuIjoiQWxleCIsImlhdCI6MTc5NjQ4MDY3NCwiZXhwIjoxNzk2NTY3MDc0fQ.bGZEsTWlA56IEu3si5xMwog4gdycnS93rrv2dJI7bHE https://zp.blakezuniga.com/zp-member/notes/ https://zp.blakezuniga.com/zp-member/notes/ https://zp.blakezuniga.com/zp-member/notes/ https://zp.blakezuniga.com/zp-member/notes/ https://zp.blakezuniga.com/zp-member/notes/?t=eyJ2IjoxLCJrIjoiYWNjZXNzIiwiaCI6IjZkYjYxZTZkY2JjZjIzOTAiLCJuIjoiQWxleCIsImlhdCI6MTc5NjQ4MDY3NCwiZXhwIjoxNzk2NTY3MDc0fQ.bGZEsTWlA56IEu3si5xMwog4gdycnS93rrv2dJI7bHE]
+ok   deliverEmail(access, preview env): every link and the hero GIF start with https://zp.bz-zp-preview.pages.dev; no live origin  [https://zp.bz-zp-preview.pages.dev/zp-member/notes/ https://zp.bz-zp-preview.pages.dev/assets/email/zp-gold-title.gif https://zp.bz-zp-preview.pages.dev/zp-member/notes/?t=eyJ2IjoxLCJrIjoiYWNjZXNzIiwiaCI6IjZkYjYxZTZkY2JjZjIzOTAiLCJuIjoiQWxleCIsImlhdCI6MTc5NjQ4MDY3NCwiZXhwIjoxNzk2NTY3MDc0fQ.bGZEsTWlA56IEu3si5xMwog4gdycnS93rrv2dJI7bHE https://zp.bz-zp-preview.pages.dev/zp-member/notes/ https://zp.bz-zp-preview.pages.dev/zp-member/notes/ https://zp.bz-zp-preview.pages.dev/zp-member/notes/ https://zp.bz-zp-preview.pages.dev/zp-member/notes/ https://zp.bz-zp-preview.pages.dev/zp-member/notes/?t=eyJ2IjoxLCJrIjoiYWNjZXNzIiwiaCI6IjZkYjYxZTZkY2JjZjIzOTAiLCJuIjoiQWxleCIsImlhdCI6MTc5NjQ4MDY3NCwiZXhwIjoxNzk2NTY3MDc0fQ.bGZEsTWlA56IEu3si5xMwog4gdycnS93rrv2dJI7bHE]
+ok   deliverEmail(access, env without the flag) = preview origin (default)
+ok   deliverEmail(invite) sends one message in each env (fake fetch)  [[{"ok":true,"status":200},{"ok":true,"status":200},{"ok":true,"status":200}]]
+ok   deliverEmail(invite, live env): the member link, the home link and the hero GIF all start with https://zp.blakezuniga.com; no preview origin anywhere in the message  [https://zp.blakezuniga.com/zp-member/notes/ https://zp.blakezuniga.com/assets/email/zp-gold-title.gif https://zp.blakezuniga.com/zp-member/notes/?t=eyJ2IjoxLCJrIjoiaW52aXRlIiwiaCI6IjZkYjYxZTZkY2JjZjIzOTAiLCJuIjoiQWxleCIsImlhdCI6MTc5NjQ4MDY3NCwiZXhwIjoxNzk2NTY3MDc0fQ.pEjAWIWk2kd6Sjg5X3Zxbfc8e1f1Qqtxv_ePNmsNlcU https://zp.blakezuniga.com/zp-member/notes/ https://zp.blakezuniga.com/zp-member/notes/ https://zp.blakezuniga.com/zp-member/notes/ https://zp.blakezuniga.com/zp-member/notes/ https://zp.blakezuniga.com/zp-member/notes/?t=eyJ2IjoxLCJrIjoiaW52aXRlIiwiaCI6IjZkYjYxZTZkY2JjZjIzOTAiLCJuIjoiQWxleCIsImlhdCI6MTc5NjQ4MDY3NCwiZXhwIjoxNzk2NTY3MDc0fQ.pEjAWIWk2kd6Sjg5X3Zxbfc8e1f1Qqtxv_ePNmsNlcU]
+ok   deliverEmail(invite, preview env): every link and the hero GIF start with https://zp.bz-zp-preview.pages.dev; no live origin  [https://zp.bz-zp-preview.pages.dev/zp-member/notes/ https://zp.bz-zp-preview.pages.dev/assets/email/zp-gold-title.gif https://zp.bz-zp-preview.pages.dev/zp-member/notes/?t=eyJ2IjoxLCJrIjoiaW52aXRlIiwiaCI6IjZkYjYxZTZkY2JjZjIzOTAiLCJuIjoiQWxleCIsImlhdCI6MTc5NjQ4MDY3NCwiZXhwIjoxNzk2NTY3MDc0fQ.pEjAWIWk2kd6Sjg5X3Zxbfc8e1f1Qqtxv_ePNmsNlcU https://zp.bz-zp-preview.pages.dev/zp-member/notes/ https://zp.bz-zp-preview.pages.dev/zp-member/notes/ https://zp.bz-zp-preview.pages.dev/zp-member/notes/ https://zp.bz-zp-preview.pages.dev/zp-member/notes/ https://zp.bz-zp-preview.pages.dev/zp-member/notes/?t=eyJ2IjoxLCJrIjoiaW52aXRlIiwiaCI6IjZkYjYxZTZkY2JjZjIzOTAiLCJuIjoiQWxleCIsImlhdCI6MTc5NjQ4MDY3NCwiZXhwIjoxNzk2NTY3MDc0fQ.pEjAWIWk2kd6Sjg5X3Zxbfc8e1f1Qqtxv_ePNmsNlcU]
+ok   deliverEmail(invite, env without the flag) = preview origin (default)
+ok   deliverSignin sends one message in each env (fake fetch)  [[{"ok":true,"status":200},{"ok":true,"status":200},{"ok":true,"status":200}]]
+ok   deliverSignin(live env): the sign-in link and the hero GIF start with https://zp.blakezuniga.com; no preview origin  [https://zp.blakezuniga.com/assets/email/zp-gold-title.gif https://zp.blakezuniga.com/zp-member/notes/?s=eyJ2IjoxLCJrIjoiYWNjZXNzIiwiaCI6IjZkYjYxZTZkY2JjZjIzOTAiLCJuIjoiQWxleCIsImlhdCI6MTc5NjQ4MDY3NCwiZXhwIjoxNzk2NTY3MDc0fQ.bGZEsTWlA56IEu3si5xMwog4gdycnS93rrv2dJI7bHE https://zp.blakezuniga.com/zp-member/notes/?s=eyJ2IjoxLCJrIjoiYWNjZXNzIiwiaCI6IjZkYjYxZTZkY2JjZjIzOTAiLCJuIjoiQWxleCIsImlhdCI6MTc5NjQ4MDY3NCwiZXhwIjoxNzk2NTY3MDc0fQ.bGZEsTWlA56IEu3si5xMwog4gdycnS93rrv2dJI7bHE]
+ok   deliverSignin(preview env) and (no flag): the sign-in link and the hero GIF start with https://zp.bz-zp-preview.pages.dev; no live origin
+
+--- 4. the Pages Function handlers thread env (live env through the real onRequest handlers)
+ok   functions/api/zp-apply.js: passes its env to the deliver helper and builds no link itself
+ok   functions/api/zp-invite.js: passes its env to the deliver helper and builds no link itself
+ok   functions/api/zp-signin-link.js: passes its env to the deliver helper and builds no link itself
+ok   shared/zp-deliver.js: tokenLink / memberHomeUrl / signinLink are called with env and the hero URL uses linkOriginFor(env)
+
+--- 5. one owner: pay origins reuse the live origin
+ok   ORIGINS.exact still lists exactly the four origins, the zp one once (originAllowed unchanged)
+ok   ORIGINS.exact takes the zp entry from ZP_MAIL.linkOriginLive (no string literal of it in shared/zp-pay-config.js)
+ok   originAllowed(live origin) true in mock and stripe; look-alikes denied
+
+--- 6. source scans (tracked files outside checks/)
+  info: preview origin typed in code at shared/zp-mail.js:50 ; in comments at -
+  info: live origin typed in code at shared/zp-mail.js:51 ; in comments at -
+  info: ZP_MAIL.linkOrigin read in code at shared/zp-mail.js:76 ; in comments at -
+  info: flag name in code at shared/zp-mail.js:52 ; in comments at -
+ok   the preview origin string is typed in code only in shared/zp-mail.js (outside checks/)  [shared/zp-mail.js:50]
+ok   the live origin string is typed in code only in shared/zp-mail.js (outside checks/)  [shared/zp-mail.js:51]
+ok   no code outside shared/zp-mail.js reads ZP_MAIL.linkOrigin (outside checks/)  [shared/zp-mail.js:76]
+ok   the flag name appears (code or comment) only in shared/zp-mail.js outside checks/ (the stage script reads it from there)  [shared/zp-mail.js:52]
+ok   tools/stage-zp-chat-preview.sh reads the flag name from the module (linkOriginEnvFlag) and does not retype it
+ok   no new window global (no window.__ / globalThis assignment) in shared/zp-mail.js; no module-level `let` / `var` in it
+
+--- 7. the staged wrangler.jsonc: exactly one var at the top level, none under env.preview
+ok   the stage script has the wrangler heredoc to run in isolation
+ok   the heredoc runs (exit 0) and writes parseable JSON  [exit 0]
+ok   top level "vars" is exactly { ZP_LINK_LIVE: "1" } (production only); a string, no other key  [{"ZP_LINK_LIVE":"1"}]
+ok   env.preview has NO vars (and its keys are still exactly ai + kv_namespaces); env has only preview
+ok   no secrets / other bindings anywhere; top-level keys exactly ai,compatibility_date,env,kv_namespaces,name,pages_build_output_dir,vars
+ok   the var name equals ZP_MAIL.linkOriginEnvFlag (read from the owner)
+
+PASS proof-zp-golive-link: 58 passed, 0 failed of 58

@@ -1,0 +1,114 @@
+PASS [390x844] t737u: the suggestions shown are exactly the ones the suggest endpoint returned
+PASS [390x844] .zpc-title computes font-family starting with 'Zuniga Mission' ("Zuniga Mission", "Times New Roman", Times, serif)
+PASS [390x844] .zpc-tab computes font-family starting with 'Times New Roman' ("Times New Roman", Times, serif)
+PASS [390x844] .zpc-back computes font-family starting with 'Times New Roman' ("Times New Roman", Times, serif)
+PASS [390x844] .zpc-input computes font-family starting with 'Times New Roman' ("Times New Roman", Times, serif)
+PASS [390x844] .zpc-send computes font-family starting with 'Times New Roman' ("Times New Roman", Times, serif)
+PASS [390x844] .zpc-suggestion computes font-family starting with 'Times New Roman' ("Times New Roman", Times, serif)
+PASS [390x844] .zpc-input::placeholder computes font-family starting with 'Times New Roman' ("Times New Roman", Times, serif)
+PASS [390x844] .zpc-reply (opening line) computes font-family starting with 'Times New Roman' ("Times New Roman", Times, serif)
+PASS [390x844] the Zuniga Mission face is loaded (loaded)
+PASS [390x844] input font-size 16px >= 16
+PASS [390x844] send button 72x44 >= 44x44
+PASS [390x844] Back, tab, every suggestion >= 44px tall
+PASS [390x844] one tab "Ask the Notes" selected; Back -> ../zuniga-philosophy/; list aria-live polite; input labelled
+PASS [390x844] t779u: the privacy line "Chat questions are reviewed during the beta." is a visible paragraph under the input, inside the viewport, small (12px)
+PASS [390x844] while waiting: input + send disabled, typing line in Times New Roman (t727u)
+PASS [390x844] notes answer: reply + "From: Atomic Habits, James Clear; Meditations, Marcus Aurelius", no contact link
+PASS [390x844] t779u: the privacy line is still visible under the input after an answer
+PASS [390x844] reply + sources compute 'Times New Roman' ("Times New Roman", Times, serif | "Times New Roman", Times, serif)
+PASS [390x844] off-topic: mailto link to the contact
+PASS [390x844] mailto link visible and inside the viewport (593..637 of 844), >= 44px tall
+PASS [390x844] contact link computes 'Times New Roman' (t727u)
+PASS [390x844] the list scrolls inside (overflow-y auto, 2060 > 622, scrolled to 1438)
+PASS [390x844] the page does not scroll (scrollHeight 844 <= 844, scrollTo -> scrollY 0)
+PASS [390x844] no horizontal overflow (scrollWidth 390 / body 390 <= 390)
+PASS [390x844] 429: the rate reply + "You can ask again in 2 seconds.", input disabled during Retry-After
+PASS [390x844] 429: input enabled again after the 2 s Retry-After
+PASS [390x844] 500 with an HTML stack: calm line + mailto, no raw error text on the page, input back on
+PASS [390x844] network abort: calm line + mailto, no raw error text on the page, input back on
+PASS [390x844] an HTML-looking reply renders as text: no <img>/<b> element, onerror never ran
+PASS [390x844] no request left the origin (0)
+PASS [390x844] no page errors
+PASS [375x667] t737u: the suggestions shown are exactly the ones the suggest endpoint returned
+PASS [375x667] .zpc-title computes font-family starting with 'Zuniga Mission' ("Zuniga Mission", "Times New Roman", Times, serif)
+PASS [375x667] .zpc-tab computes font-family starting with 'Times New Roman' ("Times New Roman", Times, serif)
+PASS [375x667] .zpc-back computes font-family starting with 'Times New Roman' ("Times New Roman", Times, serif)
+PASS [375x667] .zpc-input computes font-family starting with 'Times New Roman' ("Times New Roman", Times, serif)
+PASS [375x667] .zpc-send computes font-family starting with 'Times New Roman' ("Times New Roman", Times, serif)
+PASS [375x667] .zpc-suggestion computes font-family starting with 'Times New Roman' ("Times New Roman", Times, serif)
+PASS [375x667] .zpc-input::placeholder computes font-family starting with 'Times New Roman' ("Times New Roman", Times, serif)
+PASS [375x667] .zpc-reply (opening line) computes font-family starting with 'Times New Roman' ("Times New Roman", Times, serif)
+PASS [375x667] the Zuniga Mission face is loaded (loaded)
+PASS [375x667] input font-size 16px >= 16
+PASS [375x667] send button 72x44 >= 44x44
+PASS [375x667] Back, tab, every suggestion >= 44px tall
+PASS [375x667] one tab "Ask the Notes" selected; Back -> ../zuniga-philosophy/; list aria-live polite; input labelled
+PASS [375x667] t779u: the privacy line "Chat questions are reviewed during the beta." is a visible paragraph under the input, inside the viewport, small (12px)
+PASS [375x667] while waiting: input + send disabled, typing line in Times New Roman (t727u)
+PASS [375x667] notes answer: reply + "From: Atomic Habits, James Clear; Meditations, Marcus Aurelius", no contact link
+PASS [375x667] t779u: the privacy line is still visible under the input after an answer
+PASS [375x667] reply + sources compute 'Times New Roman' ("Times New Roman", Times, serif | "Times New Roman", Times, serif)
+PASS [375x667] off-topic: mailto link to the contact
+PASS [375x667] mailto link visible and inside the viewport (416..460 of 667), >= 44px tall
+PASS [375x667] contact link computes 'Times New Roman' (t727u)
+PASS [375x667] the list scrolls inside (overflow-y auto, 2085 > 445, scrolled to 1640)
+PASS [375x667] the page does not scroll (scrollHeight 667 <= 667, scrollTo -> scrollY 0)
+PASS [375x667] no horizontal overflow (scrollWidth 375 / body 375 <= 375)
+PASS [375x667] 429: the rate reply + "You can ask again in 2 seconds.", input disabled during Retry-After
+PASS [375x667] 429: input enabled again after the 2 s Retry-After
+PASS [375x667] 500 with an HTML stack: calm line + mailto, no raw error text on the page, input back on
+PASS [375x667] network abort: calm line + mailto, no raw error text on the page, input back on
+PASS [375x667] an HTML-looking reply renders as text: no <img>/<b> element, onerror never ran
+PASS [375x667] no request left the origin (0)
+PASS [375x667] no page errors
+PASS [1280x800] t737u: the suggestions shown are exactly the ones the suggest endpoint returned
+PASS [1280x800] .zpc-title computes font-family starting with 'Zuniga Mission' ("Zuniga Mission", "Times New Roman", Times, serif)
+PASS [1280x800] .zpc-tab computes font-family starting with 'Times New Roman' ("Times New Roman", Times, serif)
+PASS [1280x800] .zpc-back computes font-family starting with 'Times New Roman' ("Times New Roman", Times, serif)
+PASS [1280x800] .zpc-input computes font-family starting with 'Times New Roman' ("Times New Roman", Times, serif)
+PASS [1280x800] .zpc-send computes font-family starting with 'Times New Roman' ("Times New Roman", Times, serif)
+PASS [1280x800] .zpc-suggestion computes font-family starting with 'Times New Roman' ("Times New Roman", Times, serif)
+PASS [1280x800] .zpc-input::placeholder computes font-family starting with 'Times New Roman' ("Times New Roman", Times, serif)
+PASS [1280x800] .zpc-reply (opening line) computes font-family starting with 'Times New Roman' ("Times New Roman", Times, serif)
+PASS [1280x800] the Zuniga Mission face is loaded (loaded)
+PASS [1280x800] input font-size 17px >= 16
+PASS [1280x800] send button 72x44 >= 44x44
+PASS [1280x800] Back, tab, every suggestion >= 44px tall
+PASS [1280x800] one tab "Ask the Notes" selected; Back -> ../zuniga-philosophy/; list aria-live polite; input labelled
+PASS [1280x800] t779u: the privacy line "Chat questions are reviewed during the beta." is a visible paragraph under the input, inside the viewport, small (12px)
+PASS [1280x800] while waiting: input + send disabled, typing line in Times New Roman (t727u)
+PASS [1280x800] notes answer: reply + "From: Atomic Habits, James Clear; Meditations, Marcus Aurelius", no contact link
+PASS [1280x800] t779u: the privacy line is still visible under the input after an answer
+PASS [1280x800] reply + sources compute 'Times New Roman' ("Times New Roman", Times, serif | "Times New Roman", Times, serif)
+PASS [1280x800] off-topic: mailto link to the contact
+PASS [1280x800] mailto link visible and inside the viewport (550..594 of 800), >= 44px tall
+PASS [1280x800] contact link computes 'Times New Roman' (t727u)
+PASS [1280x800] the list scrolls inside (overflow-y auto, 1660 > 578, scrolled to 1082)
+PASS [1280x800] the page does not scroll (scrollHeight 800 <= 800, scrollTo -> scrollY 0)
+PASS [1280x800] no horizontal overflow (scrollWidth 1280 / body 1280 <= 1280)
+PASS [1280x800] 429: the rate reply + "You can ask again in 2 seconds.", input disabled during Retry-After
+PASS [1280x800] 429: input enabled again after the 2 s Retry-After
+PASS [1280x800] 500 with an HTML stack: calm line + mailto, no raw error text on the page, input back on
+PASS [1280x800] network abort: calm line + mailto, no raw error text on the page, input back on
+PASS [1280x800] an HTML-looking reply renders as text: no <img>/<b> element, onerror never ran
+PASS [1280x800] no request left the origin (0)
+PASS [1280x800] no page errors
+PASS [reduced motion] grain animation none, list scroll-behavior auto (none, auto)
+PASS [motion allowed] grain animation runs (zpc-grain)
+PASS [390x844 t754u] the BETA label and its line are visible, in the viewport, and read "Beta" / "Help make it better."
+PASS [390x844 t754u] the BETA label sits below the Ask the Notes tab and above the message list (no overlap)
+PASS [390x844 t754u] the BETA label and its line are Times New Roman, not the title face (t727u)
+PASS [390x844 t754u] "Report a problem" is visible, inside the message list, under the From: line
+PASS [390x844 t754u] the link is a >= 44 x 44 px touch target (113 x 44)
+PASS [390x844 t754u] the link does not overlap the input or the Ask button
+PASS [390x844 t754u] the link is Times New Roman (reading face), muted (computed colour set)
+PASS [390x844 t754u] the link mailto: is to the persona address, subject exact, body starts with the question
+PASS [390x844 t754u] keyboard focus reaches the link with a visible focus ring (outline >= 2 px)
+PASS [390x844 t754u] screenshot zpchat-beta-390.png written
+PASS [390x844 t754u] no request left the origin, no page errors
+PASS screenshot /workspace/website/module-system-notes/build-t640u/zpchat-ui-390.png written
+PASS screenshot /workspace/website/module-system-notes/build-t640u/zpchat-ui-contact-390.png written
+PASS screenshot /workspace/website/module-system-notes/build-t640u/zpchat-ui-1280.png written
+
+PASS t721u-zp-chat-ui-browser: 112 passed, 0 failed

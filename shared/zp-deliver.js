@@ -8,6 +8,7 @@
  *   sendReady(env)                      true only when ZP_MAIL.sending is true AND the key shape and the token secret are present
  *   loadTemplateFromAssets(env, origin) the static email template, read through the Pages ASSETS binding (same site); null on any failure
  *   deliverEmail({ variant, applicant, note, env, template, fetchImpl, now })  -> { ok, status?, error? }   (one email)
+ *   deliverApplicationReceived({ applicant, env, template, fetchImpl, now })  -> { ok, status?, error? }   (Email 1, pt836u: no token, no link, no price)
  *   deliverInvites({ entries, note, env, template, fetchImpl, now, pause })   -> [{ email, status:'sent'|'rejected'|'failed', reason?, suggestion? }]
  *
  * Nothing returned here ever contains a token, a link, the key, the template or the body. Errors are short generic codes.
@@ -18,6 +19,7 @@ import { checkEmail } from './zp-email-check.js';
 import { buildAccessEmail, buildAccessText, subjectFor } from '../emails/zp-24h-access.render.mjs';
 import { buildSigninText, renderSignin, subjectForSignin } from '../emails/zp-signin.render.mjs';
 import { ZP_HERO } from './zp-hero.js';
+import { renderApplicationReceived, subject as receivedSubject, HERO as RECEIVED_HERO, SIGNATURE as RECEIVED_SIGNATURE } from '../emails/zp-application-received.render.mjs';
 
 // the sending gate. Reads env only after the one switch is on (no env read at all while sending is off); false without the provider key and token secret.
 export function sendReady(env) {
@@ -84,6 +86,42 @@ export async function deliverEmail({ variant, applicant, note, env, template, fe
     text,
     idempotencyKey: await idempotencyKeyFor(variant, token),
   }, env, { fetchImpl });
+  return out.ok ? { ok: true, status: out.status } : { ok: false, status: out.status, error: out.error };
+}
+
+// ---- pt836u: EMAIL 1, 'application received', sent when the apply form is submitted. The approved render module owns the words, the template
+// path and the subject; this only renders, derives the plain-text part from the rendered HTML (no second copy of the sentences) and sends.
+const ENTITIES = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&#x27;': "'", '&nbsp;': ' ' };
+export function textFromHtml(html) {
+  const parts = [...String(html).matchAll(/<(h1|p)\b[^>]*>([\s\S]*?)<\/\1>/gi)]
+    .map((m) => m[2].replace(/<[^>]*>/g, '').replace(/&(?:amp|lt|gt|quot|#39|#x27|nbsp);/g, (e) => ENTITIES[e]).trim())
+    .filter(Boolean);
+  return parts.join('\n\n');
+}
+// one send per address per UTC day (a double tap does not mail twice); the address is lowercased and hashed, never put in the key itself
+async function receivedKey(email, now) {
+  const day = new Date(Number.isInteger(now) ? now * 1000 : Date.now()).toISOString().slice(0, 10);
+  const d = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(email.toLowerCase() + ':' + day)));
+  let hex = '';
+  for (let i = 0; i < 8; i++) hex += d[i].toString(16).padStart(2, '0');
+  return 'zp-received-' + hex;
+}
+export async function deliverApplicationReceived({ applicant, env, template, fetchImpl, now } = {}) {
+  if (!ZP_MAIL.sending) return fail('not_sending');
+  if (typeof template !== 'string' || !template) return fail('template');
+  const a = applicant && typeof applicant === 'object' ? applicant : {};
+  const addr = checkEmail(a.email);   // the same typo guard as every send path
+  if (!addr.ok) return fail('address');
+  let html, text;
+  try {
+    const origin = linkOriginFor(env);   // the email loads its images from outside: absolute URLs on the link origin
+    html = renderApplicationReceived(template, { name: a.name }, { heroUrl: origin + '/' + RECEIVED_HERO.path, signatureUrl: origin + '/' + RECEIVED_SIGNATURE.path });
+    text = textFromHtml(html);
+  } catch (_) {
+    return fail('render');
+  }
+  const planned = planMessage(addr.email, receivedSubject());
+  const out = await sendMail({ to: planned.to, subject: planned.subject, html, text, idempotencyKey: await receivedKey(addr.email, now) }, env, { fetchImpl });
   return out.ok ? { ok: true, status: out.status } : { ok: false, status: out.status, error: out.error };
 }
 

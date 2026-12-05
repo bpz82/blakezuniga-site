@@ -1,0 +1,60 @@
+PASS modules present (tools/zp-chat-eval-questions.mjs, shared/zp-chat-*.js)
+PASS loadEvalQuestions loads and validates every part file
+info questions 366 {"theme":142,"author":58,"book":68,"offtopic":80,"edge":18}
+PASS >= 300 questions (366)
+PASS >= 120 theme questions (142)
+PASS >= 70 offtopic questions (80)
+PASS >= 10 edge questions (18)
+PASS author (58) and book (68) questions exist
+PASS every topical question expects answer, every offtopic / edge expects none
+PASS no question equals a calibration probe or check question (held out)
+PASS theme questions vary: > 10 one-word, > 10 lowercase-no-question-mark, > 5 with 15+ words
+PASS split: dev 244 + holdout 122 = all, disjoint
+PASS split: deterministic (same sets for a reversed input)
+PASS split: ~2/3 dev per kind (within 1 question)
+PASS split: both halves hold every kind
+PASS split: no Math.random in the loader
+PASS loader: a valid dir loads
+PASS loader: not an array / bad JSON / empty dir
+PASS loader: missing id / q / bad kind / bad expect / kind-expect mismatch all throw
+PASS loader: q longer than 300 throws
+PASS loader: duplicate id (also across files) and duplicate text (case-insensitive) throw
+PASS loader: a calibration probe / check question throws (held out)
+PASS loader: author / book questions need author / title
+info index: 34 books, 29 authors with a name; author questions 58, book questions 68
+PASS every author (29) has >= 2 author questions
+PASS every book (34) has >= 2 book questions
+PASS every author / title named by a question exists in the index
+PASS vectors unpack and are bound to this index (count + idsHash)
+info data: passages 2380, floor 0.6320, eval vectors stored for all 366 questions
+info [all] questions 366: ANSWERED RATE topical 256/268 = 95.5%; theme 132/142 (93.0%); author 57/58 (98.3%); book 67/68 (98.5%); offtopic 0/80; edge 0/18
+info [all] FALSE-COVER RATE offtopic+edge 0/98 = 0.0%
+info [all] BM25-only baseline: answered 203/268 = 75.7%; false cover 4/98 = 4.1%; theme 83/142 (58.5%); author 53/58 (91.4%); book 67/68 (98.5%); offtopic 3/80; edge 1/18
+info [dev] questions 244: ANSWERED RATE topical 173/179 = 96.6%; theme 89/95 (93.7%); author 39/39 (100.0%); book 45/45 (100.0%); offtopic 0/53; edge 0/12
+info [dev] FALSE-COVER RATE offtopic+edge 0/65 = 0.0%
+info [dev] BM25-only baseline: answered 132/179 = 73.7%; false cover 3/65 = 4.6%; theme 53/95 (55.8%); author 35/39 (89.7%); book 44/45 (97.8%); offtopic 2/53; edge 1/12
+info [holdout] questions 122: ANSWERED RATE topical 83/89 = 93.3%; theme 43/47 (91.5%); author 18/19 (94.7%); book 22/23 (95.7%); offtopic 0/27; edge 0/6
+info [holdout] FALSE-COVER RATE offtopic+edge 0/33 = 0.0%
+info [holdout] BM25-only baseline: answered 71/89 = 79.8%; false cover 1/33 = 3.0%; theme 30/47 (63.8%); author 18/19 (94.7%); book 23/23 (100.0%); offtopic 1/27; edge 0/6
+info set answers matched: 2; invalid input: 0
+info failures: 12 (0 false covers, 12 unanswered topical); worst 12:
+  th-003 theme UNANSWERED cos 0.5695 floor 0.6320 bm25Covered false hits 0 stemHits 0 covered false :: "wat is courge"
+  th-063 theme UNANSWERED cos 0.6057 floor 0.6320 bm25Covered true hits 12 stemHits 7 covered false :: "I feel so alone lately"
+  th-078 theme UNANSWERED cos 0.6195 floor 0.6320 bm25Covered true hits 2 stemHits 2 covered false :: "debt"
+  au-042 author UNANSWERED cos 0.6211 floor 0.6320 bm25Covered true hits 12 matched 12 covered false :: "harry shapiro"
+  th-073 theme UNANSWERED cos 0.6211 floor 0.6320 bm25Covered false hits 12 stemHits 7 covered false :: "What is a good morning routine?"
+  th-021 theme UNANSWERED cos 0.6279 floor 0.6320 bm25Covered true hits 12 stemHits 4 covered false :: "How do you get people to notice your product?"
+  th-019 theme UNANSWERED cos 0.6285 floor 0.6320 bm25Covered true hits 12 stemHits 0 covered false :: "What makes advertising work?"
+  th-013 theme UNANSWERED cos 0.6286 floor 0.6320 bm25Covered false hits 0 stemHits 0 covered false :: "taxes"
+  th-006 theme UNANSWERED cos 0.6308 floor 0.6320 bm25Covered false hits 12 stemHits 3 covered false :: "How do I deal with the death of someone I love?"
+  th-020 theme UNANSWERED cos 0.6547 floor 0.6320 bm25Covered false hits 12 stemHits 0 covered false :: "how to write a good headline"
+  th-119 theme UNANSWERED cos 0.6683 floor 0.6320 bm25Covered false hits 12 stemHits 12 covered false :: "Tell me about nature and the wild"
+  bk-037 book UNANSWERED cos 0.7430 floor 0.6320 bm25Covered true hits 12 matched 12 covered false :: "What is It's a Long Story about?"
+info stem questions that were answered: 128; with >= 1 stem hit 125; with all hits holding the stem 15
+PASS threshold [all] topical answered >= 0.9 (95.5%)
+PASS threshold [all] offtopic + edge false-cover == 0 (0/98)
+PASS threshold [dev] topical answered >= 0.9 (96.6%)
+PASS threshold [dev] offtopic + edge false-cover == 0 (0/65)
+PASS threshold [holdout] topical answered >= 0.9 (93.3%)
+PASS threshold [holdout] offtopic + edge false-cover == 0 (0/33)
+PASS t754u-zp-chat-eval 32 PASS 0 FAIL

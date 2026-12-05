@@ -1,0 +1,154 @@
+
+== 0. files
+ok   file shared/zp-mail.js exists
+ok   file shared/zp-access-token.js exists
+ok   file shared/zp-deliver.js exists
+ok   file functions/api/zp-access.js exists
+ok   file tools/zp-invite.mjs exists
+ok   file emails/zp-24h-access.html exists
+
+== 1. shipped config: sending on, live, fromLive on updates.blakezuniga.com, one test recipient
+ok   shared/zp-mail.js imports in Node (pure)
+ok   the shipped switch: ZP_MAIL.sending is true and live is true
+ok   ZP_MAIL is frozen and the test recipient list is exactly the one test address
+ok   fromLive is exactly 'Zuniga Philosophy <notes@updates.blakezuniga.com>' (the verified updates subdomain; the bare blakezuniga.com is NOT the sender domain)
+ok   the sandbox sender is onboarding@resend.dev with the display name 'ZP'
+ok   the provider URL is https://api.resend.com/emails and the provider is 'resend'
+ok   env names are RESEND_API_KEY and ZP_TOKEN_SECRET (ZP_MAIL holds them)
+ok   the token TTL is the offer trial (ZP_OFFER.trialHours * 3600 seconds)
+ok   the invite pause is a number of milliseconds (minGapMs) and the timeout is set
+ok   the test address appears exactly once in the repo code (shared/zp-mail.js) -- shared/zp-mail.js:1
+
+== 2. access tokens: sign, verify, expiry, shape, no email inside
+ok   a fresh token verifies with the secret -- {}
+ok   payload: kind 'access', first name 'Alex' (title-cased), version 1
+ok   exp - iat equals ZP_OFFER.trialHours * 3600 (86400)
+ok   the token payload holds NO email (no @, no domain; only a 16-hex hash of it) -- {"v":1,"k":"access","h":"c53649baf0e86070","n":"Alex","iat":1800000000,"exp":1800086400}
+ok   the token itself carries no secret text
+ok   valid at now + 24h - 1 s
+ok   expired at now + 24h
+ok   expired at now + 24h + 1 s
+ok   tampered payload (kind changed, signature kept) fails
+ok   tampered signature fails
+ok   a different secret fails (signature)
+ok   bad shape fails (no dot / one part / wrong signature length / not a string)
+ok   a token from the future beyond the 60 s skew is not yet valid; within the skew it is valid
+ok   a correctly signed token with version 2 is refused (version)
+ok   a secret shorter than 32 characters is refused by sign (throws)
+ok   a secret shorter than 32 characters is refused by verify (reason secret)
+ok   a missing secret is refused (no default)
+ok   tokenLink builds origin + member landing (notes) path + ?t= (shape-checked; a bad token throws)
+ok   idempotency key: zp-<kind>-<32 hex>, the same for the same token
+
+== 3. sendMail: the switch, the recipient guard, header injection, live rules
+ok   sending false (temp tree): sendMail refuses, zero fetch calls -- not_sending
+ok   sending on, live off (test mode, temp tree): a non-test recipient is refused by sendMail itself (no fetch) -- recipient_not_allowed
+ok   two recipients are refused (no fetch)
+ok   CRLF injection in the recipient is refused (no fetch) -- header
+ok   CRLF injection in the subject is refused (no fetch) -- subject
+ok   a known typo address is refused by the server-side checkEmail (no fetch) -- address
+ok   no key in env -> key_missing (no fetch)
+ok   a key of the wrong shape ('sk_...') -> key_missing (no fetch)
+ok   an empty subject is refused (no fetch)
+ok   the one test address with a valid key -> exactly one fetch to the provider -- {"ok":true,"status":200,"id":"fake_msg_1"}
+ok   Authorization is Bearer <the env key> (built at call time)
+ok   Idempotency-Key header is sent
+ok   body: from is the sandbox sender, to is exactly [the test address]
+ok   provider 403 sandbox -> 'sandbox_recipient', one call (no retry) -- sandbox_recipient calls=1
+ok   the sandbox error result never echoes the provider text
+ok   provider 403 other (domain not verified) -> 'domain_unverified', one call (no retry) -- domain_unverified calls=1
+ok   provider 429 -> 'rate_limited', one call (no retry) -- rate_limited calls=1
+ok   provider 500 -> 'provider_error', one call (no retry) -- provider_error calls=1
+ok   provider timeout (the request never answers, aborted) -> 'timeout', one call (no retry) -- timeout calls=1
+ok   live=true with fromLive null is refused (live_not_ready, zero fetch) -- live_not_ready
+ok   live=true with fromLive set but sending false is refused (not_sending, zero fetch) -- not_sending
+ok   shipped (live=true, fromLive set, sending true): a real recipient is allowed (one fetch, from = fromLive)
+
+== 4. apply POST: sending off (temp copy), shipped (live) and test mode (temp copy)
+ok   a: sending off (temp tree): apply POST -> 200 mocked, same text as t715u, zero fetch, env never read -- 200
+ok   the sending-off answer never says mailed and says the t715u line
+ok   c: typo alex@gmail.con -> 422 with the suggestion, zero fetch (env not read) -- 422
+FAIL shipped (live): apply POST for Alex Doe -> 200 and EXACTLY ONE fetch to the one provider URL -- 503 calls=0
+FAIL b: test mode (temp tree): apply POST for Alex Doe -> 200, and EXACTLY ONE fetch -- 503 calls=0
+ok   c: sending on, typo alex@gmail.con -> 422, zero fetch
+FAIL f: the sandbox 403 on apply -> 503 {ok:false, error:'try again'}, one call -- 503 calls=0
+ok   the template cannot be loaded -> 503 try again, zero fetch -- 503
+ok   sending on but no key in env -> 503 try again, zero fetch -- 503
+ok   sending on, key present, ZP_TOKEN_SECRET missing -> 503 try again, zero fetch -- 503
+
+== 5. admin invite: dry run, auth, the send (temp copy: stub false, test mode)
+ok   shipped (stub true) + dryRun false: still the dry run, mocked, zero fetch -- 200
+ok   shipped: no dryRun field -> dry run, zero fetch
+ok   shipped: the dry run lists the .con as rejected with its suggestion
+ok   no admin token -> 401, zero fetch
+ok   wrong admin token -> 401, zero fetch
+ok   stub false, no dryRun:false -> not wired (the t716u answer), zero fetch -- 501
+ok   stub false, dryRun true -> not wired, zero fetch
+ok   d: dryRun false -> 200 and EXACTLY two fetches (maya, sam); the typo and the duplicate are not sent -- 200 calls=2
+ok   d: both to the test address only
+ok   d: subjects '[TEST for maya@example.com] ' and '[TEST for sam@example.org] '
+ok   d: greetings 'Hi Maya,' (from the list name) and 'Hi there,' (no name)
+ok   d: the invite variant never says applied or application (visible text)
+ok   d: the invite carries the admin note, labelled
+ok   d: each invite has its own token (different) and each verifies as kind invite
+ok   d: the idempotency keys are different per invite
+ok   d: both calls carry Authorization Bearer <the fake key>
+ok   d: results: maya sent, sam sent, the .con rejected with suggestion, the duplicate absent
+ok   d: the response carries no token, no link, no key, no html
+ok   missing key -> 503 generic, zero fetch -- 503
+ok   missing token secret -> 503 generic, zero fetch -- 503
+ok   send with 41 valid emails (cap 40) -> 422 with a clear message, zero fetch -- 422 calls=0
+ok   the send cap is 40 and below the dry-run list cap (one frozen value in zp-mail.js)
+ok   the dry run still accepts the same list (cap applies to sends only)
+ok   a 429 stops the list: one call, the rest marked failed (rate_limited) -- calls=1
+ok   list: 'Name, email' and 'Name <email>' and a comma pair all parse (names kept, no name = '') -- [{"email":"sam@example.org","name":"Sam Reyes","status":"would-invite"},{"email":"jo@example.net","name":"Jo Park","status":"would-invite"},{"email":"lee@example.com","name":"","status":"would-invite"},{"email":"kim@example.com","name":"","status":"would-invite"}]
+
+== 6. GET /api/zp-access (verify, fail closed)
+ok   no secret -> 503 (fail closed) -- 503
+ok   valid token -> 200 {ok:true, name, expiresAt} -- {"ok":true,"name":"Alex","expiresAt":"2026-12-06T15:47:40.000Z"}
+ok   the answer never echoes the token or the email
+ok   no-store on the answer
+ok   a forged token -> 401 with the generic answer -- 401
+ok   no token -> 401
+ok   POST -> 405 with Allow: GET (through the other-methods handler) -- 405
+
+== 7. tools/zp-invite.mjs --send
+ok   sending off (temp tree): --send exits 3 with a one-line reason (sending off) -- 3 not wired: sending is off (ZP_MAIL.sending is false in shared/zp-mail.js)
+ok   sending on (test mode), no key or secret -> exit 3 (missing key), no key value printed -- 3
+ok   test mode + key + secret: the CLI sends two invites through the same core (2 calls, both to the test address) -- exit 0 calls=2 
+ok   the CLI output names no key and no token
+
+== 8. renderer: test banner, subjects, plain text
+ok   no test banner unless opts.testBanner is given (live-shaped output)
+ok   the banner reads 'TEST MODE: would have gone to alex@example.com' near the top
+ok   the banner text is written once (renderer TEST_BANNER)
+ok   the subject lines come from VARIANTS (non-empty, no [TEST prefix in the copy)
+ok   plain text: no tags, has the greeting, the note and the link
+ok   no unfilled token in any render
+ok   the template keeps exactly one test banner block and its token
+
+== 9. source greps: keys, logs, storage, globals, env names, fetch, imports, DNS
+ok   no key-looking literal in code (re_ + 16 or more, sk_, whsec_)
+ok   no literal bearer token ('Bearer ' + a literal) in code
+ok   no console in the server send modules, the functions or the renderer (no recipient, subject or body logged)
+ok   no localStorage, no sessionStorage, no window.__ in the new files
+ok   env names: RESEND_API_KEY and ZP_TOKEN_SECRET appear in code only in shared/zp-mail.js -- shared/zp-mail.js
+ok   env name ZP_ADMIN_TOKEN appears in code only in functions/api/zp-invite.js
+ok   a global fetch( call appears on the server only in shared/zp-mail.js (the one provider call) and, named, tools/zp-stripe-e2e.mjs (Stripe test dev tool) -- shared/zp-mail.js,tools/zp-stripe-e2e.mjs
+ok   tools/zp-stripe-e2e.mjs: every fetch( targets only args.base or https://api.stripe.com/ (no other host), and has at least one -- args.base + p
+ok   stage script: the site/ copy skips tools/* (and functions/*); functions come only from functions/, plus shared/ and emails/; nothing copies tools/ -- .git|.git/*|.git*|CNAME|checks/*|tools/*|functions/*|zp-chat-data/*|node_modules/*) continue ;;
+ok   stage verify: requires site/tools (and site/functions) to be absent from the staged tree, so zp-stripe-e2e.mjs cannot be served
+ok   tools/zp-stripe-e2e.mjs exists only under tools/ (no copy in functions/, shared/, emails/ or a served page folder, so no staged tree can carry it)
+ok   '.fetch(' is used only for the ASSETS binding in shared/zp-deliver.js (same-site template, no outside call)
+ok   the provider URL appears once in code (api.resend.com, shared/zp-mail.js)
+ok   no DNS or domain API call in code (no DoH, no Cloudflare API, no registrar)
+ok   no client file imports or names the send modules (zuniga-philosophy/*, the apply form, the validator, the email check)
+ok   the send modules are imported only by the functions, the CLI and each other (no emails/ preview page)
+ok   the send modules have no top-level side effects (every column-0 line is a declaration)
+
+== 10. earlier proofs
+FAIL checks/proof-zp-apply-shell.mjs exits 0 on this tree -- exit 1
+FAIL checks/proof-zp-apply-addon.mjs exits 0 on this tree -- exit 1
+
+124/129 checks passed
+FAIL proof-zp-sending: 124/129 checks, 5 failing
