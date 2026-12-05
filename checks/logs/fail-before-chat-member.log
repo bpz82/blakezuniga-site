@@ -1,0 +1,66 @@
+PASS stage script builds the layout from the fixture (exit 0)
+FAIL shared/zp-chat-member.js exists (the ONE adapter) and exports memberAllowed
+FAIL the gate wires MEMBERSHIP_CHECK to memberAllowed (no longer null)
+FAIL (a) valid member cookie -> 200 ok:true answer: status 403 {"ok":false,"kind":"denied","reply":"The notes are not open right now. You can reach Blake directly at blake@blakezuniga
+FAIL (a) valid member via Authorization: Bearer -> 200 ok:true answer: status 403
+FAIL (a) a 24-hour trial token is allowed exactly as the notes gate allows it (kinds: member, trial): status 403
+FAIL (a) lifetime plan member token -> 200: status 403
+PASS (j) no X-ZP-Engine / trail / picks headers without ZP_CHAT_DEBUG
+PASS (m) the answer (body + headers) holds no token, email, secret or Groq key
+FAIL (j) control: ZP_CHAT_DEBUG=1 does add the engine header (so the absence above is meaningful)
+PASS (b) NO cookie -> 403 denied, copy 'The notes are not open right now.' + the contact line, same shape
+PASS (b) garbage cookie value / garbage bearer -> denied
+PASS (c) expired member token (issued 40 days ago, 32-day life) -> denied
+PASS (c) expired trial token (25 h) -> denied
+PASS (d) a flipped signature byte -> denied
+PASS (d) tampered payload (exp extended) with the old signature -> denied
+PASS (d) a token signed with a different secret -> denied
+PASS (d) tampered plan with the old signature -> denied
+PASS (e) a mock-mode token presented to a stripe-mode env (same secret) -> denied
+FAIL (e) the matching stripe-mode token on the stripe env -> 200
+PASS (e) a stripe-mode token on a mock-mode env -> denied
+PASS (e) invalid ZP_PAY_MODE -> denied
+PASS (h) stripe mode with ZP_TOKEN_SECRET missing -> denied (503 mapped to the denial)
+PASS (h) stripe mode with a too-short secret -> denied
+PASS (h) mock mode, no secret, non-dev host -> denied
+FAIL (i) an allowed member: 200, 200, then 429 after the per-IP cap (retry-after set), body kind rate: 403,403,403
+FAIL (i) the limiter is per IP: a different IP is still allowed
+FAIL (i) a denied request is answered before the limiter (denial 403, not 429, and it does not spend quota)
+FAIL (k) suggest: valid member cookie -> 200
+FAIL (k) suggest: bearer -> 200
+PASS (k) suggest: no cookie -> 403
+PASS (k) suggest: expired / forged / wrong-secret -> 403
+PASS (k) suggest denial body holds an empty list and no detail
+FAIL (f) control: the same account is allowed while active
+PASS (f) account status canceled in the member store -> denied
+PASS (f) suggest: status canceled -> 403
+PASS (f) account status refunded in the member store -> denied
+PASS (f) suggest: status refunded -> 403
+PASS (f) account status revoked in the member store -> denied
+PASS (f) suggest: status revoked -> 403
+PASS (f) a token with an OLD pwv after a password change -> denied
+FAIL (f) a token at the new pwVersion -> allowed
+FAIL (f) a valid-looking token for an unknown email: the chat answers EXACTLY as the notes gate (checkAccess ok=true): gate true chat 403
+FAIL (f) chat result equals the notes-gate result for a member token with neither sub nor email
+PASS (g) a throwing store -> denied (fail closed), 403 denial copy
+PASS (g) no stack / detail / token in the body
+PASS (g) suggest: throwing store -> 403, no detail
+FAIL (g) memberAllowed returns {allowed:false} (never throws) on a hostile request object
+FAIL (g) memberAllowed result carries nothing but {allowed} (no token / email / reason detail)
+PASS (l) ZP_CHAT_PREVIEW_OPEN === '1' still opens the chat with no cookie
+PASS (l) ZP_CHAT_PREVIEW_OPEN="0" does not open
+PASS (l) ZP_CHAT_PREVIEW_OPEN="true" does not open
+PASS (l) ZP_CHAT_PREVIEW_OPEN=" 1" does not open
+PASS (l) ZP_CHAT_PREVIEW_OPEN="1 " does not open
+PASS (l) ZP_CHAT_PREVIEW_OPEN="yes" does not open
+PASS (l) ZP_CHAT_PREVIEW_OPEN="" does not open
+PASS (l) ZP_CHAT_PREVIEW_OPEN=1 does not open
+PASS (l) ZP_CHAT_PREVIEW_OPEN=true does not open
+PASS (n) no functions/ or shared/ CODE (comments aside) other than shared/zp-chat-gate.js mentions ZP_CHAT_PREVIEW_OPEN
+PASS (n) no code sets ZP_CHAT_PREVIEW_OPEN (stage script, functions, shared)
+FAIL (n) the gate keeps the one strict test env.ZP_CHAT_PREVIEW_OPEN === '1'
+PASS (n) functions/api/zp-chat.js: the gate is the first awaited step of the handler and defaults to MEMBERSHIP_CHECK
+PASS (n) functions/api/zp-chat-suggest.js: the gate is the first awaited step of the handler and defaults to MEMBERSHIP_CHECK
+PASS (n) shared/zp-chat-gate.js and zp-chat-member.js are imported only by the Pages functions, the gate itself, and the stage verifier
+
+FAIL proof-zp-chat-member: 44 ok, 20 failing -> shared/zp-chat-member.js exists (the ONE adapter) and exports memberAllowed | the gate wires MEMBERSHIP_CHECK to memberAllowed (no longer null) | (a) valid member cookie -> 200 ok:true answer | (a) valid member via Authorization: Bearer -> 200 ok:true answer | (a) a 24-hour trial token is allowed exactly as the notes gate allows it (kinds: member, trial) | (a) lifetime plan member token -> 200 | (j) control: ZP_CHAT_DEBUG=1 does add the engine header (so the absence above is meaningful) | (e) the matching stripe-mode token on the stripe env -> 200 | (i) an allowed member: 200, 200, then 429 after the per-IP cap (retry-after set), body kind rate | (i) the limiter is per IP: a different IP is still allowed | (i) a denied request is answered before the limiter (denial 403, not 429, and it does not spend quota) | (k) suggest: valid member cookie -> 200 | (k) suggest: bearer -> 200 | (f) control: the same account is allowed while active | (f) a token at the new pwVersion -> allowed | (f) a valid-looking token for an unknown email: the chat answers EXACTLY as the notes gate (checkAccess ok=true) | (f) chat result equals the notes-gate result for a member token with neither sub nor email | (g) memberAllowed returns {allowed:false} (never throws) on a hostile request object | (g) memberAllowed result carries nothing but {allowed} (no token / email / reason detail) | (n) the gate keeps the one strict test env.ZP_CHAT_PREVIEW_OPEN === '1'
