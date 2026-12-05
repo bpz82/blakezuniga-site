@@ -284,7 +284,7 @@ for (const [label, entry, price] of surfaces) {
 {
   // t791u (NEW rows, stricter than before): the sign-in form is IN the cover's closure and has no pay / Join / price edge of any kind
   const form = rd('shared/zp-signin-form.js');
-  t('t791u: shared/zp-signin-form.js (in the cover closure) imports only ./zp-signin-paths.js and ./zp-theme.js: no zp-join, no pay config, no checkout', /import \{ SIGNIN_PATHS \} from '\.\/zp-signin-paths\.js'/.test(form) && [...form.matchAll(SPEC_RE)].map((m) => m[1]).sort().join() === './zp-signin-paths.js,./zp-theme.js');
+  t('t791u: shared/zp-signin-form.js (in the cover closure) imports only ./zp-signin-paths.js, ./zp-theme.js and (Blake OK 12:17 PM ET Dec 5 2026, card t842s3962: the one password-eye import) ./zp-password-toggle.js: no zp-join, no pay config, no checkout', /import \{ SIGNIN_PATHS \} from '\.\/zp-signin-paths\.js'/.test(form) && [...form.matchAll(SPEC_RE)].map((m) => m[1]).sort().join() === './zp-password-toggle.js,./zp-signin-paths.js,./zp-theme.js');
   const others = ['zuniga-philosophy/zp-landing.js', 'zuniga-philosophy/index.html', 'shared/zp-apply-form.js'].filter((f) => /zp-join/.test(rd(f)));
   t('t791u: no cover file names zp-join (the cover itself shows no Join)', others.length === 0, others.join(','));
 }

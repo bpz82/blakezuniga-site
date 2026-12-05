@@ -1,0 +1,94 @@
+PASS stage script builds the layout from the fixture (exit 0)
+PASS shared/zp-chat-member.js exists (the ONE adapter) and exports memberAllowed
+PASS the gate wires MEMBERSHIP_CHECK to memberAllowed (no longer null)
+PASS (a) valid member cookie -> 200 ok:true answer
+PASS (a) valid member via Authorization: Bearer -> 200 ok:true answer
+PASS (a) a 24-hour trial token is allowed exactly as the notes gate allows it (kinds: member, trial)
+PASS (a) lifetime plan member token -> 200
+PASS (j) no X-ZP-Engine / trail / picks headers without ZP_CHAT_DEBUG
+PASS (m) the answer (body + headers) holds no token, email, secret or Groq key
+PASS (j) control: ZP_CHAT_DEBUG=1 does add the engine header (so the absence above is meaningful)
+PASS (b) NO cookie -> 403 denied, copy 'The notes are not open right now.' + the contact line, same shape
+PASS (b) garbage cookie value / garbage bearer -> denied
+PASS (c) expired member token (issued 40 days ago, 32-day life) -> denied
+PASS (c) expired trial token (25 h) -> denied
+PASS (d) a flipped signature byte -> denied
+PASS (d) tampered payload (exp extended) with the old signature -> denied
+PASS (d) a token signed with a different secret -> denied
+PASS (d) tampered plan with the old signature -> denied
+PASS (e) a mock-mode token presented to a stripe-mode env (same secret) -> denied
+PASS (e) the matching stripe-mode token on the stripe env -> 200
+PASS (e) a stripe-mode token on a mock-mode env -> denied
+PASS (e) invalid ZP_PAY_MODE -> denied
+PASS (h) stripe mode with ZP_TOKEN_SECRET missing -> denied (503 mapped to the denial)
+PASS (h) stripe mode with a too-short secret -> denied
+PASS (h) mock mode, no secret, non-dev host -> denied
+PASS (i) an allowed member: 200, 200, then 429 after the per-IP cap (retry-after set), body kind rate
+PASS (i) the limiter is per IP: a different IP is still allowed
+PASS (i) a denied request is answered before the limiter (denial 403, not 429, and it does not spend quota)
+PASS (k) suggest: valid member cookie -> 200
+PASS (k) suggest: bearer -> 200
+PASS (k) suggest: no cookie -> 403
+PASS (k) suggest: expired / forged / wrong-secret -> 403
+PASS (k) suggest denial body holds an empty list and no detail
+PASS (f) control: the same account is allowed while active
+PASS (f) account status canceled in the member store -> denied
+PASS (f) suggest: status canceled -> 403
+PASS (f) account status refunded in the member store -> denied
+PASS (f) suggest: status refunded -> 403
+PASS (f) account status revoked in the member store -> denied
+PASS (f) suggest: status revoked -> 403
+PASS (f) a token with an OLD pwv after a password change -> denied
+PASS (f) a token at the new pwVersion -> allowed
+PASS (f) a valid-looking token for an unknown email: the chat answers EXACTLY as the notes gate (checkAccess ok=true)
+PASS (f) chat result equals the notes-gate result for a member token with neither sub nor email
+PASS (g) a throwing store -> denied (fail closed), 403 denial copy
+PASS (g) no stack / detail / token in the body
+PASS (g) suggest: throwing store -> 403, no detail
+PASS (g) memberAllowed returns {allowed:false} (never throws) on a hostile request object
+PASS (g) memberAllowed result carries nothing but {allowed} (no token / email / reason detail)
+PASS (l) ZP_CHAT_PREVIEW_OPEN === '1' still opens the chat with no cookie
+PASS (l) ZP_CHAT_PREVIEW_OPEN="0" does not open
+PASS (l) ZP_CHAT_PREVIEW_OPEN="true" does not open
+PASS (l) ZP_CHAT_PREVIEW_OPEN=" 1" does not open
+PASS (l) ZP_CHAT_PREVIEW_OPEN="1 " does not open
+PASS (l) ZP_CHAT_PREVIEW_OPEN="yes" does not open
+PASS (l) ZP_CHAT_PREVIEW_OPEN="" does not open
+PASS (l) ZP_CHAT_PREVIEW_OPEN=1 does not open
+PASS (l) ZP_CHAT_PREVIEW_OPEN=true does not open
+PASS (n) no functions/ or shared/ CODE (comments aside) other than shared/zp-chat-gate.js mentions ZP_CHAT_PREVIEW_OPEN
+PASS (n) no code sets ZP_CHAT_PREVIEW_OPEN (stage script, functions, shared)
+PASS (n) the gate keeps the one strict test env.ZP_CHAT_PREVIEW_OPEN === '1' (in code)
+PASS (n) functions/api/zp-chat.js: the gate is the first awaited step of the handler and defaults to MEMBERSHIP_CHECK
+PASS (n) functions/api/zp-chat-suggest.js: the gate is the first awaited step of the handler and defaults to MEMBERSHIP_CHECK
+PASS (n) shared/zp-chat-gate.js and zp-chat-member.js are imported only by the Pages functions, the gate itself, and the stage verifier
+FAIL (i1) a valid acceptance cookie (kind access) -> 200 ok:true answer from the real zp-chat.js: status 403
+FAIL (i1) a valid acceptance cookie (kind invite) -> 200 ok:true answer: status 403
+FAIL (i1) suggest: a valid acceptance cookie -> 200
+FAIL (i1) memberAllowed returns exactly {allowed:true} for it (no payload, email, reason or token)
+PASS (i2) anonymous -> 403 denied, chat and suggest
+PASS (i2) the acceptance token sent under the OTHER names (zp_access cookie, Bearer) is not an acceptance cookie -> denied
+PASS (i3) forged acceptance cookie (flipped signature byte) -> denied, chat and suggest
+PASS (i3) forged acceptance cookie (edited payload (exp extended)) -> denied, chat and suggest
+PASS (i3) forged acceptance cookie (signed with another secret) -> denied, chat and suggest
+PASS (i3) forged acceptance cookie (garbage) -> denied, chat and suggest
+PASS (i3) the right token but the server secret differs (env secret changed) -> denied
+PASS (i4) an expired acceptance cookie (issued past its 24 h) -> denied, chat and suggest
+PASS (i5) wrong kind ('member', 'admin') in the acceptance cookie -> denied, exactly as the library's acceptanceOf says
+PASS (i6) the staged functions/api/zp-library.js loads (so the agreement below is real)
+FAIL (i6) for each of 10 cookies (valid, anon, forged, expired, wrong kind, wrong secret) the library, the chat and the suggest endpoint ALL allow or ALL deny (they cannot drift): valid access:true:false:false | valid invite:true:false:false
+PASS (i6) control: the library allows the valid cookie and denies the forged one (the agreement is not vacuous)
+FAIL (i6) the adapter calls the SAME function the library calls (imports acceptanceOf from ./zp-accept-gate.js; no second cookie / token check typed in it)
+PASS (i7) a hostile request that makes the acceptance check throw -> {allowed:false}, never throws, no detail
+PASS (i7) an env whose secret read throws -> {allowed:false} with no detail
+PASS (i7) acceptance cookie with the server secret missing -> denied, body holds no secret or token
+FAIL (i7) a throwing member store does not deny a valid acceptance cookie (allowed = member OR acceptance) and nothing leaks
+PASS (i8) a valid member token alone is still allowed; a member token + a bad acceptance cookie is still allowed (OR, not AND)
+PASS (i8) a canceled member with NO acceptance cookie is still denied
+FAIL (i9) an invite-only user: 200, 200, then 429 after the per-IP cap (retry-after set, kind rate): 403,403,403
+FAIL (i9) the cap is per IP: a different IP with the same cookie is still allowed
+PASS (closure) shared/zp-chat-gate.js still imports only ./zp-chat-member.js (not edited this round)
+FAIL (closure) shared/zp-chat-member.js imports exactly ./zp-membership.js and ./zp-accept-gate.js (both already in the Pages-function closure): ./zp-membership.js
+PASS (closure) every importer of shared/zp-accept-gate.js is under functions/, shared/ or tools/ (never the cover, main-site pages or the browser UI)
+
+FAIL proof-zp-chat-member: 82 ok, 10 failing -> (i1) a valid acceptance cookie (kind access) -> 200 ok:true answer from the real zp-chat.js | (i1) a valid acceptance cookie (kind invite) -> 200 ok:true answer | (i1) suggest: a valid acceptance cookie -> 200 | (i1) memberAllowed returns exactly {allowed:true} for it (no payload, email, reason or token) | (i6) for each of 10 cookies (valid, anon, forged, expired, wrong kind, wrong secret) the library, the chat and the suggest endpoint ALL allow or ALL deny (they cannot drift) | (i6) the adapter calls the SAME function the library calls (imports acceptanceOf from ./zp-accept-gate.js; no second cookie / token check typed in it) | (i7) a throwing member store does not deny a valid acceptance cookie (allowed = member OR acceptance) and nothing leaks | (i9) an invite-only user: 200, 200, then 429 after the per-IP cap (retry-after set, kind rate) | (i9) the cap is per IP: a different IP with the same cookie is still allowed | (closure) shared/zp-chat-member.js imports exactly ./zp-membership.js and ./zp-accept-gate.js (both already in the Pages-function closure)

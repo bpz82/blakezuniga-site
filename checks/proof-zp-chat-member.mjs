@@ -7,6 +7,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -68,6 +69,7 @@ async function seedActive(kv, env) {   // active paid member: cus: record + acco
   await STORE.putAccount(STORE.openStore(env), EMAIL, { pwVersion: 1, customerId: 'cus_proof1', plan: 'monthly' });
 }
 const PERSONA_CONTACT = (await imp('shared/zp-chat-persona.js')).contactLine();
+const memberAllowedOf = async (req, e) => { const m = fs.existsSync(path.join(STAGE, 'shared/zp-chat-member.js')) ? await imp('shared/zp-chat-member.js') : null; try { return m ? await m.memberAllowed(req, e) : null; } catch (_) { return undefined; } };
 const allowedOk = (r) => r.status === 200 && r.body && r.body.ok === true;
 
 // ---- (wiring) the one adapter exists and the gate hook is wired to it
@@ -233,6 +235,102 @@ t('the gate wires MEMBERSHIP_CHECK to memberAllowed (no longer null)', /export c
   const walkAll = (d) => { for (const e of fs.readdirSync(path.join(ROOT, d), { withFileTypes: true })) { if (['node_modules', '.git', 'checks', 'logs'].includes(e.name)) continue; const p = d ? d + '/' + e.name : e.name; if (e.isDirectory()) walkAll(p); else if (/\.(m?js|html)$/.test(e.name) && /zp-chat-(gate|member)\.js/.test(rd(p))) importers.push(p); } };
   walkAll('');
   t('(n) shared/zp-chat-gate.js and zp-chat-member.js are imported only by the Pages functions, the gate itself, and the stage verifier', importers.every((f) => /^functions\/api\/zp-chat(-suggest)?\.js$|^shared\/zp-chat-(gate|member)\.js$|^tools\/stage-zp-chat-verify\.mjs$/.test(f)), importers.join(','));
+}
+
+// ---- (inv) "Invite-link users get the chat too" (Blake OK 12:17 PM ET Dec 5 2026, card t842s3962): memberAllowed ALSO allows a valid
+// acceptance cookie, decided by the SAME function the library uses (shared/zp-accept-gate.js acceptanceOf). Fake secrets only.
+{
+  const GATEMOD = await imp('shared/zp-accept-gate.js');
+  const TOKMOD = await imp('shared/zp-access-token.js');
+  const MEMBER_SRC = rd('shared/zp-chat-member.js');
+  const nowS = Math.floor(Date.now() / 1000);
+  const ttl = TOKMOD.ZP_TOKEN.ttlSeconds;
+  const CK = GATEMOD.ACCEPT_GATE.cookieName;   // the one owner of the cookie name
+  const env = mkEnv();
+  const sign = (o = {}, secret = SECRET) => TOKMOD.signAccessToken({ email: 'reader@example.com', name: 'Reader', kind: 'access', now: nowS, ...o }, secret);
+  const b64u = (buf) => Buffer.from(buf).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const forge = (secret, payload) => { const part = b64u(JSON.stringify(payload)); return part + '.' + b64u(crypto.createHmac('sha256', secret).update(part).digest()); };
+  const acc = (tok) => ({ cookie: `${CK}=${tok}` });
+  const good = await sign({}); const goodInvite = await sign({ kind: 'invite' });
+  const [gp, gs] = good.split('.'); const gm = Math.floor(gs.length / 2);
+  const flipped = `${gp}.${gs.slice(0, gm)}${gs[gm] === 'A' ? 'B' : 'A'}${gs.slice(gm + 1)}`;
+  const pj = JSON.parse(Buffer.from(gp, 'base64url').toString('utf8')); pj.exp += 10 * 86400;
+  const edited = `${Buffer.from(JSON.stringify(pj)).toString('base64url')}.${gs}`;
+  const otherSecret = await sign({}, OTHER_SECRET);
+  const expired = await sign({ now: nowS - ttl - 5 });
+  const wrongKind = forge(SECRET, { v: 1, k: 'member', h: '0123456789abcdef', n: '', iat: nowS, exp: nowS + ttl });
+  const wrongKind2 = forge(SECRET, { v: 1, k: 'admin', h: '0123456789abcdef', n: '', iat: nowS, exp: nowS + ttl });
+
+  // (i1) valid acceptance cookie (kind access and kind invite) -> 200 answer; suggest too
+  const a1 = await run(handler(), post(acc(good)), env), a2 = await run(handler(), post(acc(goodInvite)), env);
+  t('(i1) a valid acceptance cookie (kind access) -> 200 ok:true answer from the real zp-chat.js', allowedOk(a1), `status ${a1.status}`);
+  t('(i1) a valid acceptance cookie (kind invite) -> 200 ok:true answer', allowedOk(a2), `status ${a2.status}`);
+  t('(i1) suggest: a valid acceptance cookie -> 200', (await run(suggest(), sget(acc(good)), env)).status === 200);
+  const mem = await memberAllowedOf(post(acc(good)), env);
+  t('(i1) memberAllowed returns exactly {allowed:true} for it (no payload, email, reason or token)', !!mem && mem.allowed === true && Object.keys(mem).join() === 'allowed');
+
+  // (i2) anonymous
+  t('(i2) anonymous -> 403 denied, chat and suggest', (await run(handler(), post(), env)).status === 403 && (await run(suggest(), sget(), env)).status === 403);
+  t('(i2) the acceptance token sent under the OTHER names (zp_access cookie, Bearer) is not an acceptance cookie -> denied', (await run(handler(), post(cookie(good)), env)).status === 403 && (await run(handler(), post(bearer(good)), env)).status === 403);
+
+  // (i3) forged
+  for (const [label, tok] of [['flipped signature byte', flipped], ['edited payload (exp extended)', edited], ['signed with another secret', otherSecret], ['garbage', 'not-a-token']]) {
+    t(`(i3) forged acceptance cookie (${label}) -> denied, chat and suggest`, (await run(handler(), post(acc(tok)), env)).status === 403 && (await run(suggest(), sget(acc(tok)), env)).status === 403);
+  }
+  t('(i3) the right token but the server secret differs (env secret changed) -> denied', (await run(handler(), post(acc(good)), { ...env, ZP_TOKEN_SECRET: OTHER_SECRET })).status === 403);
+
+  // (i4) expired
+  t('(i4) an expired acceptance cookie (issued past its 24 h) -> denied, chat and suggest', (await run(handler(), post(acc(expired)), env)).status === 403 && (await run(suggest(), sget(acc(expired)), env)).status === 403);
+
+  // (i5) kinds: the gate accepts only ZP_TOKEN.kinds; the chat follows it
+  t("(i5) wrong kind ('member', 'admin') in the acceptance cookie -> denied, exactly as the library's acceptanceOf says", (await run(handler(), post(acc(wrongKind)), env)).status === 403 && (await run(handler(), post(acc(wrongKind2)), env)).status === 403);
+
+  // (i6) the library endpoint and the chat agree on the one cookie
+  let LIB = null; try { LIB = await imp('functions/api/zp-library.js'); } catch (_) { LIB = null; }
+  t('(i6) the staged functions/api/zp-library.js loads (so the agreement below is real)', !!LIB && typeof LIB.onRequestGet === 'function');
+  if (LIB) {
+    const lib = async (headers, e = env) => (await quiet(() => LIB.onRequestGet({ request: new Request(`https://${HOST}/api/zp-library`, { headers }), env: e }))).status;
+    const cases = [['valid access', acc(good), env], ['valid invite', acc(goodInvite), env], ['anonymous', {}, env], ['flipped', acc(flipped), env], ['edited payload', acc(edited), env], ['other secret', acc(otherSecret), env], ['expired', acc(expired), env], ['wrong kind member', acc(wrongKind), env], ['wrong kind admin', acc(wrongKind2), env], ['server secret changed', acc(good), { ...env, ZP_TOKEN_SECRET: OTHER_SECRET }]];
+    const rows = [];
+    for (const [label, h, e] of cases) { const L = (await lib(h, e)) === 200; const C = (await run(handler(), post(h), e)).status === 200; const S = (await run(suggest(), sget(h), e)).status === 200; rows.push([label, L, C, S]); }
+    t('(i6) for each of 10 cookies (valid, anon, forged, expired, wrong kind, wrong secret) the library, the chat and the suggest endpoint ALL allow or ALL deny (they cannot drift)', rows.every(([, L, C, S]) => L === C && C === S), rows.filter(([, L, C, S]) => !(L === C && C === S)).map((r) => r.join(':')).join(' | '));
+    t('(i6) control: the library allows the valid cookie and denies the forged one (the agreement is not vacuous)', rows[0][1] === true && rows[3][1] === false);
+  }
+  t('(i6) the adapter calls the SAME function the library calls (imports acceptanceOf from ./zp-accept-gate.js; no second cookie / token check typed in it)', /import \{ acceptanceOf \} from '\.\/zp-accept-gate\.js';/.test(MEMBER_SRC) && /acceptanceOf\(request, env\)/.test(MEMBER_SRC) && !/zp_accepted|verifyAccessToken|createHmac|readAcceptCookie/.test(MEMBER_SRC.split('\n').filter((l) => !/^\s*\/\//.test(l)).join('\n')));
+
+  // (i7) a throwing acceptanceOf is a denial with no detail
+  const hostile = { headers: { get() { throw new Error('boom-secret-detail'); } }, url: 'x' };
+  const h1 = await memberAllowedOf(hostile, env);
+  t('(i7) a hostile request that makes the acceptance check throw -> {allowed:false}, never throws, no detail', !!h1 && h1.allowed === false && Object.keys(h1).join() === 'allowed');
+  const h2 = await memberAllowedOf(post(acc(good)), { ...env, get ZP_TOKEN_SECRET() { throw new Error('boom-secret-detail'); } });
+  t('(i7) an env whose secret read throws -> {allowed:false} with no detail', !!h2 && h2.allowed === false && Object.keys(h2).join() === 'allowed' && !JSON.stringify(h2).includes('boom'));
+  const e3 = await run(handler(), post(acc(good)), { ...env, ZP_TOKEN_SECRET: undefined });
+  t('(i7) acceptance cookie with the server secret missing -> denied, body holds no secret or token', e3.status === 403 && !e3.text.includes(good) && !e3.text.includes(SECRET));
+  t('(i7) a throwing member store does not deny a valid acceptance cookie (allowed = member OR acceptance) and nothing leaks', await (async () => { const kv = fakeKv({ throwOnGet: true }); const e = mkEnv({}, kv); const r = await run(handler(), post(acc(good)), e); return allowedOk(r) && !/boom/.test(r.text); })());
+
+  // (i8) the member path is unchanged: OR, not AND; a canceled member without acceptance stays denied
+  { const kv = fakeKv(); const e = mkEnv({}, kv); await seedActive(kv, e); const tok = await issue(e);
+    t('(i8) a valid member token alone is still allowed; a member token + a bad acceptance cookie is still allowed (OR, not AND)', allowedOk(await run(handler(), post(cookie(tok)), e)) && allowedOk(await run(handler(), post({ cookie: `zp_access=${tok}; ${CK}=${flipped}` }), e)));
+    kv.m.set('cus:cus_proof1', JSON.stringify({ plan: 'monthly', email: EMAIL, status: 'canceled' }));
+    t('(i8) a canceled member with NO acceptance cookie is still denied', (await run(handler(), post(cookie(tok)), e)).status === 403); }
+
+  // (i9) the limiter applies to an invite-only user, per IP
+  const lim = LIM.createLimiter({ ...LIM.LIMITS, perIpPerMinute: 2, perIpPerDay: 100000, globalPerDay: 100000 });
+  const hh = handler(lim);
+  const q1 = (await run(hh, post(acc(good), '198.51.100.21'), env)).status, q2 = (await run(hh, post(acc(good), '198.51.100.21'), env)).status;
+  const q3 = await run(hh, post(acc(good), '198.51.100.21'), env);
+  t('(i9) an invite-only user: 200, 200, then 429 after the per-IP cap (retry-after set, kind rate)', q1 === 200 && q2 === 200 && q3.status === 429 && q3.body && q3.body.kind === 'rate' && !!q3.res.headers.get('retry-after'), `${q1},${q2},${q3.status}`);
+  t('(i9) the cap is per IP: a different IP with the same cookie is still allowed', (await run(hh, post(acc(good), '198.51.100.22'), env)).status === 200);
+
+  // (closure) nothing new reaches the cover / main-site closure
+  const gateImports = [...rd('shared/zp-chat-gate.js').matchAll(/from '([^']+)'/g)].map((m) => m[1]);
+  t('(closure) shared/zp-chat-gate.js still imports only ./zp-chat-member.js (not edited this round)', gateImports.join() === './zp-chat-member.js', gateImports.join());
+  const memberImports = [...MEMBER_SRC.matchAll(/^import .* from '([^']+)'/gm)].map((m) => m[1]);
+  t('(closure) shared/zp-chat-member.js imports exactly ./zp-membership.js and ./zp-accept-gate.js (both already in the Pages-function closure)', memberImports.slice().sort().join() === './zp-accept-gate.js,./zp-membership.js', memberImports.join());
+  const importers = [];
+  const walkI = (d) => { for (const e of fs.readdirSync(path.join(ROOT, d), { withFileTypes: true })) { if (['node_modules', '.git', 'checks', 'logs'].includes(e.name)) continue; const p = d ? d + '/' + e.name : e.name; if (e.isDirectory()) walkI(p); else if (/\.(m?js|html)$/.test(e.name) && /zp-accept-gate\.js/.test(rd(p))) importers.push(p); } };
+  walkI('');
+  t('(closure) every importer of shared/zp-accept-gate.js is under functions/, shared/ or tools/ (never the cover, main-site pages or the browser UI)', importers.every((f) => /^functions\/|^shared\/|^tools\//.test(f)), importers.join(','));
 }
 
 fs.rmSync(tmp, { recursive: true, force: true });

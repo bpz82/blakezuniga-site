@@ -1,0 +1,20 @@
+--- a/checks/proof-zp-golive-link.mjs
++++ b/checks/proof-zp-golive-link.mjs
+@@ -114,3 +114,3 @@
+ section('5. one owner: pay origins reuse the live origin');
+-t('ORIGINS.exact still lists exactly the four origins, the zp one once (originAllowed unchanged)', !CFG.__err && CFG.ORIGINS.exact.join() === ['https://blakezuniga.com', 'https://www.blakezuniga.com', 'https://bz-zp-preview.pages.dev', LIVE_O].join() && CFG.ORIGINS.exact.filter((o) => o === LIVE_O).length === 1);
++t('ORIGINS.exact still lists the four origins in order, the zp one once, plus ONLY the one named throwaway test origin bz-zp-test.pages.dev (Blake OK 12:17 PM ET Dec 5 2026, card t842s3962; originAllowed unchanged)', !CFG.__err && CFG.ORIGINS.exact.join() === ['https://blakezuniga.com', 'https://www.blakezuniga.com', 'https://bz-zp-preview.pages.dev', LIVE_O, 'https://bz-zp-test.pages.dev'].join() && CFG.ORIGINS.exact.filter((o) => o === LIVE_O).length === 1);
+ t('ORIGINS.exact takes the zp entry from ZP_MAIL.linkOriginLive (no string literal of it in shared/zp-pay-config.js)', /ZP_MAIL\.linkOriginLive/.test(rd('shared/zp-pay-config.js')) && !/zp\.blakezuniga\.com/.test(rd('shared/zp-pay-config.js').replace(/\/\/.*$/gm, '')));
+--- a/checks/proof-zp-funnel-fixes.mjs
++++ b/checks/proof-zp-funnel-fixes.mjs
+@@ -280,4 +280,8 @@
+   let diff = 'x';
+-  try { diff = execFileSync('git', ['-C', root, 'diff', '--stat', '--', 'functions/api/zp-invite.js', 'tools/zp-invite.mjs', 'shared/zp-mail.js', 'shared/zp-pay-config.js', 'functions/_middleware.js', 'shared/zp-routes.js'], { encoding: 'utf8' }).trim(); } catch (_) { /* not a git root */ }
+-  t('zp-invite.js, tools/zp-invite.mjs, zp-mail.js, zp-pay-config.js, _middleware.js, zp-routes.js: git diff empty', diff === '', diff);
++  try { diff = execFileSync('git', ['-C', root, 'diff', '--stat', '--', 'functions/api/zp-invite.js', 'tools/zp-invite.mjs', 'shared/zp-mail.js', 'functions/_middleware.js', 'shared/zp-routes.js'], { encoding: 'utf8' }).trim(); } catch (_) { /* not a git root */ }
++  t('zp-invite.js, tools/zp-invite.mjs, zp-mail.js, _middleware.js, zp-routes.js: git diff empty', diff === '', diff);
++  // Blake OK 12:17 PM ET Dec 5 2026 (card t842s3962): zp-pay-config.js equals HEAD once its ONE added test-origin line is taken out (byte for byte)
++  let cfgHead = null; try { cfgHead = execFileSync('git', ['-C', root, 'show', 'HEAD:shared/zp-pay-config.js'], { encoding: 'utf8' }); } catch (_) { /* not a git root */ }
++  const cfgNow = rd('shared/zp-pay-config.js'), testLine = cfgNow.split('\n').filter((l) => l.includes("'https://bz-zp-test.pages.dev',"));
++  t('zp-pay-config.js: the only change vs HEAD is the one separate bz-zp-test.pages.dev line in ORIGINS.exact (remove it and the file is byte-equal to HEAD)', cfgHead !== null && testLine.length === 1 && cfgNow.replace(testLine[0] + '\n', '').replace('ZP_MAIL.linkOriginLive,\n  ]), //', 'ZP_MAIL.linkOriginLive]), //') === cfgHead);
+   t('zp-invite and the CLI still send through deliverEmail / deliverInvites', /deliverEmail|deliverInvites/.test(rd('functions/api/zp-invite.js')) && /deliverInvites|deliverEmail/.test(rd('tools/zp-invite.mjs')));

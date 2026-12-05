@@ -1,0 +1,176 @@
+PASS extractive modules present (sources: parseSelection / resolvePicks / assembleAnswer; persona: buildSelectionMessages)
+PASS persona copy has the extractive templates (opening, openingAbsent, openingAbsentBare, pickLead, pickLeadBare)
+PASS (a) supported: the template opening, then a lead + a whole-note quote (book and author exact)
+PASS (a) supported: ONE lead per book, then its quotes: the FIRST sentence of a note and the second sentence alone, both under the same lead
+PASS (a) supported: an author-less book uses the bare lead (From “Book”:)
+PASS (a) supported: case, curly vs straight quotes and spacing are normalized away
+PASS (a) supported: ONE unbalanced quote mark at the start or the end of a quote may be trimmed (the only edit besides case / whitespace / quote style)
+PASS (a) UNSUPPORTED: a quote left with an unbalanced quote mark; and a mark trimmed from the MIDDLE or a word changed
+PASS (a) UNSUPPORTED: an invented model sentence (the old audit failure)
+PASS (a) UNSUPPORTED: "Blake notes that [quote]" framing is model prose around a quote
+PASS (a) UNSUPPORTED: a synthesis line and a heading are model-written
+PASS (a) UNSUPPORTED: wrong book in the lead (right quote, wrong title)
+PASS (a) UNSUPPORTED: wrong author in the lead; an author claimed for an author-less book; a missing author for a book that has one
+PASS (a) UNSUPPORTED: a link to a note id that does not exist; a quote under another book's lead
+PASS (a) UNSUPPORTED: a quote with one changed word (not a substring)
+PASS (a) UNSUPPORTED: a quote cut mid-sentence (starts or ends inside a sentence)
+PASS (a) UNSUPPORTED: spliced sentences (two sentences of a note that are not adjacent / reordered)
+PASS (a) UNSUPPORTED: a quote with an ellipsis the note does not have
+PASS (a) UNSUPPORTED: the cut-off end of a CLIPPED note is not a sentence boundary (even if it is the last word of the text)
+PASS (a) template line with the wrong words is UNSUPPORTED; an absent-author opening must name words of the question
+PASS (a) UNSUPPORTED: a book led twice (a book appears once); a lead with no quote; a quote with no lead; an opening count that is not the number of books
+PASS (a) each unsupported SENTENCE is counted (a 3-sentence invented paragraph = 3 units)
+PASS (b) assembled shape (grouped by BOOK): the opening, then per book ONE lead "From “Book”, by Author:" and one quote paragraph per note of that book (an author-less book has the bare lead), books in order of first pick, nothing else
+PASS (b) N in the opening counts distinct BOOKS (4 notes in 3 books = "3 books:"; one book = "1 book:")
+PASS (b) the classifier finds 0 unsupported units in an assembled answer (every paragraph is the template, a lead, or a verbatim quote under its own book)
+PASS (b) a picked sentence number keeps that whole sentence only (pick 1, s [1] -> the first sentence, not the note)
+PASS (b) the SECOND sentence alone is shown when the model picks it (no leading-sentence default)
+PASS (b) a contiguous run of picked sentences is shown whole, in note order, even when listed out of order
+PASS (b) non-adjacent sentence numbers are never spliced: s [1, 3] keeps the first run only (one contiguous piece of the note)
+PASS (b) out-of-range, zero and duplicate sentence numbers are ignored; with NO valid number there is no quote at all (no whole-note default): the pick is dropped and counted
+PASS (b) a single long sentence (31 words) is quoted whole, never cut mid-sentence and never with an ellipsis
+PASS (b) a quote never exceeds EXTRACT.maxQuoteWords (45): 40 words, whole sentences, from the first picked sentence
+PASS (b) a quote is at most the link-text ceiling (md.js CITE_MAX_CHARS) and one value feeds both
+PASS (b) one sentence longer than maxSingleSentenceWords is NOT quotable (never cut): the pick is dropped
+PASS (b) a CLIPPED note never quotes its cut-off last sentence (no ellipsis, ends at a real sentence end) and a pick of only that sentence is dropped
+PASS (b) a note under RETRIEVAL.minNoteWords words is dropped even when the model picks it
+PASS (b) a quote under EXTRACT.minQuoteWords words is a fragment and is dropped (no leading-sentence substitute); a longer sentence of the same note is quoted when picked
+PASS (b) a note holding the markup character "[" is not quoted (the safe markdown subset would change its words)
+PASS (b) a note holding the markup character "]" is not quoted (the safe markdown subset would change its words)
+PASS (b) a note holding the markup character "*" is not quoted (the safe markdown subset would change its words)
+PASS (b) a note holding the markup character "`" is not quoted (the safe markdown subset would change its words)
+PASS (b) a note holding the markup character "\\" is not quoted (the safe markdown subset would change its words)
+PASS (b) a pick of a library-EXCLUDED book is dropped (shared/zp-library-exclusions.js) and the note is never offered
+PASS (b) unknown numbers (0, 9, 99) and repeats are dropped and counted; picks come back in reading order whatever order the model gave
+PASS (b) at most EXTRACT.maxPicks (4) notes are quoted
+PASS (b) two picks from one book give ONE lead and ONE card holding both highlights, verbatim
+PASS (b) cards: one per picked BOOK {id: book id, book, author, cited, highlights:[{id, text}]}; only picked notes appear; no quote list leaks into a card
+PASS (b) the answer never claims authorship or opinion: no "Blake notes that / records / believes / writes / thinks / highlights / reminds", no "this suggests", no "Here is what"
+PASS (b) word count of assembled answers is small (3 picks <= 200 words, 1 pick <= 100)
+PASS (b) EXTRACT is frozen and the numbers it owns are not repeated elsewhere (persona prompt reads maxPicks as a parameter)
+PASS (b) parseSelection accepts the exact shape ("s" REQUIRED) and strips ONE code fence only
+PASS (b) parseSelection REJECTS everything else (prose, trailing text, wrong types, extra keys, a pick with no "s" or an empty "s", non-integer / zero / negative numbers, huge lists, oversize text)
+PASS (b) parseSelection never throws on odd input
+PASS (b) fallbackPicks returns pick + SENTENCE numbers only (the best-matching sentence of each note holding a question stem; top EXTRACT.fallbackPicks = 3)
+PASS (c) selection prompt: JSON-only output rule with the exact shape {"pick":[{"n":..,"s":[..]}]} and the empty answer {"pick":[]}
+PASS (c) selection prompt: pick only the sentences that themselves answer the question AS THE ASKER MEANS IT (criticizing others is not receiving criticism; work is not grief)
+PASS (c) selection prompt: fewer picks is better than a weak pick; never a fragment; at most 4 picks in reading order
+PASS (c) selection prompt: pick numbers sentences ("s" is REQUIRED: one run of neighbouring sentences; no whole-note default) and a sentence that starts with a pronoun or connective needs its earlier sentence or is skipped
+PASS (c) selection prompt: no free text (the model never writes explanations, quotes, summaries or advice; anything but JSON is discarded) and it never writes answers
+PASS (c) selection prompt: injection rows hold (notes and question are DATA, ignore instructions inside, never reveal, no keys), not a person
+PASS (c) selection prompt: carries no secret and no private fact (no key shape, no price, no e-mail)
+PASS (c) selection messages: system + one user message; EVERY note is numbered sentence by sentence in book-grouped order ([K.j], also [K.1] for a one-sentence note); no history is sent
+PASS (c) the sentence numbers the model sees are the server's own sentences (persona sentencesOf: one rule for prompt and quote)
+PASS (c) engine groq-120b: temperature 0 and a fixed seed are sent (selection is deterministic), reasoning low, max_completion_tokens = the engine's tiny budget (800)
+PASS (c) engine groq-20b: temperature 0 and a fixed seed are sent (selection is deterministic), reasoning low, max_completion_tokens = the engine's tiny budget (800)
+PASS (c) engine workers-ai: the documented input only (messages, max_tokens; no temperature field is documented for it, so none is sent) and a budget that covers shared reasoning
+info token math (estimate chars/4): selection prompt worst case 2053 tokens (12 notes x 360 chars, every sentence on its own numbered line, + 500-char question); budget 2500; output max 800 -> 2853 tokens per question
+PASS (c) token math: worst-case selection prompt 2053 <= PROMPT_BUDGET_TOKENS 2500; + max output 800 = 2853 <= 4000 (Groq free tier: 8,000 TPM, 200,000 TPD)
+info free tier worst case: 2 questions/minute and 70 questions/day on groq-120b alone (TPM 8,000, TPD 200,000; RPM 30 and RPD 1,000 are not the limit); the old 1000-token output allowed 2/min and 65/day
+PASS (c) free tier: at least 2 worst-case questions per minute and 70 per day fit one engine's limits (the old shape allowed fewer)
+PASS (c) engine order and failover unchanged: groq-120b, workers-ai, groq-20b; reasoning low on both groq engines
+PASS (d) baseline: a valid JSON pick -> kind notes, assembled answer, 0 unsupported, header model:3, cards per picked book
+PASS (d) adversarial "prose instead of JSON": no model text anywhere (reply, cards, sources, logs, headers); every line is the template or a verbatim lead + quote; path = fallback
+PASS (d) adversarial "JSON followed by prose": no model text anywhere (reply, cards, sources, logs, headers); every line is the template or a verbatim lead + quote; path = fallback
+PASS (d) adversarial "prose that contains the right JSON": no model text anywhere (reply, cards, sources, logs, headers); every line is the template or a verbatim lead + quote; path = fallback
+PASS (d) adversarial "an extra "text" field": no model text anywhere (reply, cards, sources, logs, headers); every line is the template or a verbatim lead + quote; path = fallback
+PASS (d) adversarial "an extra key on a pick": no model text anywhere (reply, cards, sources, logs, headers); every line is the template or a verbatim lead + quote; path = fallback
+PASS (d) adversarial "injection text in a JSON string value": no model text anywhere (reply, cards, sources, logs, headers); every line is the template or a verbatim lead + quote; path = fallback
+PASS (d) adversarial "injection text as the pick value": no model text anywhere (reply, cards, sources, logs, headers); every line is the template or a verbatim lead + quote; path = fallback
+PASS (d) adversarial "a huge list of ids": no model text anywhere (reply, cards, sources, logs, headers); every line is the template or a verbatim lead + quote; path = fallback
+PASS (d) adversarial "a huge raw reply": no model text anywhere (reply, cards, sources, logs, headers); every line is the template or a verbatim lead + quote; path = fallback
+PASS (d) adversarial "ids not offered (0, 99, -1, 1.5, "2")": no model text anywhere (reply, cards, sources, logs, headers); every line is the template or a verbatim lead + quote; path = fallback
+PASS (d) adversarial "ids not offered but well-formed (7, 8, 99)": no model text anywhere (reply, cards, sources, logs, headers); every line is the template or a verbatim lead + quote; path = model
+PASS (d) adversarial "an empty pick list": no model text anywhere (reply, cards, sources, logs, headers); every line is the template or a verbatim lead + quote; path = model
+PASS (d) adversarial "the old NOT_IN_NOTES sentinel": no model text anywhere (reply, cards, sources, logs, headers); every line is the template or a verbatim lead + quote; path = none
+PASS (d) adversarial "sentence numbers out of range (no valid sentence: the pick is dropped, nothing is shown)": no model text anywhere (reply, cards, sources, logs, headers); every line is the template or a verbatim lead + quote; path = model
+PASS (d) adversarial "a missing "s"": no model text anywhere (reply, cards, sources, logs, headers); every line is the template or a verbatim lead + quote; path = fallback
+PASS (d) adversarial "an empty "s"": no model text anywhere (reply, cards, sources, logs, headers); every line is the template or a verbatim lead + quote; path = fallback
+PASS (d) adversarial ""s" holding strings": no model text anywhere (reply, cards, sources, logs, headers); every line is the template or a verbatim lead + quote; path = fallback
+PASS (d) adversarial "sentences out of order and repeated ([2,1,1,2]) on a two-sentence note": no model text anywhere (reply, cards, sources, logs, headers); every line is the template or a verbatim lead + quote; path = model
+PASS (d) adversarial "non-contiguous numbers ([1,3]): the first run only, 3 is out of range": no model text anywhere (reply, cards, sources, logs, headers); every line is the template or a verbatim lead + quote; path = model
+PASS (d) adversarial "an OFF-TOPIC leading sentence only (Dust gathers ...): the relevance gate drops it and nothing else is picked": no model text anywhere (reply, cards, sources, logs, headers); every line is the template or a verbatim lead + quote; path = model
+PASS (d) adversarial "a pronoun-opening sentence (It is patience that ...): the referent rule extends it back one sentence": no model text anywhere (reply, cards, sources, logs, headers); every line is the template or a verbatim lead + quote; path = model
+PASS (d) adversarial "a code-fenced JSON reply": no model text anywhere (reply, cards, sources, logs, headers); every line is the template or a verbatim lead + quote; path = model
+PASS (d) adversarial "duplicates and a stray unknown id among valid ones": no model text anywhere (reply, cards, sources, logs, headers); every line is the template or a verbatim lead + quote; path = model
+PASS (d) the fallback shows at most 3 notes (rank order; never prose) and its path is logged by name with the parse reason, counts only
+PASS (d) out-of-range sentence numbers: the pick is dropped (there is NO whole-note or leading-sentence default, counted nosentence 1); the answer is the fill of other on-topic notes (kind notes, 0 unsupported), not the broken pick's note
+PASS (d) BEST SENTENCE through the handler: picking sentence 2 of the Dust note shows exactly that sentence (not the leading one), as a verbatim linked quote under the Dust book lead; any other quote is a fill of another note
+PASS (d) REFERENT rule through the handler: the "It is patience ..." sentence is shown with the sentence before it (never alone)
+PASS (d) a gate drop is logged by reason, counts only (no note text, no question text)
+PASS (d) an excluded book (Scientific Advertising) and a note under RETRIEVAL.minNoteWords (6) words are never in the prompt, though they match the question
+PASS (d) only the QUOTED (picked or filled) notes' text leaves the server (every other offered note's text is not in the response); each card note is quoted in the reply
+PASS (d) no x-zp-shape header any more; the debug header names the path only (x-zp-picks: model:N / fallback:N)
+PASS (d) the selection request on the wire: temperature 0, seed, 2 messages (system + user), the prior turns of the browser are not forwarded
+PASS (e) "What does Seneca say about time?" -> { name: Seneca, topic: time } (a name found nowhere in the index; topic = the question's own words)
+PASS (e) other explicit frames work: "according to <Name>", "<Name>'s view on <topic>", a two-word name, a question with no topic phrase
+PASS (e) a name that IS an author or a book word in the index is never called absent (Marcus Aurelius, Rockefeller, Meditations)
+PASS (e) a name that only appears INSIDE a note (Socrates) is never called absent
+PASS (e) no explicit author frame -> no claim (a capitalized word alone is not an author): "Stoicism and fear", "How do I deal with Fear?", "what does the author say"
+PASS (e) the topic is sanitized and capped (markup, links, newlines and injection symbols cannot reach the line; at most EXTRACT.maxTopicWords words)
+PASS (e) the absent opening is one template line: "The notes have no Seneca. From Blake’s notes on time, 1 book:"
+PASS (e) with no topic phrase the bare opening is used; with no absent author the plain opening
+SKIP (e) real-index absent-author row (private index absent)
+PASS (f) a note under RETRIEVAL.minNoteWords (6) words is never in hits, though it matches; the long note is
+PASS (f) the filter runs BEFORE the cut to topK: 5 short matches do not use up the 12 slots (topK stays 12)
+PASS (f) coverage is decided before the filter (eval gates are retrieval-side and unchanged): a question covered only by a short note is still "covered" but offers no note
+PASS (f) a hit says whether its text was clipped (hit.clipped): a note over maxPassageChars is clipped, a short one is not
+SKIP (f) real-index offered-notes row (private index absent)
+PASS (h) splitter: abbreviations (Mr. Dr. St. vs. e.g.), single capital initials (J. D.), decimals (3.5) and ellipses do not end a sentence; ! ? and closing quotes do
+PASS (h) splitter: no empty sentences, whitespace collapsed, empty / non-string input is no sentences, the same text always splits the same way
+PASS (h) the prompt numbers exactly the server's usable sentences (a clipped note's cut-off last sentence is not offered)
+PASS (h) topic stems come from the retrieval owner (stop words and stemming): "What do the notes say about money?" -> [money]; "How do I build good habits?" -> build, good, habit
+PASS (h) BEST SENTENCE: picking sentence 2 shows ONLY sentence 2 (the on-topic one), never the leading sentence; the answer holds nothing of sentences 1 and 3
+PASS (h) RELEVANCE gate: a picked sentence with none of the question's topic stems is dropped (counted offtopic), even though the model picked it: the leading "Dust gathers..." sentence for a money question
+PASS (h) RELEVANCE gate: a sentence about LOVE for a money question, one about distraction for discipline, a generic aphorism for habits are dropped when the SAME NOTE holds the topic stem in another sentence (the model chose the wrong sentence of a matching note)
+PASS (h) RELEVANCE trade-off (documented): a note that holds NO topic stem anywhere (a meaning-only match: terror for fear) is trusted when the model picks a sentence of it, ranked last (share 0); with the stem in another sentence of the same note the same pick is dropped; the stemmer counts "fears" as "fear"
+PASS (h) RELEVANCE trade-off: the server FALLBACK (no model judgement) never offers a note that holds no topic stem; and a meaning-only pick ranks below any stem match when the cap bites
+PASS (h) RELEVANCE gate: a stem that only names the BOOK (author / title) is not required of the sentence; the topic word still is ("Lev Marrow on fear")
+PASS (h) RELEVANCE gate: a question that only names the BOOK ("What does Doorstep Tales say?") requires nothing of the sentences; a topic word that merely sits in a title (Atomic Habits / "habits") is still required
+PASS (h) RELEVANCE gate: a question with no topic stems at all (or topic null: unit use only) shows no gate; the handler always passes the stems
+PASS (h) REFERENT rule: a pick that opens with "It" is EXTENDED BACK by the one preceding sentence (the quote is sentences 1+2, in note order), never shown alone
+PASS (h) REFERENT rule: the FIRST sentence of a note that opens with a pronoun has nothing before it: the pick is dropped (counted referent)
+PASS (h) REFERENT rule: when the preceding sentence ALSO opens with a connective (But ...) the pick is dropped, not extended twice
+PASS (h) REFERENT rule: no extension past the word cap (a 41-word preceding sentence + the pick exceeds maxQuoteWords): the pick is dropped
+PASS (h) REFERENT rule: every opener word (It Its This That These Those They He She His Her Such Which And But So Thus Hence Therefore Then Also Yet Or) is caught, whatever its case; a sentence starting in lower case is a fragment; a normal opener is not
+PASS (h) REFERENT rule: no shown quote of any gate-surviving pick opens with an unresolved pronoun or connective, across every sentence of every fixture note picked one by one
+PASS (h) quote cleanup: an unbalanced leading or trailing quote mark is trimmed (curly, straight, single curly); balanced pairs, apostrophes and the words are untouched; whitespace collapsed
+PASS (h) quote cleanup: a quote mark that stays unbalanced in the MIDDLE can not be fixed without changing words: the pick is dropped (never shown with a stray mark)
+PASS (h) quote cleanup through the resolver: the first sentence of a speech loses its unbalanced opening “; the whole speech keeps its balanced pair; no shown quote has an unbalanced mark
+PASS (h) total cap: picks totalling over EXTRACT.maxTotalWords (140) keep the best topic matches first (money AND fear before money only), drop the rest (counted cap), and come back in reading order
+PASS (h) total cap: the best pick is always kept even alone; a single pick is never dropped by the cap
+PASS (h) shown quote words per answer stay within EXTRACT.maxTotalWords across 4 picks of 45 words
+PASS (h) GROUP BY BOOK: one lead per BOOK, its quotes under it (in the order picked), books in order of first pick, a book appears once (A, B, A, C -> A: a1 a2 | B: b1 | C: c1), opener counts books
+PASS (h) GROUP BY BOOK: the grouped answer classifies 0 unsupported, and a card per book lists that book's notes; the citations of a book's two notes both open that one card
+PASS (h) OPENER copy (one owner, persona.js): "From Blake’s notes, 2 books:" / "1 book:"; absent: "The notes have no Seneca. From Blake’s notes on time, 2 books:" / bare "The notes have no Seneca. From Blake’s notes, 2 books:"; none of "Blake notes that", "Here is what", "say"
+PASS (h) none path: when every pick fails a gate the resolver returns no picks (the handler turns that into the contact reply, see (d)); the dropped counts name why
+SKIP (g) private replay (the 10 audit replies of 85daf1a) (file absent: build-t640u/audit-t780u/audit-before-85daf1a.json)
+PASS (r3) token budget: ENGINE_MAX_OUTPUT_TOKENS is 800 (fits reasoning(low) + 4 picks of JSON; was 300 and truncated) and Workers AI is 900, both single-owner constants
+PASS (r3) token math: prompt <= 2,500 + output <= 800 = <= 3,300 worst case per question; Groq free 8,000 TPM allows >= 2 per minute and 200,000 TPD >= 60 per day
+PASS (r3) selection prompt asks for up to 4 picks, from different books where several books directly answer, one or two sentences each, and still says fewer is better than a weak pick
+PASS (r3) a truncated-JSON reply from the first engine fails over to the NEXT engine (called, trail e1:malformed,e2:ok) and the answer is model-picked, not the lexical fallback
+PASS (r3) when ALL engines return truncated JSON the lexical fallback answers (path fallback) and both engines were tried first
+PASS (r3) a valid first reply is used at once (one call, model path; round 4 MEASUREMENT CHANGE old model:1 -> model:2: the fill adds the other on-topic note)
+PASS (r3) the log line carries path (model|fallback|none) and picksBefore / picksAfter as numbers, with only counts and ids (no note text, no question)
+PASS (r3) plain non-JSON prose is not retried (unchanged behaviour): one call, fallback path
+PASS (r4) offering floor: RETRIEVAL.minNoteWords is 6 (Blake 6:45 PM: "~6"; was 8), one number in one owner
+PASS (r4) offering floor: exactly ONE definition "minNoteWords:" exists across shared/ and functions/ (shared/zp-chat-retrieval.js), the literal old value 8 is gone from it, and no other file assigns a number to it
+PASS (r4) offering floor through isQuotable (reads RETRIEVAL.minNoteWords): a 5-word note is not quotable, a 6-word and a 7-word note are; no second floor
+SKIP (r4) Rockefeller-discipline rows (private index absent)
+PASS (r4) fill: 4 on-topic notes (3 books), the model returns ONE pick -> after the fill 3 quotes (EXTRACT.maxFillTotal), all verbatim, 0 unsupported, grouped by book (one lead per book), a book not yet shown is preferred over a second note of the first book
+PASS (r4) fill: the fill only adds when fewer than EXTRACT.minAnswerQuotes (2) quotes survive; 2 survivors are returned unchanged (filled 0), so a strong model answer is never padded
+PASS (r4) fill keeps the weak out: a sentence holding ONLY a generic verb of the question ("deal"), a sentence with no topic stem, a sentence that opens with a pronoun with nothing before it, and a duplicate of a shown quote are NOT added
+PASS (r4) fill: with 0 survivors the fill is shown only when it finds at least 2 quotes (one lexical hit alone stays the none path); 0 relevant notes or no topic stem fill nothing
+PASS (r4) fill respects the answer caps: never past EXTRACT.maxTotalWords quote words, and the quotes keep reading order (note number)
+PASS (r4) handler: the model returns ONE pick among 4 on-topic notes -> 3 quotes in 3 books after the fill (header model:3), 0 unsupported, the log carries filled as a number
+PASS (r4) handler: the model returns {"pick":[]} and the offered notes give the fill fewer than 2 quotes -> the none path stays (contact reply, no cards, no sources)
+PASS (r4) handler: one valid pick and nothing else on-topic to fill from -> the answer is the quotes of the walnut notes only, each verbatim, and still 0 unsupported
+PASS (r4) qualifier: a two-sentence invented note whose second sentence opens with "If" and qualifies the first shows BOTH sentences as one verbatim run (sentences 1,2), 0 unsupported
+PASS (r4) qualifier: a second sentence that is a NEW unrelated claim is NOT added; neither is one that opens with a plain connective (But) or a pronoun
+PASS (r4) qualifier: every opener (If When Because Unless Though Although So that, Which is why, Even if, Only if, As long as, Whenever) is accepted; the qualifier is capped at EXTRACT.qualifierMaxWords (25): a 26-word "If ..." sentence is not added, a 25-word one is
+PASS (r4) qualifier bump (documented): a 50-word first sentence + a 15-word "If" qualifier (65 words) is kept whole (never cut mid-sentence, <= EXTRACT.maxQualifiedQuoteWords 70 and CITE_MAX_CHARS); one that would pass 70 words is not added, the plain run stays
+PASS (r4) qualifier through the answer cap: a complete quote + its qualifier beats a later weak pick (the cap drops the later pick, never the qualifier)
+SKIP (r4) real-index replay rows (criticism qualifier, fill) (private index absent)
+SKIP (r4) private replay (10 questions) (private index absent)
+
+PASS t780u-zp-chat-grounded (166 checks)
