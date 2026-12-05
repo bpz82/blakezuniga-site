@@ -1,0 +1,10 @@
+t845u-allowed-diff mutation test, run Dec 5 2026 ~4:09 PM ET on a scratch copy of the tip (/workspace/website/slow-android-t845u/mutation/tree), each mutation alone then restored.
+Expected: clean=0 for all three checks; every mutation=1 for all three checks; restored=0.
+clean      t479u 0  t495u 0  t802u 0
+m1 harness.js +1 byte at end                                   t479u 1  t495u 1  t802u 1
+m2 harness.js edit inside the t845u hunk (REVEAL_FALLBACK_MS + 1)  t479u 1  t495u 1  t802u 1
+m3 harness.js unrelated edit (INTRO_MS 900 -> 901)             t479u 1  t495u 1  t802u 1
+m4 chrome.css +1 byte at end                                   t479u 1  t495u 1  t802u 1
+m5 chrome.css = old text (no :not(.zg-tiles-early))            t479u 1  t495u 1  t802u 1
+m6 amp-chrome.js +1 byte (other frozen file)                   t479u 1  t495u 1  t802u 1
+restored   t479u 0  t495u 0  t802u 0

@@ -11,6 +11,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { REMOVED } from './t802u-removed-records.mjs'; // the one owner of the removed-records set
+import { equalsBasePlusT845u } from './t845u-allowed-diff.mjs';   // t845u MEASUREMENT CHANGE (Blake OK by name, card t852s4010)
 
 const BASE = '92ef57b';
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -127,8 +128,10 @@ const frozen = ['apps/vinyl-vault/vinyl-vault.js', 'apps/vinyl-vault/build-seo.m
   'amp-chrome.js', 'amp-chrome.css', 'amp-transit.css', 'CNAME'];
 for (const f of frozen) {
   let eq = false;
-  try { eq = Buffer.compare(readFileSync(path.join(root, f)), base(f)) === 0; } catch (e) { /* missing */ }
-  ok(eq, f + ' byte-identical to ' + BASE);
+  // t845u MEASUREMENT CHANGE (Blake OK by name 4:05 PM ET Dec 5 2026): harness.js and chrome.css must equal the baseline plus exactly the t845u hunks (checks/t845u-allowed-diff.mjs); every other file stays byte-identical.
+  const t845 = f === 'harness.js' || f === 'chrome.css';
+  try { const cur = readFileSync(path.join(root, f)), b0 = base(f); eq = t845 ? equalsBasePlusT845u(f, b0, cur) : Buffer.compare(cur, b0) === 0; } catch (e) { /* missing */ }
+  ok(eq, f + (t845 ? ' equals ' + BASE + ' + t845u hunks only' : ' byte-identical to ' + BASE));
 }
 
 if (fails.length) {

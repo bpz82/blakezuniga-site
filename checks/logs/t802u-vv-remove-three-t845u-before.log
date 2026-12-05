@@ -1,0 +1,5 @@
+t802u-vv-remove-three: FAIL (2 of 188 assertions)
+  - harness.js byte-identical to 92ef57b
+  - chrome.css byte-identical to 92ef57b
+exit 1
+exit 1 (old byte-identity pin on 352e9e3 tree; copied from suite run)

@@ -46,6 +46,7 @@ import { gzipSync } from 'node:zlib';
 import path from 'node:path';
 
 import { withoutRemoved as t802uMinus, isRemoved as t802uIsRemoved } from './t802u-removed-records.mjs'; // t802u: the one owner of the removed-records set
+import { equalsBasePlusT845u } from './t845u-allowed-diff.mjs';   // t845u MEASUREMENT CHANGE (Blake OK by name, card t852s4010)
 
 const BASE = '58d2532b1ecccf4f22da5d6b5051f9b61b0b5c6e';
 const SITE = 'https://blakezuniga.com/';
@@ -216,7 +217,9 @@ t('D. no CSS file gains hidden-text rules', cssGrew.length === 0, cssGrew.join('
 for (const p of ['apps/vinyl-vault/vinyl-vault.js', 'robots.txt',
   'harness.css', 'harness.js', 'widgets.js', 'chrome.css', 'chrome.js', 'amp-chrome.css', 'amp-chrome.js', 'amp-transit.css', 'layout.json', '404.html', 'CNAME']) {
   const b = base(p), c = rdB(p);
-  t(`D. ${p} byte-identical to baseline`, !!b && !!c && Buffer.compare(b, c) === 0);
+  // t845u MEASUREMENT CHANGE (Blake OK by name 4:05 PM ET Dec 5 2026): harness.js and chrome.css must equal the baseline plus exactly the t845u hunks (checks/t845u-allowed-diff.mjs); every other file stays byte-identical.
+  if (p === 'harness.js' || p === 'chrome.css') t(`D. ${p} equals baseline + t845u hunks only`, equalsBasePlusT845u(p, b, c));
+  else t(`D. ${p} byte-identical to baseline`, !!b && !!c && Buffer.compare(b, c) === 0);
 }
 // t545u MEASUREMENT CHANGE (Nov 28 2026): records.json, collection.jsonld and sitemap.xml may
 // differ from 58d2532 only by the addition of Vinyl Vault record 114 (They Only Come Out at Night).
