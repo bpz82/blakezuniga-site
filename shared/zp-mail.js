@@ -33,6 +33,7 @@
  *   The key is read from env at call time. It is never stored in a module variable and never logged. No retries.
  */
 import { checkEmail } from './zp-email-check.js';
+import { ZP_ORIGIN } from './zp-origin.js';
 
 export const ZP_MAIL = Object.freeze({
   sending: true,                               // THE SWITCH. false = no outbound call ever. ON since t640u (the Pages secret holds the provider key; without it every path fails closed).
@@ -48,7 +49,7 @@ export const ZP_MAIL = Object.freeze({
   assetsBindingName: 'ASSETS',                 // the Pages binding that serves the static email template (same site, no outside call)
   templatePath: '/emails/zp-24h-access',       // the clean URL of emails/zp-24h-access.html on the site
   linkOrigin: 'https://zp.bz-zp-preview.pages.dev',   // the ONE link origin: the PREVIEW origin (zp alias), still preview-only (t776u). The real domain is decided at launch.
-  linkOriginLive: 'https://zp.blakezuniga.com',   // go-live (b): the ONE production link origin (also the pay return origin: shared/zp-pay-config.js ORIGINS.exact reads it from here). Used only through linkOriginFor(env).
+  linkOriginLive: ZP_ORIGIN,   // go-live (b): the production link origin, READ from shared/zp-origin.js (its ONE typist; also the pay return origin: shared/zp-pay-config.js ORIGINS.exact reads it from here). Used only through linkOriginFor(env).
   linkOriginEnvFlag: 'ZP_LINK_LIVE',           // go-live (b): the NAME of a plain (non-secret) Pages var; exactly the string '1' switches the email links to linkOriginLive (set at the top level of the staged wrangler.jsonc = production only)
   memberHomePath: '/zp-member/notes/',         // the member landing page (the notes page) the email links to and a paying member lands on (the ONE copy; t787u: the separate welcome page is gone)
   tokenParam: 't',                             // the query parameter that carries the signed token on the member landing page

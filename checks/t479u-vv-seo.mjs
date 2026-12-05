@@ -331,6 +331,20 @@ if (g1 && g0) {
 // photosWidget() block deleted in t640u step 2 (taken from `git show 42c407f:widgets.js`, sha256 pinned) at its baseline
 // offset makes the current file byte-identical to the baseline. Any other byte change still FAILS.
 const T640U_PW_REV = '42c407f', T640U_PW_SHA = '51518185be2580685dcbbe6bfed63bbf7aafb6b4135357b7c9a40cd4db241705';
+// pt832u (operator ask 'ZP button -> zp host', Blake pt832u Dec 5 2026) MEASUREMENT CHANGE (same strictness): widgets.js = baseline-minus-photosWidget plus EXACTLY
+// three hunks (the ZP_HOME import line, the ZP tile comment, href + sameTab). Each hunk is reverted once (anchor found exactly once) and the result must
+// still satisfy the unchanged byte-identical / photosWidget() predicate below. Any other byte change still FAILS.
+function pt832uRevertZpButton(c) {
+  let s = c.toString('utf8');
+  const H = [
+    ["import { ZP_HOME } from './shared/zp-home.js';   // the ZP tile's destination (one owner; operator ask 'ZP button -> zp host', Blake pt832u Dec 5 2026)\n\n", ''],
+    ["// Zuniga Philosophy tile (t560u; Blake pt832u Dec 5 2026: \"When they click ZP it should just launch them to everything we already\n// built, just a fresh page with the right domain\"). The tile is a same-tab <a> (full navigation, no overlay) to the ZP landing page on\n// the zp host: ZP_HOME.landingUrl (shared/zp-home.js). sameTab: true lets the harness take an https href in the same tab.\n// mount is unused (the harness never opens a panel for an href tile).",
+     "// t560u preview (Blake): Zuniga Philosophy landing page. The tile is a same-tab <a> to the relative page zuniga-philosophy/\n// (harness validPageHref); mount is unused (the harness never opens a panel for an href tile)."],
+    ["    href: ZP_HOME.landingUrl,\n    sameTab: true,\n", "    href: 'zuniga-philosophy/',\n"],
+  ];
+  for (const [n, o] of H) { if (s.split(n).length !== 2) return null; s = s.replace(n, () => o); }
+  return Buffer.from(s, 'utf8');
+}
 function t640uOnlyPhotosWidgetDeleted(b, c) {
   let src;
   try { src = execFileSync('git', ['-C', root, 'show', `${T640U_PW_REV}:widgets.js`], { stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 << 20 }); } catch (_) { return false; }
@@ -414,7 +428,7 @@ for (const p of ['harness.css', 'harness.js', 'widgets.js', 'chrome.css', 'chrom
     continue;
   }
   if (p === 'widgets.js') {
-    const b = baseZp(p), same = !!b && !!c && Buffer.compare(b, c) === 0, pw = !same && !!b && !!c && t640uOnlyPhotosWidgetDeleted(b, c);
+    const b = baseZp(p), c0 = c ? pt832uRevertZpButton(c) : null, same = !!b && !!c0 && Buffer.compare(b, c0) === 0, pw = !same && !!b && !!c0 && t640uOnlyPhotosWidgetDeleted(b, c0);
     info(`widgets.js: ${same ? 'byte-identical to 5689f16' : pw ? '5689f16 minus the exact t640u photosWidget() block' : 'differs from 5689f16 beyond the t640u photosWidget() deletion'}`);
     t('f. widgets.js byte-identical to the t564u baseline (t677u SF-7: or exactly 5689f16 minus the deleted photosWidget() block)', same || pw);
     continue;

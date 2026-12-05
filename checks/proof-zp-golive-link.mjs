@@ -2,6 +2,7 @@
 // proof-zp-golive-link (go-live production fix (b), asked by the operator; not a t640u change). Node, browser-free, no network (fake fetch only).
 // The PRODUCTION deployment builds every email link on https://zp.blakezuniga.com; the PREVIEW alias keeps https://zp.bz-zp-preview.pages.dev.
 // ONE owner: shared/zp-mail.js (ZP_MAIL.linkOrigin = preview, ZP_MAIL.linkOriginLive, ZP_MAIL.linkOriginEnvFlag, linkOriginFor(env)).
+// zp-origin fix (Blake OK 9:48 AM ET Dec 5 2026): the live origin STRING is typed once, in shared/zp-origin.js; ZP_MAIL.linkOriginLive reads it.
 // Usage: node checks/proof-zp-golive-link.mjs [--root <dir>]   Exit 0 PASS, 1 FAIL.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -37,6 +38,8 @@ const Z = MAIL.ZP_MAIL || {};
 section('1. the owner: shared/zp-mail.js');
 t('ZP_MAIL.linkOrigin is still the preview origin exactly', !MAIL.__err && Z.linkOrigin === PREVIEW_O);
 t('ZP_MAIL.linkOriginLive is the live origin exactly', Z.linkOriginLive === LIVE_O, String(Z.linkOriginLive));
+const ORG = await imp('shared/zp-origin.js');
+t('ZP_MAIL.linkOriginLive is read from the owner shared/zp-origin.js (ZP_ORIGIN) and equals the live origin', !ORG.__err && ORG.ZP_ORIGIN === LIVE_O && Z.linkOriginLive === ORG.ZP_ORIGIN, String(ORG.__err || ORG.ZP_ORIGIN));
 t(`ZP_MAIL.linkOriginEnvFlag is the plain var name ${FLAG}`, Z.linkOriginEnvFlag === FLAG, String(Z.linkOriginEnvFlag));
 t('linkOriginFor is an exported function', typeof MAIL.linkOriginFor === 'function');
 const lo = (e) => (typeof MAIL.linkOriginFor === 'function' ? MAIL.linkOriginFor(e) : undefined);
@@ -113,7 +116,7 @@ t('ORIGINS.exact takes the zp entry from ZP_MAIL.linkOriginLive (no string liter
 t('originAllowed(live origin) true in mock and stripe; look-alikes denied', !CFG.__err && ['mock', 'stripe'].every((m) => CFG.originAllowed(LIVE_O, m) === true && !CFG.originAllowed(LIVE_O + '.evil.com', m) && !CFG.originAllowed('http://zp.blakezuniga.com', m)));
 
 section('6. source scans (tracked files outside checks/)');
-const ls = spawnSync('git', ['-C', ROOT, 'ls-files'], { encoding: 'utf8' });
+const ls = spawnSync('git', ['-C', ROOT, 'ls-files', '--cached', '--others', '--exclude-standard'], { encoding: 'utf8' });
 const files = (ls.status === 0 ? ls.stdout.split('\n') : []).filter((f) => f && !f.startsWith('checks/') && /\.(js|mjs|cjs|html|sh|jsonc?|css)$/.test(f) && fs.existsSync(path.join(ROOT, f)));
 // a hit is "in code" unless the line is a // or * or /* comment line, or the match sits after a // on the line
 const inCode = (line, idx) => { const s = line.trimStart(); if (s.startsWith('//') || s.startsWith('*') || s.startsWith('/*') || s.startsWith('#')) return false; const c = line.indexOf('//'); return !(c >= 0 && c < idx && line[c - 1] !== ':'); };
@@ -124,7 +127,7 @@ console.log('  info: live origin typed in code at ' + sLive.code.join(',') + ' ;
 console.log('  info: ZP_MAIL.linkOrigin read in code at ' + (sRead.code.join(',') || '-') + ' ; in comments at ' + (sRead.comment.join(',') || '-'));
 console.log('  info: flag name in code at ' + (sFlag.code.join(',') || '-') + ' ; in comments at ' + (sFlag.comment.join(',') || '-'));
 t('the preview origin string is typed in code only in shared/zp-mail.js (outside checks/)', sPrev.code.length === 1 && sPrev.code[0].startsWith('shared/zp-mail.js:'), sPrev.code.join(','));
-t('the live origin string is typed in code only in shared/zp-mail.js (outside checks/)', sLive.code.length === 1 && sLive.code[0].startsWith('shared/zp-mail.js:'), sLive.code.join(','));
+t('the live origin string is typed in code only in shared/zp-origin.js (outside checks/; zp-origin fix, Blake OK 9:48 AM ET Dec 5 2026)', sLive.code.length === 1 && sLive.code[0].startsWith('shared/zp-origin.js:'), sLive.code.join(','));
 t('no code outside shared/zp-mail.js reads ZP_MAIL.linkOrigin (outside checks/)', sRead.code.every((h) => h.startsWith('shared/zp-mail.js:')), sRead.code.join(','));
 t('the flag name appears (code or comment) only in shared/zp-mail.js outside checks/ (the stage script reads it from there)', [...sFlag.code, ...sFlag.comment].every((h) => h.startsWith('shared/zp-mail.js:')) && sFlag.code.length >= 1, [...sFlag.code, ...sFlag.comment].join(','));
 t('tools/stage-zp-chat-preview.sh reads the flag name from the module (linkOriginEnvFlag) and does not retype it', /linkOriginEnvFlag/.test(rd('tools/stage-zp-chat-preview.sh')) && !rd('tools/stage-zp-chat-preview.sh').includes(FLAG));

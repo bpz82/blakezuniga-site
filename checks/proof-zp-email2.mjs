@@ -52,7 +52,7 @@ const PAY_L = 'https://zp.example.test/api/zp-pay?p=PLACEHOLDER-PAY-LIFETIME-NOT
 // The ONLY intentional diffs vs the old file are three ADDITIONS: ZP_MAIL.linkOriginLive, ZP_MAIL.linkOriginEnvFlag (two new fields, each with a comment) and the exported pure
 // function linkOriginFor(env) (+ its comment). Nothing else changes: linkOrigin (still asserted equal to the preview origin below), sending/live/fromLive/fromSandbox/testRecipients/
 // every other field are byte-identical, and proof-zp-sending still pins them exactly. Any OTHER edit to shared/zp-mail.js still fails this pin. proof-zp-golive-link pins the new fields' values and linkOriginFor's behaviour.
-const MAIL_SHA = '0974e218070745ca845d9530302b1b9232b20abbf41759ac74e7e89898ee421e';   // shared/zp-mail.js: t640u state + go-live (b) linkOriginLive / linkOriginEnvFlag / linkOriginFor
+const MAIL_SHA = '7c6aab8709b1df8509aa91240e7f5e4ec4063791aba09e24e8ab529fd6d90e01';   // shared/zp-mail.js: t640u state + go-live (b) linkOriginLive / linkOriginEnvFlag / linkOriginFor; RE-PIN: linkOriginLive now reads shared/zp-origin.js (Blake OK 9:48 AM ET Dec 5 2026)
 // (previous pin 5cc9ba3ae161fe42a8372438e0747eaf67fa84cc48171d0ecc571e04f2832146 = t640u: sending ON, live, fromLive set)
 // (older pins: t787u 2ea486f8215cb079fb44aec089774b54266ee36d419d0854320f713d186f72e3 = sending off, welcomePath -> memberHomePath; before t787u 8147c8ce46d347780c161785e9af609c166abe8d108ed79eb68627f35bd0614c)
 const LINK_ORIGIN = 'https://zp.bz-zp-preview.pages.dev';

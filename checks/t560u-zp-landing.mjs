@@ -226,7 +226,8 @@ const ids = await imp('widget-ids.js');
 t("widget-ids ACTIVE has 'zuniga-philosophy' (not retired)", !ids.__err && ids.ACTIVE.includes(ZP) && !ids.RETIRED.includes(ZP));
 const W = await imp('widgets.js');
 const zw = !W.__err && W.widgets.find((w) => w.id === ZP);
-t("widgets.js lists Zuniga Philosophy with href 'zuniga-philosophy/'", !!zw && zw.href === ZP + '/' && zw.title === 'Zuniga Philosophy' && zw.iconSrc === ZP + '/icon.svg' && has(zw.iconSrc));
+const ZPH = await imp('shared/zp-home.js');
+t("widgets.js lists Zuniga Philosophy with href https://zp.blakezuniga.com/zuniga-philosophy/ (pt832u: same tab, sameTab true; owner shared/zp-home.js)", !!zw && !ZPH.__err && zw.href === 'https://zp.blakezuniga.com/' + ZP + '/' && zw.href === ZPH.ZP_HOME.landingUrl && zw.sameTab === true && zw.title === 'Zuniga Philosophy' && zw.iconSrc === ZP + '/icon.svg' && has(zw.iconSrc));
 const icon = rd(ZP + '/icon.svg');
 t('icon.svg: 48x48 legal pad (yellow, maroon binding, blue lines, red margin)', /viewBox="0 0 48 48"/.test(icon) && /#f7e36b/i.test(icon) && /#5b1e1c/i.test(icon) && /#5f8fc4/i.test(icon) && /#d63c35/i.test(icon));
 

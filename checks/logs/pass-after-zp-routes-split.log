@@ -1,0 +1,170 @@
+ok   widgets.js imports in Node (stub DOM)
+ok   harness.js imports and boots against the stub DOM
+ok   (a) widgets.js exports the zuniga-philosophy tile
+ok   (a) ZP tile href === https://zp.blakezuniga.com/zuniga-philosophy/ (got https://zp.blakezuniga.com/zuniga-philosophy/)
+ok   (a) ZP tile def carries sameTab: true
+ok   (a) ZP tile title and iconSrc unchanged
+ok   (a) harness registered the ZP tile (snapshot accepted the https landing href: sameTab path)
+ok   (b) ZP tile is a real <a> with href https://zp.blakezuniga.com/zuniga-philosophy/ (tag A, href https://zp.blakezuniga.com/zuniga-philosophy/)
+ok   (b) ZP tile has no target and no rel (same tab, not _blank)
+ok   (b) tap -> window.location.assign(https://zp.blakezuniga.com/zuniga-philosophy/) exactly once (got ["https://zp.blakezuniga.com/zuniga-philosophy/"])
+ok   (b) tap never calls window.open (got 0)
+ok   (c) Curl Tapes def unchanged (href https://thecurltapes.com, no sameTab)
+ok   (c) Curl Tapes tile is <a target=_blank rel=noopener noreferrer>
+ok   (c) Curl Tapes tap -> window.open(url, _blank) and no location.assign
+ok   (c) a def with an https href and no sameTab registers
+ok   (c) it renders target=_blank rel=noopener
+ok   (c) its tap -> window.open _blank, never location.assign
+ok   (c) duplicate ids are still rejected (harness rules untouched)
+ok   (d) functions/_middleware.js exports onRequest
+ok   (d) GET https://zp.blakezuniga.com/ -> 302 Location https://zp.blakezuniga.com/zuniga-philosophy/, context.next() not called
+ok   (d) GET https://zp.blakezuniga.com/?x=1 -> 302 Location https://zp.blakezuniga.com/zuniga-philosophy/, context.next() not called
+ok   (d) HEAD https://zp.blakezuniga.com/?x=1&y=2 -> 302 Location https://zp.blakezuniga.com/zuniga-philosophy/, context.next() not called
+ok   (d) https://blakezuniga.com/ -> context.next() called, no redirect
+ok   (d) https://www.blakezuniga.com/ -> context.next() called, no redirect
+ok   (d) https://zp.bz-zp-preview.pages.dev/ -> context.next() called, no redirect
+ok   (d) https://bz-zp-preview.pages.dev/ -> context.next() called, no redirect
+ok   (d) http://localhost:8788/ -> context.next() called, no redirect
+ok   (d) https://zp.blakezuniga.com.evil.com/ -> context.next() called, no redirect
+ok   (d) https://evilzp.blakezuniga.com/ -> context.next() called, no redirect
+ok   (d) https://evilzp.blakezuniga.com/ -> context.next() called, no redirect
+ok   (e) 'zp.blakezuniga.com' appears 0 times in widgets.js
+ok   (e) 'zp.blakezuniga.com' appears 0 times in harness.js
+ok   (e) 'zp.blakezuniga.com' appears 0 times in functions/_middleware.js
+ok   (e) 'zp.blakezuniga.com' appears 0 times in shared/zp-home.js
+ok   (e) 'zp.blakezuniga.com' appears 0 times in shared/zp-routes.js
+ok   (e) harness.js has no code line naming 'zuniga-philosophy'
+ok   (e) shared/zp-home.js reads the origin from shared/zp-origin.js (the one typist) and mentions no mail module
+ok   (e) shared/zp-origin.js types the host once in code, exports ZP_ORIGIN, and has no import / DOM / pay / member / price / email text
+ok   (e) shared/zp-mail.js sets linkOriginLive from ZP_ORIGIN and does not type the host in code
+ok   (e) shared/zp-origin.js ZP_ORIGIN is exactly https://zp.blakezuniga.com
+ok   (e) ZP_HOME is frozen {origin, landingPath, landingUrl}
+ok   (f) index.html byte-identical to 0004246 (git diff --quiet exit 0)
+ok   (g) shared/zp-routes.js exports routeFor() and a frozen ZP_ROUTES {mainOrigin, exact, prefixes}
+ok   (g) ZP_ROUTES.mainOrigin === https://blakezuniga.com
+ok   (g) routeFor root -> 302 landing
+ok   (g) GET /zuniga-philosophy/ -> next (ZP route): routeFor + middleware, never redirected
+ok   (g) GET /zuniga-philosophy -> next (ZP route): routeFor + middleware, never redirected
+ok   (g) HEAD /zuniga-philosophy/ -> next (ZP route): routeFor + middleware, never redirected
+ok   (g) GET /zp-member/notes/ -> next (ZP route): routeFor + middleware, never redirected
+ok   (g) GET /zp-member/notes -> next (ZP route): routeFor + middleware, never redirected
+ok   (g) GET /zp-member/success/ -> next (ZP route): routeFor + middleware, never redirected
+ok   (g) GET /zp-member/mock-checkout/ -> next (ZP route): routeFor + middleware, never redirected
+ok   (g) GET /zp-chat/ -> next (ZP route): routeFor + middleware, never redirected
+ok   (g) GET /zp-chat -> next (ZP route): routeFor + middleware, never redirected
+ok   (g) GET /api/zp-notes -> next (ZP route): routeFor + middleware, never redirected
+ok   (g) POST /api/zp-notes -> next (ZP route): routeFor + middleware, never redirected
+ok   (g) POST /api/zp-apply -> next (ZP route): routeFor + middleware, never redirected
+ok   (g) GET /api/zp-apply -> next (ZP route): routeFor + middleware, never redirected
+ok   (g) POST /api/zp-webhook -> next (ZP route): routeFor + middleware, never redirected
+ok   (g) GET /api/zp-webhook -> next (ZP route): routeFor + middleware, never redirected
+ok   (g) POST /api/zp-session -> next (ZP route): routeFor + middleware, never redirected
+ok   (g) POST /api/zp-chat -> next (ZP route): routeFor + middleware, never redirected
+ok   (g) GET /api/zp-notes?x=1 -> next (ZP route): routeFor + middleware, never redirected
+ok   (g) GET /zp-member/notes/?token=abc -> next (ZP route): routeFor + middleware, never redirected
+ok   (g) found the ZP api functions on disk (17)
+ok   (g) every functions/api/zp-*.js is next for GET, POST, OPTIONS (bad: )
+ok   (g) functions/api holds only zp- functions (no non-zp function would be shadowed; found )
+ok   (g) the crawl found a non-empty needed static set outside the ZP directories (14 files: assets/email/blake-signature.png, assets/email/zp-application-received-title.gif, assets/email/zp-gold-title-poster.png, assets/email/zp-gold-title.gif, assets/fonts/ZunigaMission-Regular-v3.woff2, assets/fonts/zuniga-mission-v3.typeface.json, shared/assets.js, shared/device.js, shared/gold-title.js, shared/math.js, shared/orbit.js, shared/site-gold.js, shared/skin.js, shared/stage.js)
+ok   (g) crawl sanity: assets/fonts/ZunigaMission-Regular-v3.woff2 is in the needed set
+ok   (g) crawl sanity: assets/fonts/zuniga-mission-v3.typeface.json is in the needed set
+ok   (g) crawl sanity: assets/email/zp-gold-title.gif is in the needed set
+ok   (g) crawl sanity: assets/email/zp-application-received-title.gif is in the needed set
+ok   (g) crawl sanity: assets/email/blake-signature.png is in the needed set
+ok   (g) crawl sanity: shared/gold-title.js is in the needed set
+ok   (g) crawl sanity: shared/orbit.js is in the needed set
+ok   (g) crawl sanity: shared/skin.js is in the needed set
+ok   (g) every crawled needed static file is next for GET (the ZP pages still render); not allowed: 
+ok   (g) ... and for HEAD
+ok   (g) every file of the ZP directories (zuniga-philosophy/, zp-member/, zp-chat/, shared/zp-*, emails/zp-*) is next; not allowed: 
+ok   (g) found the ASSETS template paths: /emails/zp-24h-access, /emails/zp-signin
+ok   (g) the ASSETS email template paths (clean and .html) are next
+ok   (g) the repo walk covers the music site (1164 tracked non-ZP files)
+ok   (g) every tracked file is next iff the ZP surface needs it, else 302 to the main site (exact path); wrong: 
+ok   (g) GET /index.html -> 302 https://blakezuniga.com/index.html (music site / unknown): routeFor + middleware
+ok   (g) GET /apps/vinyl-vault/records.json -> 302 https://blakezuniga.com/apps/vinyl-vault/records.json (music site / unknown): routeFor + middleware
+ok   (g) GET /apps/ -> 302 https://blakezuniga.com/apps/ (music site / unknown): routeFor + middleware
+ok   (g) GET /photo-tv/x.js -> 302 https://blakezuniga.com/photo-tv/x.js (music site / unknown): routeFor + middleware
+ok   (g) GET /amp13/a.js -> 302 https://blakezuniga.com/amp13/a.js (music site / unknown): routeFor + middleware
+ok   (g) GET /photos/photos.json -> 302 https://blakezuniga.com/photos/photos.json (music site / unknown): routeFor + middleware
+ok   (g) GET /layout.json -> 302 https://blakezuniga.com/layout.json (music site / unknown): routeFor + middleware
+ok   (g) GET /sitemap.xml -> 302 https://blakezuniga.com/sitemap.xml (music site / unknown): routeFor + middleware
+ok   (g) GET /llms.txt -> 302 https://blakezuniga.com/llms.txt (music site / unknown): routeFor + middleware
+ok   (g) GET /robots.txt -> 302 https://blakezuniga.com/robots.txt (music site / unknown): routeFor + middleware
+ok   (g) GET /favicon.ico -> 302 https://blakezuniga.com/favicon.ico (music site / unknown): routeFor + middleware
+ok   (g) GET /does-not-exist -> 302 https://blakezuniga.com/does-not-exist (music site / unknown): routeFor + middleware
+ok   (g) GET /vinyl-vault -> 302 https://blakezuniga.com/vinyl-vault (music site / unknown): routeFor + middleware
+ok   (g) GET /404.html -> 302 https://blakezuniga.com/404.html (music site / unknown): routeFor + middleware
+ok   (g) GET /assets/wood-1024.jpg -> 302 https://blakezuniga.com/assets/wood-1024.jpg (music site / unknown): routeFor + middleware
+ok   (g) GET /assets/email-placeholders/photo-1.png -> 302 https://blakezuniga.com/assets/email-placeholders/photo-1.png (music site / unknown): routeFor + middleware
+ok   (g) GET /models/index.js -> 302 https://blakezuniga.com/models/index.js (music site / unknown): routeFor + middleware
+ok   (g) GET /zp-chat-data/notes-index.json -> 302 https://blakezuniga.com/zp-chat-data/notes-index.json (music site / unknown): routeFor + middleware
+ok   (g) GET /functions/api/zp-notes.js -> 302 https://blakezuniga.com/functions/api/zp-notes.js (music site / unknown): routeFor + middleware
+ok   (g) GET /api/other -> 302 https://blakezuniga.com/api/other (music site / unknown): routeFor + middleware
+ok   (g) GET /api/ -> 302 https://blakezuniga.com/api/ (music site / unknown): routeFor + middleware
+ok   (g) GET /api -> 302 https://blakezuniga.com/api (music site / unknown): routeFor + middleware
+ok   (g) HEAD /index.html -> 302 https://blakezuniga.com/index.html (HEAD): routeFor + middleware
+ok   (g) GET /a%20b?x=1&y=2 -> 302 https://blakezuniga.com/a%20b?x=1&y=2 (encoded path + query kept byte for byte): routeFor + middleware
+ok   (g) GET /a%2Fb%3F?q=%20%26 -> 302 https://blakezuniga.com/a%2Fb%3F?q=%20%26 (encoded slash and ? kept): routeFor + middleware
+ok   (g) GET //double//slashes/x -> 302 https://blakezuniga.com//double//slashes/x (double slashes kept (location stays on the main host)): routeFor + middleware
+ok   (g) GET //evil.example.com/x -> 302 https://blakezuniga.com//evil.example.com/x (protocol-relative look-alike path is not an open redirect): routeFor + middleware
+ok   (g) GET /apps/vinyl-vault/ -> 302 https://blakezuniga.com/apps/vinyl-vault/ (trailing slash kept): routeFor + middleware
+ok   (g) GET /apps/vinyl-vault -> 302 https://blakezuniga.com/apps/vinyl-vault (no trailing slash kept): routeFor + middleware
+ok   (g) GET /photos/photos.json?v=2 -> 302 https://blakezuniga.com/photos/photos.json?v=2 (query kept): routeFor + middleware
+ok   (g) GET /x? -> 302 https://blakezuniga.com/x? (empty query marker kept): routeFor + middleware
+ok   (g) POST /index.html -> 307 https://blakezuniga.com/index.html (POST keeps its method): routeFor + middleware
+ok   (g) PUT /apps/x?y=1 -> 307 https://blakezuniga.com/apps/x?y=1 (PUT keeps its method): routeFor + middleware
+ok   (g) POST / -> 307 https://blakezuniga.com/ (POST to the zp root: not a landing redirect, main root with 307): routeFor + middleware
+ok   (g) GET /zuniga-philosophy-evil/ -> 302 https://blakezuniga.com/zuniga-philosophy-evil/ (look-alike): routeFor + middleware
+ok   (g) GET /zuniga-philosophyx -> 302 https://blakezuniga.com/zuniga-philosophyx (look-alike): routeFor + middleware
+ok   (g) GET /zp-memberx/ -> 302 https://blakezuniga.com/zp-memberx/ (look-alike): routeFor + middleware
+ok   (g) GET /zp-member -> 302 https://blakezuniga.com/zp-member (look-alike): routeFor + middleware
+ok   (g) GET /zp-chatx/ -> 302 https://blakezuniga.com/zp-chatx/ (look-alike): routeFor + middleware
+ok   (g) GET /zp-chat-data/x -> 302 https://blakezuniga.com/zp-chat-data/x (look-alike): routeFor + middleware
+ok   (g) GET /apiX/zp-notes -> 302 https://blakezuniga.com/apiX/zp-notes (look-alike): routeFor + middleware
+ok   (g) GET /api/zpnotes -> 302 https://blakezuniga.com/api/zpnotes (look-alike): routeFor + middleware
+ok   (g) GET /shared/models.js -> 302 https://blakezuniga.com/shared/models.js (look-alike): routeFor + middleware
+ok   (g) GET /shared/zp -> 302 https://blakezuniga.com/shared/zp (look-alike): routeFor + middleware
+ok   (g) GET /assets/fonts -> 302 https://blakezuniga.com/assets/fonts (look-alike): routeFor + middleware
+ok   (g) GET /assets/emailx/a.png -> 302 https://blakezuniga.com/assets/emailx/a.png (look-alike): routeFor + middleware
+ok   (g) GET /emails/gold-title-capture.html -> 302 https://blakezuniga.com/emails/gold-title-capture.html (look-alike): routeFor + middleware
+ok   (g) GET /ZP-member/notes/ -> 302 https://blakezuniga.com/ZP-member/notes/ (look-alike): routeFor + middleware
+ok   (g) GET /Zuniga-Philosophy/ -> 302 https://blakezuniga.com/Zuniga-Philosophy/ (look-alike): routeFor + middleware
+ok   (g) GET /api/zp-/../index.html -> 302 https://blakezuniga.com/api/index.html (dot segments resolve before routing (-> /api/index.html, not a ZP path)): routeFor + middleware
+ok   (g) GET /api/zp-x/../../index.html -> 302 https://blakezuniga.com/index.html (dot segments climbing out of /api/zp-): routeFor + middleware
+ok   (g) GET /zp-member/../index.html -> 302 https://blakezuniga.com/index.html (traversal out of a ZP prefix): routeFor + middleware
+ok   (g) GET /zuniga-philosophy/../apps/x -> 302 https://blakezuniga.com/apps/x (traversal out of the landing): routeFor + middleware
+ok   (g) GET /zp-member/%2e%2e/index.html -> 302 https://blakezuniga.com/index.html (encoded dot segments): routeFor + middleware
+ok   (g) GET /zp-member/%2e%2e/%2e%2e/apps/x -> 302 https://blakezuniga.com/apps/x (encoded double traversal): routeFor + middleware
+ok   (g) credentials-in-URL look-alikes are next (routeFor; a Request cannot even carry them)
+ok   (g) 9 non-zp hosts x 8 paths x GET/POST are all next, never redirected (bad: )
+ok   (g) hostname match: GET http://zp.blakezuniga.com/ -> 302 https://zp.blakezuniga.com/zuniga-philosophy/ (root -> landing)
+ok   (g) hostname match: GET http://zp.blakezuniga.com/index.html -> 302 https://blakezuniga.com/index.html (non-ZP path)
+ok   (g) hostname match: POST http://zp.blakezuniga.com/x?y=1 -> 307 https://blakezuniga.com/x?y=1 (non-ZP POST)
+ok   (g) hostname match: POST http://zp.blakezuniga.com/api/zp-webhook -> next (ZP route)
+ok   (g) hostname match: GET http://zp.blakezuniga.com/zuniga-philosophy/ -> next (ZP route)
+ok   (g) hostname match: GET https://zp.blakezuniga.com:8443/ -> 302 https://zp.blakezuniga.com/zuniga-philosophy/ (root -> landing)
+ok   (g) hostname match: GET https://zp.blakezuniga.com:8443/index.html -> 302 https://blakezuniga.com/index.html (non-ZP path)
+ok   (g) hostname match: POST https://zp.blakezuniga.com:8443/x?y=1 -> 307 https://blakezuniga.com/x?y=1 (non-ZP POST)
+ok   (g) hostname match: POST https://zp.blakezuniga.com:8443/api/zp-webhook -> next (ZP route)
+ok   (g) hostname match: GET https://zp.blakezuniga.com:8443/zuniga-philosophy/ -> next (ZP route)
+ok   (g) look-alike host https://zp.blakezuniga.com.evil.com is next (hostname compare is exact)
+ok   (g) look-alike host http://zp.blakezuniga.com.evil.com:8443 is next (hostname compare is exact)
+ok   (g) look-alike host https://evilzp.blakezuniga.com is next (hostname compare is exact)
+ok   (g) look-alike host https://a.zp.blakezuniga.com is next (hostname compare is exact)
+ok   (g) look-alike host https://ZP.BLAKEZUNIGA.COM.evil.com is next (hostname compare is exact)
+ok   (g) widgets.js static import closure reaches zp-home.js and zp-origin.js and not zp-routes.js / zp-mail.js / zp-pay-config.js: shared/zp-home.js, shared/zp-origin.js
+ok   (g) routeFor("") is next (fails open, never throws)
+ok   (g) routeFor("not a url") is next (fails open, never throws)
+ok   (g) routeFor(undefined) is next (fails open, never throws)
+ok   (g) routeFor(null) is next (fails open, never throws)
+ok   (g) functions/_middleware.js imports routeFor from ../shared/zp-routes.js
+ok   (g) functions/_middleware.js types no host, no main origin, no route path (thin adapter)
+ok   (g) functions/index.js is gone (replaced by the root middleware)
+ok   (g) functions/zp-member/_middleware.js untouched in shape (Pages runs the root middleware first, then this one)
+ok   (g) shared/zp-home.js (code) holds only ZP_HOME: no /zp-member, zp-pay-config, /api/zp-, routeFor, ZP_ROUTES, zp-routes or zp-mail
+ok   (g) shared/zp-routes.js has no Cloudflare / Pages dependency (no Response, context, env, node: import)
+ok   (g) main-site origin typed in neither widgets.js nor harness.js
+ok   (g) main-site files unchanged vs 0004246 (git diff --stat empty for index.html, apps/, photo-tv/, amp13/, photos/, layout*, assets/, ...)
+ok   (g) tracked files changed vs 0004246 are only widgets.js, harness.js, checks/REGISTRY.md and the Dec 5 9:48 AM ET approved zp-origin set (untracked new: shared/zp-home.js, shared/zp-origin.js, functions/_middleware.js, the check); stray: 
+PASS proof-zp-button 169 ok, 0 failing

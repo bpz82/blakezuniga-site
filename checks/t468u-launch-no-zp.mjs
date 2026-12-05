@@ -89,7 +89,7 @@ for (const rel of scanList) {
   t(`${rel} names zuniga-philosophy only on the allowed tile/ids lines`, badLines.length === 0, badLines.slice(0, 3).map(([l, n]) => `line ${n}: ${l.trim().slice(0, 80)}`).join(' | '));
   const count = (re) => src.split('\n').filter((l) => re.test(l)).length;
   if (rel === 'widgets.js') {
-    t("widgets.js has exactly one tile entry with href 'zuniga-philosophy/'", count(/^\s*href: 'zuniga-philosophy\/',\s*$/) === 1);
+    t("widgets.js has exactly one tile entry with href ZP_HOME.landingUrl (pt832u: the ZP host landing page, one owner shared/zp-home.js)", count(/^\s*href: ZP_HOME\.landingUrl,\s*$/) === 1 && count(/^\s*sameTab: true,\s*$/) === 1);
     t("widgets.js has exactly one tile entry with id 'zuniga-philosophy'", count(/^\s*id: 'zuniga-philosophy',\s*$/) === 1);
   }
   if (rel === 'widget-ids.js') t("widget-ids.js ACTIVE lists 'zuniga-philosophy' exactly once", (src.split('\n').filter((l) => !/^\s*\/\//.test(l)).join('\n').match(/'zuniga-philosophy'/g) || []).length === 1 && count(/^export const ACTIVE = /) === 1);

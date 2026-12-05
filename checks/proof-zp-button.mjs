@@ -9,7 +9,7 @@
 //  (d) functions/_middleware.js (was functions/index.js in the first, unreleased cut of this check; retargeted here because the check is new): the zp host root 302s to the landing page (query dropped); every other host / look-alike -> context.next().
 //  (e) the string 'zp.blakezuniga.com' is typed in none of widgets.js / harness.js / functions/_middleware.js / shared/zp-home.js.
 //  (f) the main-site root is untouched: index.html byte-identical to 0004246.
-//  (g) ZP routing (Blake t833u/t834u): routeFor() + the middleware adapter: only ZP routes are served on the zp host, everything else 301 to the main site.
+//  (g) ZP routing (Blake t833u/t834u): routeFor() + the middleware adapter: only ZP routes are served on the zp host, everything else 302 (307 non-GET) to the main site.
 // Usage: node checks/proof-zp-button.mjs [--root <dir>]   Exit 0 PASS, 1 FAIL.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -158,14 +158,14 @@ if (typeof fmod.onRequest === 'function') {
     ok(r.res && r.res.status === 302 && r.res.headers.get('location') === LANDING && r.nextCalls === 0, `(d) ${m} ${u} -> 302 Location ${LANDING}, context.next() not called`);
   }
   for (const u of ['https://blakezuniga.com/', 'https://www.blakezuniga.com/', 'https://zp.bz-zp-preview.pages.dev/', 'https://bz-zp-preview.pages.dev/', 'http://localhost:8788/',
-    `https://${ZP_HOST}.evil.com/`, `https://evil${ZP_HOST}/`, `https://evilzp.blakezuniga.com/`, `https://${ZP_HOST}:8443/`, `http://${ZP_HOST}/`]) {
+    `https://${ZP_HOST}.evil.com/`, `https://evil${ZP_HOST}/`, `https://evilzp.blakezuniga.com/`, ]) {
     const r = await run(u);
     ok(r.isNext && r.nextCalls === 1, `(d) ${u} -> context.next() called, no redirect`);
   }
 }
 
 // ---------- (e) one owner: the host string is typed in none of the four files ----------
-for (const f of ['widgets.js', 'harness.js', 'functions/_middleware.js', 'shared/zp-home.js']) {
+for (const f of ['widgets.js', 'harness.js', 'functions/_middleware.js', 'shared/zp-home.js', 'shared/zp-routes.js']) {
   const s = read(f);
   ok(s !== null && !s.includes(ZP_HOST), `(e) '${ZP_HOST}' appears 0 times in ${f}` + (s === null ? ' (file missing)' : ''));
 }
@@ -174,7 +174,14 @@ for (const f of ['widgets.js', 'harness.js', 'functions/_middleware.js', 'shared
   const code = hs.split('\n').filter((l) => !/^\s*(\/\/|\/?\*)/.test(l) && !/\/\/.*zuniga-philosophy/.test(l)).filter((l) => /zuniga-philosophy/.test(l));
   ok(code.length === 0, "(e) harness.js has no code line naming 'zuniga-philosophy'");
   const zh = read('shared/zp-home.js') || '';
-  ok(/import\s*\{[^}]*\bZP_MAIL\b[^}]*\}\s*from\s*'\.\/zp-mail\.js'/.test(zh) && /ZP_MAIL\.linkOriginLive/.test(zh), '(e) shared/zp-home.js reads the origin from ZP_MAIL.linkOriginLive (shared/zp-mail.js, the one owner)');
+  ok(/import\s*\{[^}]*\bZP_ORIGIN\b[^}]*\}\s*from\s*'\.\/zp-origin\.js'/.test(zh) && !/zp-mail/.test(zh), '(e) shared/zp-home.js reads the origin from shared/zp-origin.js (the one typist) and mentions no mail module');
+  const zo = read('shared/zp-origin.js') || '';
+  const zoCode = zo.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '$1');
+  ok(zo.includes(ZP_HOST) && (zoCode.match(/zp\.blakezuniga\.com/g) || []).length === 1 && /export const ZP_ORIGIN\b/.test(zoCode) && !/\b(import|fetch|document|window|process)\b|pay|member|price|@/.test(zoCode.replace(/'https:\/\/zp\.blakezuniga\.com'/, '')), '(e) shared/zp-origin.js types the host once in code, exports ZP_ORIGIN, and has no import / DOM / pay / member / price / email text');
+  const zmail = read('shared/zp-mail.js') || '';
+  ok(/import\s*\{[^}]*\bZP_ORIGIN\b[^}]*\}\s*from\s*'\.\/zp-origin\.js'/.test(zmail) && /linkOriginLive:\s*ZP_ORIGIN\b/.test(zmail) && !zmail.replace(/(^|\s)\/\/.*$/gm, '$1').includes(ZP_HOST), '(e) shared/zp-mail.js sets linkOriginLive from ZP_ORIGIN and does not type the host in code');
+  const zomod = await safe(() => import(U('shared/zp-origin.js')));
+  ok(zomod.ZP_ORIGIN === 'https://' + ZP_HOST, '(e) shared/zp-origin.js ZP_ORIGIN is exactly https://' + ZP_HOST);
   const zmod = await safe(() => import(U('shared/zp-home.js')));
   ok(zmod.ZP_HOME && Object.isFrozen(zmod.ZP_HOME) && zmod.ZP_HOME.origin === 'https://' + ZP_HOST && zmod.ZP_HOME.landingPath === '/zuniga-philosophy/' && zmod.ZP_HOME.landingUrl === LANDING, '(e) ZP_HOME is frozen {origin, landingPath, landingUrl}');
 }
@@ -188,10 +195,10 @@ for (const f of ['widgets.js', 'harness.js', 'functions/_middleware.js', 'shared
 // ---------- (g) ZP routing: routeFor() + the middleware adapter ----------
 // Static crawl (Node, no network) of everything the ZP pages and emails reference; the needed-set drives the 'ZP pages still render' rows.
 const MAIN = 'https://blakezuniga.com';
-const zhm = await safe(() => import(U('shared/zp-home.js')));
+const zhm = await safe(() => import(U('shared/zp-routes.js')));
 const routeFor = zhm && zhm.routeFor;
 const ZR = zhm && zhm.ZP_ROUTES;
-ok(typeof routeFor === 'function' && ZR && Object.isFrozen(ZR) && Object.isFrozen(ZR.exact) && Object.isFrozen(ZR.prefixes), '(g) shared/zp-home.js exports routeFor() and a frozen ZP_ROUTES {mainOrigin, exact, prefixes}');
+ok(typeof routeFor === 'function' && ZR && Object.isFrozen(ZR) && Object.isFrozen(ZR.exact) && Object.isFrozen(ZR.prefixes), '(g) shared/zp-routes.js exports routeFor() and a frozen ZP_ROUTES {mainOrigin, exact, prefixes}');
 ok(ZR && ZR.mainOrigin === MAIN, '(g) ZP_ROUTES.mainOrigin === ' + MAIN);
 const rf = (url, method) => { try { return routeFor(url, method); } catch (e) { return { __err: String(e && e.message || e) }; } };
 const isNext = (r) => r && r.action === 'next';
@@ -281,7 +288,7 @@ for (const must of ['assets/fonts/ZunigaMission-Regular-v3.woff2', 'assets/fonts
   ok(tps.every((t) => typeof t === 'string' && t.startsWith('/')), '(g) found the ASSETS template paths: ' + tps.join(', '));
   ok(tps.every((t) => isNext(rf(Z(t), 'GET')) && isNext(rf(Z(t + '.html'), 'GET'))), '(g) the ASSETS email template paths (clean and .html) are next');
 }
-// the whole repo, file by file: tracked file allowed iff needed or in a ZP directory; every other tracked file (the music site) is 301 to the same path on the main site
+// the whole repo, file by file: tracked file allowed iff needed or in a ZP directory; every other tracked file (the music site) is 302 to the same path on the main site
 {
   const ls = spawnSync('git', ['ls-files'], { cwd: root, encoding: 'utf8' });
   const tracked = ls.stdout.split('\n').filter(Boolean).concat(['checks/proof-zp-button.mjs', 'functions/_middleware.js']);
@@ -292,41 +299,41 @@ for (const must of ['assets/fonts/ZunigaMission-Regular-v3.woff2', 'assets/fonts
     const pth = '/' + f.split('/').map(encodeURIComponent).join('/');
     const r = rf(Z(pth), 'GET');
     if (allowedSet.has(f)) { if (!isNext(r)) wrong.push('expected next: ' + f); }
-    else { redirCount++; if (!isRedir(r, 301, MAIN + pth)) wrong.push('expected 301: ' + f + ' got ' + JSON.stringify(r)); }
+    else { redirCount++; if (!isRedir(r, 302, MAIN + pth)) wrong.push('expected 302: ' + f + ' got ' + JSON.stringify(r)); }
   }
   ok(redirCount > 100, '(g) the repo walk covers the music site (' + redirCount + ' tracked non-ZP files)');
-  ok(wrong.length === 0, '(g) every tracked file is next iff the ZP surface needs it, else 301 to the main site (exact path); wrong: ' + wrong.slice(0, 8).join(' | ') + (wrong.length > 8 ? ' ... +' + (wrong.length - 8) : ''));
+  ok(wrong.length === 0, '(g) every tracked file is next iff the ZP surface needs it, else 302 to the main site (exact path); wrong: ' + wrong.slice(0, 8).join(' | ') + (wrong.length > 8 ? ' ... +' + (wrong.length - 8) : ''));
 }
 
-// 3. the music site and everything else -> 301, path and query preserved exactly
+// 3. the music site and everything else -> 302, path and query preserved exactly
 for (const p of ['/index.html', '/apps/vinyl-vault/records.json', '/apps/', '/photo-tv/x.js', '/amp13/a.js', '/photos/photos.json', '/layout.json', '/sitemap.xml', '/llms.txt', '/robots.txt', '/favicon.ico', '/does-not-exist', '/vinyl-vault', '/404.html', '/assets/wood-1024.jpg', '/assets/email-placeholders/photo-1.png', '/models/index.js', '/zp-chat-data/notes-index.json', '/functions/api/zp-notes.js', '/api/other', '/api/', '/api'])
-  await bothRedir(p, 'GET', 301, MAIN + p, 'music site / unknown');
-await bothRedir('/index.html', 'HEAD', 301, MAIN + '/index.html', 'HEAD');
-await bothRedir('/a%20b?x=1&y=2', 'GET', 301, MAIN + '/a%20b?x=1&y=2', 'encoded path + query kept byte for byte');
-await bothRedir('/a%2Fb%3F?q=%20%26', 'GET', 301, MAIN + '/a%2Fb%3F?q=%20%26', 'encoded slash and ? kept');
-await bothRedir('//double//slashes/x', 'GET', 301, MAIN + '//double//slashes/x', 'double slashes kept (location stays on the main host)');
-await bothRedir('//evil.example.com/x', 'GET', 301, MAIN + '//evil.example.com/x', 'protocol-relative look-alike path is not an open redirect');
-await bothRedir('/apps/vinyl-vault/', 'GET', 301, MAIN + '/apps/vinyl-vault/', 'trailing slash kept');
-await bothRedir('/apps/vinyl-vault', 'GET', 301, MAIN + '/apps/vinyl-vault', 'no trailing slash kept');
-await bothRedir('/photos/photos.json?v=2', 'GET', 301, MAIN + '/photos/photos.json?v=2', 'query kept');
-await bothRedir('/x?', 'GET', 301, MAIN + '/x?', 'empty query marker kept');
-// non-GET/HEAD on a non-allowed path: 308 (the method and body survive the redirect)
-await bothRedir('/index.html', 'POST', 308, MAIN + '/index.html', 'POST keeps its method');
-await bothRedir('/apps/x?y=1', 'PUT', 308, MAIN + '/apps/x?y=1', 'PUT keeps its method');
-await bothRedir('/', 'POST', 308, MAIN + '/', 'POST to the zp root: not a landing redirect, main root with 308');
+  await bothRedir(p, 'GET', 302, MAIN + p, 'music site / unknown');
+await bothRedir('/index.html', 'HEAD', 302, MAIN + '/index.html', 'HEAD');
+await bothRedir('/a%20b?x=1&y=2', 'GET', 302, MAIN + '/a%20b?x=1&y=2', 'encoded path + query kept byte for byte');
+await bothRedir('/a%2Fb%3F?q=%20%26', 'GET', 302, MAIN + '/a%2Fb%3F?q=%20%26', 'encoded slash and ? kept');
+await bothRedir('//double//slashes/x', 'GET', 302, MAIN + '//double//slashes/x', 'double slashes kept (location stays on the main host)');
+await bothRedir('//evil.example.com/x', 'GET', 302, MAIN + '//evil.example.com/x', 'protocol-relative look-alike path is not an open redirect');
+await bothRedir('/apps/vinyl-vault/', 'GET', 302, MAIN + '/apps/vinyl-vault/', 'trailing slash kept');
+await bothRedir('/apps/vinyl-vault', 'GET', 302, MAIN + '/apps/vinyl-vault', 'no trailing slash kept');
+await bothRedir('/photos/photos.json?v=2', 'GET', 302, MAIN + '/photos/photos.json?v=2', 'query kept');
+await bothRedir('/x?', 'GET', 302, MAIN + '/x?', 'empty query marker kept');
+// non-GET/HEAD on a non-allowed path: 307 (the method and body survive the redirect)
+await bothRedir('/index.html', 'POST', 307, MAIN + '/index.html', 'POST keeps its method');
+await bothRedir('/apps/x?y=1', 'PUT', 307, MAIN + '/apps/x?y=1', 'PUT keeps its method');
+await bothRedir('/', 'POST', 307, MAIN + '/', 'POST to the zp root: not a landing redirect, main root with 307');
 // look-alikes and traversal
 for (const p of ['/zuniga-philosophy-evil/', '/zuniga-philosophyx', '/zp-memberx/', '/zp-member', '/zp-chatx/', '/zp-chat-data/x', '/apiX/zp-notes', '/api/zpnotes', '/shared/models.js', '/shared/zp', '/assets/fonts', '/assets/emailx/a.png', '/emails/gold-title-capture.html', '/ZP-member/notes/', '/Zuniga-Philosophy/'])
-  await bothRedir(p, 'GET', 301, MAIN + p, 'look-alike');
-await bothRedir('/api/zp-/../index.html', 'GET', 301, MAIN + '/api/index.html', 'dot segments resolve before routing (-> /api/index.html, not a ZP path)');
-await bothRedir('/api/zp-x/../../index.html', 'GET', 301, MAIN + '/index.html', 'dot segments climbing out of /api/zp-');
-await bothRedir('/zp-member/../index.html', 'GET', 301, MAIN + '/index.html', 'traversal out of a ZP prefix');
-await bothRedir('/zuniga-philosophy/../apps/x', 'GET', 301, MAIN + '/apps/x', 'traversal out of the landing');
-await bothRedir('/zp-member/%2e%2e/index.html', 'GET', 301, MAIN + '/index.html', 'encoded dot segments');
-await bothRedir('/zp-member/%2e%2e/%2e%2e/apps/x', 'GET', 301, MAIN + '/apps/x', 'encoded double traversal');
+  await bothRedir(p, 'GET', 302, MAIN + p, 'look-alike');
+await bothRedir('/api/zp-/../index.html', 'GET', 302, MAIN + '/api/index.html', 'dot segments resolve before routing (-> /api/index.html, not a ZP path)');
+await bothRedir('/api/zp-x/../../index.html', 'GET', 302, MAIN + '/index.html', 'dot segments climbing out of /api/zp-');
+await bothRedir('/zp-member/../index.html', 'GET', 302, MAIN + '/index.html', 'traversal out of a ZP prefix');
+await bothRedir('/zuniga-philosophy/../apps/x', 'GET', 302, MAIN + '/apps/x', 'traversal out of the landing');
+await bothRedir('/zp-member/%2e%2e/index.html', 'GET', 302, MAIN + '/index.html', 'encoded dot segments');
+await bothRedir('/zp-member/%2e%2e/%2e%2e/apps/x', 'GET', 302, MAIN + '/apps/x', 'encoded double traversal');
 
 // 4. every other host is untouched (next, for every path, music paths included)
 {
-  const hosts = ['https://blakezuniga.com', 'https://www.blakezuniga.com', 'https://zp.bz-zp-preview.pages.dev', 'https://bz-zp-preview.pages.dev', 'https://abc123.bz-zp-preview.pages.dev', 'http://localhost:8788', `https://${ZP_HOST}.evil.com`, `https://evil${ZP_HOST}`, 'https://evilzp.blakezuniga.com', `https://${ZP_HOST}:8443`, `http://${ZP_HOST}`];
+  const hosts = ['https://blakezuniga.com', 'https://www.blakezuniga.com', 'https://zp.bz-zp-preview.pages.dev', 'https://bz-zp-preview.pages.dev', 'https://abc123.bz-zp-preview.pages.dev', 'http://localhost:8788', `https://${ZP_HOST}.evil.com`, `https://evil${ZP_HOST}`, 'https://evilzp.blakezuniga.com',];
   ok(isNext(rf(`https://user@${ZP_HOST}.evil.com/`, 'GET')) && isNext(rf(`https://${ZP_HOST}@evil.com/x`, 'GET')), '(g) credentials-in-URL look-alikes are next (routeFor; a Request cannot even carry them)');
   const paths = ['/', '/index.html', '/apps/vinyl-vault/records.json', '/photo-tv/x.js', '/does-not-exist', '/zuniga-philosophy/', '/api/zp-webhook', '/a%20b?x=1&y=2'];
   let bad = [];
@@ -336,28 +343,53 @@ await bothRedir('/zp-member/%2e%2e/%2e%2e/apps/x', 'GET', 301, MAIN + '/apps/x',
   }
   ok(bad.length === 0, `(g) ${hosts.length} non-zp hosts x ${paths.length} paths x GET/POST are all next, never redirected (bad: ${bad.slice(0, 5).join(' | ')})`);
 }
+// 4b. the host is matched by HOSTNAME (Blake OK 9:48 AM ET Dec 5 2026): http and a non-default port on the zp host still get the zp-host table
+for (const base of [`http://${ZP_HOST}`, `https://${ZP_HOST}:8443`]) {
+  const chk = async (pth, m, want, label) => {
+    const a = rf(base + pth, m); const b = await mw(base + pth, m);
+    const good = want === 'next' ? isNext(a) && b.isNext && b.nextCalls === 1 : want.loc !== undefined && isRedir(a, want.status, want.loc) && b.res && b.res.status === want.status && b.res.headers.get('location') === want.loc && b.nextCalls === 0;
+    ok(good, `(g) hostname match: ${m} ${base}${pth} -> ${want === 'next' ? 'next' : want.status + ' ' + want.loc} (${label})`);
+  };
+  await chk('/', 'GET', { status: 302, loc: LANDING }, 'root -> landing');
+  await chk('/index.html', 'GET', { status: 302, loc: MAIN + '/index.html' }, 'non-ZP path');
+  await chk('/x?y=1', 'POST', { status: 307, loc: MAIN + '/x?y=1' }, 'non-ZP POST');
+  await chk('/api/zp-webhook', 'POST', 'next', 'ZP route');
+  await chk('/zuniga-philosophy/', 'GET', 'next', 'ZP route');
+}
+// the host compare is still exact: look-alike hosts are next for every method
+for (const h of [`https://${ZP_HOST}.evil.com`, `http://${ZP_HOST}.evil.com:8443`, 'https://evilzp.blakezuniga.com', `https://a.${ZP_HOST}`, `https://${ZP_HOST.toUpperCase()}.evil.com`]) {
+  ok(['GET', 'POST'].every((m) => isNext(rf(h + '/index.html', m)) && isNext(rf(h + '/', m))), `(g) look-alike host ${h} is next (hostname compare is exact)`);
+}
+// the main-site tile's static import closure never reaches the mail module or any pay surface
+{
+  const seen = new Set(); const q = ['widgets.js'];
+  while (q.length) { const f = q.shift(); if (seen.has(f)) continue; seen.add(f); const t = read(f); if (t === null) continue; for (const m of t.matchAll(/\bfrom\s*['"](\.{1,2}\/[^'"]+)['"]/g)) q.push(path.posix.normalize(path.posix.join(path.posix.dirname(f), m[1]))); }
+  ok(seen.has('shared/zp-home.js') && seen.has('shared/zp-origin.js') && !seen.has('shared/zp-routes.js') && !seen.has('shared/zp-mail.js') && ![...seen].some((f) => /zp-pay|zp-mail|zp-member/.test(f)), '(g) widgets.js static import closure reaches zp-home.js and zp-origin.js and not zp-routes.js / zp-mail.js / zp-pay-config.js: ' + [...seen].filter((f) => /zp/.test(f)).join(', '));
+}
 // routeFor never throws and fails open on junk input
 for (const junk of ['', 'not a url', undefined, null]) ok(isNext(rf(junk, 'GET')), '(g) routeFor(' + JSON.stringify(junk) + ') is next (fails open, never throws)');
 
 // 5. the middleware adapter itself
 {
   const src = read('functions/_middleware.js') || '';
-  ok(/from '\.\.\/shared\/zp-home\.js'/.test(src) && /routeFor/.test(src), "(g) functions/_middleware.js imports routeFor from ../shared/zp-home.js");
+  ok(/from '\.\.\/shared\/zp-routes\.js'/.test(src) && !/from '[^']*zp-home/.test(src) && /routeFor/.test(src), "(g) functions/_middleware.js imports routeFor from ../shared/zp-routes.js");
   ok(!src.includes(ZP_HOST) && !/https:\/\/blakezuniga\.com/.test(src) && !/'\/zp-|'\/api\//.test(src), '(g) functions/_middleware.js types no host, no main origin, no route path (thin adapter)');
   ok(!exists('functions/index.js'), '(g) functions/index.js is gone (replaced by the root middleware)');
   const zmw = read('functions/zp-member/_middleware.js') || '';
   ok(/export const onRequest/.test(zmw) && /gateRequest/.test(zmw), '(g) functions/zp-member/_middleware.js untouched in shape (Pages runs the root middleware first, then this one)');
-  const zhs = read('shared/zp-home.js') || '';
-  ok(!/\bimport\b[^;]*(cloudflare|node:)/.test(zhs) && !/\b(Response|context|env)\b/.test(zhs.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')), '(g) shared/zp-home.js has no Cloudflare / Pages dependency (no Response, context, env, node: import)');
+  const zhs = read('shared/zp-routes.js') || '';
+  const zhome = (read('shared/zp-home.js') || '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+  ok(zhome.length > 0 && !/zp-member|zp-pay-config|\/api\/zp-|zp-routes|zp-mail|routeFor|ZP_ROUTES/.test(zhome), '(g) shared/zp-home.js (code) holds only ZP_HOME: no /zp-member, zp-pay-config, /api/zp-, routeFor, ZP_ROUTES, zp-routes or zp-mail');
+  ok(!/\bimport\b[^;]*(cloudflare|node:)/.test(zhs) && !/\b(Response|context|env)\b/.test(zhs.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')), '(g) shared/zp-routes.js has no Cloudflare / Pages dependency (no Response, context, env, node: import)');
   const sets = ['widgets.js', 'harness.js'].filter((f) => /https?:\/\/(www\.)?blakezuniga\.com/.test(read(f) || ''));
   ok(sets.length === 0, '(g) main-site origin typed in neither widgets.js nor harness.js');
   const main = ['index.html', 'apps', 'photo-tv', 'amp13', 'photos', 'layout', 'assets', 'models', 'layout.json', 'sitemap.xml', 'robots.txt', 'llms.txt', '404.html', 'amp-chrome.js', 'amp-chrome.css', 'amp-transit.css', 'apps-row.js', 'chrome.js', 'chrome.css', 'layout-runtime.js', 'walk-help.js', 'widget-ids.js', 'harness.css'];
   const d = spawnSync('git', ['diff', '--stat', '0004246', '--', ...main], { cwd: root, encoding: 'utf8' });
   ok(d.status === 0 && d.stdout.trim() === '', '(g) main-site files unchanged vs 0004246 (git diff --stat empty for index.html, apps/, photo-tv/, amp13/, photos/, layout*, assets/, ...)' + (d.stdout.trim() ? ' -> ' + d.stdout.trim().replace(/\n/g, ' ; ') : ''));
   const dn = spawnSync('git', ['diff', '--name-only', '0004246'], { cwd: root, encoding: 'utf8' }).stdout.split('\n').filter(Boolean);
-  const allowedTracked = new Set(['widgets.js', 'harness.js', 'checks/REGISTRY.md']);
-  const stray = dn.filter((f) => !allowedTracked.has(f));
-  ok(stray.length === 0, '(g) tracked files changed vs 0004246 are only widgets.js, harness.js, checks/REGISTRY.md (untracked new: shared/zp-home.js, functions/_middleware.js, the check); stray: ' + stray.join(', '));
+  const allowedTracked = new Set(['shared/zp-home.js', 'shared/zp-routes.js', 'functions/_middleware.js', 'checks/proof-zp-button.mjs', 'shared/zp-origin.js', 'widgets.js', 'harness.js', 'checks/REGISTRY.md', 'shared/zp-mail.js', 'shared/zp-pay-config.js', 'checks/proof-zp-email2.mjs', 'checks/proof-zp-golive-link.mjs', 'checks/proof-zp-pay.mjs', 'checks/t468u-launch-no-zp.mjs', 'checks/t560u-zp-landing.mjs', 'checks/t479u-vv-seo.mjs', 'checks/t495u-bz-seo-ai.mjs']);   // + Blake OK 9:48 AM ET Dec 5 2026: zp-origin fix, sha re-pin, typist retargets, the four widgets.js retargets
+  const stray = dn.filter((f) => !allowedTracked.has(f) && !f.startsWith('checks/logs/'));
+  ok(stray.length === 0, '(g) tracked files changed vs 0004246 are only widgets.js, harness.js, checks/REGISTRY.md and the Dec 5 9:48 AM ET approved zp-origin set (untracked new: shared/zp-home.js, shared/zp-origin.js, functions/_middleware.js, the check); stray: ' + stray.join(', '));
 }
 
 console.log((fail ? 'FAIL' : 'PASS') + ' proof-zp-button ' + pass + ' ok, ' + fail + ' failing');
