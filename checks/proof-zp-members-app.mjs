@@ -457,7 +457,17 @@ section('9. t807u: Feed first, and the Ask bar (one central bar, a swipe row of 
   const untouched = ['functions', 'shared/zp-chat-contract.js', 'shared/zp-chat-retrieval.js', 'shared/zp-chat-engines.js', 'shared/zp-chat-persona.js', 'shared/zp-chat-sources.js', 'shared/zp-chat-guard.js', 'shared/zp-chat-limits.js', 'shared/zp-chat-embed.js', 'shared/zp-chat-setanswers.js', 'shared/zp-chat-log.js', 'shared/zp-chat-suggest.js', 'shared/zp-chat-md.js', 'shared/zp-chat-tokens.js', 'shared/zp-chat-gate.js', 'shared/zp-accept-gate.js', 'shared/zp-membership.js', 'shared/zp-member-store.js', 'shared/zp-password.js', 'shared/zp-signin.js', 'shared/zp-signin-form.js', 'shared/zp-signin-paths.js', 'shared/zp-pay-config.js', 'shared/zp-join.js', 'zp-member/zp-member.js', 'tools/zp-chat-deploy-data.mjs', 'tools/build-zp-library.mjs'];
   let dirty = [];
   try { dirty = execFileSync('git', ['diff', '--name-only', '183f020', '--', ...untouched.filter((f) => fs.existsSync(path.join(REPO, f)))], { cwd: REPO }).toString('utf8').split('\n').filter(Boolean); } catch (e) { dirty = ['git diff failed: ' + String(e.message).split('\n')[0]]; }
-  t(`unchanged vs 183f020: the chat engine + contract + functions, the sign-in / password / ZP_MEMBERS store / gate / Join / library builder (${untouched.length} paths, git diff empty)`, dirty.length === 0, dirty.join(','));
+  // go-live rebaseline (operator-asked production fix): four files changed legitimately since 183f020; each is pinned by sha256 so any further edit fails until re-pinned deliberately.
+  const REBASED = {
+    'functions/api/zp-apply.js': '07e282b31c6cfc9594710ef19a1e9c7aa98e227ccdb1641eb97b919eede3f4c1', // 8620341 mail-on
+    'functions/api/zp-signin-link.js': 'b70b7f1357624eab9c044225378196a5e0ef22c729c6191d47dc2bbee30f5904', // 8620341 mail-on
+    'shared/zp-signin.js': 'c32438ff19790853a7e4fd9c29ac56f680841ca81e8c462d1cd2b4ad60702444', // 8620341 mail-on
+    'shared/zp-pay-config.js': '473fce2f0f75bf8123282703264e9d2395fe193efbbd84eaeae0f86db538a6f5', // go-live (b) link origin (reuses the one live origin)
+  };
+  const rebasedNames = Object.keys(REBASED);
+  const shaOf = (f) => { try { return crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, f))).digest('hex'); } catch (_) { return 'missing'; } };
+  t(`unchanged vs 183f020: all ${untouched.length - rebasedNames.length} other paths (chat engine + contract + functions, sign-in form / paths / password / ZP_MEMBERS store / gate / Join / library builder) have an empty git diff; the dirty set is EXACTLY the ${rebasedNames.length} rebased files`, JSON.stringify([...dirty].sort()) === JSON.stringify([...rebasedNames].sort()), 'dirty: ' + dirty.join(','));
+  t(`the ${rebasedNames.length} rebased files (8620341 mail-on x3, go-live b zp-pay-config) are pinned by sha256; any further edit fails until re-pinned`, rebasedNames.every((f) => shaOf(f) === REBASED[f]), rebasedNames.filter((f) => shaOf(f) !== REBASED[f]).join(','));
   t('the generated suggestions endpoint is untouched (SUGGEST_API still in the contract; fetchSuggestions still in shared/zp-chat-ui.js for the default layout) and the bar layout never calls it', !CONTRACT.__err && !!CONTRACT.SUGGEST_API && /export async function fetchSuggestions/.test(UI) && /if \(barMode\) \{[\s\S]*?ctx\.api\.suggestionsReady = Promise\.resolve\(\);\s*\} else \{/.test(UI));
   // ---- the layout option: only 'bar' changes anything; the default chat keeps its structure
   const code = strip(UI);

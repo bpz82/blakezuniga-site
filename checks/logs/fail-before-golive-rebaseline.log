@@ -1,0 +1,21 @@
+# fail-before: new rows against perturbed TEMP COPIES of the worktree (tracked files untouched)
+## scenario edit (temp copy /tmp/golive-rebase/root-edit)
+ok   unchanged vs 183f020: all 23 other paths (chat engine + contract + functions, sign-in form / paths / password / ZP_MEMBERS store / gate / Join / library builder) have an empty git diff; the dirty set is EXACTLY the 4 rebased 
+FAIL the 4 rebased files (8620341 mail-on x3, go-live b zp-pay-config) are pinned by sha256; any further edit fails until re-pinned  [shared/zp-signin.js]
+## scenario edit-pay (temp copy /tmp/golive-rebase/root-edit-pay)
+ok   unchanged vs 183f020: all 23 other paths (chat engine + contract + functions, sign-in form / paths / password / ZP_MEMBERS store / gate / Join / library builder) have an empty git diff; the dirty set is EXACTLY the 4 rebased 
+FAIL the 4 rebased files (8620341 mail-on x3, go-live b zp-pay-config) are pinned by sha256; any further edit fails until re-pinned  [shared/zp-pay-config.js]
+## scenario missing (temp copy /tmp/golive-rebase/root-missing)
+ok   unchanged vs 183f020: all 23 other paths (chat engine + contract + functions, sign-in form / paths / password / ZP_MEMBERS store / gate / Join / library builder) have an empty git diff; the dirty set is EXACTLY the 4 rebased 
+FAIL the 4 rebased files (8620341 mail-on x3, go-live b zp-pay-config) are pinned by sha256; any further edit fails until re-pinned  [functions/api/zp-apply.js]
+# standalone set-equality scenarios (fifth file / missing file)
+exact four        -> ok
+fifth file added  -> FAIL (expected)
+one file missing  -> FAIL (expected)
+old row (length===0) on exact four -> FAIL (the pre-existing failure)
+# old row at HEAD: current dirty set (old row demanded it be empty)
+functions/api/zp-apply.js
+functions/api/zp-signin-link.js
+shared/zp-pay-config.js
+shared/zp-signin.js
+fail-before result: the sha256 row FAILs in every perturbed scenario; set rows FAIL for fifth/missing; exit nonzero
