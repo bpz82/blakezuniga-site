@@ -30,7 +30,9 @@ process.on('uncaughtException', (e) => { out(`FAIL proof crashed: ${e && e.messa
 
 const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
 // the namespace ids are pinned by digest (the id literal lives in the stage script only: ONE owner). ids are not secrets; the digest keeps this file out of the owner count.
-const PIN = { members: '6b96a364d1630eae387f2b9695880a75713096741f6f77b240a2dd21cca781c4', log: 'b6da64406a3adbb274259238b298dc99a6f6cc7cb49a4eaf2cc7871a7fd551c1' };
+const PIN = { members: '6b96a364d1630eae387f2b9695880a75713096741f6f77b240a2dd21cca781c4', log: 'b6da64406a3adbb274259238b298dc99a6f6cc7cb49a4eaf2cc7871a7fd551c1',
+  // go-live (c): the PRODUCTION namespaces (zp-members-prod, zp-chat-questions-prod), pinned by digest too
+  prodMembers: '6411eea620f85f778f6f8866564670bdf0cb1b4537b526dd627958ddf7a4ced4', prodLog: 'dfcd31f32b7c0e6f9ffab0c34da6abf35f7314247a5cbd0032382d830f18e7d1' };
 
 const imp = async (f, q = '') => import(pathToFileURL(path.join(ROOT, f)).href + q);
 const CFG = await imp('shared/zp-pay-config.js');
@@ -64,25 +66,44 @@ await guard(async () => {
   let w = {}; try { w = JSON.parse(raw); } catch (_) { w = {}; }
   const pv = (w.env && w.env.preview) || {};
   const kv = pv.kv_namespaces || [];
-  t('a3 top level: only name, compatibility_date, pages_build_output_dir, ai, env; NO top-level kv_namespaces, vars or secrets', Object.keys(w).sort().join() === 'ai,compatibility_date,env,name,pages_build_output_dir' && !w.kv_namespaces && !w.vars && !w.secrets);
+  const top = Array.isArray(w.kv_namespaces) ? w.kv_namespaces : [];
+  t('a3 top level: exactly name, compatibility_date, pages_build_output_dir, ai, kv_namespaces, env; NO vars or secrets (go-live c: kv_namespaces is now the production pair)', Object.keys(w).sort().join() === 'ai,compatibility_date,env,kv_namespaces,name,pages_build_output_dir' && Array.isArray(w.kv_namespaces) && !w.vars && !w.secrets);
   t('a4 env has only preview; preview has only ai + kv_namespaces (no vars, no secrets)', Object.keys(w.env || {}).join() === 'preview' && Object.keys(pv).sort().join() === 'ai,kv_namespaces' && pv.ai && pv.ai.binding === 'AI' && w.ai && w.ai.binding === 'AI');
   t('a5 env.preview.kv_namespaces is EXACTLY two entries, in order: the chat log then the members store', kv.length === 2 && kv[0] && kv[1] && kv[0].binding === LOG_BINDING && kv[1].binding === MEMBERS_BINDING, kv.map((e) => e && e.binding).join(','));
+  t('a5b top-level kv_namespaces (production) is EXACTLY two entries, in order, each exactly {binding,id}: the chat log (LOG_BINDING) then the members store (ENV_NAMES.membersKv), same names as env.preview', top.length === 2 && top.every((e) => e && Object.keys(e).sort().join() === 'binding,id') && top[0].binding === LOG_BINDING && top[1].binding === MEMBERS_BINDING && kv.every((e) => e && Object.keys(e).sort().join() === 'binding,id'), top.map((e) => e && e.binding).join(','));
   t('a6 the binding names come from the two owners (zp-chat-log.js BINDING, zp-pay-config.js ENV_NAMES.membersKv) and are read there, never typed in the script', typeof MEMBERS_BINDING === 'string' && MEMBERS_BINDING.length > 0 && /m\.BINDING/.test(stage) && /m\.ENV_NAMES\.membersKv/.test(stage) && !stage.includes(`"binding": "${MEMBERS_BINDING}"`) && !stage.includes(`"binding": "${LOG_BINDING}"`));
-  t('a7 the ids are the approved ones (sha-256 pin) and distinct', kv.length === 2 && sha(kv[0].id || '') === PIN.log && sha(kv[1].id || '') === PIN.members && kv[0].id !== kv[1].id);
-  t('a8 each id and each binding name appears exactly once in the file', kv.length === 2 && raw.split(kv[0].id).length === 2 && raw.split(kv[1].id).length === 2 && raw.split(LOG_BINDING).length === 2 && raw.split(MEMBERS_BINDING).length === 2 && (raw.match(/"id"\s*:/g) || []).length === 2);
+  t('a7 the PREVIEW ids are unchanged (sha-256 pin) and distinct', kv.length === 2 && sha(kv[0].id || '') === PIN.log && sha(kv[1].id || '') === PIN.members && kv[0].id !== kv[1].id);
+  t('a7b the PRODUCTION ids are exactly the two new ones (sha-256 pin: zp-chat-questions-prod, zp-members-prod), in log-then-members order', top.length === 2 && sha(top[0].id || '') === PIN.prodLog && sha(top[1].id || '') === PIN.prodMembers);
+  const allIds = [...top, ...kv].map((e) => e && e.id);
+  t('a7c all four ids are distinct, 32 lowercase hex each; no production id equals a preview id', allIds.length === 4 && allIds.every((i) => /^[0-9a-f]{32}$/.test(i || '')) && new Set(allIds).size === 4);
+  t('a8 each of the four ids appears exactly once in the file; each binding name exactly twice (top level + env.preview); exactly four id fields', allIds.length === 4 && allIds.every((i) => raw.split(i).length === 2) && raw.split(LOG_BINDING).length === 3 && raw.split(MEMBERS_BINDING).length === 3 && (raw.match(/"id"\s*:/g) || []).length === 4);
   // each id has ONE owner line in the stage script and no other file of the tree holds it
-  const own = [/^ZP_CHAT_LOG_KV_ID="([0-9a-f]{32})"$/m, /^ZP_MEMBERS_KV_ID="([0-9a-f]{32})"$/m].map((re) => re.exec(stage));
-  t('a9 the stage script holds ONE owner line per id (ZP_CHAT_LOG_KV_ID, ZP_MEMBERS_KV_ID)', !!own[0] && !!own[1] && stage.split(own[0][1]).length === 2 && stage.split(own[1][1]).length === 2);
-  const hits = { log: [], members: [] };
+  const own = [/^ZP_CHAT_LOG_KV_ID="([0-9a-f]{32})"$/m, /^ZP_MEMBERS_KV_ID="([0-9a-f]{32})"$/m, /^ZP_CHAT_LOG_KV_ID_PROD="([0-9a-f]{32})"$/m, /^ZP_MEMBERS_KV_ID_PROD="([0-9a-f]{32})"$/m].map((re) => re.exec(stage));
+  t('a9 the stage script holds ONE owner line per id, four lines (ZP_CHAT_LOG_KV_ID, ZP_MEMBERS_KV_ID preview; ZP_CHAT_LOG_KV_ID_PROD, ZP_MEMBERS_KV_ID_PROD production)', own.every((o) => !!o && stage.split(o[1]).length === 2));
+  const hits = { log: [], members: [], plog: [], pmembers: [] };
   const walk = (d) => { for (const e of fs.readdirSync(path.join(ROOT, d), { withFileTypes: true })) {
     const rel = d ? d + '/' + e.name : e.name;
     if (e.isDirectory()) { if (!/^(\.git|node_modules|build-t640u|zp-chat-data)$/.test(e.name)) walk(rel); continue; }
+    if (/^checks\/logs\/.*\.log$/.test(rel)) continue;   // go-live (c): recorded proof output (*.log) echoes the ids; not a source copy
     let txt = ''; try { txt = fs.readFileSync(path.join(ROOT, rel), 'utf8'); } catch (_) { continue; }
     if (own[0] && txt.includes(own[0][1])) hits.log.push(rel);
     if (own[1] && txt.includes(own[1][1])) hits.members.push(rel);
+    if (own[2] && txt.includes(own[2][1])) hits.plog.push(rel);
+    if (own[3] && txt.includes(own[3][1])) hits.pmembers.push(rel);
   } };
   walk('');
-  t('a10 each namespace id is in tools/stage-zp-chat-preview.sh and in no other file of the tree', own[0] && own[1] && hits.log.join() === 'tools/stage-zp-chat-preview.sh' && hits.members.join() === 'tools/stage-zp-chat-preview.sh', `log:${hits.log.length} members:${hits.members.length} files`);
+  t('a10 each of the four namespace ids is in tools/stage-zp-chat-preview.sh and in no other file of the tree', own.every((o) => !!o) && [hits.log, hits.members, hits.plog, hits.pmembers].every((h) => h.join() === 'tools/stage-zp-chat-preview.sh'), `log:${hits.log.length} members:${hits.members.length} plog:${hits.plog.length} pmembers:${hits.pmembers.length} files`);
+  // go-live (c): the stage guard, run in isolation (the text between its two marker lines), with good and colliding / malformed ids
+  const gb = stage.indexOf('# kv-id-guard:begin'), ge = stage.indexOf('# kv-id-guard:end');
+  t('a12 the stage script has a marked guard block to run in isolation', gb >= 0 && ge > gb);
+  const gtxt = gb >= 0 && ge > gb ? stage.slice(gb, ge) : 'exit 0';
+  const runGuard = (pl, pm, ql, qm) => spawnSync('bash', ['-c', `set -euo pipefail\nZP_CHAT_LOG_KV_ID="$1"\nZP_MEMBERS_KV_ID="$2"\nZP_CHAT_LOG_KV_ID_PROD="$3"\nZP_MEMBERS_KV_ID_PROD="$4"\n${gtxt}\n`, 'x', pl, pm, ql, qm], { encoding: 'utf8' });
+  const A = 'a'.repeat(32), B = 'b'.repeat(32), C = 'c'.repeat(32), D = 'd'.repeat(32);
+  t('a13 guard passes four distinct 32-hex ids (exit 0)', gb >= 0 && runGuard(A, B, C, D).status === 0);
+  const bad = [['prod log == preview log', A, B, A, D], ['prod members == preview members', A, B, C, B], ['prod log == preview members', A, B, B, D], ['prod members == preview log', A, B, C, A], ['prod log == prod members', A, B, C, C], ['preview log == preview members', A, A, C, D], ['empty preview log', '', B, C, D], ['empty production members', A, B, C, ''], ['31 hex', A, B, 'c'.repeat(31), D], ['33 hex', A, B, C, 'd'.repeat(33)], ['non-hex char', A, B, 'g' + 'c'.repeat(31), D], ['uppercase hex', A, B, C, 'D'.repeat(32)]];
+  const badRes = bad.map(([n, ...ids]) => [n, runGuard(...ids).status]);
+  t('a14 guard FAILS (nonzero exit) on every collision, empty and malformed id (12 cases)', gb >= 0 && badRes.every(([, st]) => st !== 0 && st !== null), badRes.filter(([, st]) => st === 0 || st === null).map(([n]) => n).join(', '));
+  t('a15 the guard runs BEFORE wrangler.jsonc is written (a failed guard stages no config)', gb >= 0 && stage.indexOf('# kv-id-guard:end') < stage.indexOf('cat > "$OUT/wrangler.jsonc"'));
   t('a11 shared/zp-pay-config.js owns the binding name; shared/zp-member-store.js reads it from there (no typed name)', CFG.ENV_NAMES.membersKv === 'ZP_MEMBERS' && !/['"]ZP_MEMBERS['"]/.test(rd('shared/zp-member-store.js')) && !/['"]ZP_MEMBERS['"]/.test(rd('shared/zp-signin.js')));
 });
 

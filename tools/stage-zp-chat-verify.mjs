@@ -278,27 +278,31 @@ if (fs.existsSync(vecModule) && idx) {
 const cal = readJson(D(DATA_FILES.calibration), {});
 console.log(`info calibration model=${cal.model === EMBED.model ? 'EMBED.model' : cal.model ? 'other' : 'none'} minCosine=${typeof cal.minCosine === 'number' ? cal.minCosine.toFixed(4) : 'none'} pool=${pool.length}`);
 
-// 5. wrangler.jsonc (t779u): the question-log KV binding (name from shared/zp-chat-log.js) only under env.preview, exactly two KV ids in the whole file (t797s: the question log + the members store),
-//    none at the top level, no other binding kinds, the AI binding at the top level and under env.preview. No values are printed except the id (not a secret).
+// 5. wrangler.jsonc (t779u; go-live c): the KV pair (names from shared/zp-chat-log.js and shared/zp-pay-config.js ENV_NAMES.membersKv) under env.preview (preview ids)
+//    AND at the top level (production ids, different namespaces), exactly four distinct ids in the file, no other binding kinds, the AI binding at the top level and under env.preview.
+//    No values are printed except the ids (not secrets).
 try {
   const w = JSON.parse(fs.readFileSync(path.join(root, 'wrangler.jsonc'), 'utf8'));
-  const kvTop = w.kv_namespaces;
-  !kvTop || kvTop.length === 0 ? ok('wrangler: no top-level kv_namespaces (production gets no question log)') : bad('wrangler: top-level kv_namespaces present');
   const pv = (w.env && w.env.preview) || {};
-  const kvPv = pv.kv_namespaces || [];
+  const kvTop = Array.isArray(w.kv_namespaces) ? w.kv_namespaces : [];
+  const kvPv = Array.isArray(pv.kv_namespaces) ? pv.kv_namespaces : [];
   const idMatches = JSON.stringify(w).match(/"id"\s*:\s*"([^"]+)"/g) || [];
-  // t797s (re-targeted from "exactly one" to exactly these two, equally strict): LOG then MEMBERS, each a distinct 32-hex id, both only under env.preview
   const hex32 = (e) => !!e && /^[0-9a-f]{32}$/.test(e.id || '');
-  kvPv.length === 2 && kvPv[0].binding === LOG_BINDING && kvPv[1].binding === MEMBERS_BINDING && hex32(kvPv[0]) && hex32(kvPv[1]) && kvPv[0].id !== kvPv[1].id && Object.keys(kvPv[0]).sort().join() === 'binding,id' && Object.keys(kvPv[1]).sort().join() === 'binding,id'
+  const pair = (kv) => kv.length === 2 && kv[0].binding === LOG_BINDING && kv[1].binding === MEMBERS_BINDING && hex32(kv[0]) && hex32(kv[1]) && kv[0].id !== kv[1].id && Object.keys(kv[0]).sort().join() === 'binding,id' && Object.keys(kv[1]).sort().join() === 'binding,id';
+  pair(kvTop)
+    ? ok(`wrangler: top-level kv_namespaces (production) = [{ binding ${LOG_BINDING}, id ${kvTop[0].id} }, { binding ${MEMBERS_BINDING}, id ${kvTop[1].id} }]`)
+    : bad('wrangler: top-level kv_namespaces must be exactly two { binding, id: 32 hex }: LOG_BINDING then ENV_NAMES.membersKv, distinct ids');
+  pair(kvPv)
     ? ok(`wrangler: env.preview.kv_namespaces = [{ binding ${LOG_BINDING}, id ${kvPv[0].id} }, { binding ${MEMBERS_BINDING}, id ${kvPv[1].id} }] (names read from shared/zp-chat-log.js and shared/zp-pay-config.js ENV_NAMES.membersKv)`)
     : bad('wrangler: env.preview.kv_namespaces must be exactly two { binding, id: 32 hex }: LOG_BINDING then ENV_NAMES.membersKv, distinct ids');
-  idMatches.length === 2 ? ok('wrangler: exactly two namespace ids in the file (one per binding)') : bad(`wrangler: ${idMatches.length} id fields (expected 2)`);
-  JSON.stringify(w).split(LOG_BINDING).length === 2 && JSON.stringify(w).split(MEMBERS_BINDING).length === 2 ? ok(`wrangler: ${LOG_BINDING} and ${MEMBERS_BINDING} each appear once (env.preview only)`) : bad(`wrangler: ${LOG_BINDING} and ${MEMBERS_BINDING} must each appear exactly once`);
+  pair(kvTop) && pair(kvPv) && new Set([...kvTop, ...kvPv].map((e) => e.id)).size === 4 ? ok('wrangler: production ids differ from preview ids (four distinct namespaces)') : bad('wrangler: a production id equals a preview id (or ids not distinct)');
+  idMatches.length === 4 ? ok('wrangler: exactly four namespace ids in the file (two per environment)') : bad(`wrangler: ${idMatches.length} id fields (expected 4)`);
+  JSON.stringify(w).split(LOG_BINDING).length === 3 && JSON.stringify(w).split(MEMBERS_BINDING).length === 3 ? ok(`wrangler: ${LOG_BINDING} and ${MEMBERS_BINDING} each appear twice (top level + env.preview)`) : bad(`wrangler: ${LOG_BINDING} and ${MEMBERS_BINDING} must each appear exactly twice`);
   w.ai && w.ai.binding === 'AI' ? ok('wrangler: top-level AI binding kept') : bad('wrangler: top-level AI binding missing');
   pv.ai && pv.ai.binding === 'AI' ? ok('wrangler: env.preview repeats the AI binding (Pages does not inherit bindings)') : bad('wrangler: env.preview AI binding missing');
   const kinds = new Set([...Object.keys(w), ...Object.keys(pv)]);
   const extra = ['d1_databases', 'r2_buckets', 'durable_objects', 'services', 'queues', 'vars', 'secrets'].filter((k) => kinds.has(k));
-  extra.length === 0 ? ok('wrangler: no other bindings, no vars') : bad(`wrangler: unexpected keys ${extra.join(', ')}`);
+  extra.length === 0 && Object.keys(w).sort().join() === 'ai,compatibility_date,env,kv_namespaces,name,pages_build_output_dir' && Object.keys(pv).sort().join() === 'ai,kv_namespaces' && Object.keys(w.env || {}).join() === 'preview' ? ok('wrangler: no other bindings, no vars (exact key sets)') : bad(`wrangler: unexpected keys ${extra.join(', ')} / key set`);
 } catch (e) {
   bad(`wrangler.jsonc not readable as JSON: ${String(e && e.message).split('\n')[0]}`);
 }

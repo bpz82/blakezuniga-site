@@ -13,7 +13,8 @@
 #     deploy) never ships it; the verify step asserts whichever was asked for.
 #   t787u: <out>/zp-chat-data/notes-library.json   the members' notes page library (tools/build-zp-library.mjs: exclusions applied; ids + text
 #                                   only), built from the same books file, with and without --data. Never under site/.
-#   <out>/wrangler.jsonc            Pages project config: top-level AI binding; env.preview = AI + the question-log KV binding (t779u) + the members KV binding (t797s); no secrets, no env values)
+#   <out>/wrangler.jsonc            Pages project config: top-level AI binding + the question-log (t779u) and members (t797s) KV bindings on the PRODUCTION namespaces (go-live c);
+#                                   env.preview = AI + the same two bindings on the PREVIEW namespaces; no secrets, no env values)
 # Then runs tools/stage-zp-chat-verify.mjs (layout, esbuild bundle, notes not under site/).
 # <out-dir> must be absent or empty (nothing is deleted).
 # Deploy steps: see the t721u build report (how to stage, upload with wrangler pages deploy <out>/site, and set the
@@ -87,25 +88,47 @@ fi
 node "$REPO/tools/build-zp-library.mjs" "$BOOKS" "$OUT/zp-chat-data/notes-library.json"
 
 # 4. Pages project config. No env values, no keys. ZP_CHAT_PREVIEW_OPEN and ZP_CHAT_DEBUG are set in the dashboard only.
-#    t779u: the question-log KV namespace (free, title zp-chat-questions, created by WEBSITE) is bound ONLY under env.preview, so preview
-#    deployments get it and production deployments do not. THIS LINE IS THE ONE OWNER of the namespace id (it is an id, not a secret);
+#    t779u: the question-log KV namespace (free, title zp-chat-questions, created by WEBSITE) is the PREVIEW namespace of the log (env.preview).
+#    THIS LINE IS THE ONE OWNER of the preview namespace id (it is an id, not a secret);
 #    the binding NAME is owned by shared/zp-chat-log.js (BINDING) and is read from there, never retyped here.
 #    Pages does not inherit bindings into env.preview, so the AI binding is repeated there (top-level ai stays for production).
 ZP_CHAT_LOG_KV_ID="69746c612c3244b3a22714d1a89cd44e"
 ZP_CHAT_LOG_BINDING="$(node --input-type=module -e "import('$REPO/shared/zp-chat-log.js').then((m) => process.stdout.write(m.BINDING))")"
 if [ -z "$ZP_CHAT_LOG_BINDING" ]; then echo "FAIL could not read BINDING from shared/zp-chat-log.js" >&2; exit 2; fi
-#    t797s: the members store (free KV namespace zp-members, created by the operator) is the SECOND preview-only binding. THIS LINE IS THE ONE OWNER of
-#    its namespace id (an id, not a secret); the binding NAME is owned by shared/zp-pay-config.js ENV_NAMES.membersKv and is read from there. Neither
-#    namespace is bound at the top level: production deployments of this project get neither. Order is stable: LOG, then MEMBERS.
+#    t797s: the members store (free KV namespace zp-members, created by the operator) is the PREVIEW namespace of the members store. THIS LINE IS THE ONE OWNER of
+#    its preview namespace id (an id, not a secret); the binding NAME is owned by shared/zp-pay-config.js ENV_NAMES.membersKv and is read from there.
+#    Order is stable: LOG, then MEMBERS.
 ZP_MEMBERS_KV_ID="4babe773f65d4a7b907d50798327f0dc"
 ZP_MEMBERS_BINDING="$(node --input-type=module -e "import('$REPO/shared/zp-pay-config.js').then((m) => process.stdout.write(m.ENV_NAMES.membersKv))")"
 if [ -z "$ZP_MEMBERS_BINDING" ]; then echo "FAIL could not read ENV_NAMES.membersKv from shared/zp-pay-config.js" >&2; exit 2; fi
+#    go-live (c): PRODUCTION deployments of this project get their OWN two namespaces, separate from preview (free KV namespaces created by the operator:
+#    zp-chat-questions-prod = the question log, zp-members-prod = the members store). THESE TWO LINES ARE THE ONE OWNER of the production ids (ids, not secrets);
+#    they are bound at the top level of wrangler.jsonc with the same binding names, in the same order (LOG, then MEMBERS).
+ZP_CHAT_LOG_KV_ID_PROD="f0c3c5086b5640c687c419e872465fe8"
+ZP_MEMBERS_KV_ID_PROD="6d853960621b4abeb31cb78d925acf10"
+# kv-id-guard:begin  (run in isolation by checks/proof-zp-members-kv.mjs; reads the four ids above, no other state)
+#    Fails the stage (exit 2) if any id is empty or not 32 lowercase hex characters, or if any two of the four ids are equal
+#    (in particular a production id equal to a preview id: production and preview must never share a namespace).
+kv_ids=("$ZP_CHAT_LOG_KV_ID" "$ZP_MEMBERS_KV_ID" "$ZP_CHAT_LOG_KV_ID_PROD" "$ZP_MEMBERS_KV_ID_PROD")
+for i in 0 1 2 3; do
+  if ! [[ "${kv_ids[$i]}" =~ ^[0-9a-f]{32}$ ]]; then echo "FAIL KV namespace id #$i is empty or not 32 hex characters" >&2; exit 2; fi
+done
+for i in 0 1 2 3; do
+  for j in 0 1 2 3; do
+    if [ "$i" -lt "$j" ] && [ "${kv_ids[$i]}" = "${kv_ids[$j]}" ]; then echo "FAIL KV namespace ids #$i and #$j are equal (production must not share a namespace with preview)" >&2; exit 2; fi
+  done
+done
+# kv-id-guard:end
 cat > "$OUT/wrangler.jsonc" <<JSONC
 {
   "name": "bz-zp-preview",
   "compatibility_date": "2026-12-01",
   "pages_build_output_dir": "./site",
   "ai": { "binding": "AI" },
+  "kv_namespaces": [
+    { "binding": "$ZP_CHAT_LOG_BINDING", "id": "$ZP_CHAT_LOG_KV_ID_PROD" },
+    { "binding": "$ZP_MEMBERS_BINDING", "id": "$ZP_MEMBERS_KV_ID_PROD" }
+  ],
   "env": {
     "preview": {
       "ai": { "binding": "AI" },

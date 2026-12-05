@@ -9,7 +9,7 @@
 //   (e) the real handler: one put per validated question (notes, none, set, unavailable); none for denied / rate / invalid; the reply is unchanged and survives a broken log;
 //       the stored record holds no IP / UA / reply / note id / book title.
 //   (f) UI: the exact sentence is in the page under the input (mounted DOM), one owner (no other tracked file holds the sentence), readable contrast.
-//   (g) the staged wrangler.jsonc: the KV binding only under env.preview, one id, the AI binding kept; the namespace id has one owner (the stage script).
+//   (g) the staged wrangler.jsonc: the KV pair under env.preview (preview ids) AND at the top level (production ids, go-live c), four distinct ids, the AI binding kept; the namespace id has one owner (the stage script).
 // Usage: node checks/t779u-zp-chat-log.mjs [root]    (exit 0 = PASS, 1 = FAIL)
 import fs from 'node:fs';
 import os from 'node:os';
@@ -314,24 +314,29 @@ if (STAGED_OUT && fs.existsSync(path.join(STAGED_OUT, 'wrangler.jsonc'))) {
     const stageSrc = fs.readFileSync(path.join(ROOT, 'tools/stage-zp-chat-preview.sh'), 'utf8');
     const owned = /^ZP_CHAT_LOG_KV_ID="([0-9a-f]{32})"$/m.exec(stageSrc);
     const ownedM = /^ZP_MEMBERS_KV_ID="([0-9a-f]{32})"$/m.exec(stageSrc);   // t797s
-    expect('(g) no top-level kv_namespaces (production of this project gets no log)', !w.kv_namespaces);
-    expect(`(g) env.preview.kv_namespaces holds exactly { binding ${BIND}, id <the stage script's LOG id> } then { binding ${MEMBERS_BIND}, id <the stage script's MEMBERS id> } (t797s: was exactly one)`, Array.isArray(pv.kv_namespaces) && pv.kv_namespaces.length === 2 && pv.kv_namespaces[0].binding === BIND && !!owned && pv.kv_namespaces[0].id === owned[1] && pv.kv_namespaces[1].binding === MEMBERS_BIND && !!ownedM && pv.kv_namespaces[1].id === ownedM[1] && owned[1] !== ownedM[1], JSON.stringify(pv.kv_namespaces));
-    expect('(g) each binding name appears once and exactly two namespace ids are in the file (t797s: was one)', raw.split(BIND).length === 2 && raw.split(MEMBERS_BIND).length === 2 && (raw.match(/"id"\s*:/g) || []).length === 2);
+    const ownedP = /^ZP_CHAT_LOG_KV_ID_PROD="([0-9a-f]{32})"$/m.exec(stageSrc);   // go-live (c): the production pair
+    const ownedPM = /^ZP_MEMBERS_KV_ID_PROD="([0-9a-f]{32})"$/m.exec(stageSrc);
+    const top = w.kv_namespaces;
+    expect(`(g) go-live (c): top-level kv_namespaces (production) holds exactly { binding ${BIND}, id <the stage script's PROD log id> } then { binding ${MEMBERS_BIND}, id <the stage script's PROD members id> }, each exactly {binding,id}; (was: no top-level kv_namespaces)`, Array.isArray(top) && top.length === 2 && top.every((e) => Object.keys(e).sort().join() === 'binding,id') && top[0].binding === BIND && !!ownedP && top[0].id === ownedP[1] && top[1].binding === MEMBERS_BIND && !!ownedPM && top[1].id === ownedPM[1], JSON.stringify(top));
+    expect('(g) go-live (c): the four ids are distinct (no production id equals a preview id), each 32 lowercase hex', !!(owned && ownedM && ownedP && ownedPM) && new Set([owned[1], ownedM[1], ownedP[1], ownedPM[1]]).size === 4 && !!top && !!pv.kv_namespaces && new Set([...top, ...pv.kv_namespaces].map((e) => e.id)).size === 4);
+    expect(`(g) env.preview.kv_namespaces holds exactly { binding ${BIND}, id <the stage script's LOG id> } then { binding ${MEMBERS_BIND}, id <the stage script's MEMBERS id> } (t797s: was exactly one)`, Array.isArray(pv.kv_namespaces) && pv.kv_namespaces.length === 2 && pv.kv_namespaces[0].binding === BIND && !!owned && pv.kv_namespaces[0].id === owned[1] && pv.kv_namespaces[1].binding === MEMBERS_BIND && !!ownedM && pv.kv_namespaces[1].id === ownedM[1] && owned[1] !== ownedM[1] && pv.kv_namespaces.every((e) => Object.keys(e).sort().join() === 'binding,id'), JSON.stringify(pv.kv_namespaces));
+    expect('(g) each binding name appears twice (top level + env.preview) and exactly four namespace ids are in the file (go-live c: was once / two)', raw.split(BIND).length === 3 && raw.split(MEMBERS_BIND).length === 3 && (raw.match(/"id"\s*:/g) || []).length === 4);
     expect('(g) the AI binding is kept at the top level and repeated under env.preview', w.ai && w.ai.binding === 'AI' && pv.ai && pv.ai.binding === 'AI');
-    expect('(g) no other bindings, no vars / secrets (keys: top level and env.preview)', Object.keys(w).every((k) => ['name', 'compatibility_date', 'pages_build_output_dir', 'ai', 'env'].includes(k)) && Object.keys(pv).every((k) => ['ai', 'kv_namespaces'].includes(k)) && Object.keys(w.env || {}).join() === 'preview');
+    expect('(g) no other bindings, no vars / secrets (keys: top level and env.preview)', Object.keys(w).sort().join() === 'ai,compatibility_date,env,kv_namespaces,name,pages_build_output_dir' && Object.keys(pv).sort().join() === 'ai,kv_namespaces' && Object.keys(w.env || {}).join() === 'preview');
     expect('(g) the namespace id is written in the stage script only (no other tracked file holds it), the binding name is read from the module there', !!owned && /m\.BINDING/.test(stageSrc) && !/"binding":\s*"ZP_CHAT_LOG"/.test(stageSrc) && /m\.ENV_NAMES\.membersKv/.test(stageSrc) && !/"binding":\s*"ZP_MEMBERS"/.test(stageSrc));
-    const idFiles = [], idFilesM = [];
-    if (owned && ownedM) {
+    const idFiles = [], idFilesM = [], idFilesP = [], idFilesPM = [];
+    if (owned && ownedM && ownedP && ownedPM) {
       const ls2 = spawnSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
-      for (const p of (ls2.stdout || '').split('\0').filter(Boolean)) { if (/^(build-t640u|zp-chat-data)\//.test(p)) continue; try { const txt = fs.readFileSync(path.join(ROOT, p), 'utf8'); if (txt.includes(owned[1])) idFiles.push(p); if (txt.includes(ownedM[1])) idFilesM.push(p); } catch (_) { /* skip */ } }
+      for (const p of (ls2.stdout || '').split('\0').filter(Boolean)) { if (/^(build-t640u|zp-chat-data)\//.test(p) || /^checks\/logs\/.*\.log$/.test(p)) continue;   /* go-live (c): recorded proof output (*.log) echoes the ids this very check prints; not a source copy */ try { const txt = fs.readFileSync(path.join(ROOT, p), 'utf8'); if (txt.includes(owned[1])) idFiles.push(p); if (txt.includes(ownedM[1])) idFilesM.push(p); if (txt.includes(ownedP[1])) idFilesP.push(p); if (txt.includes(ownedPM[1])) idFilesPM.push(p); } catch (_) { /* skip */ } }
     }
     console.log(`info namespace id hits: ${idFiles.join(', ')}`);
     expect('(g) ONE OWNER of the namespace id: only tools/stage-zp-chat-preview.sh holds it (this check reads it from there)', idFiles.length === 1 && idFiles[0] === 'tools/stage-zp-chat-preview.sh', idFiles.join(', '));
     expect('(g) t797s ONE OWNER of the members namespace id: only tools/stage-zp-chat-preview.sh holds it', idFilesM.length === 1 && idFilesM[0] === 'tools/stage-zp-chat-preview.sh', idFilesM.join(', '));
+    expect('(g) go-live (c) ONE OWNER of each production namespace id: only tools/stage-zp-chat-preview.sh holds it', [idFilesP, idFilesPM].every((f) => f.length === 1 && f[0] === 'tools/stage-zp-chat-preview.sh'), `${idFilesP.join(', ')} | ${idFilesPM.join(', ')}`);
   }
   const v = spawnSync('node', [path.join(ROOT, 'tools/stage-zp-chat-verify.mjs'), STAGED_OUT], { encoding: 'utf8', timeout: 240000 });
   const vl = (v.stdout || '').split('\n');
-  expect('(g) tools/stage-zp-chat-verify.mjs PASSes on the stage and asserts the wrangler rows', v.status === 0 && vl.some((l) => /^PASS wrangler: env\.preview\.kv_namespaces/.test(l)) && vl.some((l) => /^PASS wrangler: top-level AI binding/.test(l)), `exit ${v.status} ${vl.filter((l) => /^FAIL/.test(l)).join(' | ')}`);
+  expect('(g) tools/stage-zp-chat-verify.mjs PASSes on the stage and asserts the wrangler rows', v.status === 0 && vl.some((l) => /^PASS wrangler: env\.preview\.kv_namespaces/.test(l)) && vl.some((l) => /^PASS wrangler: top-level kv_namespaces \(production\)/.test(l)) && vl.some((l) => /^PASS wrangler: production ids differ from preview ids/.test(l)) && vl.some((l) => /^PASS wrangler: top-level AI binding/.test(l)), `exit ${v.status} ${vl.filter((l) => /^FAIL/.test(l)).join(' | ')}`);
   console.log(vl.filter((l) => /wrangler|size guard: worker/.test(l)).map((l) => `info ${l}`).join('\n'));
 } else {
   expect('(g) the stage produced wrangler.jsonc', false, 'no staged wrangler.jsonc');

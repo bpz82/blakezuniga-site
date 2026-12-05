@@ -428,6 +428,13 @@ const httpErr = (status) => Object.assign(new Error('upstream ' + status), { sta
     const w = fs.readFileSync(path.join(STAGE, 'wrangler.jsonc'), 'utf8');
     return /"binding":\s*"AI"/.test(w) && !/gsk_|GROQ/.test(w);
   })());
+  expect('(g) go-live (c): staged wrangler.jsonc is exactly name/compatibility_date/pages_build_output_dir/ai/kv_namespaces/env.preview; top-level kv = [log, members] production ids, env.preview kv = [log, members] preview ids, four distinct 32-hex ids, no vars/secrets', await (async () => {
+    let w; try { w = JSON.parse(fs.readFileSync(path.join(STAGE, 'wrangler.jsonc'), 'utf8')); } catch (_) { return false; }
+    const pv = (w.env && w.env.preview) || {};
+    const names = [(await import(rel('shared/zp-chat-log.js'))).BINDING, M.payconfig.ENV_NAMES.membersKv];
+    const ok2 = (a) => Array.isArray(a) && a.length === 2 && a.every((e, i) => Object.keys(e).sort().join() === 'binding,id' && e.binding === names[i] && /^[0-9a-f]{32}$/.test(e.id));
+    return Object.keys(w).sort().join() === 'ai,compatibility_date,env,kv_namespaces,name,pages_build_output_dir' && Object.keys(w.env).join() === 'preview' && Object.keys(pv).sort().join() === 'ai,kv_namespaces' && ok2(w.kv_namespaces) && ok2(pv.kv_namespaces) && new Set([...w.kv_namespaces, ...pv.kv_namespaces].map((e) => e.id)).size === 4;
+  })());
   expect('(g) staged site has no CNAME, checks/, tools/, functions/', ['CNAME', 'checks', 'tools', 'functions', 'zp-chat-data'].every((n) => !fs.existsSync(path.join(STAGE, 'site', n))));
 }
 
