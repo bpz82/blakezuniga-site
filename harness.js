@@ -632,9 +632,24 @@ function maybeShowRing() {
   if (revealPhase === 'down' || revealPhase === 'widgets' || revealPhase === 'done') showRing();
 }
 
+// t845u hand-off: the real ZUNIGA intro has started, so the stand-in tile row steps aside and the approved intro runs unchanged
+// (tiles come up at 'down' exactly as before).
+function hideEarlyTiles() {
+  try {
+    document.body.classList.remove('zg-tiles-early');
+  } catch (_) {
+    /* ignore */
+  }
+  if (ring) {
+    ring.classList.remove('zg-on');
+    ringShown = false;
+  }
+}
+
 function onReveal(e) {
   const d = (e && e.detail) || {};
   const phase = d.phase || '';
+  if (phase && phase !== 'down' && phase !== 'widgets' && phase !== 'done' && document.body && document.body.classList.contains('zg-tiles-early')) hideEarlyTiles();
   if (phase) revealPhase = phase === 'widgets' ? 'down' : phase;
   maybeShowRing();
 }

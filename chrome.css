@@ -130,6 +130,20 @@ body:not(.zg-reveal-done):not(.zg-tiles-early) #zg-explore {   /* t845u: zg-tile
   pointer-events: none;
 }
 
+/* t845u: while the stand-in tiles cover for an unfinished intro (slow phone), keep them cheap to composite so the guitar's boot frames
+   are not starved: no backdrop blur (over black it is invisible anyway), no will-change, no glimmer / shake. Gone as soon as the real
+   intro starts (harness.js hideEarlyTiles removes zg-tiles-early). */
+body.zg-tiles-early:not(.zg-reveal-done) .zg-tile {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  will-change: auto;
+}
+body.zg-tiles-early:not(.zg-reveal-done) .zg-tile::after,
+body.zg-tiles-early:not(.zg-reveal-done) .zg-icon,
+body.zg-tiles-early:not(.zg-reveal-done) .zg-label {
+  animation: none;
+}
+
 /* chrome.js sets [hidden] if #mode is missing */
 #zg-explore[hidden],
 #zg-home[hidden] {

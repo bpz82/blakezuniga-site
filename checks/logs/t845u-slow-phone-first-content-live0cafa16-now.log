@@ -1,0 +1,26 @@
+ok   harness built a .zg-ring under #zg-root (got yes)
+FAIL after 8 s with word still pending, tile row is visible (.zg-on) (got false)
+FAIL body has zg-tiles-early, not zg-reveal-done, and no data-reveal (early=false done=false reveal='')
+FAIL chrome.css does not hide #zg-explore when body has class "" (hidden=true)
+ok   Explore hidden on a plain body (neither reveal-done nor tiles-early)
+FAIL Explore visible with zg-tiles-early alone
+ok   Explore visible with zg-reveal-done alone
+ok   Explore hidden during zg-intro even with zg-tiles-early
+ok   word started at 1 s: tiles still hidden at 9 s (tilesOn=false early=false)
+ok   word 'down' shows the tile row the normal way (got true)
+FAIL early tiles are up before the intro starts
+ok   real intro starts ('in'): early tiles step aside (ring.zg-on=false, zg-tiles-early=false)
+ok   Explore stays hidden during the intro (as approved)
+ok   tiles stay hidden through 'hold' (as approved)
+ok   tiles come up at 'down', the approved way
+ok   tiles stay up at 'done'
+ok   zg-tiles-early is gone after the hand-off
+FAIL early tiles: no backdrop-filter
+FAIL early tiles: no will-change
+FAIL early tiles: no animation on .zg-tile::after
+FAIL early tiles: no animation on .zg-icon
+FAIL early tiles: no animation on .zg-label
+ok   normal (post-intro) tiles keep their blur and shake/glimmer
+ok   lite look ends at zg-reveal-done
+FAIL t845u-slow-phone-first-content
+exit 1

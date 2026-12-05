@@ -7,6 +7,8 @@
 //   (b) chrome.css hides #zg-explore only when the body has neither zg-reveal-done nor zg-tiles-early;
 //       with zg-tiles-early, Explore is visible. body.zg-intro still hides it.
 //   (c) If the word has already started ('in') before 8 s, the tiles stay hidden until 'down'.
+//   (d) Hand-off: after the early tiles show, the real intro ('in') hides them again and the approved reveal runs ('down' shows them).
+//   (e) While the early tiles stand in, chrome.css keeps them cheap to composite (no backdrop-filter, will-change, animation) so the guitar boot is not starved.
 // Runs the real harness.js boot() under a fake DOM and fake timers (advances 8 s instantly).
 // Node, no browser. Runtime < 2 s. Exits nonzero on fail.
 // Fail-before (live main 0cafa16): checks/logs/t845u-slow-phone-first-content-before.log (exit 1)
@@ -200,45 +202,53 @@ async function bootHarness() {
   await import(href);
 }
 
-function exploreHiddenByCss(bodyClasses) {
-  const css = fs.readFileSync(path.join(root, 'chrome.css'), 'utf8').replace(/\/\*[^*]*\*+(?:[^/*][^*]*\*+)*/g, ' ');
-  // Split grouped selectors so "body.zg-intro #zg-explore, body:not(...) #zg-explore { visibility:hidden }"
-  // is evaluated as two independent rules.
-  const rules = [];
-  for (const m of css.matchAll(/([^{}]+)\{([^}]+)\}/g)) {
-    if (!/visibility\s*:\s*hidden/.test(m[2])) continue;
-    for (const sel of m[1].split(',')) {
-      if (/#zg-explore\b/.test(sel) && !/\[hidden\]/.test(sel)) rules.push(sel.trim());
+const has = (cls, name) => cls.split(/\s+/).includes(name);
+// Does a selector's leading "body[...]...:not(...)" part match a body with these classes (and data-* attrs)?
+function bodyMatches(s0, cls, attrs = {}) {
+  const i = s0.search(/\bbody\b/);
+  if (i < 0) return false;
+  const s = s0.slice(i).trim();
+  if (!s.startsWith('body')) return false;
+  const rest = s.slice(4);
+  for (const am of rest.matchAll(/\[([^\]]+)\]/g)) {
+    const raw = am[1];
+    if (raw === 'hidden' || raw.startsWith('hidden')) return false;
+    const eq = raw.indexOf('=');
+    const k = (eq < 0 ? raw : raw.slice(0, eq)).trim();
+    const v = eq < 0 ? '' : raw.slice(eq + 1).trim().replace(/^['"]|['"]$/g, '');
+    if (String(attrs[k] || '') !== v) return false;
+  }
+  const parts = rest.match(/(\.[a-z0-9_-]+|:not\([^)]+\))/gi) || [];
+  for (const p of parts) {
+    if (p.startsWith('.')) { if (!has(cls, p.slice(1))) return false; }
+    else if (p.startsWith(':not(')) {
+      const inner = p.slice(5, -1);
+      if (inner.startsWith('.') && has(cls, inner.slice(1))) return false;
     }
   }
-  const has = (cls, name) => cls.split(/\s+/).includes(name);
-  const matchSel = (sel, cls, attrs = {}) => {
-    // Ignore leftover comment punctuation the CSS comment-strip may leave before 'body'.
-    const s0 = sel.replace(/\s+#zg-explore[\s\S]*$/, '');
-    const i = s0.search(/\bbody\b/);
-    if (i < 0) return false;
-    const s = s0.slice(i).trim();
-    if (!s.startsWith('body')) return false;
-    const rest = s.slice(4);
-    for (const am of rest.matchAll(/\[([^\]]+)\]/g)) {
-      const raw = am[1];
-      if (raw === 'hidden' || raw.startsWith('hidden')) return false;
-      const eq = raw.indexOf('=');
-      const k = (eq < 0 ? raw : raw.slice(0, eq)).trim();
-      const v = eq < 0 ? '' : raw.slice(eq + 1).trim().replace(/^['"]|['"]$/g, '');
-      if (String(attrs[k] || '') !== v) return false;
-    }
-    const parts = rest.match(/(\.[a-z0-9_-]+|:not\([^)]+\))/gi) || [];
-    for (const p of parts) {
-      if (p.startsWith('.')) { if (!has(cls, p.slice(1))) return false; }
-      else if (p.startsWith(':not(')) {
-        const inner = p.slice(5, -1);
-        if (inner.startsWith('.') && has(cls, inner.slice(1))) return false;
-      }
-    }
-    return true;
-  };
-  return rules.some((sel) => matchSel(sel, bodyClasses));
+  return true;
+}
+// Selectors (comments stripped, groups split) of every chrome.css rule whose declarations match declRe.
+function cssRules(declRe) {
+  const css = fs.readFileSync(path.join(root, 'chrome.css'), 'utf8').replace(/\/\*[^*]*\*+(?:[^/*][^*]*\*+)*/g, ' ');
+  const out = [];
+  for (const m of css.matchAll(/([^{}]+)\{([^}]+)\}/g)) {
+    if (!declRe.test(m[2])) continue;
+    for (const sel of m[1].split(',')) out.push(sel.trim());
+  }
+  return out;
+}
+function exploreHiddenByCss(bodyClasses) {
+  return cssRules(/visibility\s*:\s*hidden/)
+    .filter((sel) => /#zg-explore\b/.test(sel) && !/\[hidden\]/.test(sel))
+    .some((sel) => bodyMatches(sel.replace(/\s+#zg-explore[\s\S]*$/, ''), bodyClasses));
+}
+// True if a chrome.css rule makes `target` (e.g. ".zg-tile", ".zg-icon") get a declaration matching declRe on a body with these classes.
+function cssAppliesTo(target, bodyClasses, declRe) {
+  return cssRules(declRe).some((sel) => {
+    const m = sel.match(/^([\s\S]*?)\s+(\.[a-z-]+(?:::after)?)$/);
+    return m && m[2] === target && bodyMatches(m[1], bodyClasses);
+  });
 }
 
 // (a) slow phone: word still pending at 8 s
@@ -289,6 +299,39 @@ function exploreHiddenByCss(bodyClasses) {
   dom.doc.dispatchEvent({ type: 'zg:reveal', detail: { phase: 'down' } });
   const tilesAfter = !!(ring && ring.classList.contains('zg-on'));
   report(tilesAfter, `word 'down' shows the tile row the normal way (got ${tilesAfter})`);
+}
+
+// (d) hand-off: tiles show early, then the real intro starts -> the approved intro runs unchanged (tiles step aside, come up at 'down')
+{
+  const timers = makeTimers();
+  const dom = makeDom();
+  const win = installGlobals(timers, dom);
+  win.__zgWordPending = true;
+  buildPage(dom);
+  await bootHarness();
+  timers.advance(8000);
+  const ring = [...(dom.doc.getElementById('zg-root')?.children || [])].find((c) => c.classList.contains('zg-ring'));
+  report(!!ring && ring.classList.contains('zg-on') && dom.body.classList.contains('zg-tiles-early'), 'early tiles are up before the intro starts');
+  dom.doc.dispatchEvent({ type: 'zg:reveal', detail: { phase: 'in' } });
+  report(!!ring && !ring.classList.contains('zg-on') && !dom.body.classList.contains('zg-tiles-early'), `real intro starts ('in'): early tiles step aside (ring.zg-on=${ring && ring.classList.contains('zg-on')}, zg-tiles-early=${dom.body.classList.contains('zg-tiles-early')})`);
+  report(exploreHiddenByCss(dom.body.className + ' zg-intro'), "Explore stays hidden during the intro (as approved)");
+  timers.advance(3000);
+  report(!!ring && !ring.classList.contains('zg-on'), "tiles stay hidden through 'hold' (as approved)");
+  dom.doc.dispatchEvent({ type: 'zg:reveal', detail: { phase: 'down' } });
+  report(!!ring && ring.classList.contains('zg-on'), "tiles come up at 'down', the approved way");
+  dom.doc.dispatchEvent({ type: 'zg:reveal', detail: { phase: 'done' } });
+  report(!!ring && ring.classList.contains('zg-on'), "tiles stay up at 'done'");
+  report(!dom.body.classList.contains('zg-tiles-early'), 'zg-tiles-early is gone after the hand-off');
+}
+
+// (e) the stand-in tiles are cheap to composite while the guitar boots (no backdrop blur, no will-change, no glimmer/shake), and the normal tiles are unchanged
+{
+  const early = 'touch zg-tiles-early', normal = 'touch zg-reveal-done';
+  report(cssAppliesTo('.zg-tile', early, /backdrop-filter\s*:\s*none/), 'early tiles: no backdrop-filter');
+  report(cssAppliesTo('.zg-tile', early, /will-change\s*:\s*auto/), 'early tiles: no will-change');
+  for (const t of ['.zg-tile::after', '.zg-icon', '.zg-label']) report(cssAppliesTo(t, early, /animation\s*:\s*none/), `early tiles: no animation on ${t}`);
+  report(!cssAppliesTo('.zg-tile', normal, /backdrop-filter\s*:\s*none/) && !cssAppliesTo('.zg-icon', normal, /animation\s*:\s*none/), 'normal (post-intro) tiles keep their blur and shake/glimmer');
+  report(!cssAppliesTo('.zg-tile', 'touch zg-tiles-early zg-reveal-done', /backdrop-filter\s*:\s*none/), 'lite look ends at zg-reveal-done');
 }
 
 console.log(fail ? 'FAIL t845u-slow-phone-first-content' : 'ok   t845u-slow-phone-first-content');

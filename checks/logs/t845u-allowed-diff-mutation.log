@@ -1,10 +1,11 @@
-t845u-allowed-diff mutation test, run Dec 5 2026 ~4:09 PM ET on a scratch copy of the tip (/workspace/website/slow-android-t845u/mutation/tree), each mutation alone then restored.
-Expected: clean=0 for all three checks; every mutation=1 for all three checks; restored=0.
-clean      t479u 0  t495u 0  t802u 0
-m1 harness.js +1 byte at end                                   t479u 1  t495u 1  t802u 1
-m2 harness.js edit inside the t845u hunk (REVEAL_FALLBACK_MS + 1)  t479u 1  t495u 1  t802u 1
-m3 harness.js unrelated edit (INTRO_MS 900 -> 901)             t479u 1  t495u 1  t802u 1
-m4 chrome.css +1 byte at end                                   t479u 1  t495u 1  t802u 1
-m5 chrome.css = old text (no :not(.zg-tiles-early))            t479u 1  t495u 1  t802u 1
-m6 amp-chrome.js +1 byte (other frozen file)                   t479u 1  t495u 1  t802u 1
-restored   t479u 0  t495u 0  t802u 0
+t845u-allowed-diff mutation test, rerun Dec 5 2026 ~4:31 PM ET after hand-off/lite-CSS hunks were added (scratch copy). Columns: t479u t495u t802u exit codes. Expect clean/restored 0 0 0, every mutation 1 1 1.
+clean: 0 0 0 
+m1 harness.js +1 byte: 1 1 1 
+m2 harness.js edit inside a t845u hunk (REVEAL_FALLBACK_MS + 1): 1 1 1 
+m3 harness.js unrelated edit (INTRO_MS 901): 1 1 1 
+m3b harness.js edit inside the hand-off hunk (remove(zg-on) dropped): 1 1 1 
+m4 chrome.css +1 byte: 1 1 1 
+m4b chrome.css edit inside the lite-CSS hunk (backdrop-filter: none -> blur(1px)): 1 1 1 
+m5 chrome.css old text (0cafa16): 1 1 1 
+m6 amp-chrome.js +1 byte (other frozen file): 1 1 1 
+restored: 0 0 0 
