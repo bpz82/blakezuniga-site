@@ -1,0 +1,46 @@
+
+--- a) binding: the wrangler.jsonc the stage script writes
+ok   a1 the stage script has the heredoc to run in isolation
+ok   a2 the heredoc runs (exit 0) and writes wrangler.jsonc  [exit 0]
+ok   a3 top level: only name, compatibility_date, pages_build_output_dir, ai, env; NO top-level kv_namespaces, vars or secrets
+ok   a4 env has only preview; preview has only ai + kv_namespaces (no vars, no secrets)
+ok   a5 env.preview.kv_namespaces is EXACTLY two entries, in order: the chat log then the members store  [ZP_CHAT_LOG,ZP_MEMBERS]
+ok   a6 the binding names come from the two owners (zp-chat-log.js BINDING, zp-pay-config.js ENV_NAMES.membersKv) and are read there, never typed in the script
+ok   a7 the ids are the approved ones (sha-256 pin) and distinct
+ok   a8 each id and each binding name appears exactly once in the file
+ok   a9 the stage script holds ONE owner line per id (ZP_CHAT_LOG_KV_ID, ZP_MEMBERS_KV_ID)
+ok   a10 each namespace id is in tools/stage-zp-chat-preview.sh and in no other file of the tree  [log:1 members:1 files]
+ok   a11 shared/zp-pay-config.js owns the binding name; shared/zp-member-store.js reads it from there (no typed name)
+
+--- b) survive a redeploy (a FRESH store / limiter set over the SAME fake KV)
+ok   b1 openStore(env with the binding) is durable
+ok   b2 written: the account (with its pw record), a used: mark and a ph: marker read back
+ok   b3 the fresh store object is not the first one and is durable
+ok   b4 after the redeploy getAccount returns the same account (email, approvedAt, pwVersion, the pw record fields)
+ok   b5 after the redeploy has(used:) and has(ph:) are still true; an unwritten used: mark is false
+ok   b6 the used: mark was written with a TTL of at least the 60 s KV minimum (960 s)
+ok   b7 a SECOND fake KV (another namespace) does not see the account or the marks
+ok   b8 the KV keys written are prefixed acct: / used: / ph: only, and no key holds the raw email
+
+--- c) no binding (local tests): in-memory, not durable, lost on a recycle
+ok   c1 openStore without the binding is not durable (also with env undefined and with a non-KV value)
+ok   c2 within one isolate the memory store works (account + used: mark read back)
+ok   c3 a recycled isolate (fresh module instance) does NOT have the account or the used: mark
+
+--- d) sign-in rate limits: durable survives a redeploy; memory does not
+ok   d0 limitersFor(env) exists in shared/zp-signin.js (durable limiter wiring)
+ok   d1 durable: 5 wrong sign-ins are answered 401 (the existing count and window)  [401,401,401,401,401]
+ok   d2 the counters are in the members KV under rl:<kind>:<hash> (failEmail + failIp), ttl = the window 900 s, no raw email or IP in a key  [rl:failEmail,rl:failIp]
+ok   d3 durable: after a redeploy (fresh module + fresh limiters, same KV) the next sign-in is still blocked: 429 with a retry-after  [status 429]
+ok   d4 durable: a different email from a different IP is not blocked by it (keys are per email hash / per IP)
+ok   d5 durable: a fresh limiter set's peek(failEmail) is blocked, and peeking records nothing (key count unchanged)  [allowed:false keys:4->4]
+ok   d6 durable link limiter: 3 requests answered 200, the 4th 429, across a redeploy between them  [200,200,200,429]
+ok   d7 logs are counts only: no email, IP, password, secret or hash in any console line
+ok   d8 no second limiter: member-store never imports createLimiter; zp-signin builds the durable set through mkLimiter + the existing store hook
+ok   d9 memory: blocked inside one isolate (401 x5, then 429)  [401,401,401,401,401 then 429]
+ok   d10 memory: after a recycle (fresh module instance) the same email + IP is NOT blocked (the fallback is per isolate, as before)  [status 401]
+ok   d11 without a binding limitersFor returns the in-memory default set (same object every call)
+ok   d12 with the binding limitersFor returns a NEW set built on the store hook (not the in-memory one)
+ok   d13 the in-memory contract is unchanged: openStore without ZP_MEMBERS returns the Map store (durable false)
+
+PASS proof-zp-members-kv: 36/36 rows

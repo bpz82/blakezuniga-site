@@ -1,0 +1,591 @@
+
+== 0. modules load (Node 24, ES modules, no npm packages)
+PASS shared/zp-pay-config.js imports
+PASS shared/zp-membership.js imports
+PASS shared/zp-member-store.js imports
+PASS shared/zp-pay-provider-stripe.js imports
+PASS shared/zp-pay-provider-mock.js imports
+PASS shared/zp-join.js imports
+PASS functions/_lib/zp-notes-data.js imports
+PASS functions/api/zp-checkout.js imports and exports an onRequest* handler — onRequestPost
+PASS functions/api/zp-webhook.js imports and exports an onRequest* handler — onRequestPost
+PASS functions/api/zp-claim.js imports and exports an onRequest* handler — onRequestGet
+PASS functions/api/zp-mock-pay.js imports and exports an onRequest* handler — onRequestPost
+PASS functions/api/zp-notes.js imports and exports an onRequest* handler — onRequestGet
+PASS functions/api/zp-session.js imports and exports an onRequest* handler — onRequestGet
+PASS notes data exports a unique sentinel string (>= 16 chars) and exactly 3 notes marked SAMPLE NOTE — zpn-sample-sentinel-7d41c09e
+
+== 1. A NON-MEMBER CANNOT FETCH NOTES (GET /api/zp-notes -> 401/403, body has none of the notes)
+PASS (1) no cookie, no token -> 401/403, no notes text in the body — status 401
+PASS (1) empty cookie value -> 401/403, no notes text in the body — status 401
+PASS (1) empty Bearer token -> 401/403, no notes text in the body — status 401
+PASS (1) garbage cookie -> 401/403, no notes text in the body — status 401
+PASS (1) garbage Bearer -> 401/403, no notes text in the body — status 401
+PASS (1) two-part garbage -> 401/403, no notes text in the body — status 401
+PASS (1) expired member token (issued 400 days ago) -> 401/403, no notes text in the body — status 401
+PASS (1) expired trial token (issued 24 h + 1 s ago) -> 401/403, no notes text in the body — status 401
+PASS (1) correctly signed token of another kind ('invite') -> 401/403, no notes text in the body — status 401
+PASS (1) wrong cookie name carrying a valid-shaped token -> 401/403, no notes text in the body — status 401
+PASS (1) denial response is JSON, Cache-Control: no-store — no-store
+PASS (1) notes sentinel appears in NO static file outside functions/ (852 files scanned)
+PASS (1) functions/_lib/zp-notes-data.js is imported ONLY by functions/api/zp-notes.js — functions/api/zp-notes.js
+PASS (1) zp-notes.js calls checkAccess before it touches the notes data
+
+== 2. A MOCK-PAID USER CAN (checkout -> mock pay -> signed webhook -> recorded -> claim cookie -> notes 200)
+PASS (2 monthly) POST /api/zp-checkout -> 200 {url} to the mock checkout page, X-ZP-Pay-Mode: mock, no-store — status 200 {"url":"/zp-member/mock-checkout/?session=cs_mock_eyJwIjoibW9udGhseSIsIm4iOiIyNDZkM2M1YzE1NmNkNjI5M2IzN2FlZGUiLCJpYXQiOj
+PASS (2 monthly) claim of the UNPAID session -> refused (402/403), no cookie — status 402
+PASS (2 monthly) POST /api/zp-mock-pay -> 200 {session_id, url: /zp-member/success/?session_id=...} — status 200 {"session_id":"cs_mock_eyJwIjoibW9udGhseSIsIm4iOiIyNDZkM2M1YzE1NmNkNjI5M2IzN2FlZGUiLCJpYXQiOjE3OTY0MjkxOTMsInBhaWQiOjF9.1n_bfHgPQG1MD2B3nu0U-bfEBTH4f3_zTBQPD1_C
+PASS (2 monthly) membership recorded by the webhook: a cus:<customer> record {plan:'monthly', status:'active', lastEventId evt_...} + a cs:<session> record + an evt:<id> idempotency key — cus:cus_mock_246d3c5c156cd6293b37aede cs:cs_mock_eyJwIjoibW9udGhseSIsIm4iOiIyNDZkM2M1YzE1NmNkNjI5M2IzN2FlZGUiLCJpYXQiOjE3OTY0MjkxOTMsInBhaWQiOjF9.1n_bfHgPQG1MD2B3nu0U-bfEBTH4f3_zTBQPD1_Cz_M evt:evt_mock_4dc7605a2f5fecbd7cb250db
+PASS (2 monthly) GET /api/zp-claim?session_id=<paid> -> 200 JSON {member:true, plan} + Set-Cookie zp_access=...; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age — status 200 zp_access=<token>; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=2764800
+PASS (2 monthly) the claim response body never contains the token
+PASS (2 monthly) GET /api/zp-notes with that cookie -> 200 with the sample notes (sentinel present, 3 notes) — status 200
+PASS (2 monthly) GET /api/zp-session -> {member:true, kind:'member', plan:'monthly', expiresAt}, never the token — {"member":true,"kind":"member","plan":"monthly","expiresAt":1799193993000}
+PASS (2 lifetime) POST /api/zp-checkout -> 200 {url} to the mock checkout page, X-ZP-Pay-Mode: mock, no-store — status 200 {"url":"/zp-member/mock-checkout/?session=cs_mock_eyJwIjoibGlmZXRpbWUiLCJuIjoiOTczZGFkZGRhYmE5ODdjMjlhNjM1N2FhIiwiaWF0Ij
+PASS (2 lifetime) claim of the UNPAID session -> refused (402/403), no cookie — status 402
+PASS (2 lifetime) POST /api/zp-mock-pay -> 200 {session_id, url: /zp-member/success/?session_id=...} — status 200 {"session_id":"cs_mock_eyJwIjoibGlmZXRpbWUiLCJuIjoiOTczZGFkZGRhYmE5ODdjMjlhNjM1N2FhIiwiaWF0IjoxNzk2NDI5MTkzLCJwYWlkIjoxfQ.rX_do39Jo6ozmfS_h6dHXioIsVGIC_QKNz7M1k
+PASS (2 lifetime) membership recorded by the webhook: a cus:<customer> record {plan:'lifetime', status:'active', lastEventId evt_...} + a cs:<session> record + an evt:<id> idempotency key — cus:cus_mock_973dadddaba987c29a6357aa cs:cs_mock_eyJwIjoibGlmZXRpbWUiLCJuIjoiOTczZGFkZGRhYmE5ODdjMjlhNjM1N2FhIiwiaWF0IjoxNzk2NDI5MTkzLCJwYWlkIjoxfQ.rX_do39Jo6ozmfS_h6dHXioIsVGIC_QKNz7M1kLk-vY evt:evt_mock_53d9940e173040278588109e
+PASS (2 lifetime) GET /api/zp-claim?session_id=<paid> -> 200 JSON {member:true, plan} + Set-Cookie zp_access=...; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age — status 200 zp_access=<token>; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=31536000
+PASS (2 lifetime) the claim response body never contains the token
+PASS (2 lifetime) GET /api/zp-notes with that cookie -> 200 with the sample notes (sentinel present, 3 notes) — status 200
+PASS (2 lifetime) GET /api/zp-session -> {member:true, kind:'member', plan:'lifetime', expiresAt}, never the token — {"member":true,"kind":"member","plan":"lifetime","expiresAt":1827965193000}
+PASS (2) GET /api/zp-session without a cookie -> {member:false} — {"member":false}
+PASS (2) zp-mock-pay.js delivers the event through the exported onRequestPost of ./zp-webhook.js (import + call)
+PASS (2) mock provider verifies with the Stripe provider's verifier and maps events with the Stripe provider's mapper (same functions)
+PASS (2) the mock webhook header is built with the Stripe scheme owner (stripe provider signedPayload), 't=<ts>,v1=<hex>'
+PASS (2) a fresh trial token from issueAccessToken(env,{kind:'trial'}) opens notes (Bearer) -> 200 — status 200
+PASS (2) the same trial token as the cookie -> 200 — status 200
+PASS (2) a trial token issued 24 h - 5 s ago still opens notes — status 200
+PASS (2) a trial token issued 24 h + 1 s ago does NOT (401) — status 401
+PASS (2) verifyAccessToken at issue + 24 h - 1 s: ok; at issue + 24 h + 1 s: rejected (expired) — {"ok":true,"kind":"trial","plan":null,"email":"reader@example.com","sub":null,"pwv":0,"iat":1800000000,"exp":1800086400,"mode":"mock"} / {"ok":false,"reason":"expired"}
+PASS (2) trial TTL = 24 h in the config (the one owner) — 86400
+
+== 3a. TAMPERED TOKENS ARE REJECTED AT THE GATE
+PASS (3a) the good member token itself opens notes (control)
+PASS (3a) one char of the payload flipped -> rejected (cookie and Bearer) — status 401/401
+PASS (3a) one char of the signature flipped -> rejected (cookie and Bearer) — status 401/401
+PASS (3a) replayed under a different kind ('trial') -> rejected (cookie and Bearer) — status 401/401
+PASS (3a) replayed under a different plan ('lifetime') -> rejected (cookie and Bearer) — status 401/401
+PASS (3a) replayed with a later expiry (+1 year) -> rejected (cookie and Bearer) — status 401/401
+PASS (3a) truncated (last 5 chars cut) -> rejected (cookie and Bearer) — status 401/401
+PASS (3a) truncated to the payload only -> rejected (cookie and Bearer) — status 401/401
+PASS (3a) payload + dot only -> rejected (cookie and Bearer) — status 401/401
+PASS (3a) signed with the WRONG secret -> rejected (cookie and Bearer) — status 401/401
+PASS (3a) signed with the right secret but v: 2 -> rejected (cookie and Bearer) — status 401/401
+PASS (3a) signed with the right secret but iat 10 min in the future -> rejected (cookie and Bearer) — status 401/401
+PASS (3a) signed with the right secret but mode 'stripe' (mode mismatch) -> rejected (cookie and Bearer) — status 401/401
+PASS (3a) signed with the right secret but an unknown plan -> rejected (cookie and Bearer) — status 401/401
+PASS (3a) verifyAccessToken never throws on garbage (null / 100 KB / object) and returns {ok:false, reason}
+PASS (3a) a mock-mode member token presented in STRIPE mode -> rejected — status 401
+PASS (3a) a mock-mode token signed with the SAME ZP_TOKEN_SECRET is still rejected in stripe mode (mode is in the signed payload) — status 401
+PASS (3a) control: a stripe-mode trial token opens notes in stripe mode — status 200
+PASS (3a) stripe mode without ZP_TOKEN_SECRET -> 503 fail closed (no notes) — status 503
+PASS (3a) stripe mode with a ZP_TOKEN_SECRET under 32 chars -> 503 — status 503
+PASS (3a) mockOnlySecret(env) refuses (throws) in stripe mode — mock provider refused: pay mode is not mock
+
+== 3b. TAMPERED WEBHOOKS -> 400 AND NOTHING RECORDED; a valid one records; same event id twice is idempotent
+PASS (3b) webhook: no Stripe-Signature header -> 400 — status 400
+PASS (3b) webhook: signed with the wrong secret -> 400 — status 400
+PASS (3b) webhook: one byte of the body changed after signing -> 400 — status 400
+PASS (3b) webhook: timestamp 301 s old (tolerance 300 s), correctly signed -> 400 — status 400
+PASS (3b) webhook: timestamp 302 s in the future (fresh clock), correctly signed -> 400 — status 400
+PASS (3b) webhook: malformed header (garbage) -> 400 — status 400
+PASS (3b) webhook: malformed header (t not a number) -> 400 — status 400
+PASS (3b) webhook: malformed header (v1 only, no t) -> 400 — status 400
+PASS (3b) webhook: malformed header (t only, no v1) -> 400 — status 400
+PASS (3b) webhook: v0 scheme only (no v1) -> 400 — status 400
+PASS (3b) webhook: a valid signature from the OTHER mode (stripe webhook secret) delivered in mock mode -> 400 — status 400
+PASS (3b) webhook: livemode: true event, correctly signed (test-mode build) -> 400 — status 400
+PASS (3b) webhook: body not JSON, correctly signed -> 400 — status 400
+PASS (3b) after every rejected webhook the store is UNCHANGED (snapshot equal)
+PASS (3b) a webhook with a valid signature -> 200 {received:true} and records membership — status 200 rec {"plan":"monthly","email":"reader@example.com","status":"active","createdAt":1796429193000,"sessionId":"cs_mock_proofsession_evt_proof_1","mode":"mock","lastEventId":"evt_proof_1","lastEventCreated":1796429193}
+PASS (3b) the same event id delivered twice -> 200 and the store is unchanged (idempotent) — status 200
+PASS (3b) Stripe scheme: several v1 values, one matching -> accepted — status 200
+PASS (3b) unknown event type, valid signature -> 200 ignored, nothing recorded — status 200 {"received":true,"ignored":true}
+PASS (3b) checkout.session.completed with payment_status unpaid -> 200 but NO membership recorded — status 200
+PASS (3b) stripe mode: an event signed with the MOCK webhook secret -> 400, nothing recorded — status 400
+PASS (3b) stripe mode without STRIPE_WEBHOOK_SECRET -> 503 fail closed, nothing recorded — status 503
+PASS (3b) stripe mode: a valid STRIPE_WEBHOOK_SECRET signature -> 200 and recorded — status 200
+
+== 3c. lifecycle: cancel / refund revoke access when the KV store is bound
+PASS (3c) lifetime member opens notes before any refund (control)
+PASS (3c) invoice.paid -> 200, record stays active — status 200
+PASS (3c) customer.subscription.deleted -> record canceled -> the monthly member cookie is denied (403) — status 200 / notes 403
+PASS (3c) customer.subscription.updated status active -> access back (200) — status 200
+PASS (3c) charge.refunded (full) -> lifetime record refunded -> lifetime cookie denied (403) — status 200 / notes 403
+
+== 4. Stripe provider: exact form fields against a fake fetch; test-mode guard; origin allowlist (NO network)
+PASS (4 monthly) exact requests: GET https://api.stripe.com/v1/prices?lookup_keys[]=zp_monthly&active=true&expand[]=data.product (Bearer key), then ONE POST /v1/checkout/sessions (form, Bearer key) — GET https://api.stripe.com/v1/prices , POST https://api.stripe.com/v1/checkout/sessions
+PASS (4 monthly) form fields exact (mode, line_items[0][price]=price_proofMonthly01, qty 1, metadata, success/cancel URLs, no promo codes, customer_email)
+PASS (4 monthly) NO inline price_data (no unit_amount / product_data / recurring) and no payment_method_types (dynamic methods: Apple Pay / Google Pay / Link) — none
+PASS (4 monthly) client_reference_id present; subscription_data[metadata][plan]=monthly — zp_65925ea1545a1fac756ddebf
+PASS (4 monthly) handler returns {url} = the Stripe hosted Checkout url; no X-ZP-Pay-Mode: mock header in stripe mode — status 200 {"url":"https://checkout.stripe.com/c/pay/cs_test_proofFake01"}
+PASS (4 lifetime) exact requests: GET https://api.stripe.com/v1/prices?lookup_keys[]=zp_lifetime&active=true&expand[]=data.product (Bearer key), then ONE POST /v1/checkout/sessions (form, Bearer key) — GET https://api.stripe.com/v1/prices , POST https://api.stripe.com/v1/checkout/sessions
+PASS (4 lifetime) form fields exact (mode, line_items[0][price]=price_proofLifetime01, qty 1, metadata, success/cancel URLs, no promo codes, customer_email)
+PASS (4 lifetime) NO inline price_data (no unit_amount / product_data / recurring) and no payment_method_types (dynamic methods: Apple Pay / Google Pay / Link) — none
+PASS (4 lifetime) client_reference_id present; customer_creation=always — zp_0d16e507391a1268d102d437
+PASS (4 lifetime) handler returns {url} = the Stripe hosted Checkout url; no X-ZP-Pay-Mode: mock header in stripe mode — status 200 {"url":"https://checkout.stripe.com/c/pay/cs_test_proofFake01"}
+PASS (4) stripe claim: GET https://api.stripe.com/v1/checkout/sessions/cs_test_proofFake01 with Bearer key -> cookie set — status 200 calls 1
+PASS (4) stripe-mode member cookie opens notes in stripe mode — status 200
+PASS (4) stripe claim of an unpaid session -> 402, no cookie — status 402
+PASS (4) a MOCK paid session id claimed in stripe mode -> 400, no Stripe call, no cookie — status 400
+PASS (4) live secret key sk_live_ -> 503, and NO request reaches Stripe — status 503 calls 0
+PASS (4) live restricted key rk_live_ -> 503, and NO request reaches Stripe — status 503 calls 0
+PASS (4) no STRIPE_SECRET_KEY -> 503, and NO request reaches Stripe — status 503 calls 0
+PASS (4) origin not on the allowlist (https://evil.example) -> 403, and NO request reaches Stripe — status 403 calls 0
+PASS (4) look-alike origin (https://bz-zp-preview.pages.dev.evil.example) -> 403, and NO request reaches Stripe — status 403 calls 0
+PASS (4) http://localhost in STRIPE mode -> 403 (dev origins are mock-only), and NO request reaches Stripe — status 403 calls 0
+PASS (4) origin allowed in stripe mode: https://blakezuniga.com
+PASS (4) origin allowed in stripe mode: https://www.blakezuniga.com
+PASS (4) origin allowed in stripe mode: https://bz-zp-preview.pages.dev
+PASS (4) origin allowed in stripe mode: https://preview-zp-pay-test.bz-zp-preview.pages.dev
+FAIL (4 go-live) originAllowed(https://zp.blakezuniga.com, mock) is true
+FAIL (4 go-live) originAllowed(https://zp.blakezuniga.com, stripe) is true
+FAIL (4 go-live) originAllowed(https://zp.blakezuniga.com, invalid) is true
+FAIL (4 go-live) originAllowed(https://zp.blakezuniga.com, undefined) is true
+PASS (4 go-live) look-alike http://zp.blakezuniga.com is denied in mock mode
+PASS (4 go-live) look-alike http://zp.blakezuniga.com is denied in stripe mode
+PASS (4 go-live) look-alike https://zp.blakezuniga.com:8443 is denied in mock mode
+PASS (4 go-live) look-alike https://zp.blakezuniga.com:8443 is denied in stripe mode
+PASS (4 go-live) look-alike https://zp.blakezuniga.com.evil.com is denied in mock mode
+PASS (4 go-live) look-alike https://zp.blakezuniga.com.evil.com is denied in stripe mode
+PASS (4 go-live) look-alike https://evilzp.blakezuniga.com is denied in mock mode
+PASS (4 go-live) look-alike https://evilzp.blakezuniga.com is denied in stripe mode
+PASS (4 go-live) look-alike https://a.zp.blakezuniga.com is denied in mock mode
+PASS (4 go-live) look-alike https://a.zp.blakezuniga.com is denied in stripe mode
+PASS (4 go-live) look-alike https://zp.blakezuniga.com/ is denied in mock mode
+PASS (4 go-live) look-alike https://zp.blakezuniga.com/ is denied in stripe mode
+PASS (4 go-live) look-alike https://ZP.blakezuniga.com is denied in mock mode
+PASS (4 go-live) look-alike https://ZP.blakezuniga.com is denied in stripe mode
+FAIL (4 go-live) ORIGINS.exact keeps the three earlier origins and lists zp.blakezuniga.com exactly once; previewHost and mockOnlyDev unchanged
+FAIL (4 go-live) the string zp.blakezuniga.com is typed in ONE shared file (shared/zp-pay-config.js); no function or other shared module repeats it
+FAIL (4 go-live) mock mode: POST https://zp.blakezuniga.com/api/zp-checkout -> 200 {url} to the mock checkout page — status 403 {"error":"forbidden"}
+FAIL (4 go-live monthly) stripe mode: checkout on https://zp.blakezuniga.com -> 200, success_url = https://zp.blakezuniga.com/zp-member/success/?session_id={CHECKOUT_SESSION_ID}, cancel_url = https://zp.blakezuniga.com/zp-member/notes/?checkout=cancelled — status 403 undefined undefined
+FAIL (4 go-live lifetime) stripe mode: checkout on https://zp.blakezuniga.com -> 200, success_url = https://zp.blakezuniga.com/zp-member/success/?session_id={CHECKOUT_SESSION_ID}, cancel_url = https://zp.blakezuniga.com/zp-member/notes/?checkout=cancelled — status 403 undefined undefined
+PASS (4 go-live) stripe checkout from look-alike http://zp.blakezuniga.com -> 403 and NO request reaches Stripe — status 403 calls 0
+PASS (4 go-live) stripe checkout from look-alike https://zp.blakezuniga.com:8443 -> 403 and NO request reaches Stripe — status 403 calls 0
+PASS (4 go-live) stripe checkout from look-alike https://zp.blakezuniga.com.evil.com -> 403 and NO request reaches Stripe — status 403 calls 0
+PASS (4 go-live) stripe checkout from look-alike https://evilzp.blakezuniga.com -> 403 and NO request reaches Stripe — status 403 calls 0
+PASS (4 go-live) stripe checkout from look-alike https://a.zp.blakezuniga.com -> 403 and NO request reaches Stripe — status 403 calls 0
+PASS (4) the client Origin header is never used to build return URLs (success_url host = the request URL host)
+PASS (4) checkout rejects unknown plan -> 400 — status 400
+PASS (4) checkout rejects plan missing -> 400 — status 400
+PASS (4) checkout rejects plan as prototype key -> 400 — status 400
+PASS (4) checkout rejects bad email (two @) -> 400 — status 400
+PASS (4) checkout rejects not JSON -> 415 — status 415
+PASS (4) checkout rejects body too big (8 KB) -> 413 — status 413
+PASS (4) ZP_PAY_MODE set to anything but 'mock' / 'stripe' fails closed: 'invalid', checkout 503 (never stripe, never mock) — invalid / 503
+PASS (4) /api/zp-mock-pay -> 404 in stripe mode — status 404
+PASS (4) the mock provider refuses to run when the mode is not mock — mock provider refused: pay mode is not mock
+
+== 5. config: the ONE owner of prices / plans / flags; display strings derived from amountCents
+PASS (5) PLANS.monthly = {amountCents 10000, usd, recurring month, mode subscription}; PLANS.lifetime = {50000, usd, null, payment}; frozen
+PASS (5) display strings: priceLabel -> '$100 a month' / '$500 lifetime'; joinLabel -> 'Join Monthly - $100' / 'Join Lifetime - $500' — $100 a month | Join Lifetime - $500
+PASS (5) PAY = {enabled: true, mode: 'mock', allowLive: false}; ENV_NAMES lists only names
+PASS (5) TTL: trial 24 h, webhook tolerance 300 s, clock skew 60 s
+PASS (5) the old prices ($25/week, $150/month, $1,000 lifetime) appear in no live file
+PASS (5) 10000 / 50000 appear in code ONLY in shared/zp-pay-config.js (among ZP files)
+
+== 6. pop-out switches on temp copies (PAY.enabled = false; JOIN.enabled = false)
+PASS (6) temp copy: JOIN.enabled flipped to false (one edit in shared/zp-join.js), PAY untouched
+PASS (6) temp copy: PAY.enabled flipped to false (one edit in shared/zp-pay-config.js)
+PASS (6) PAY.enabled false: POST /api/zp-checkout -> 404 — status 404
+PASS (6) PAY.enabled false: POST /api/zp-webhook -> 404 — status 404
+PASS (6) PAY.enabled false: GET /api/zp-claim -> 404 — status 404
+PASS (6) PAY.enabled false: POST /api/zp-mock-pay -> 404 — status 404
+PASS (6) PAY.enabled false: nothing recorded (and the handlers loaded from the copy)
+PASS (6) PAY.enabled false: the notes gate still works (trial token 200, no token 401) — 200/401
+PASS (6 join) mount(main) adds two buttons right after .zp-apply: 'Join Monthly - $100', 'Join Lifetime - $500' (from the config) — Join Monthly - $100 | Join Lifetime - $500
+PASS (6 join) the Apply button is not modified (no listener, class, text or attribute change)
+PASS (6 join) one <style id="zp-join-style"> injected into <head>
+PASS (6 join) click Monthly -> POST /api/zp-checkout {"plan":"monthly"} JSON; both buttons disabled + aria-busy while waiting — {"method":"POST","headers":{"Content-Type":"application/json"},"credentials":"same-origin","body":"{\"plan\":\"monthly\"}"}
+PASS (6 join) on {url} it navigates there (location.assign) — /zp-member/mock-checkout/?session=cs_mock_a.b&plan=monthly
+PASS (6 join) on failure: a plain error line, buttons re-enabled, no navigation — Checkout is unavailable right now. Try again later.
+PASS (6 join) a returned url that is not same-origin-relative or https://checkout.stripe.com/ is refused (no navigation) — /zp-member/mock-checkout/?session=cs_mock_a.b&plan=monthly
+PASS (6 join) mount(null) / mount({}) -> null, never throws
+PASS (6 join) JOIN.enabled = false (temp copy): mount returns null and adds nothing
+PASS (6 join) PAY.enabled = false: mount returns null and adds nothing
+PASS (6 join) COMBINED MC: zuniga-philosophy/zp-landing.js has NO zp-join import and no mount (the cover has no Join button and no price)
+
+== 8. STEP 1 (Stripe Price looked up by lookup key and VERIFIED before any session) + STEP 2 (test-mode guards), fake fetch
+PASS (8.1) PLANS carry the Stripe lookup keys (IDs, not amounts): monthly 'zp_monthly', lifetime 'zp_lifetime'; amounts stay 10000 / 50000
+PASS (8.2) the resolved Price id is cached for the isolate: the 2nd monthly checkout makes NO second GET /v1/prices (one POST each) — gets 1/0 posts 1/1
+PASS (8.3) wrong amount (9900 for monthly) -> 503 {error:'price-mismatch'}, and NO session is created — status 503 {"error":"price-mismatch"} posts 0
+PASS (8.3) wrong interval (year for monthly) -> 503 {error:'price-mismatch'}, and NO session is created — status 503 {"error":"price-mismatch"} posts 0
+PASS (8.3) wrong interval_count (2 months) -> 503 {error:'price-mismatch'}, and NO session is created — status 503 {"error":"price-mismatch"} posts 0
+PASS (8.3) wrong currency (eur) -> 503 {error:'price-mismatch'}, and NO session is created — status 503 {"error":"price-mismatch"} posts 0
+PASS (8.3) livemode true (a LIVE price) -> 503 {error:'price-mismatch'}, and NO session is created — status 503 {"error":"price-mismatch"} posts 0
+PASS (8.3) inactive price -> 503 {error:'price-mismatch'}, and NO session is created — status 503 {"error":"price-mismatch"} posts 0
+PASS (8.3) monthly price is one_time -> 503 {error:'price-mismatch'}, and NO session is created — status 503 {"error":"price-mismatch"} posts 0
+PASS (8.3) lifetime price is recurring -> 503 {error:'price-mismatch'}, and NO session is created — status 503 {"error":"price-mismatch"} posts 0
+PASS (8.3) lifetime wrong amount (49900) -> 503 {error:'price-mismatch'}, and NO session is created — status 503 {"error":"price-mismatch"} posts 0
+PASS (8.3) price missing (empty list) -> 503 {error:'price-mismatch'}, and NO session is created — status 503 {"error":"price-mismatch"} posts 0
+PASS (8.3) two prices for one lookup key -> 503 {error:'price-mismatch'}, and NO session is created — status 503 {"error":"price-mismatch"} posts 0
+PASS (8.3) price answers with another lookup key -> 503 {error:'price-mismatch'}, and NO session is created — status 503 {"error":"price-mismatch"} posts 0
+PASS (8.3) Stripe refuses the price lookup (HTTP 500) -> 502, NO session POST, and no inline price_data fallback — status 502
+PASS (8.3) no mismatch / missing-price case ever reached POST /v1/checkout/sessions (count across all cases) — posts 0
+PASS (8.3) the verified lifetime Price -> exactly one POST carrying line_items[0][price]=<resolved id>, no price_data — status 200
+PASS (8.4) a restricted TEST key (rk_test_) is accepted: 200, and Bearer rk_test_ on every call, one POST — status 200
+PASS (8.4) Stripe answers a LIVE Checkout Session (livemode:true) -> 403, and NO url is returned — status 403
+PASS (8.4) claim of a LIVE session (retrieve answers livemode:true) -> 403, no cookie — status 403
+PASS (8.4) a CORRECTLY signed webhook event with livemode:true (stripe mode) -> 400, nothing recorded — status 400
+
+== 8b. STEP 3: WEBHOOK (Stripe scheme with fixed vectors; the six events; raw body verified before any JSON.parse)
+PASS (8.5) WEBHOOK_EVENTS exported from shared/zp-pay-config.js: exactly the six types, frozen — ["checkout.session.completed","checkout.session.async_payment_succeeded","invoice.paid","customer.subscription.updated","customer.subscription.deleted","charge.refunded"]
+PASS (8.5) every type in WEBHOOK_EVENTS maps to a membership change (eventToMembership non-null on a valid sample); an unlisted type maps to null — checkout.session.completed:true checkout.session.async_payment_succeeded:true invoice.paid:true customer.subscription.updated:true customer.subscription.deleted:true charge.refunded:true
+PASS (8.6) fixed Stripe-scheme vector (t=1700000000, runtime whsec_): verifies at t and t+300 s; rejected (400) at t+301 s and t-301 s — timestamp outside tolerance / timestamp outside tolerance
+PASS (8.6) the same vector with a wrong secret, or one body byte changed -> 400 — signature mismatch / signature mismatch
+PASS (8.6) stripe mode with the runtime whsec_: a signed checkout.session.completed -> 200; cus:, cs: and evt: records written — status 200
+PASS (8.6) raw body verified BEFORE any JSON.parse: zp-webhook.js has no JSON.parse and reads the body once (readBody); in verifyStripeSignature the HMAC compare comes before JSON.parse — verify 1107 parse 1313
+PASS (8.6) the webhook secret is read only from ENV_NAMES.stripeWebhookSecret (STRIPE_WEBHOOK_SECRET), and missing -> 503 in stripe mode
+
+== 9. STEPS 4-5: tools (read-only price check; e2e pure parts), unit-proven with a fake fetch, NO network
+PASS (9.4) price check: no key in env -> exit 1, the env var NAME is in the message, NO request — code 1
+PASS (9.4) price check: a LIVE key (sk_live_) is refused -> exit 1, NO request, key not printed — code 1
+PASS (9.4) price check with matching TEST prices -> exit 0; exactly 2 GETs (zp_monthly, zp_lifetime), NO POST; PASS line per plan with the Price id and amount — code 0 calls 2
+key: sk_test_ (length 34) from STRIPE_SECRET_KEY_TEST
+PASS zp_monthly price_proofMonthly01 unit_amount 10000 usd recurring month (config 10000 usd)
+PASS zp_lifetime price_proofLifetime01 unit_amount 50000 usd one_time (config 50000 usd)
+PASS (9.4) price check never prints the key (only the sk_test_ prefix and the length) — key: sk_test_ (length 34) from STRIPE_SECRET_KEY_TEST
+PASS (9.4) STRIPE_SECRET_KEY_TEST is preferred over STRIPE_SECRET_KEY (the live one is never used) — code 0
+PASS (9.4) price check accepts an rk_test_ key via STRIPE_SECRET_KEY — code 0
+PASS (9.4) price check: a wrong amount -> exit 1 and a FAIL line for zp_monthly — code 1
+PASS (9.4) price check: a failing request -> exit 1 (no crash, no key printed) — code 1
+PASS (9.5) e2e: --base https://pay-test.bz-zp-preview.pages.dev/ parses to the origin without a trailing slash — https://pay-test.bz-zp-preview.pages.dev
+PASS (9.5) e2e: --base missing, plain http, a path, or an unknown flag -> refused (error, no run)
+PASS (9.5) e2e: redact() removes every key, webhook secret, cookie and token value from text — key [redacted] and [redacted] and [redacted] cookie zp_access=[redacted] Set-Cookie: zp_access=[redacted]; HttpOnly
+PASS (9.5) e2e assertions: notes denied = 401/403 without the sentinel (canned responses) — {"pass":true,"detail":"status 401, no notes"} {"pass":false,"detail":"status 200, NOTES OR UNEXPECTED STATUS"}
+PASS (9.5) e2e assertions: checkout = a checkout.stripe.com url, status 200, no mock header/text; a mock url FAILS — checkout.stripe.com url / status 200 (not a Stripe hosted url, or mock)
+PASS (9.5) e2e assertions: the success cookie is zp_access with HttpOnly; Secure; SameSite=Lax (canned); missing flags FAIL — zp_access HttpOnly Secure SameSite=Lax / cookie missing or without the HttpOnly / Secure / SameSite=Lax flags
+PASS (9.5) e2e tamper(): same length, different, and the signature part is the one changed (payload flipped) — eyJhbGciOiAIUzI1NiJ9.c2lnbmF0dXJl
+PASS (9.5) e2e exit code: 0 only when every assertion passed; no assertions or any failure -> 1
+
+== 10. zp-pay5: F1 public mock secrets only on localhost + unknown ZP_PAY_MODE fails closed; F2 session id hygiene; F3 amount/currency/ref; F4 event order; F5 safeUrl
+PASS (10 F1a) resolveMode({ZP_PAY_MODE: "Stripe"}) === 'invalid' (no fallback to mock) — invalid
+PASS (10 F1a) ZP_PAY_MODE="Stripe": POST /api/zp-checkout -> 503, body {error} only, no notes, no cookie — status 503 {"error":"unavailable"}
+PASS (10 F1a) ZP_PAY_MODE="Stripe": POST /api/zp-webhook (signed with the env secret) -> 503, body {error} only, no notes, no cookie — status 503 {"error":"unavailable"}
+PASS (10 F1a) ZP_PAY_MODE="Stripe": POST /api/zp-webhook (signed with the public mock secret) -> 503, body {error} only, no notes, no cookie — status 503 {"error":"unavailable"}
+PASS (10 F1a) ZP_PAY_MODE="Stripe": GET /api/zp-claim (a paid mock session) -> 503, body {error} only, no notes, no cookie — status 503 {"error":"unavailable"}
+PASS (10 F1a) ZP_PAY_MODE="Stripe": POST /api/zp-mock-pay -> 503, body {error} only, no notes, no cookie — status 503 {"error":"unavailable"}
+PASS (10 F1a) ZP_PAY_MODE="Stripe": GET /api/zp-notes (a valid mock member cookie) -> 503, body {error} only, no notes, no cookie — status 503 {"error":"unavailable"}
+PASS (10 F1a) ZP_PAY_MODE="Stripe": GET /api/zp-notes (a token signed with ZP_TOKEN_SECRET, mode mock) -> 503, body {error} only, no notes, no cookie — status 503 {"error":"unavailable"}
+PASS (10 F1a) ZP_PAY_MODE="Stripe": GET /api/zp-notes (no token) -> 503, body {error} only, no notes, no cookie — status 503 {"error":"unavailable"}
+PASS (10 F1a) ZP_PAY_MODE="Stripe": GET /api/zp-session (a valid mock member cookie) -> 503, body {error} only, no notes, no cookie — status 503 {"error":"unavailable"}
+PASS (10 F1a) ZP_PAY_MODE="Stripe": nothing recorded by any webhook — 0
+PASS (10 F1a) resolveMode({ZP_PAY_MODE: "stripe "}) === 'invalid' (no fallback to mock) — invalid
+PASS (10 F1a) ZP_PAY_MODE="stripe ": POST /api/zp-checkout -> 503, body {error} only, no notes, no cookie — status 503 {"error":"unavailable"}
+PASS (10 F1a) ZP_PAY_MODE="stripe ": POST /api/zp-webhook (signed with the env secret) -> 503, body {error} only, no notes, no cookie — status 503 {"error":"unavailable"}
+PASS (10 F1a) ZP_PAY_MODE="stripe ": POST /api/zp-webhook (signed with the public mock secret) -> 503, body {error} only, no notes, no cookie — status 503 {"error":"unavailable"}
+PASS (10 F1a) ZP_PAY_MODE="stripe ": GET /api/zp-claim (a paid mock session) -> 503, body {error} only, no notes, no cookie — status 503 {"error":"unavailable"}
+PASS (10 F1a) ZP_PAY_MODE="stripe ": POST /api/zp-mock-pay -> 503, body {error} only, no notes, no cookie — status 503 {"error":"unavailable"}
+PASS (10 F1a) ZP_PAY_MODE="stripe ": GET /api/zp-notes (a valid mock member cookie) -> 503, body {error} only, no notes, no cookie — status 503 {"error":"unavailable"}
+PASS (10 F1a) ZP_PAY_MODE="stripe ": GET /api/zp-notes (a token signed with ZP_TOKEN_SECRET, mode mock) -> 503, body {error} only, no notes, no cookie — status 503 {"error":"unavailable"}
+PASS (10 F1a) ZP_PAY_MODE="stripe ": GET /api/zp-notes (no token) -> 503, body {error} only, no notes, no cookie — status 503 {"error":"unavailable"}
+PASS (10 F1a) ZP_PAY_MODE="stripe ": GET /api/zp-session (a valid mock member cookie) -> 503, body {error} only, no notes, no cookie — status 503 {"error":"unavailable"}
+PASS (10 F1a) ZP_PAY_MODE="stripe ": nothing recorded by any webhook — 0
+PASS (10 F1a) resolveMode({ZP_PAY_MODE: "MOCK"}) === 'invalid' (no fallback to mock) — invalid
+PASS (10 F1a) ZP_PAY_MODE="MOCK": POST /api/zp-checkout -> 503, body {error} only, no notes, no cookie — status 503 {"error":"unavailable"}
+PASS (10 F1a) ZP_PAY_MODE="MOCK": POST /api/zp-webhook (signed with the env secret) -> 503, body {error} only, no notes, no cookie — status 503 {"error":"unavailable"}
+PASS (10 F1a) ZP_PAY_MODE="MOCK": POST /api/zp-webhook (signed with the public mock secret) -> 503, body {error} only, no notes, no cookie — status 503 {"error":"unavailable"}
+PASS (10 F1a) ZP_PAY_MODE="MOCK": GET /api/zp-claim (a paid mock session) -> 503, body {error} only, no notes, no cookie — status 503 {"error":"unavailable"}
+PASS (10 F1a) ZP_PAY_MODE="MOCK": POST /api/zp-mock-pay -> 503, body {error} only, no notes, no cookie — status 503 {"error":"unavailable"}
+PASS (10 F1a) ZP_PAY_MODE="MOCK": GET /api/zp-notes (a valid mock member cookie) -> 503, body {error} only, no notes, no cookie — status 503 {"error":"unavailable"}
+PASS (10 F1a) ZP_PAY_MODE="MOCK": GET /api/zp-notes (a token signed with ZP_TOKEN_SECRET, mode mock) -> 503, body {error} only, no notes, no cookie — status 503 {"error":"unavailable"}
+PASS (10 F1a) ZP_PAY_MODE="MOCK": GET /api/zp-notes (no token) -> 503, body {error} only, no notes, no cookie — status 503 {"error":"unavailable"}
+PASS (10 F1a) ZP_PAY_MODE="MOCK": GET /api/zp-session (a valid mock member cookie) -> 503, body {error} only, no notes, no cookie — status 503 {"error":"unavailable"}
+PASS (10 F1a) ZP_PAY_MODE="MOCK": nothing recorded by any webhook — 0
+PASS (10 F1a) resolveMode({ZP_PAY_MODE: "x"}) === 'invalid' (no fallback to mock) — invalid
+PASS (10 F1a) ZP_PAY_MODE="x": POST /api/zp-checkout -> 503, body {error} only, no notes, no cookie — status 503 {"error":"unavailable"}
+PASS (10 F1a) ZP_PAY_MODE="x": POST /api/zp-webhook (signed with the env secret) -> 503, body {error} only, no notes, no cookie — status 503 {"error":"unavailable"}
+PASS (10 F1a) ZP_PAY_MODE="x": POST /api/zp-webhook (signed with the public mock secret) -> 503, body {error} only, no notes, no cookie — status 503 {"error":"unavailable"}
+PASS (10 F1a) ZP_PAY_MODE="x": GET /api/zp-claim (a paid mock session) -> 503, body {error} only, no notes, no cookie — status 503 {"error":"unavailable"}
+PASS (10 F1a) ZP_PAY_MODE="x": POST /api/zp-mock-pay -> 503, body {error} only, no notes, no cookie — status 503 {"error":"unavailable"}
+PASS (10 F1a) ZP_PAY_MODE="x": GET /api/zp-notes (a valid mock member cookie) -> 503, body {error} only, no notes, no cookie — status 503 {"error":"unavailable"}
+PASS (10 F1a) ZP_PAY_MODE="x": GET /api/zp-notes (a token signed with ZP_TOKEN_SECRET, mode mock) -> 503, body {error} only, no notes, no cookie — status 503 {"error":"unavailable"}
+PASS (10 F1a) ZP_PAY_MODE="x": GET /api/zp-notes (no token) -> 503, body {error} only, no notes, no cookie — status 503 {"error":"unavailable"}
+PASS (10 F1a) ZP_PAY_MODE="x": GET /api/zp-session (a valid mock member cookie) -> 503, body {error} only, no notes, no cookie — status 503 {"error":"unavailable"}
+PASS (10 F1a) ZP_PAY_MODE="x": nothing recorded by any webhook — 0
+PASS (10 F1a) unset / empty ZP_PAY_MODE keeps PAY.mode ('mock'); exact 'mock' / 'stripe' still select those modes
+PASS (10 F1b) config owns the dev-host test: isMockOnlyDevHost(localhost / 127.0.0.1) true; preview, look-alikes and garbage false
+PASS (10 F1b) https://pay-test.bz-zp-preview.pages.dev, mock mode, no ZP_TOKEN_SECRET: a member (lifetime) token forged offline with the PUBLIC mock secret -> 503/401 (cookie and Bearer), body {error} only — status 503/503
+PASS (10 F1b) https://pay-test.bz-zp-preview.pages.dev, no ZP_TOKEN_SECRET: /api/zp-session with the forged member (lifetime) token is not a member — status 200 {"member":false}
+PASS (10 F1b) https://pay-test.bz-zp-preview.pages.dev, mock mode, no ZP_TOKEN_SECRET: a trial token forged offline with the PUBLIC mock secret -> 503/401 (cookie and Bearer), body {error} only — status 503/503
+PASS (10 F1b) https://pay-test.bz-zp-preview.pages.dev, no ZP_TOKEN_SECRET: /api/zp-session with the forged trial token is not a member — status 200 {"member":false}
+PASS (10 F1b) https://pay-test.bz-zp-preview.pages.dev, mock mode WITH ZP_TOKEN_SECRET: the public-secret forged token -> 401, no notes — status 401
+PASS (10 F1b) https://pay-test.bz-zp-preview.pages.dev, mock mode WITH ZP_TOKEN_SECRET: a token signed with the env secret -> 200 (control) — status 200
+PASS (10 F1b) the token secret is chosen by ONE function, tokenSecret(env, host) in shared/zp-membership.js: preview host + no env secret -> null; localhost -> the mock-only secret; env secret wins anywhere
+PASS (10 F1b) issueAccessToken(env, {kind, host: <preview>}) with no ZP_TOKEN_SECRET throws (no public-secret token is minted for a public host) — issueAccessToken: ZP_TOKEN_SECRET missing or too short
+PASS (10 F1b) verifyAccessToken(env, forged, now, {host: <preview>}) -> {ok:false, status 503} — {"ok":false,"reason":"config","status":503}
+PASS (10 F1b) http://127.0.0.1 (local dev server) still uses the mock-only secret (control: local mock flow unchanged) — status 200
+PASS (10 F1b) a preview alias named "localhost" (https://localhost.bz-zp-preview.pages.dev) is NOT a dev host -> denied — status 503
+PASS (10 F1b) https://pay-test.bz-zp-preview.pages.dev (no env secrets): claim of a PAID mock session forged with the public secret -> 400/503, no cookie — status 503
+PASS (10 F1b) https://pay-test.bz-zp-preview.pages.dev (env secrets set): claim of a PAID mock session forged with the public secret -> 400/503, no cookie — status 400
+PASS (10 F1b) https://pay-test.bz-zp-preview.pages.dev, mock mode, no STRIPE_WEBHOOK_SECRET: checkout -> 503 (no session is signed with the public secret) — status 503
+PASS (10 F1b) https://pay-test.bz-zp-preview.pages.dev, no STRIPE_WEBHOOK_SECRET: a webhook forged with the PUBLIC mock webhook secret -> 400/503, nothing recorded — status 503
+PASS (10 F1b) https://pay-test.bz-zp-preview.pages.dev, STRIPE_WEBHOOK_SECRET set: the public-secret forged webhook -> 400, nothing recorded — status 400
+PASS (10 F1b) https://pay-test.bz-zp-preview.pages.dev, mock mode: the same event signed with STRIPE_WEBHOOK_SECRET -> 200 and recorded (control) — status 200
+PASS (10 F1b) https://pay-test.bz-zp-preview.pages.dev, no env secrets: /api/zp-mock-pay with a public-secret session -> 400/503, nothing recorded — status 503
+PASS (10 F1b) https://pay-test.bz-zp-preview.pages.dev, mock mode with ZP_TOKEN_SECRET + STRIPE_WEBHOOK_SECRET: checkout -> mock pay -> claim -> notes 200 (env secrets used, not the public ones) — 200/200/200/200
+PASS (10 F1b) that preview member token is signed with ZP_TOKEN_SECRET (verifies with it), not with the public mock secret
+PASS (10 F1b) a paid mock session made on localhost (public secret) cannot be claimed on https://pay-test.bz-zp-preview.pages.dev -> 400, no cookie — status 400
+PASS (10 F1b) ORIGINS.mockOnlyDev / the localhost literals are read only in shared/zp-pay-config.js (one host test, isMockOnlyDevHost) — shared/zp-pay-config.js
+PASS (10 F2) zp-member.js success(): history.replaceState comes AFTER the /api/zp-claim fetch, inside a finally (runs on success and failure)
+PASS (10 F2) success page (claim ok): replaceState runs after the claim and the new URL has no session_id (other params + hash kept) —  order fetch /api/zp-claim > replaceState url /zp-member/success/?x=1#top
+PASS (10 F2) success page (claim fail): replaceState runs after the claim and the new URL has no session_id (other params + hash kept) —  order fetch /api/zp-claim > replaceState url /zp-member/success/?x=1#top
+PASS (10 F2) success page (claim throw): replaceState runs after the claim and the new URL has no session_id (other params + hash kept) —  order fetch /api/zp-claim > replaceState url /zp-member/success/?x=1#top
+PASS (10 F2) tools/zp-stripe-e2e.mjs shortId(cs_test_...) keeps only the first 12 characters — cs_test_a1B2...
+PASS (10 F2) e2e redact() also cuts every cs_test_/cs_live_ id to its first 12 characters — landed on /zp-member/success/?session_id=cs_test_a1B2... and cs_live_a1B2...
+PASS (10 F2) e2e main never puts a full session id in the table or a detail line (row.session / detail go through shortId)
+PASS (10 F3) CLIENT_REF_PREFIX = 'zp_' is exported by shared/zp-pay-config.js; the Stripe provider builds client_reference_id from it (no 'zp_' literal there)
+PASS (10 F3) stripe claim of a PAID session with wrong amount (9900 for monthly) -> 403, no cookie — status 403
+PASS (10 F3) stripe claim of a PAID session with the subscription first invoice is not the monthly amount (50000) -> 403, no cookie — status 403
+PASS (10 F3) stripe claim of a PAID session with amount missing -> 403, no cookie — status 403
+PASS (10 F3) stripe claim of a PAID session with amount as a string "10000" -> 403, no cookie — status 403
+PASS (10 F3) stripe claim of a PAID session with wrong currency (eur) -> 403, no cookie — status 403
+PASS (10 F3) stripe claim of a PAID session with currency missing -> 403, no cookie — status 403
+PASS (10 F3) stripe claim of a PAID session with no client_reference_id -> 403, no cookie — status 403
+PASS (10 F3) stripe claim of a PAID session with client_reference_id without the zp_ prefix -> 403, no cookie — status 403
+PASS (10 F3) stripe claim of a PAID session with client_reference_id ZP_ (prefix is case-sensitive) -> 403, no cookie — status 403
+PASS (10 F3) stripe claim of a PAID session with lifetime metadata + payment mode with the monthly amount -> 403, no cookie — status 403
+PASS (10 F3) control: the same paid session with currency "USD" (case-insensitive compare) and the right amount + zp_ ref -> 200 cookie — status 200
+PASS (10 F3) control: a paid lifetime session with 50000 usd + zp_ ref -> 200 — status 200
+PASS (10 F3) mock (localhost) webhook checkout.session.completed with wrong amount -> 200 ignored, NOTHING recorded — status 200 size 0
+PASS (10 F3) mock (localhost) webhook checkout.session.completed with wrong currency -> 200 ignored, NOTHING recorded — status 200 size 0
+PASS (10 F3) mock (localhost) webhook checkout.session.completed with no zp_ ref -> 200 ignored, NOTHING recorded — status 200 size 0
+PASS (10 F3) mock (localhost) webhook checkout.session.completed with foreign ref -> 200 ignored, NOTHING recorded — status 200 size 0
+PASS (10 F3) mock (localhost) webhook checkout.session.async_payment_succeeded with wrong amount -> 200 ignored, NOTHING recorded — status 200 size 0
+PASS (10 F3) mock (localhost) webhook checkout.session.async_payment_succeeded with wrong currency -> 200 ignored, NOTHING recorded — status 200 size 0
+PASS (10 F3) mock (localhost) webhook checkout.session.async_payment_succeeded with no zp_ ref -> 200 ignored, NOTHING recorded — status 200 size 0
+PASS (10 F3) mock (localhost) webhook checkout.session.async_payment_succeeded with foreign ref -> 200 ignored, NOTHING recorded — status 200 size 0
+PASS (10 F3) mock (localhost) control: the complete event (10000 usd, zp_ ref) -> recorded — status 200
+PASS (10 F3) stripe webhook checkout.session.completed with wrong amount -> 200 ignored, NOTHING recorded — status 200 size 0
+PASS (10 F3) stripe webhook checkout.session.completed with wrong currency -> 200 ignored, NOTHING recorded — status 200 size 0
+PASS (10 F3) stripe webhook checkout.session.completed with no zp_ ref -> 200 ignored, NOTHING recorded — status 200 size 0
+PASS (10 F3) stripe webhook checkout.session.completed with foreign ref -> 200 ignored, NOTHING recorded — status 200 size 0
+PASS (10 F3) stripe webhook checkout.session.async_payment_succeeded with wrong amount -> 200 ignored, NOTHING recorded — status 200 size 0
+PASS (10 F3) stripe webhook checkout.session.async_payment_succeeded with wrong currency -> 200 ignored, NOTHING recorded — status 200 size 0
+PASS (10 F3) stripe webhook checkout.session.async_payment_succeeded with no zp_ ref -> 200 ignored, NOTHING recorded — status 200 size 0
+PASS (10 F3) stripe webhook checkout.session.async_payment_succeeded with foreign ref -> 200 ignored, NOTHING recorded — status 200 size 0
+PASS (10 F3) stripe control: the complete event (10000 usd, zp_ ref) -> recorded — status 200
+PASS (10 F3) eventToMembership (pure) rejects a wrong-amount session and accepts the complete one
+PASS (10 F4) the record stores lastEventCreated (the event created time) after checkout.session.completed — {"plan":"monthly","email":"reader@example.com","status":"active","createdAt":1796429093000,"sessionId":"cs_test_f5evt_f4_buy","mode":"mock","lastEventId":"evt_f4_buy","lastEventCreated":1796429093}
+PASS (10 F4) customer.subscription.deleted (created T) -> canceled, lastEventCreated T, notes 403
+PASS (10 F4) a LATE invoice.paid (created T-5, delivered after the deletion) -> 200, ignored: record unchanged, still canceled, notes still 403 — status 200 {"plan":"monthly","email":"reader@example.com","status":"canceled","createdAt":1796429093000,"sessionId":"cs_test_f5evt_f4_buy","mode":"mock","lastEventId":"evt_f4_del","lastEventCreated":1796429193}
+PASS (10 F4) the ignored late event wrote no cus: record change (only, at most, its evt: idempotency key)
+PASS (10 F4) a late customer.subscription.updated active (created T-1) is ignored too -> still canceled
+PASS (10 F4) an event with the SAME created second is applied (not older)
+PASS (10 F4) a NEWER invoice.paid (created T+1) is applied -> active, lastEventCreated T+1, notes 200 (control)
+PASS (10 F4) DENY_STATUSES unchanged (canceled, refunded, revoked); past_due is not added (recorded in the report)
+PASS (10 F5) shared/zp-join.js exports safeUrl
+PASS (10 F5) safeUrl rejects "/\\evil.com"
+PASS (10 F5) safeUrl rejects "/\\/evil.com"
+PASS (10 F5) safeUrl rejects "/zp-member/\\x"
+PASS (10 F5) safeUrl rejects "\\\\evil.com"
+PASS (10 F5) safeUrl rejects "//evil.com"
+PASS (10 F5) safeUrl rejects "https://evil.example/"
+PASS (10 F5) safeUrl rejects "javascript:alert(1)"
+PASS (10 F5) safeUrl rejects ""
+PASS (10 F5) safeUrl still accepts a same-site path and the Stripe hosted Checkout url (control)
+
+== 7. no secrets, no network
+PASS (7) no secret-shaped value (sk_/rk_ live|test, whsec_) in any static or functions file (239 text files)
+PASS (7) this proof file holds no secret-shaped literal either
+PASS (7) no real host contacted: global fetch spy saw 0 calls
+PASS (7) no socket connect attempted
+
+FAIL proof-zp-pay: 353 passed, 9 failed
+
+--- 0. modules load
+ok   shared/zp-access-token.js imports
+ok   shared/zp-pay-config.js imports
+ok   shared/zp-accept-gate.js imports
+ok   functions/api/zp-pay.js imports
+ok   functions/api/zp-checkout.js imports
+ok   shared/zp-pay-provider-mock.js imports
+ok   shared/zp-mail.js imports
+ok   the pay-token API exists: signPayToken, verifyPayToken, payTokenLink, TTL.payLinkS, PATHS.payLink
+ok   the pay endpoint exports onRequestGet and onRequest
+
+--- b. sign / verify round trip; the plan is inside the signature
+ok   monthly: signs, verifies, payload pl = monthly, k = pay, no email in the token  [{"ok":true,"payload":{"v":1,"k":"pay","h":"d108b279434fe1d5","n":"Reader","pl":"monthly","iat":1796429194,"exp":17990211]
+ok   monthly: verifies with expectedPlan = monthly, refused with the other plan (reason plan)
+ok   lifetime: signs, verifies, payload pl = lifetime, k = pay, no email in the token  [{"ok":true,"payload":{"v":1,"k":"pay","h":"d108b279434fe1d5","n":"Reader","pl":"lifetime","iat":1796429194,"exp":1799021]
+ok   lifetime: verifies with expectedPlan = lifetime, refused with the other plan (reason plan)
+ok   flip pl in the payload, keep the signature -> signature failure  [{"ok":false,"reason":"signature"}]
+ok   re-sign with the other plan works only for that plan (lifetime token != monthly token, expectedPlan separates them)
+ok   an unknown plan is refused at sign time (throws) and at verify time (a correctly signed token with pl "free" / missing)
+
+--- c. exp = iat + TTL.payLinkS = 30 days; expiry, not-yet-valid, tamper, forged, secrets
+ok   TTL.payLinkS is 30 days  [2592000]
+ok   exp = iat + TTL.payLinkS in the signed payload (both plans)
+ok   the pay link outlives the 24 h access token (access 24 h, pay 30 days)
+ok   valid one second before exp
+ok   expired at now = exp (refused, reason expired)
+ok   expired at now = exp + 1
+ok   not-yet-valid (iat far in the future)
+ok   a payload whose exp - iat is not TTL.payLinkS is refused even when signed (e.g. 365 days)
+ok   tampered payload (exp + 99999, old signature) -> signature failure
+ok   forged with another secret -> signature failure
+ok   verified with another secret -> signature failure
+ok   short secret: verify -> reason secret; sign throws
+ok   missing secret: verify -> reason secret
+ok   garbage / empty / non-string / oversize tokens refused
+
+--- d. kind separation, both directions; the gate refuses a pay token everywhere
+ok   access and invite tokens -> verifyPayToken refuses (reason kind)
+ok   a pay token -> verifyAccessToken refuses (reason kind)
+ok   ZP_TOKEN.kinds does not contain 'pay' (the access gate can never accept it)
+ok   verifyAccessToken still accepts access and invite tokens
+ok   monthly pay token as ?t= on /zp-member/mock-checkout/ -> by-invitation 403, no Set-Cookie, next not called  [status 403]
+ok   monthly pay token as the zp_accepted cookie on /zp-member/mock-checkout/ -> by-invitation 403  [status 403]
+ok   monthly pay token as ?t= on /zp-member/success/ -> by-invitation 403, no Set-Cookie, next not called  [status 403]
+ok   monthly pay token as the zp_accepted cookie on /zp-member/success/ -> by-invitation 403  [status 403]
+ok   monthly pay token as ?t= on /zp-member/notes/ -> by-invitation 403, no Set-Cookie, next not called  [status 403]
+ok   monthly pay token as the zp_accepted cookie on /zp-member/notes/ -> by-invitation 403  [status 403]
+ok   lifetime pay token as ?t= on /zp-member/mock-checkout/ -> by-invitation 403, no Set-Cookie, next not called  [status 403]
+ok   lifetime pay token as the zp_accepted cookie on /zp-member/mock-checkout/ -> by-invitation 403  [status 403]
+ok   lifetime pay token as ?t= on /zp-member/success/ -> by-invitation 403, no Set-Cookie, next not called  [status 403]
+ok   lifetime pay token as the zp_accepted cookie on /zp-member/success/ -> by-invitation 403  [status 403]
+ok   lifetime pay token as ?t= on /zp-member/notes/ -> by-invitation 403, no Set-Cookie, next not called  [status 403]
+ok   lifetime pay token as the zp_accepted cookie on /zp-member/notes/ -> by-invitation 403  [status 403]
+ok   control: the 24 h access token as a cookie still opens /zp-member/notes/
+
+--- e. GET /api/zp-pay?p=<pay token>
+ok   valid MONTHLY token -> 302 to the mock checkout whose session is MONTHLY  [302 /zp-member/mock-checkout/?session=cs_mock_eyJwIjoibW9udGhseSIsIm4iOiJk plan monthly]
+ok   valid LIFETIME token -> 302 to the mock checkout whose session is LIFETIME  [plan lifetime]
+ok   the redirect is no-store, Referrer-Policy no-referrer, noindex, and echoes no token except as the ONE cancel param (= the own pay link, exactly)
+ok   the same plan repeated in the URL (&plan=monthly) is fine
+ok   monthly token + &plan=lifetime -> by-invitation 403 and NO session created  [403 sessions 0]
+ok   lifetime token + plan=monthly (param first) -> by-invitation, no session
+ok   another plan-like param name (Plan_Id=lifetime) that differs -> by-invitation, no session
+ok   two p= params -> by-invitation, no session
+ok   expired token -> by-invitation 403, no session, no echo  [403]
+ok   forged (other secret) token -> by-invitation 403, no session, no echo  [403]
+ok   access token token -> by-invitation 403, no session, no echo  [403]
+ok   invite token token -> by-invitation 403, no session, no echo  [403]
+ok   garbage token -> by-invitation 403, no session, no echo  [403]
+ok   empty token -> by-invitation 403, no session, no echo  [403]
+ok   tampered plan swap token -> by-invitation 403, no session, no echo  [403]
+ok   no p at all -> by-invitation 403, no session
+ok   POST / PUT / DELETE / HEAD -> 405 with Allow: GET, no session
+ok   no secret in the env -> by-invitation, no session (a valid-looking token too)
+ok   token signed with another secret than the env -> by-invitation
+ok   a cross-site Origin header is refused (403), no session
+ok   PAY.enabled flag read: the handler answers 404 when PAY.enabled is false (source check: it tests PAY.enabled)
+ok   an invalid ZP_PAY_MODE -> 503, no session
+ok   a request origin that is not allowed (https://evil.example host) -> no session
+ok   stripe (fake fetch), monthly token -> 302 to https://checkout.stripe.com/..., exactly one session POST for the monthly price  [302 1 price_monthly]
+ok   stripe, monthly: no customer_email (the token holds a hash, not an email); success_url = /zp-member/success/?session_id=...
+ok   stripe, monthly: cancel_url returns the payer to THEIR OWN pay link (same origin; cancel = retry, not a dead page)  [https://bz-zp-preview.pages.dev/api/zp-pay?p=eyJ2IjoxLCJrIjoicGF5IiwiaCI6ImQxMDhiMjc5NDM0ZmUxZDUiLCJuIjoiUmVhZGVyIiwicGwiOiJtb250aGx5IiwiaWF0IjoxNzk2NDI5MTk0LCJleHAiOjE3OTkwMjExOTR9.7YnGUpgEMUwgTlaRBtu4o7aejtgD3pwK0ZfBOm_8xNk]
+ok   stripe (fake fetch), lifetime token -> 302 to https://checkout.stripe.com/..., exactly one session POST for the lifetime price  [302 1 price_lifetime]
+ok   stripe, lifetime: no customer_email (the token holds a hash, not an email); success_url = /zp-member/success/?session_id=...
+ok   stripe, lifetime: cancel_url returns the payer to THEIR OWN pay link (same origin; cancel = retry, not a dead page)  [https://bz-zp-preview.pages.dev/api/zp-pay?p=eyJ2IjoxLCJrIjoicGF5IiwiaCI6ImQxMDhiMjc5NDM0ZmUxZDUiLCJuIjoiUmVhZGVyIiwicGwiOiJsaWZldGltZSIsImlhdCI6MTc5NjQyOTE5NCwiZXhwIjoxNzk5MDIxMTk0fQ.ccYk20_TSgDlzKs-hmC3YSwsbGdJfv2e1V06bkC3tXE]
+FAIL go-live: pay link on https://zp.blakezuniga.com (stripe, fake fetch) -> 302 to Stripe Checkout, one session POST  [403 0]
+FAIL go-live: its success_url and cancel_url are built on https://zp.blakezuniga.com (cancel = the payer's own pay link)  [undefined undefined]
+FAIL go-live: mock mode pay link on https://zp.blakezuniga.com -> 302 to the mock checkout (monthly session)  [403 ]
+ok   go-live: pay link on look-alike http://zp.blakezuniga.com -> not 302, no session  [403]
+ok   go-live: pay link on look-alike https://zp.blakezuniga.com:8443 -> not 302, no session  [403]
+ok   go-live: pay link on look-alike https://zp.blakezuniga.com.evil.com -> not 302, no session  [403]
+ok   go-live: pay link on look-alike https://evilzp.blakezuniga.com -> not 302, no session  [403]
+ok   go-live: pay link on look-alike https://a.zp.blakezuniga.com -> not 302, no session  [403]
+ok   stripe: monthly token + plan=lifetime -> by-invitation, zero Stripe session POSTs
+ok   stripe: a live key is refused (503) and no session is created
+ok   POST /api/zp-checkout with the acceptance cookie still works and keeps cancel_url = origin + PATHS.cancel (the notes page, t787u)  [https://bz-zp-preview.pages.dev/zp-member/notes/?checkout=cancelled]
+
+--- f. a pay token cannot call POST /api/zp-checkout, open notes (t787u: the welcome page is gone)
+ok   monthly pay token as the zp_accepted cookie -> POST /api/zp-checkout 403, no session  [403]
+ok   monthly pay token as zp_access + zp_accepted cookies / as ?t= and ?p= -> POST /api/zp-checkout 403, no session
+ok   lifetime pay token as the zp_accepted cookie -> POST /api/zp-checkout 403, no session  [403]
+ok   lifetime pay token as zp_access + zp_accepted cookies / as ?t= and ?p= -> POST /api/zp-checkout 403, no session
+ok   control: the 24 h access token as the cookie -> POST /api/zp-checkout 200
+ok   /zp-member/notes/: ?t= / ?p= / cookie holding a pay token -> by-invitation
+ok   /zp-member/notes/index.html: ?t= / ?p= / cookie holding a pay token -> by-invitation
+ok   a pay token never reaches /api/zp-access either (verifyAccessToken refuses it: 401 route)
+
+--- g. the payer comes back with no acceptance cookie: success / mock checkout / assets
+ok   success with a well-formed Stripe session_id and no cookie -> passes (static page served)  [status 200]
+ok   the passed response is no-store
+ok   success with a well-formed mock session_id and no cookie -> passes  [status 200]
+ok   success, no session_id -> by-invitation  [status 403]
+ok   success, empty session_id -> by-invitation  [status 403]
+ok   success, malformed (too short) -> by-invitation  [status 403]
+ok   success, malformed (wrong prefix) -> by-invitation  [status 403]
+ok   success, malformed (bad characters) -> by-invitation  [status 403]
+ok   success, cs_live (live ids refused) -> by-invitation  [status 403]
+ok   success, duplicate params, 2nd bad -> by-invitation  [status 403]
+ok   success, the id in the wrong param (session=) -> by-invitation  [status 403]
+ok   /zp-member/notes/ with a well-formed session_id -> still by-invitation  [status 403]
+ok   /zp-member/notes/index.html with a well-formed session_id -> still by-invitation  [status 403]
+ok   /zp-member/ with a well-formed session_id -> still by-invitation  [status 403]
+ok   /zp-member/zp-member-other/ with a well-formed session_id -> still by-invitation  [status 403]
+ok   mock checkout with ?session_id= (the success rule) -> still by-invitation
+ok   mock checkout with a Stripe-shaped id -> by-invitation
+ok   path tricks (../notes/, %2e%2e) with a session_id -> not served  [403 403]
+ok   notes in upper case with a session_id -> by-invitation
+ok   POST on the success path with a session_id -> by-invitation (read-only methods only)
+ok   mock checkout with a real signed mock session (dev host) -> passes  [status 200]
+ok   mock checkout with a well-formed but FORGED mock session (bad signature) -> by-invitation
+ok   mock checkout with no session -> by-invitation
+ok   mock checkout in stripe mode (no mock sessions exist) -> by-invitation
+ok   mock checkout with a signed but 2-day-old mock session (past the claim window) -> by-invitation
+ok   mock session signed for the dev host, presented on a non-dev host (no STRIPE_WEBHOOK_SECRET) -> by-invitation (fail closed)
+ok   /zp-member/zp-member.js (the return pages' own asset; no price literal in it) passes the gate with no cookie  [status 200]
+ok   /zp-member/zp-member.css (the return pages' own asset; no price literal in it) passes the gate with no cookie  [status 200]
+ok   those two assets hold no price literal and no Join label (prices come from shared/zp-pay-config.js at run time)
+ok   /zp-member/other.js (not on the asset list) -> by-invitation  [status 403]
+ok   /zp-member/zp-member.js.map (not on the asset list) -> by-invitation  [status 403]
+ok   /zp-member/notes/zp-member.js (not on the asset list) -> by-invitation  [status 403]
+ok   /zp-member/mock-checkout/index.html (not on the asset list) -> by-invitation  [status 403]
+ok   /zp-member/notes/index.html (not on the asset list) -> by-invitation  [status 403]
+
+--- h. one value one file; nothing is sent; no new globals; the email link builder
+ok   the 30-day value (30 * 86400 / 2592000 / 30 * 24 * 3600) occurs exactly once in code: shared/zp-pay-config.js  [[["shared/zp-pay-config.js",1]]]
+ok   shared/zp-access-token.js reads TTL.payLinkS (no second lifetime)
+ok   ZP_TOKEN.kinds is unchanged (no pay kind added to the access list)
+ok   shared/zp-mail.js ZP_MAIL.sending is true (t640u shipped state)
+ok   payTokenLink(token) = ZP_MAIL.linkOrigin + PATHS.payLink + "?" + param + "=" + token  [https://zp.bz-zp-preview.pages.dev/api/zp-pay?p=eyJ2IjoxLCJrIjoicGF5IiwiaCI6ImQx]
+ok   payTokenLink throws on a bad shape (fail closed)
+ok   functions/api/zp-pay.js: thin, uses providerFor / errorResponse / modeInvalid / originAllowed / resolveMode (no copied logic), no console, no token logging
+ok   no new window.__* global in the files this job added or touched
+ok   "zp-pay" endpoint path literal is typed once in code (shared/zp-pay-config.js PATHS.payLink)  [shared/zp-accept-gate.js,shared/zp-access-token.js,shared/zp-pay-config.js,shared/zp-signin.js,functions/api/zp-pay.js,emails/zp-24h-access.render.mjs,emails/zp-approved.render.mjs]
+
+--- i. t776u: mock-mode Cancel returns the payer to their own pay link (no dead end); open-redirect safe
+ok   shared/zp-pay-config.js owns PAY_CANCEL_PARAM (a non-empty name), cancelPathOk and safeCancelPath
+ok   (a) mock createCheckoutSession with a valid cancelPath: url = the old session+plan query PLUS one encoded cancel param (value = the pay link, round-trips)  [/zp-member/mock-checkout/?session=cs_mock_eyJwIjoibW9udGhseSIsIm4iOiJhZjg0YTFlMzU0MjM2NzY4Mjk4OTg0ZDIiLCJpYXQiOjE3OTY0Mj]
+ok   (b) without cancelPath the url is exactly the old shape (PATHS.mockCheckout + ?session= + id + &plan= + plan), no cancel param
+ok   (c) mock createCheckoutSession throws on an invalid cancelPath "https://evil.example/"
+ok   (c) mock createCheckoutSession throws on an invalid cancelPath "//evil.example/api/zp-pay?p=x"
+ok   (c) mock createCheckoutSession throws on an invalid cancelPath "/zp-member/notes/?checkout=cancelled"
+ok   (c) mock createCheckoutSession throws on an invalid cancelPath "javascript:alert(1)"
+ok   (c) mock createCheckoutSession throws on an invalid cancelPath "/api/zp-pay?p=a&plan=lifetime"
+ok   (c) mock createCheckoutSession throws on an invalid cancelPath "/api/zp-pay?p=a?plan=lifetime"
+ok   (c) mock createCheckoutSession throws on an invalid cancelPath ""
+ok   (c) mock createCheckoutSession throws on an invalid cancelPath 42
+ok   (d) helper: a valid pay path is returned as-is
+ok   (d) helper: null -> PATHS.cancel
+ok   (d) helper: undefined -> PATHS.cancel
+ok   (d) helper: "" -> PATHS.cancel
+ok   (d) helper: "x" -> PATHS.cancel
+ok   (d) helper: "https://evil.example/" -> PATHS.cancel
+ok   (d) helper: "//evil.example/" -> PATHS.cancel
+ok   (d) helper: "//evil.example/api/zp-pay?p=eyJ2IjoxLCJrIjoicGF5IiwiaCI6ImQ -> PATHS.cancel
+ok   (d) helper: "https://evil.example/api/zp-pay?p=eyJ2IjoxLCJrIjoicGF5Iiwia -> PATHS.cancel
+ok   (d) helper: "/zuniga-philosophy/" -> PATHS.cancel
+ok   (d) helper: "/zp-member/notes/?checkout=cancelled" -> PATHS.cancel
+ok   (d) helper: "/zp-member/notes/" -> PATHS.cancel
+ok   (d) helper: "javascript:alert(1)" -> PATHS.cancel
+ok   (d) helper: "/api/zp-pay" -> PATHS.cancel
+ok   (d) helper: "/api/zp-pay?p=" -> PATHS.cancel
+ok   (d) helper: "/api/zp-pay?p=eyJ2IjoxLCJrIjoicGF5IiwiaCI6ImQxMDhiMjc5NDM0Z -> PATHS.cancel
+ok   (d) helper: "/api/zp-pay?p=eyJ2IjoxLCJrIjoicGF5IiwiaCI6ImQxMDhiMjc5NDM0Z -> PATHS.cancel
+ok   (d) helper: "/api/zp-pay?p=eyJ2IjoxLCJrIjoicGF5IiwiaCI6ImQxMDhiMjc5NDM0Z -> PATHS.cancel
+ok   (d) helper: "\\\\evil.example" -> PATHS.cancel
+ok   (d) helper: "/api/zp-pay?p=eyJ2IjoxLCJrIjoicGF5IiwiaCI6ImQxMDhiMjc5NDM0Z -> PATHS.cancel
+ok   (d) helper: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa -> PATHS.cancel
+ok   (d) helper: 7 -> PATHS.cancel
+ok   (d) helper: {} -> PATHS.cancel
+ok   (d) the validator has ONE copy: the Stripe and mock providers import cancelPathOk from the config, neither defines it
+ok   zp-member.js Cancel uses the helper (safeCancelPath of the PAY_CANCEL_PARAM value), no raw location.assign of the param, no window global
+ok   (e) mock /api/zp-pay?p=<token> -> 302 to the mock checkout whose cancel param is that same pay link  [/zp-member/mock-checkout/?session=cs_mock_eyJwIjoibW9udGhseSIsIm4iOiJjYWVhMzM1MD]
+ok   (e) mock POST /api/zp-checkout (acceptance cookie) still returns a url with NO cancel param (Cancel -> PATHS.cancel)  [/zp-member/mock-checkout/?session=cs_mock_eyJwIjoibW9udGhseS]
+
+FAIL proof-zp-paytoken: 173/176

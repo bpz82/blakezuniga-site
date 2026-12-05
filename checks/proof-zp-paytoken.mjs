@@ -231,6 +231,23 @@ const isInv = (r) => r.status === 403 && /by invitation/i.test(r.text) && /no-st
     t(`stripe, ${plan}: cancel_url returns the payer to THEIR OWN pay link (same origin; cancel = retry, not a dead page)`, f.cancel_url === PREVIEW + '/api/zp-pay?p=' + tok, f.cancel_url);
   }
   stripePosts = [];
+  // go-live production fix (operator-asked), rows ADDED: the pay link on https://zp.blakezuniga.com builds success/cancel on that origin
+  {
+    const ZPO = 'https://zp.blakezuniga.com';
+    stripePosts = [];
+    const r = await callPay('?p=' + payM, { env, base: ZPO });
+    const f = stripePosts[0] || {};
+    t('go-live: pay link on https://zp.blakezuniga.com (stripe, fake fetch) -> 302 to Stripe Checkout, one session POST', API && r.status === 302 && r.loc.startsWith('https://checkout.stripe.com/') && stripePosts.length === 1, `${r.status} ${stripePosts.length}`);
+    t('go-live: its success_url and cancel_url are built on https://zp.blakezuniga.com (cancel = the payer\'s own pay link)', f.success_url === ZPO + '/zp-member/success/?session_id={CHECKOUT_SESSION_ID}' && f.cancel_url === ZPO + '/api/zp-pay?p=' + payM, `${f.success_url} ${f.cancel_url}`);
+    const m = await callPay('?p=' + payM, { base: ZPO, env: { ZP_TOKEN_SECRET: SECRET, STRIPE_WEBHOOK_SECRET: 'proof-golive-webhook-placeholder-0123456789' } }); // non-dev host: mock mode needs env secrets
+    t('go-live: mock mode pay link on https://zp.blakezuniga.com -> 302 to the mock checkout (monthly session)', m.status === 302 && m.loc.startsWith('/zp-member/mock-checkout/?session=cs_mock_') && mockPlan(m.loc) === 'monthly', `${m.status} ${m.loc.slice(0, 60)}`);
+    for (const b of ['http://zp.blakezuniga.com', 'https://zp.blakezuniga.com:8443', 'https://zp.blakezuniga.com.evil.com', 'https://evilzp.blakezuniga.com', 'https://a.zp.blakezuniga.com']) {
+      stripePosts = [];
+      const x = await callPay('?p=' + payM, { env, base: b });
+      t(`go-live: pay link on look-alike ${b} -> not 302, no session`, x.status !== 302 && x.sessions === 0 && !x.loc, `${x.status}`);
+    }
+  }
+  stripePosts = [];
   const sw = await callPay('?p=' + payM + '&plan=lifetime', { env, base: PREVIEW });
   t('stripe: monthly token + plan=lifetime -> by-invitation, zero Stripe session POSTs', API && isInv(sw) && stripePosts.length === 0);
   const live = await callPay('?p=' + payM, { env: { ...env, STRIPE_SECRET_KEY: 'sk_live_' + 'a'.repeat(24) }, base: PREVIEW });

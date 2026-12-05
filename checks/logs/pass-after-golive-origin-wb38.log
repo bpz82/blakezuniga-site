@@ -1,0 +1,53 @@
+ok   zp-fit.js and shared/zp-join.js import in Node
+ok   JOIN.layout gives rowMinH (>= 44 px tap target) and fontScale (0 < s <= 1) — {"rowMinH":44,"fontScale":0.78,"gapPx":10,"inlineMinW":700,"inlineGapPx":16,"edgePx":12,"topPx":8}
+ok   390x844: copy + Apply + Join row fit with the hero >= 38% of h (hero 357 px >= 321) — copy 332.68 + gap 20 + Apply 48 + pad 21 + Join 44 + pad 21
+ok   375x667: copy + Apply + Join row fit with the hero >= 38% of h (hero 340 px >= 253) — copy 193.44 + gap 12 + Apply 44 + pad 17 + Join 44 + pad 17
+ok   1440x900: copy + Apply + Join row fit with the hero >= 38% of h (hero 538 px >= 342) — copy 203.38 + gap 20 + Apply 49 + pad 23 + Join 44 + pad 23
+ok   1280x800: copy + Apply + Join row fit with the hero >= 38% of h (hero 470 px >= 304) — copy 180.36 + gap 20 + Apply 46 + pad 20 + Join 44 + pad 20
+ok   MC cover: no cover file imports or mentions zp-join / zp-pay-config / zp-checkout / zp-member
+ok   MC cover: no $ amount in any cover file
+ok   MC cover: no Join label in the cover html / js
+ok   MC 390x844: cover = copy + Apply + pad fits with the hero >= 38% of h (hero 422 px >= 321) — copy 332.68 + gap 20 + Apply 48 + pad 21
+ok   MC 375x667: cover = copy + Apply + pad fits with the hero >= 38% of h (hero 401 px >= 253) — copy 193.44 + gap 12 + Apply 44 + pad 17
+ok   MC 1440x900: cover = copy + Apply + pad fits with the hero >= 38% of h (hero 605 px >= 342) — copy 203.38 + gap 20 + Apply 49 + pad 23
+ok   MC 1280x800: cover = copy + Apply + pad fits with the hero >= 38% of h (hero 534 px >= 304) — copy 180.36 + gap 20 + Apply 46 + pad 20
+ok   row CSS: one line (display flex, flex-wrap nowrap), min-height = JOIN.layout.rowMinH px — display: flex; flex-wrap: nowrap; justify-content: center; gap: 10px; box-sizing: border-box; flex: none; align-self: center; position: relative; z-index: 3; ma
+ok   row CSS: bottom margin = max(var(--zp-bottom...), env(safe-area-inset-bottom)) like the Apply pill — display: flex; flex-wrap: nowrap; justify-content: center; gap: 10px; box-sizing: border-box; flex: none; align-self: center; position: relative; z-index: 3; ma
+ok   button CSS: min-height = rowMinH, nowrap, font = calc(var(--zp-btn-fs) * fontScale) capped by vw — -webkit-appearance: none; appearance: none; box-sizing: border-box; flex: 0 1 auto; min-width: 0; min-height: 44px; padding: 0 14px; display: inline-flex; align-items: center; justify-content: center;
+ok   (browser) Playwright + tools/zp-pw-launch.mjs available
+     (browser 1280x800) {"vw":1280,"vh":800,"scrollH":800,"canvas":[0,0,1280,533.77],"buf":[1280,534],"apply":[537.56,734,204.86,46],"copy":[260,519.77,760,194.23],"btns":[],"fsJoin":null,"fsApply":17.86,"joinNodes":0,"joinButtons":0,"priceText":false}
+ok   (browser 1280x800) hero canvas equals 28f131a: CSS 1280x533.77 (+-0.5), buffer 1280x534 — got CSS 1280x533.77, buffer 1280x534
+ok   (browser 1280x800) t727u MC: Apply top/height equal 28f131a [734, 46], left/width equal the Times pill [537.56, 204.86] within 1 px, centre equals 28f131a (640.00) within 1 px — got [537.56,734,204.86,46]
+ok   (browser 1280x800) one screen (scrollHeight 800 <= 800)
+ok   (browser 1280x800) MC: the cover has NO Join node and NO Join button (0 nodes, 0 buttons)
+ok   (browser 1280x800) MC: the cover shows NO price (no $ amount in the visible text)
+ok   (browser 1280x800) MC: Apply fully inside the viewport, >= 44 px tall, not overlapping the copy — [537.56,734,204.86,46]
+     (browser 393x852) {"vw":393,"vh":852,"scrollH":852,"canvas":[0,0,393,556.73],"buf":[589,835],"apply":[90.78,782,211.44,49],"copy":[16,542.73,361,219.27],"btns":[],"fsJoin":null,"fsApply":18.67,"joinNodes":0,"joinButtons":0,"priceText":false}
+ok   (browser 393x852) hero canvas equals 28f131a: CSS 393x556.73 (+-0.5), buffer 589x835 — got CSS 393x556.73, buffer 589x835
+ok   (browser 393x852) t727u MC: Apply top/height equal 28f131a [782, 49], left/width equal the Times pill [90.78, 211.44] within 1 px, centre equals 28f131a (196.50) within 1 px — got [90.78,782,211.44,49]
+ok   (browser 393x852) one screen (scrollHeight 852 <= 852)
+ok   (browser 393x852) MC: the cover has NO Join node and NO Join button (0 nodes, 0 buttons)
+ok   (browser 393x852) MC: the cover shows NO price (no $ amount in the visible text)
+ok   (browser 393x852) MC: Apply fully inside the viewport, >= 44 px tall, not overlapping the copy — [90.78,782,211.44,49]
+     (browser 390x844) {"vw":390,"vh":844,"scrollH":844,"canvas":[0,0,390,551.45],"buf":[585,826],"apply":[89.86,775,210.27,48],"copy":[16,537.45,358,217.55],"btns":[],"fsJoin":null,"fsApply":18.52,"joinNodes":0,"joinButtons":0,"priceText":false}
+ok   (browser 390x844) hero canvas equals 28f131a: CSS 390x551.45 (+-0.5), buffer 585x826 — got CSS 390x551.45, buffer 585x826
+ok   (browser 390x844) t727u MC: Apply top/height equal 28f131a [775, 48], left/width equal the Times pill [89.86, 210.27] within 1 px, centre equals 28f131a (195.00) within 1 px — got [89.86,775,210.27,48]
+ok   (browser 390x844) one screen (scrollHeight 844 <= 844)
+ok   (browser 390x844) MC: the cover has NO Join node and NO Join button (0 nodes, 0 buttons)
+ok   (browser 390x844) MC: the cover shows NO price (no $ amount in the visible text)
+ok   (browser 390x844) MC: Apply fully inside the viewport, >= 44 px tall, not overlapping the copy — [89.86,775,210.27,48]
+     (browser 375x667) {"vw":375,"vh":667,"scrollH":667,"canvas":[0,0,375,444.88],"buf":[562,667],"apply":[92.7,606,189.58,44],"copy":[16,436.88,343,157.13],"btns":[],"fsJoin":null,"fsApply":16,"joinNodes":0,"joinButtons":0,"priceText":false}
+ok   (browser 375x667) hero canvas equals 28f131a: CSS 375x444.88 (+-0.5), buffer 562x667 — got CSS 375x444.88, buffer 562x667
+ok   (browser 375x667) t727u MC: Apply top/height equal 28f131a [606, 44], left/width equal the Times pill [92.7, 189.58] within 1 px, centre equals 28f131a (187.49) within 1 px — got [92.7,606,189.58,44]
+ok   (browser 375x667) one screen (scrollHeight 667 <= 667)
+ok   (browser 375x667) MC: the cover has NO Join node and NO Join button (0 nodes, 0 buttons)
+ok   (browser 375x667) MC: the cover shows NO price (no $ amount in the visible text)
+ok   (browser 375x667) MC: Apply fully inside the viewport, >= 44 px tall, not overlapping the copy — [92.7,606,189.58,44]
+     (browser 1440x900) {"vw":1440,"vh":900,"scrollH":900,"canvas":[0,0,1440,604.67],"buf":[1440,605],"apply":[612.88,828,214.23,49],"copy":[340,590.67,760,217.33],"btns":[],"fsJoin":null,"fsApply":19,"joinNodes":0,"joinButtons":0,"priceText":false}
+ok   (browser 1440x900) hero canvas equals 28f131a: CSS 1440x604.67 (+-0.5), buffer 1440x605 — got CSS 1440x604.67, buffer 1440x605
+ok   (browser 1440x900) t727u MC: Apply top/height equal 28f131a [828, 49], left/width equal the Times pill [612.88, 214.23] within 1 px, centre equals 28f131a (720.01) within 1 px — got [612.88,828,214.23,49]
+ok   (browser 1440x900) one screen (scrollHeight 900 <= 900)
+ok   (browser 1440x900) MC: the cover has NO Join node and NO Join button (0 nodes, 0 buttons)
+ok   (browser 1440x900) MC: the cover shows NO price (no $ amount in the visible text)
+ok   (browser 1440x900) MC: Apply fully inside the viewport, >= 44 px tall, not overlapping the copy — [612.88,828,214.23,49]
+PASS wb38-zp-join-one-screen

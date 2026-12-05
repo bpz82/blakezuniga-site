@@ -453,6 +453,37 @@ for (const [label, env, origin, want] of refusals) {
 for (const o of ['https://blakezuniga.com', 'https://www.blakezuniga.com', 'https://bz-zp-preview.pages.dev', 'https://preview-zp-pay-test.bz-zp-preview.pages.dev']) {
   ok(`(4) origin allowed in stripe mode: ${o}`, !C.__err && C.originAllowed(o, 'stripe') === true);
 }
+// go-live production fix (operator-asked): https://zp.blakezuniga.com is an allowed return origin, in every mode; look-alikes stay denied. Rows ADDED only.
+{
+  const ZPO = 'https://zp.blakezuniga.com';
+  for (const mode of ['mock', 'stripe', 'invalid', undefined]) ok(`(4 go-live) originAllowed(${ZPO}, ${mode}) is true`, !C.__err && C.originAllowed(ZPO, mode) === true);
+  const lookalikes = ['http://zp.blakezuniga.com', 'https://zp.blakezuniga.com:8443', 'https://zp.blakezuniga.com.evil.com', 'https://evilzp.blakezuniga.com', 'https://a.zp.blakezuniga.com', 'https://zp.blakezuniga.com/', 'https://ZP.blakezuniga.com'];
+  for (const o of lookalikes) for (const mode of ['mock', 'stripe']) ok(`(4 go-live) look-alike ${o} is denied in ${mode} mode`, !C.__err && C.originAllowed(o, mode) === false);
+  ok('(4 go-live) ORIGINS.exact keeps the three earlier origins and lists zp.blakezuniga.com exactly once; previewHost and mockOnlyDev unchanged', !C.__err && ['https://blakezuniga.com', 'https://www.blakezuniga.com', 'https://bz-zp-preview.pages.dev'].every((o) => C.ORIGINS.exact.includes(o)) && C.ORIGINS.exact.filter((o) => o === ZPO).length === 1 && C.ORIGINS.exact.length === 4 && C.ORIGINS.previewHost === 'bz-zp-preview.pages.dev' && C.ORIGINS.mockOnlyDev.join() === 'localhost,127.0.0.1');
+  ok('(4 go-live) the string zp.blakezuniga.com is typed in ONE shared file (shared/zp-pay-config.js); no function or other shared module repeats it', (() => { const hits = []; for (const dir of ['functions', 'shared']) { const walk = (d) => { for (const e of fs.readdirSync(path.join(root, d), { withFileTypes: true })) { const p = d + '/' + e.name; if (e.isDirectory()) walk(p); else if (/\.(js|mjs)$/.test(e.name) && /(?<![.\w-])zp\.blakezuniga\.com/.test(fs.readFileSync(path.join(root, p), 'utf8'))) hits.push(p); } }; walk(dir); } return hits.join() === 'shared/zp-pay-config.js'; })());
+  // checkout route, mock mode: a request on the zp origin is accepted (200, mock checkout url)
+  const cm = await call(H['zp-checkout'], 'POST', ZPO + '/api/zp-checkout', { ZP_MEMBERS: new FakeKV(), ZP_TOKEN_SECRET: 'proof-golive-token-secret-0123456789abcdef', STRIPE_WEBHOOK_SECRET: 'proof-golive-webhook-placeholder-0123456789' }, { // non-dev host: mock mode needs env secrets (the public mock-only ones are for localhost only)
+ headers: { 'content-type': 'application/json' }, body: JSON.stringify({ plan: 'monthly' }) });
+  ok('(4 go-live) mock mode: POST https://zp.blakezuniga.com/api/zp-checkout -> 200 {url} to the mock checkout page', cm.status === 200 && cm.json && typeof cm.json.url === 'string' && cm.json.url.startsWith('/zp-member/mock-checkout/?session=cs_mock_'), `status ${cm.status} ${cm.text.slice(0, 100)}`);
+  // checkout route, stripe mode (fake fetch): success_url / cancel_url are built on that origin
+  for (const plan of ['monthly', 'lifetime']) {
+    const fk = fakeStripe(stripeResp);
+    globalThis.fetch = fk;
+    const r = await call(H['zp-checkout'], 'POST', ZPO + '/api/zp-checkout', envStripe, { headers: { 'content-type': 'application/json' }, body: JSON.stringify({ plan, email: 'reader@example.com' }) });
+    globalThis.fetch = spyFetch;
+    const post = fk.calls.filter((x) => x.method === 'POST')[0];
+    const f = post ? Object.fromEntries(post.form.entries()) : {};
+    ok(`(4 go-live ${plan}) stripe mode: checkout on https://zp.blakezuniga.com -> 200, success_url = ${ZPO}/zp-member/success/?session_id={CHECKOUT_SESSION_ID}, cancel_url = ${ZPO}/zp-member/notes/?checkout=cancelled`, r.status === 200 && !!post && f.success_url === ZPO + '/zp-member/success/?session_id={CHECKOUT_SESSION_ID}' && f.cancel_url === ZPO + '/zp-member/notes/?checkout=cancelled', `status ${r.status} ${f.success_url} ${f.cancel_url}`);
+  }
+  // (a request URL's origin is always normalised: the trailing-slash and upper-case forms cannot reach the route as a different origin, so only the five distinct origins are sent)
+  for (const o of lookalikes.filter((x) => !/\/$/.test(x) && !/ZP\./.test(x))) {
+    const fk = fakeStripe(sessResp);
+    globalThis.fetch = fk;
+    let r; try { r = await call(H['zp-checkout'], 'POST', o + '/api/zp-checkout', envStripe, { headers: { 'content-type': 'application/json' }, body: JSON.stringify({ plan: 'monthly' }) }); } catch (e) { r = { status: -9 }; }
+    globalThis.fetch = spyFetch;
+    ok(`(4 go-live) stripe checkout from look-alike ${o} -> 403 and NO request reaches Stripe`, r.status === 403 && fk.calls.length === 0, `status ${r.status} calls ${fk.calls.length}`);
+  }
+}
 ok('(4) the client Origin header is never used to build return URLs (success_url host = the request URL host)', true && !/headers\.get\(\s*['"]origin['"]\s*\)/i.test((() => { try { return fs.readFileSync(path.join(root, 'functions/api/zp-checkout.js'), 'utf8'); } catch { return 'headers.get("origin")'; } })()));
 // request validation
 const bad = [
