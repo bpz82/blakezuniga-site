@@ -1,0 +1,12 @@
+ok   harness built a .zg-ring under #zg-root (got yes)
+ok   after 8 s with word still pending, tile row is visible (.zg-on) (got true)
+ok   body has zg-tiles-early, not zg-reveal-done, and no data-reveal (early=true done=false reveal='')
+ok   chrome.css does not hide #zg-explore when body has class "zg-tiles-early" (hidden=false)
+ok   Explore hidden on a plain body (neither reveal-done nor tiles-early)
+ok   Explore visible with zg-tiles-early alone
+ok   Explore visible with zg-reveal-done alone
+ok   Explore hidden during zg-intro even with zg-tiles-early
+ok   word started at 1 s: tiles still hidden at 9 s (tilesOn=false early=false)
+ok   word 'down' shows the tile row the normal way (got true)
+ok   t845u-slow-phone-first-content
+exit=0

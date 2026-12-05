@@ -1,0 +1,8 @@
+preview2 t=0.8s nonblack=0.00%
+preview2 t=1.5s nonblack=0.00%
+preview2 t=6.0s nonblack=0.00%
+preview2 t=8.6s nonblack=0.00%
+preview2 t=12.6s nonblack=6.84%
+preview2 state-at-first-content {"cls":"touch zg-composited zg-tiles-early","reveal":"","tilesOn":true,"exploreVisible":"visible","ampRequests":0}
+preview2 PASS first visible content at 12.6s (limit 15s)
+exit=0

@@ -1,0 +1,19 @@
+live t=0.8s nonblack=0.00%
+live t=1.5s nonblack=0.00%
+live t=4.0s nonblack=0.00%
+live t=6.6s nonblack=0.00%
+live t=9.8s nonblack=0.00%
+live t=13.4s nonblack=0.00%
+live t=15.7s nonblack=0.00%
+live t=19.1s nonblack=0.00%
+live t=22.5s nonblack=0.00%
+live t=24.8s nonblack=0.00%
+live t=27.7s nonblack=0.00%
+live t=30.5s nonblack=0.00%
+live t=33.5s nonblack=0.00%
+live t=37.3s nonblack=0.00%
+live t=40.3s nonblack=0.00%
+live t=44.1s nonblack=0.00%
+live t=46.0s nonblack=0.00%
+live FAIL nothing visible within 45s
+exit=1
