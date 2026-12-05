@@ -51,7 +51,7 @@ const LOAD_MAX_MS = 60000;
 const TAP_PX = 10; // movement below this is a tap, not a swipe
 const INTRO_MS = 900; // slide-in window reported as data-state="intro"
 const REVEAL_FALLBACK_MS = 8000;
-const REVEAL_PENDING_MAX_MS = 180000; // intro-polish: cap on waiting for a live word (phase 'wait') before assuming it hung
+const REVEAL_PENDING_MAX_MS = 0; // t845u (Blake: slow Android showed a black screen): if the ZUNIGA word has not even started REVEAL_FALLBACK_MS after load, show the tiles now (was 180000). A word that has started ('in'/'hold') still holds the tiles until 'down'.
 const GAP = 16; // px between tiles in the row
 
 const entries = new Map(); // id -> entry
@@ -872,7 +872,8 @@ function boot() {
         }
       }
     };
-    setTimeout(fallback, REVEAL_FALLBACK_MS);
+    // t845u: counted from page start (performance.now()), not from this check, so a slow phone's late module start doesn't add to the black screen
+    setTimeout(fallback, Math.max(0, REVEAL_FALLBACK_MS - ((window.performance && performance.now()) || 0)));
     return true;
   };
   if (!check()) timer = setInterval(check, LOAD_POLL_MS);
