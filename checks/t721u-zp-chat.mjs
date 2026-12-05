@@ -233,7 +233,9 @@ const httpErr = (status) => Object.assign(new Error('upstream ' + status), { sta
     const db = await denied.json();
     expect('(d) gate denies by default: 403 with contact', denied.status === 403 && db.kind === 'denied' && db.contact === PERSONA.contactEmail && db.reply.includes(PERSONA.contactEmail), `status ${denied.status}`);
     expect('(d) gate: ZP_CHAT_PREVIEW_OPEN unset/0 still denied', (await checkAccess(req({ message: 'x' }), { ZP_CHAT_PREVIEW_OPEN: '0' }, null)).allowed === false);
-    expect('(d) gate hook null by default in shared/zp-chat-gate.js', M.gate.MEMBERSHIP_CHECK === null);
+    // t839u retarget (Blake OK 11:14 AM ET Dec 5 2026; was: '(d) gate hook null by default in shared/zp-chat-gate.js', M.gate.MEMBERSHIP_CHECK === null):
+    // the hook is wired to the ONE adapter (shared/zp-chat-member.js); with no member session the default gate still denies.
+    expect('(d) gate hook is the one adapter (memberAllowed of shared/zp-chat-member.js) by default, and no session -> denied', M.gate.MEMBERSHIP_CHECK === (await import(rel('shared/zp-chat-member.js'))).memberAllowed && (await checkAccess(req({ message: 'x' }), {})).allowed === false);
     expect('(d) gate: membership hook allowed -> allowed', (await checkAccess(req({ message: 'x' }), {}, async () => ({ allowed: true }))).allowed === true);
     expect('(d) gate: membership hook throwing -> denied', (await checkAccess(req({ message: 'x' }), {}, async () => { throw new Error('x'); })).allowed === false);
 

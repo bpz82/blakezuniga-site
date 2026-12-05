@@ -1,0 +1,18 @@
+ok   the owners import (zp-pay-config, zp-access-prices, zp-chat-persona, zp-theme, site-gold)
+ok   prices: ZP_PRICE.monthlyUsd * 100 === PLANS.monthly.amountCents and lifetimeUsd * 100 === PLANS.lifetime.amountCents — 100/500 vs 10000/50000
+ok   prices: ZP_PRICE keeps exactly its two export keys and stays frozen
+ok   prices: pricingLine() / priceOfferLine() / joinLabel() / priceLabel() all carry the owner numbers
+ok   prices: a changed owner moves the view (PLANS is the only source: ZP_PRICE.lifetimeUsd is computed, not typed)
+ok   prices: PERSONA.pricing (chat) equals the owner
+ok   prices: PERSONA.pricing is frozen
+ok   no second typed amountCents outside the owner
+ok   no typed lifetimeUsd / monthlyUsd number anywhere
+ok   no typed $100 / $500 / monthly: 100 / lifetime: 500 / unit_amount literal in any shipped source (comments stripped)
+ok   the owner holds each amount exactly once (10000 and 50000)
+ok   gold: SITE_GOLD (3D title) equals the theme goldFill — 16760909 vs #ffc04d
+ok   gold: the hex ffc04d is typed only in shared/site-gold.js and shared/zp-theme.js (the html token nodes are generated from the theme)
+ok   gold: in html the hex appears only inside the generated <style id="zp-theme-tokens"> node — zuniga-philosophy/index.html,zp-member/mock-checkout/index.html,zp-member/notes/index.html,zp-member/success/index.html,zp-chat/index.html,emails/zp-24h-access-preview.html,emails/zp-application-received-preview.html,emails/zp-approved-preview.html
+ok   contact: blake@blakezuniga.com is typed only in shared/zp-chat-persona.js — shared/zp-chat-persona.js
+ok   theme: shared/zp-theme.js sha256 is the pinned 78ac70fc... — 78ac70fcf52a088cd5a862705e6ad6875c4976032e2c0e3333e3f093e434ed21
+ok   no merge conflict markers in shared / functions / pages / checks / tools
+PASS proof-zp-price-owner (17/17)

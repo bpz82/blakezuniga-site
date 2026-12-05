@@ -1,0 +1,61 @@
+PASS modules present (shared/zp-chat-ui.js, shared/zp-chat-persona.js)
+PASS (a) beta label is the one word "Beta" (ZP_CHAT_UI.betaLabel)
+PASS (a) beta line is short (<= 40 characters) and says it is for making it better
+PASS (a) report link label is "Report a problem"
+PASS (a) report subject is exactly "Zuniga Philosophy chat report"
+PASS (a) report prompt is a short sentence (<= 60 characters, not empty)
+PASS (a) report limits are tunables: answerChars 300, maxHref 1800
+PASS (b) href starts with mailto:<PERSONA.contactEmail>?subject= (the persona address, never retyped)
+PASS (b) subject decodes to exactly "Zuniga Philosophy chat report"
+PASS (b) to decodes to the persona contact email
+PASS (b) body order: question, answer, sources line, blank line, prompt
+PASS (b) no sources -> the third line is "none"
+PASS (b) round trip: the question (& # ? % non-ASCII, newline, quotes, <b>) decodes byte for byte
+PASS (b) round trip: the answer decodes to the plain answer text
+PASS (b) round trip: the whole body is question + newline + answer + newline + sources + blank line + prompt
+PASS (b) href is printable ASCII with no space, no raw < > " or ' or backtick
+PASS (b) spaces are %20 and newlines are %0A in the href
+PASS (b) long answer: at most 300 characters plus one ellipsis (299)
+PASS (b) long answer: cut at a word boundary (the next character of the reply is a space), never mid-word
+PASS (b) a short answer is kept whole, no ellipsis
+PASS (b) an answer under 300 characters is not cut
+PASS (b) a 400-character word with no space: never a partial word (only the ellipsis, or nothing of it)
+PASS (b) markdown stripped from the answer: no * # ` [ or link URL
+PASS (b) the answer keeps its words once markdown is stripped
+PASS (b) newlines in the reply become spaces in the answer line (one answer line)
+PASS (b) worst case stays under 1800 characters (1196)
+PASS (b) worst case: body still has the three parts in order and the prompt last
+PASS (b) a short question with non-ASCII still round-trips exactly
+PASS (c) sample A: every straight double quote is gone (titles became curly quotes)
+PASS (c) sample A: the titles are curly and match: “The Art of Loving” and “Think and Grow Rich”
+PASS (c) sample A: every curly quoted note text of the input appears byte for byte in the output (ellipsis and inner quotes included)
+PASS (c) sample A: no double space, no space before a newline (the markdown hard breaks are gone)
+PASS (c) sample A: " ... " outside a quote becomes the single ellipsis character (…)
+PASS (c) sample A: no three-dot ellipsis left outside the quoted text
+PASS (c) sample A: no straight apostrophe outside the quoted text
+PASS (c) sample A: no word changed (letters and digits equal to the input)
+PASS (c) sample A: displayText is idempotent
+PASS (c) sample (b) Meditations quote is unchanged
+PASS (c) sample (c) sources line has no quotes and is unchanged
+PASS (c) sample (d) "(note 2)" tag after a quote is dropped; the quote and its full stop stay
+PASS (c) numbered note tags "[2]" are dropped too
+PASS (c) apostrophes outside quotes become the curly apostrophe (Blake’s, isn’t)
+PASS (c) a single-quoted word outside quotes gets curly single quotes
+PASS (c) inside a curly quote, straight quotes and apostrophes are not touched
+PASS (c) double spaces outside quotes collapse to one; inside a quote they stay
+PASS (c) "Infantile love ..." inside its quote keeps the three dots (verbatim)
+PASS (c) spaced " ... " outside a quote -> " … "
+PASS (c) the markup sample from the escaping rows is unchanged (no quote conversion inside attributes)
+PASS (c) *Title* becomes an italic segment (the EM path), with no asterisks left in the text
+PASS (c) a lone asterisk (2 * 3) is not italic and keeps its character
+PASS (c) plain reply is one plain segment (no em)
+PASS (c) displayText is idempotent on mixed input
+PASS (d) shared/zp-chat-ui.js adds no HTML sink (innerHTML / outerHTML / insertAdjacentHTML / document.write)
+PASS (d) the report href is built with encodeURIComponent (every part encoded)
+PASS (d) no contact email literal in the panel code (PERSONA.contactEmail is read)
+PASS (e) a lone surrogate in the question or reply does not throw and the href is still printable ASCII
+PASS (e) private-use marker characters from model text are dropped, not turned into italic
+PASS (e) "..." without a space before it is NOT an ellipsis rule (only spaced " ... " is)
+PASS (e) the sources line in the report body goes through the same display rules
+
+PASS t754u-zp-chat-beta: 59 passed, 0 failed

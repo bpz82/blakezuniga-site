@@ -1,0 +1,11 @@
+PASS real index builds (exit 0)
+info books 34 passages 2380
+info q1 covered true hits 12 ids-with-discipline meditations-n0011,the-second-mountain-n0069,38-letters-from-rockefeller-to-his-son-n0250,millionaire-next-door-n0021,how-to-outwit-the-devil-n0120,millionaire-next-door-n0001,greenlights-n0020,extras-n0026,think-and-grow-rich-n0390,how-to-outwit-the-devil-n0142,how-to-outwit-the-devil-n0093,atlas-shrugged-n0048
+PASS (1) "What do the notes say about discipline?" is covered
+PASS (1) at least one hit passage contains the word discipline (by id)
+PASS (2) no book title/author and no passage mentions Seneca
+info q2 covered false hits 12
+PASS (2) "What does Seneca say about time?" is NOT covered
+info (3) hybrid hits 12, holding the word time 9
+PASS (3) "What does Seneca say about time?" is answered from the notes (covered, >= 3 hits, at least one hit on time)
+PASS t721u-zp-chat-realnotes (6 checks)

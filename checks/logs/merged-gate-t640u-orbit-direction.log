@@ -1,0 +1,26 @@
+root /workspace/website/preview-zp-merged
+ok   (S) zp-orbit.js: createOrbit(NOTEBOOK_ORBIT = { ...GUITAR_ORBIT, frame: 'object' }) from shared/orbit.js, pitch not nulled, no yaw / drag / spin maths of its own
+ok   (N) idle 0-30 s: notebook camera x = -guitar camera x (mirrored about the look target), y / z / pitch equal, 1800 frames — max |zp.x + guitar.x| 0.00e+0, max |dy|,|dz| 0.00e+0, pitch same true, x sign relation -1 at |guitar.x| 70.488
+ok   (N) mouse drag +120 px (12 x 10), 3 s settle, then idle 10 s: notebook camera x = -guitar camera x (mirrored about the look target), y / z / pitch equal, 852 frames — max |zp.x + guitar.x| 0.00e+0, max |dy|,|dz| 0.00e+0, pitch same true, x sign relation -1 at |guitar.x| 21.281
+ok   (N) touch drag +120 px (12 x 10), 3 s settle, then idle 10 s: notebook camera x = -guitar camera x (mirrored about the look target), y / z / pitch equal, 852 frames — max |zp.x + guitar.x| 0.00e+0, max |dy|,|dz| 0.00e+0, pitch same true, x sign relation -1 at |guitar.x| 38.494
+ok   (N) touch drag -80 px + vertical 60 px (pitch kept), idle 6 s: notebook camera x = -guitar camera x (mirrored about the look target), y / z / pitch equal, 434 frames — max |zp.x + guitar.x| 0.00e+0, max |dy|,|dz| 0.00e+0, pitch same true, x sign relation -1 at |guitar.x| 29.055
+ok   Playwright available
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+browserType.launch: Executable doesn't exist at /tmp/xdg-cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell
+╔════════════════════════════════════════════════════════════╗
+║ Looks like Playwright was just installed or updated.       ║
+║ Please run the following command to download new browsers: ║
+║                                                            ║
+║     npx playwright install                                 ║
+║                                                            ║
+║ <3 Playwright Team                                         ║
+╚════════════════════════════════════════════════════════════╝
+    at /workspace/website/preview-zp-merged/checks/t640u-orbit-direction.mjs:368:39 {
+  log: [],
+  name: 'Error'
+}
+
+Node.js v24.22.1

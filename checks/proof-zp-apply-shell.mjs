@@ -283,7 +283,8 @@ const formSrc = rd('shared/zp-apply-form.js');
 t('consent line present exactly once (form copy, EXACT)', countOf(formSrc, CONSENT) === 1, String(countOf(formSrc, CONSENT)));
 t('paragraph label present exactly once (form copy, EXACT)', countOf(formSrc, PARA) === 1, String(countOf(formSrc, PARA)));
 t('consent line is not re-typed in any other file', [FN, 'shared/zp-apply-validate.js', 'shared/zp-email-check.js', 'shared/zp-access-offer.js', EMAIL, RENDER, LANDING, PREVIEW].every((f) => !/By entering your number/.test(rd(f))));
-t('success / failure copy present once each (form)', countOf(formSrc, "You're in the queue") === 1 && countOf(formSrc, "Couldn't send that right now, please try again.") === 1);
+// pt836u retarget (Blake OK 11:14 AM ET Dec 5 2026; was: countOf(formSrc, "You're in the queue") === 1): same strictness, the new success copy, present exactly once
+t('success / failure copy present once each (form)', countOf(formSrc, 'We got your request and will reach out soon.') === 1 && countOf(formSrc, "Couldn't send that right now, please try again.") === 1);
 t('t733u MC: the gold submit label is COPY.submit \'Submit Application\' (once); the form never types the cover label \'Apply for Access\' (the title still reads the page button)', countOf(formSrc, "submit: 'Submit Application'") === 1 && /text: COPY\.submit/.test(formSrc) && !/'Apply for Access'/.test(formSrc) && /trigger\.textContent/.test(formSrc));
 t('form: honeypot is aria-hidden, tabindex -1, named website', /tabindex:\s*-1/.test(formSrc) && /'aria-hidden':\s*'true'/.test(formSrc) && /HONEYPOT_FIELD/.test(formSrc));
 t('form: field order phone, email, name, paragraph', /phone\.wrap,\s*email\.wrap,\s*name\.wrap,\s*paragraph\.wrap/.test(formSrc));
@@ -309,7 +310,7 @@ if (!SHARED_NEW.every(exists)) {
 } else {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'zp-apply-popout-'));
   fs.mkdirSync(path.join(tmp, 'shared'), { recursive: true });
-  for (const f of [...SHARED_NEW, 'shared/zp-theme.js'].filter(exists)) fs.copyFileSync(rel(f), path.join(tmp, f));   // t727u MC: + the theme the form imports (when present)
+  for (const f of [...SHARED_NEW, 'shared/zp-theme.js', 'shared/zp-email-personalize.js'].filter(exists)) fs.copyFileSync(rel(f), path.join(tmp, f));   // t727u MC: + the theme the form imports (when present); pt836u (Blake OK 11:14 AM ET Dec 5 2026): + the personalization module the form imports
   const flipped = formSrc.replace('  enabled: true,', '  enabled: false,');
   t('enabled flag line found exactly once', countOf(formSrc, '  enabled: true,') === 1);
   fs.writeFileSync(path.join(tmp, 'shared/zp-apply-form.js'), flipped);

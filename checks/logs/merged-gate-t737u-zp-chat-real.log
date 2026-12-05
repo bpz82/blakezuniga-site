@@ -1,0 +1,49 @@
+info data: passages 2380 vectors 2380x768 model EMBED.model floor 0.6320 pool 110
+PASS vectors unpack and are bound to this index (count + idsHash)
+PASS query vectors unpack; every check question and probe has one
+info BM25-only "What do the notes say about love?": covered true relevant 12/12 ids the-art-of-loving-n0046,tough-n0014,the-art-of-loving-n0066,the-art-of-loving-n0049,the-art-of-loving-n0050,extras-n0018,the-art-of-loving-n0038,think-and-grow-rich-n0263,the-art-of-loving-n0047,the-art-of-loving-n0048,the-art-of-loving-n0061,the-art-of-loving-n0060
+info hybrid "What do the notes say about love?": covered true relevant 12/12 ids the-art-of-loving-n0046,think-and-grow-rich-n0263,the-art-of-loving-n0066,the-art-of-loving-n0038,the-art-of-loving-n0050,the-art-of-loving-n0047,the-art-of-loving-n0048,the-art-of-loving-n0049,the-art-of-loving-n0053,the-art-of-loving-n0026,how-to-outwit-the-devil-n0058,the-art-of-loving-n0051
+PASS (1) hybrid "What do the notes say about love?" covered with >= 3 relevant hits (stem or above the floor)
+info BM25-only "What do the notes say about loneliness?": covered true relevant 5/5 ids the-second-mountain-n0124,greenlights-n0029,the-art-of-loving-n0007,the-art-of-loving-n0024,the-art-of-loving-n0006
+info hybrid "What do the notes say about loneliness?": covered true relevant 12/12 ids the-art-of-loving-n0007,the-second-mountain-n0124,think-and-grow-rich-n0315,greenlights-n0029,meditations-n0031,meditations-n0069,the-art-of-loving-n0024,38-letters-from-rockefeller-to-his-son-n0029,the-art-of-loving-n0006,meditations-n0010,how-to-win-friends-and-influence-people-n0027,meditations-n0047
+PASS (1) hybrid "What do the notes say about loneliness?" covered with >= 3 relevant hits (stem or above the floor)
+info BM25-only "What do the notes say about grief?": covered true relevant 1/1 ids meditations-n0052
+info hybrid "What do the notes say about grief?": covered true relevant 12/12 ids meditations-n0052,meditations-n0086,chronicles-volume-1-n0016,meditations-n0077,think-and-grow-rich-n0262,38-letters-from-rockefeller-to-his-son-n0352,take-me-home-blurb,cant-hurt-me-blurb,38-letters-from-rockefeller-to-his-son-n0029,far-and-away-n0023,the-wealthy-gardener-n0087,the-art-of-loving-n0044
+PASS (1) hybrid "What do the notes say about grief?" covered with >= 3 relevant hits (stem or above the floor)
+info BM25-only "What do the notes say about death and mortality?": covered false relevant 6/6 ids men-are-from-mars-women-are-from-venus-n0010,greenlights-n0105,the-art-of-loving-n0012,the-second-mountain-n0104,meditations-n0064,greenlights-n0006
+info hybrid "What do the notes say about death and mortality?": covered true relevant 12/12 ids meditations-n0064,the-wealthy-gardener-n0079,think-and-grow-rich-n0230,38-letters-from-rockefeller-to-his-son-n0352,38-letters-from-rockefeller-to-his-son-n0319,38-letters-from-rockefeller-to-his-son-n0029,cant-hurt-me-blurb,meditations-n0041,38-letters-from-rockefeller-to-his-son-n0022,meditations-n0070,think-and-grow-rich-n0262,moonwalking-with-einstein-n0018
+PASS (1) hybrid "What do the notes say about death and mortality?" covered with >= 3 relevant hits (stem or above the floor)
+info BM25-only "What do the notes say about courage?": covered true relevant 12/12 ids the-second-mountain-n0090,the-second-mountain-n0091,think-and-grow-rich-n0277,38-letters-from-rockefeller-to-his-son-n0174,38-letters-from-rockefeller-to-his-son-n0311,the-wealthy-gardener-n0002,the-wealthy-gardener-n0077,think-and-grow-rich-n0270,the-fountainhead-n0019,greenlights-n0118,how-to-outwit-the-devil-n0001,think-and-grow-rich-n0247
+info hybrid "What do the notes say about courage?": covered true relevant 12/12 ids the-second-mountain-n0090,38-letters-from-rockefeller-to-his-son-n0311,think-and-grow-rich-n0277,think-and-grow-rich-n0270,38-letters-from-rockefeller-to-his-son-n0346,atlas-shrugged-n0067,the-wealthy-gardener-n0002,how-to-outwit-the-devil-n0001,the-wealthy-gardener-n0077,greenlights-n0118,the-second-mountain-n0091,38-letters-from-rockefeller-to-his-son-n0174
+PASS (1) hybrid "What do the notes say about courage?" covered with >= 3 relevant hits (stem or above the floor)
+info BM25-only "What do the notes say about forgiveness?": covered true relevant 1/1 ids the-second-mountain-n0078
+info hybrid "What do the notes say about forgiveness?": covered true relevant 12/12 ids the-second-mountain-n0078,meditations-n0047,meditations-n0069,cant-hurt-me-blurb,meditations-n0086,take-me-home-n0052,38-letters-from-rockefeller-to-his-son-n0352,greenlights-n0105,38-letters-from-rockefeller-to-his-son-n0315,the-art-of-loving-n0044,meditations-n0067,meditations-n0041
+PASS (1) hybrid "What do the notes say about forgiveness?" covered with >= 3 relevant hits (stem or above the floor)
+info BM25-only FAILS (not covered or < 3 relevant hits): grief, death and mortality, forgiveness
+info BM25-only "What does Marcus Aurelius say about anger?": covered true hits 12
+info hybrid "What does Marcus Aurelius say about anger?": covered true relevant 12/12
+PASS (1b) hybrid "What does Marcus Aurelius say about anger?" covered with >= 3 hits by Marcus Aurelius
+info BM25-only "What does David Goggins say about suffering?": covered true hits 12
+info hybrid "What does David Goggins say about suffering?": covered true relevant 4/12
+PASS (1b) hybrid "What does David Goggins say about suffering?" covered with >= 3 hits by David Goggins
+info BM25-only "What do the notes say about Meditations?": covered true hits 12
+info hybrid "What do the notes say about Meditations?": covered true relevant 12/12
+PASS (1b) hybrid "What do the notes say about Meditations?" covered with >= 3 hits from Meditations
+info BM25-only "What does Seneca say about time?": covered false hits 12
+info hybrid "What does Seneca say about time?": covered true relevant 9/12
+PASS (1b) hybrid "What does Seneca say about time?" covered with >= 3 hits holding the stem time
+PASS (2) all 293 off-topic probes stay uncovered with the guard and the anchor rule (113 by the guard)
+PASS (2) calibration: the anchors are bound to this calibration (count, topical split, probe-text hash)
+info calibration minCosine 0.63196 anchors topical 199 off 180 topicalKept 185/194 accepted (LOO on probes)
+info off-topic probes BM25-only covers (false positives the hybrid must reject): 31 ids 3,20,27,36,48,52,59,65,67,68,75,80,83,87,91,92,95,96,150,155,157,160,168,170,171,178,200,223,237,281,288
+info topical probes (TOPICAL_PROBES) the semantic floor rejects: 9/199 ids 26,31,32,44,98,102,105,119,144; of these BM25 alone would cover 3 ids 26,102,105
+info check questions (CHECK_QUESTIONS) the semantic floor rejects: 0/6 ids -; of these BM25 alone would cover 0 ids -
+PASS (3) pool has 110 questions (>= SUGGEST.poolMin 40)
+PASS (3) pool mixes kinds theme + author + book (theme,author,book)
+PASS (3) no pool question hits the blocklist (cost, price, access, join, membership, personal words)
+PASS (3) no pool question is a set answer (matchSetAnswer === null)
+PASS (3) no duplicate questions
+PASS (3) every pool question is derived from the notes (a mined theme / author / book candidate): 0 unknown
+PASS (3) every pool question re-verifies with >= 3 related hits (hybrid, stored vectors): 0 fail
+PASS (4) pickSuggestions twice with different rngs -> different sets of 3 distinct pool questions
+PASS t737u-zp-chat-real (22 checks)

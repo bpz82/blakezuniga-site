@@ -1,0 +1,31 @@
+PASS (a) models/guitar.skin.js (base assets/) + shared/skin.js resolveSkin load
+PASS (a) index.html loads the guitar textures through loadSkin(THREE, GUITAR_SKIN, { tier: MOBILE, ... })
+PASS (b) MOBILE top: assets/phone/top-1536-q90.webp exists
+     top: phone/top-1536-q90.webp 1535x1902 166740 bytes
+PASS (b) MOBILE wood: assets/phone/wood-768.webp exists
+     wood: phone/wood-768.webp 768x951 11608 bytes
+PASS (b) MOBILE maple: assets/maple.jpg exists
+     maple: maple.jpg 256x1024 35610 bytes
+PASS (b) MOBILE headFace: assets/phone/headstock-face-sym.webp exists
+     headFace: phone/headstock-face-sym.webp 512x1250 51114 bytes
+PASS (b) MOBILE knobVol: assets/knob-volume.jpg exists
+     knobVol: knob-volume.jpg 512x512 25682 bytes
+PASS (b) MOBILE knobTone: assets/knob-tone.jpg exists
+     knobTone: knob-tone.jpg 512x512 23138 bytes
+PASS (b) MOBILE knobSkirt: assets/knob-skirt.jpg exists
+     knobSkirt: knob-skirt.jpg 1024x64 9576 bytes
+PASS (b) MOBILE label1225: assets/label-1225.jpg exists
+     label1225: label-1225.jpg 163x512 16411 bytes
+PASS (b) MOBILE labelBPZ: assets/label-bpz.jpg exists
+     labelBPZ: label-bpz.jpg 256x512 21439 bytes
+PASS (b) MOBILE top texture present
+PASS (b) top long edge 1902 <= 1902
+PASS (b) top long edge 1902 >= 1500 (not softer than 1536-class)
+PASS (b) top bytes 166740 <= 200000
+PASS (b) top aspect 0.8070 within 0.5% of top-2048-v2.jpg 0.8073
+PASS (b) MOBILE texture memory est. 27.2 MB <= 40 MB
+PASS (c) desktop top is still top-2048-v2.jpg (got top-2048-v2.jpg)
+PASS (d) found strip threshold expression in index.html: (MOBILE ? 2.5e6 : 4e6)
+PASS (d) MOBILE top photo pixels 2919570 >= MOBILE strip threshold 2500000 (must still use the strip uploader)
+PASS (d) desktop strip threshold is still 4e6 (got 4000000)
+ALL PASS

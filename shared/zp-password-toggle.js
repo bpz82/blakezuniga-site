@@ -1,8 +1,9 @@
 /*
  * shared/zp-password-toggle.js (Blake t837u, Dec 5 2026, live testing: "the password page needs an option to SHOW the password while typing").
  * The ONE show/hide-password implementation in ZP. Every password input reuses it; nothing else sets type = 'text' on a password field.
- * Browser ESM, no imports, no window globals, no side effects on import. Pairs with shared/zp-password-toggle.css (structure only, no colour or
- * font literals: the button inherits currentColor and the page's own tokens).
+ * Browser ESM, no imports, no window globals, no side effects on import. Its CSS rules live once, in ZP_PWTOGGLE_CSS below (structure only, no
+ * colour or font literals: the button inherits currentColor and the page's own tokens); shared/zp-password-toggle.css is generated from it.
+ *   ZP_PWTOGGLE_CSS                     the eye's rules as text (the sign-in form appends it to its own <style>; the .css file is built from it)
  *   attachPasswordToggle(input, opts?)  -> { button, show(), hide(), isShown() } | null   one eye <button type="button"> per input, idempotent
  *   watchPasswordInputs(root, opts?)    -> { stop() }   decorates every input[type=password] under root now and every one added later (MutationObserver)
  * Behaviour: a real <button> (keyboard focusable; Enter / Space reach the click handler natively), aria-label 'Show password' / 'Hide password',
@@ -24,6 +25,17 @@ export const ZP_PWTOGGLE = Object.freeze({
   iconEye: 'M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12zm11-3a3 3 0 100 6 3 3 0 000-6z',
   iconEyeOff: 'M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12zm11-3a3 3 0 100 6 3 3 0 000-6zM3 3l18 18',
 });
+
+// The eye's CSS rules, typed ONCE here (structure only: no colour or font literals; the eye inherits currentColor and the page's focus outline;
+// tap target 44 x 44 px inside the field's right edge, the input keeps room for it). Hosts that inject their own <style> (shared/zp-signin-form.js)
+// append this text; shared/zp-password-toggle.css (linked by the notes page) is GENERATED from it by tools/build-zp-password-toggle-css.mjs.
+const W = '.' + ZP_PWTOGGLE.wrapClass, B = '.' + ZP_PWTOGGLE.buttonClass;
+export const ZP_PWTOGGLE_CSS = `${W} { position: relative; display: block; }
+${W} > input { padding-right: 48px; box-sizing: border-box; width: 100%; }
+${B} { position: absolute; top: 50%; right: 0; transform: translateY(-50%); display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; min-width: 44px; min-height: 44px; margin: 0; padding: 0; border: 0; border-radius: 999px; background: transparent; color: inherit; opacity: .7; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+${B}[aria-pressed="true"] { opacity: 1; }
+${B}:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; opacity: 1; }
+`;
 
 function icon(doc, d) {
   const svg = doc.createElementNS(ZP_PWTOGGLE.svgNs, 'svg');

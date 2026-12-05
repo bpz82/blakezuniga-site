@@ -1,0 +1,173 @@
+PASS modules present (shared/zp-chat-ui.js + .css, shared/site-gold.js, zp-chat/index.html)
+PASS (a) notes -> sources line "From: Book, Author" (each book once), contact absent, kept in history
+PASS (a) set -> reply, no sources, no contact
+PASS (a) none -> reply + contact email
+PASS (a) none with contact missing still shows the contact (persona email)
+PASS (a) denied -> calm denial + contact, not kept
+PASS (a) rate -> retry reply, Retry-After 7 s read, no contact
+PASS (a) Retry-After as an HTTP date is read
+PASS (a) invalid -> the reply, no contact
+PASS (a) unavailable -> calm line + contact
+PASS (a) network -> calm line (PERSONA.copy.unavailable) + contact, no raw error
+PASS (a) timeout -> calm line (PERSONA.copy.unavailable) + contact, no raw error
+PASS (a) json -> calm line (PERSONA.copy.unavailable) + contact, no raw error
+PASS (a) aborted -> calm line (PERSONA.copy.unavailable) + contact, no raw error
+PASS (a) a body that is not the contract -> calm line + contact (never shows it)
+PASS (a) a contact that is not an email falls back to the persona email
+PASS (a) reply clipped to LIMITS.maxReplyChars
+PASS (b) fetch(CHAT_API.path, {method: CHAT_API.method}) with a JSON content type
+PASS (b) body is {message, history}; history trimmed to LIMITS.maxHistoryTurns (most recent kept)
+PASS (b) a good response returns {status, body}
+PASS (b) fetch throws -> {error:"network"}
+PASS (b) non-JSON body -> {error:"json"}
+PASS (b) timeout via AbortController -> {error:"timeout"}
+PASS (b) client timeout is a ZP_CHAT_UI tunable (about 30 s)
+PASS (b) trimHistory drops junk turns and keeps the last N
+PASS (c) mount builds the title, Back link, one tab, list (aria-live polite), labelled input, send button
+PASS (c) opening librarian line (PERSONA.copy.greeting) + the 3 tappable suggestions the endpoint returned
+PASS (c) input maxlength is LIMITS.maxMessageChars (read, not typed)
+PASS (c) no inline colour on the panel root (t727u: the theme owns the light tokens, not site-gold)
+PASS (c) while waiting: input + button disabled, typing line shown
+PASS (c) notes -> reply bubble, sources line, NO contact
+PASS (c) after the reply: input re-enabled, cleared, typing gone, suggestions gone
+PASS (c) none -> reply + a mailto: link to the contact
+PASS (c) denied -> calm denial + mailto
+PASS (c) invalid -> the reply, no contact
+PASS (c) 500 with a non-JSON stack -> calm line + mailto, no raw error, input back on
+PASS (c) fetch throws -> calm line + mailto, no raw error, input back on
+PASS (c) 503 unavailable -> calm line + mailto, no raw error, input back on
+PASS (c) an HTML-looking reply is inserted as TEXT: no IMG / SCRIPT element anywhere, text equals the string
+PASS (c) rate -> retry reply + "ask again" line, input stays disabled for the Retry-After wait
+PASS (c) rate -> input re-enabled after the (capped) wait
+PASS (c) Retry-After 1 -> "You can ask again in 1 seconds" line from ZP_CHAT_UI.retryIn
+PASS (c) ... and the input comes back after 1 s
+PASS (d) enabled:false -> mount adds nothing (no child, no listener), unmount is a no-op
+PASS (d) a tab with enabled:false is not rendered; a tab with no panel is not rendered
+PASS (d) unmount aborts the fetch in flight
+PASS (d) unmount empties el and removes every listener it added
+PASS (d) nothing is drawn after unmount; a second unmount is a no-op
+PASS (e) history sent never exceeds LIMITS.maxHistoryTurns (6); lengths 0,2,4,6,6,6,6,6,6,6,6,6
+PASS (e) history is the most recent turns, user/assistant alternating
+PASS (f) ZP_CHAT_UI has no typed suggestions list
+PASS (f) no question literal in the panel code (no hand-typed or generic suggestion)
+PASS (f) the old generic "How much does access cost?" is gone from the panel
+PASS (f) mount 1 renders exactly the endpoint answer (order kept, textContent)
+PASS (f) mount 2 with a different endpoint answer renders a different set
+PASS (f) one GET per mount to SUGGEST_API.path (contract), same-origin, no body
+PASS (f) empty list -> no suggestions block at all (no generic fallback), greeting still shown
+PASS (f) HTTP 500 -> no suggestions block at all (no generic fallback), greeting still shown
+PASS (f) HTTP 403 (gate) -> no suggestions block at all (no generic fallback), greeting still shown
+PASS (f) non-JSON body -> no suggestions block at all (no generic fallback), greeting still shown
+PASS (f) ok:false body -> no suggestions block at all (no generic fallback), greeting still shown
+PASS (f) network error -> no suggestions block at all (no generic fallback), greeting still shown
+PASS (f) a markup-looking suggestion is text only (no element made from it)
+PASS (f) tapping a fetched suggestion asks exactly that question, then the block goes away
+PASS (f) suggestions that arrive after the first question are not drawn
+PASS (f) unmount aborts the suggestions request and draws nothing after
+PASS (f) blocklist: cost / access / price questions never come out of pickSuggestions
+      endpoint path: 19 hit(s)
+        check   checks/REGISTRY.md:48
+        check   checks/proof-zp-button.mjs:225
+        check   checks/proof-zp-chat-member.mjs:59
+        check   checks/t721u-zp-chat-ui-browser.mjs:3
+        check   checks/t721u-zp-chat.mjs:89
+        check   checks/t721u-zp-chat.mjs:260
+        check   checks/t721u-zp-chat.mjs:290
+        check   checks/t721u-zp-chat.mjs:352
+        check   checks/t737u-zp-chat-semantic.mjs:306
+        check   checks/t770u-zp-chat-sage.mjs:310
+        check   checks/t779u-zp-chat-log.mjs:161
+        check   checks/t779u-zp-chat-log.mjs:241
+        check   checks/t780u-zp-chat-grounded.mjs:338
+        check   checks/t780u-zp-chat-grounded.mjs:411
+        check   checks/t780u-zp-chat-grounded.mjs:681
+        check   checks/t780u-zp-chat-grounded.mjs:800
+        comment functions/api/zp-chat.js:1
+        owner   shared/zp-chat-contract.js:15
+        comment tools/zp-og-app-browser.mjs:7
+PASS (g) endpoint path: code literal only in shared/zp-chat-contract.js
+      contact email: 10 hit(s)
+        check   checks/REGISTRY.md:46
+        check   checks/proof-zp-chat-member.mjs:102
+        check   checks/proof-zp-price-owner.mjs:67
+        check   checks/t721u-zp-chat.mjs:136
+        check   checks/t721u-zp-chat.mjs:249
+        check   checks/t759u-zp-chat-tune.mjs:95
+        check   checks/t770u-zp-chat-sage.mjs:182
+        owner   shared/zp-chat-persona.js:10
+        KNOWN   widgets.js:12
+        KNOWN   widgets.js:156
+PASS (g) contact email: code literal only in shared/zp-chat-persona.js (+ 2 listed KNOWN duplicate line(s))
+      max message length: 5 hit(s)
+        check   checks/proof-zp-members-app.mjs:430
+        check   checks/t721u-zp-chat.mjs:259
+        owner   shared/zp-chat-limits.js:12
+        owner   shared/zp-chat-limits.js:14
+        KNOWN   shared/zp-chat-persona.js:27
+PASS (g) max message length: code literal only in shared/zp-chat-limits.js (+ 1 listed KNOWN duplicate line(s))
+      site gold: 31 hit(s)
+        check   checks/REGISTRY.md:82
+        check   checks/REGISTRY.md:90
+        check   checks/REGISTRY.md:110
+        check   checks/logs/sim-apply-shell-copylist-retarget.mjs.txt:122
+        check   checks/logs/sim-apply-shell-copylist-retarget.mjs.txt:398
+        check   checks/proof-zp-apply-addon.mjs:9
+        check   checks/proof-zp-apply-addon.mjs:107
+        check   checks/proof-zp-apply-addon.mjs:155
+        check   checks/proof-zp-apply-shell.mjs:122
+        check   checks/proof-zp-apply-shell.mjs:399
+        check   checks/proof-zp-gold-gif.mjs:222
+        check   checks/proof-zp-light.mjs:11
+        check   checks/proof-zp-light.mjs:67
+        check   checks/proof-zp-light.mjs:69
+        check   checks/proof-zp-light.mjs:75
+        check   checks/proof-zp-light.mjs:76
+        check   checks/proof-zp-light.mjs:110
+        check   checks/proof-zp-light.mjs:319
+        check   checks/proof-zp-members-app.mjs:503
+        check   checks/t721u-zp-chat-ui.mjs:415
+        KNOWN   emails/zp-24h-access-preview.html:10
+        KNOWN   emails/zp-application-received-preview.html:10
+        KNOWN   emails/zp-approved-preview.html:10
+        owner   shared/site-gold.js:7
+        comment shared/zp-theme.js:24
+        KNOWN   shared/zp-theme.js:41
+        KNOWN   zp-chat/index.html:15
+        KNOWN   zp-member/mock-checkout/index.html:13
+        KNOWN   zp-member/notes/index.html:16
+        KNOWN   zp-member/success/index.html:13
+        KNOWN   zuniga-philosophy/index.html:22
+PASS (g) site gold: code literal only in shared/site-gold.js (+ 9 listed KNOWN duplicate line(s))
+PASS (g) shared/gold-title.js reads SITE_GOLD (GOLD_TITLE.color is not retyped)
+PASS (h) page is thin: one module script with exactly one mount(...) call
+PASS (h) page loads only same-origin files (no http(s):// URL in src/href, no importmap, no analytics)
+PASS (h) panel: no HTML sinks (innerHTML / outerHTML / insertAdjacentHTML / document.write / eval)
+PASS (h) no window.__ name and no new global in the page or the panel
+PASS (h) no secret / engine detail in client code (GROQ, gsk_, engine, workers-ai)
+PASS (h) panel imports only the contract, persona, limits, the markdown subset and the chat tokens (t770u) and the theme (t727u: theme replaces site-gold) and (t807u RE-TARGET: one more, the curated Ask suggestion owner, data only) ./zp-ask-suggestions.js
+PASS (h) css: @font-face Zuniga Mission from assets/fonts/ZunigaMission-Regular-v3.woff2
+PASS (h) css: reading + UI text use the theme body stack; only .zpc-title uses the title stack
+PASS (h) css: .zpc-reply and .zpc-sources use the reading stack; never Georgia / Charter / Mulish / Iowan
+PASS (h) css: 100svh, safe-area, 16px input, reduced motion stops the grain and the typing pulse
+PASS (h) entry-hook note is in the module header; nothing registered in widget-ids.js
+PASS (t754u) the greeting has NO "Report a problem" link
+PASS (t754u) beta label + line: exactly one <p class="zpc-beta"> with the tag and the line from ZP_CHAT_UI
+PASS (t754u) beta sits near the tabs: after the tab bar, before the panel (not inside the panel)
+PASS (t754u) beta is not a title (no h1 / h2 / h3 in it)
+PASS (t754u) answer kind notes: one "Report a problem" link, mailto to the persona address, subject exact
+PASS (t754u) answer kind none: one "Report a problem" link, mailto to the persona address, subject exact
+PASS (t754u) answer kind denied: one "Report a problem" link, mailto to the persona address, subject exact
+PASS (t754u) answer kind invalid: one "Report a problem" link, mailto to the persona address, subject exact
+PASS (t754u) answer kind 503 unavailable: one "Report a problem" link, mailto to the persona address, subject exact
+PASS (t754u) answer kind 500 non-JSON: one "Report a problem" link, mailto to the persona address, subject exact
+PASS (t754u) answer kind network: one "Report a problem" link, mailto to the persona address, subject exact
+PASS (t754u) answer kind set: one "Report a problem" link, mailto to the persona address, subject exact
+PASS (t754u) answer kind rate (429): one "Report a problem" link, mailto to the persona address, subject exact
+PASS (t754u) the link sits inside the answer bubble, after the "From:" sources line
+PASS (t754u) the link body starts with the question, then the answer, then the sources line (decoded)
+PASS (t754u) while the reply is loading: the typing line shows and NO report link exists yet
+PASS (t754u) the link appears once the answer is drawn
+PASS (t754u) DOM reply: titles are curly, the note quote is untouched, no double spaces, "..." -> ellipsis (displayText)
+PASS (t754u) DOM reply: *Title* is an <em> element with the title text, no asterisks left
+
+PASS t721u-zp-chat-ui: 102 passed, 0 failed

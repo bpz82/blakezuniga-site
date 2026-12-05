@@ -1,0 +1,42 @@
+PASS module shared/zp-library-exclusions.js exports the frozen list, isExcludedBook, excludedRuleFor, filterExcludedBooks
+PASS module is dependency free (no import statement) so node tools and the browser can load it
+PASS "Born of This Land" matches, with its subtitle, any case, curly or straight
+PASS BOTH spellings Solomeo and Solomelo match (title), and the id the-dream-of-solomelo matches
+PASS "Ogilvy Unpublished" and "Scientific Advertising" match (at the start, subtitle ok)
+PASS "Founders Notes" matches as a contains rule: Founders Notes, Founder's Notes, Founders' Notes, curly apostrophes, inside a longer title
+PASS near misses are NOT matched (Advertising, Ogilvy on Advertising, Unpublished Ogilvy, The Dream of Solomon, Founders, Notes from the Founders, Born Free, Scientific Advertisingly, Scientific American)
+PASS a title that merely CONTAINS an at-start phrase later is not matched (A Tribute to Scientific Advertising)
+PASS filterExcludedBooks: kept / removed{id,title,rule}, input order and input unchanged
+PASS isExcludedBook agrees with excludedRuleFor
+PASS buildIndex drops the excluded books before any passage: no excluded book, no passage of one, authors derive from kept books
+PASS buildIndex keeps every old behaviour: journal aside excluded, blurb + quotes kept, counts are the KEPT books only
+PASS buildIndex reports per excluded book {id,title,rule,notesRemoved,passagesRemoved} and the kept totals
+PASS buildIndex with no excluded book removes nothing (same index as the books alone)
+PASS subset reuse: exit 0 and the new index holds no excluded book / passage (13 passages of 22 stored)
+PASS subset reuse: ZERO passage embeddings (no passage embed text was sent to the embedder) and the log says SUBSET
+PASS subset reuse: every row of the new .bin is BYTE-IDENTICAL to the stored row of the same id, in the new order
+PASS subset reuse: header count + idsHash recomputed, the file unpacks and is bound to the new index
+PASS subset reuse: all five output files are written, the embedded: line reports 13 reused passages
+PASS changed passage text: exactly that passage is re-embedded (reported), the other 12 are selected byte for byte
+PASS changed book title (embed text of its passages): those 4 passages are re-embedded, never silently reused
+PASS not a subset (a new passage id): the old behaviour applies, all 14 passages are embedded and the reason is printed
+PASS previous model differs: nothing is selected, everything is embedded
+PASS previous vectors not bound to the previous index (idsHash): not reused
+PASS identical index: the original byte-copy reuse still applies (REUSED)
+PASS --no-network with the query vectors stored and a SUBSET of passages: exit 0, no embedding at all, rows byte-identical
+PASS --no-network when queries are NOT stored: fails closed, exit 4, nothing written
+PASS --no-network with a CHANGED passage: fails closed (exit 4, 1 passage would need embedding), nothing written
+PASS --no-eval-queries: the eval question is neither embedded nor stored; without the flag it is stored (and nothing else differs in count)
+PASS --skip-unstored-candidates needs --no-network (usage exit 2); with it the run reports "dropped N" and still exits 0 when everything else is stored
+PASS guard terms: titles, rule phrases, and people with NO kept book (full name + surname >= 5 letters); a kept author is exempt
+PASS guard violations: word matching only ("advertising" as a theme is fine, "Hopkins" as a person is not, "Hopkinsville" is not)
+PASS guard: a pool / calibration question naming an excluded title fails the run with exit 5 and writes NOTHING
+PASS guard: a clean run prints the guard line (questions checked, none named)
+PASS loader rejects a book question whose title is an excluded book (all five titles, both spellings), with a clear error
+PASS loader rejects an author question whose author belongs only to excluded books (Ogilvy, Hopkins, Cucinelli, Chung Ju Yung)
+PASS loader still accepts a normal author / book question and a THEME question that only mentions advertising
+PASS repo eval fixtures: no author / book question names an excluded book or person (14 removed, the rest and their ids kept)
+PASS repo eval fixtures: no question TEXT names an excluded title or person (word match: Ogilvy, Hopkins, Cucinelli, Solomeo/Solomelo, Chung Ju Yung, Born of this Land, Scientific Advertising, Ogilvy Unpublished)
+PASS repo eval fixtures: still >= 300 questions, unique ids, ids not renumbered (the per-book >= 2 rule is in t754u-zp-chat-eval)
+SKIP real rows (regenerated private data vs the previous data) (private data absent: new zp-chat-data-t756u / old zp-chat-data)
+PASS t756u-zp-chat-exclude 40 PASS 0 FAIL

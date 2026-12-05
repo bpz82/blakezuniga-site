@@ -261,7 +261,9 @@ section('10. sending is ON in ZP_MAIL (t640u) but the renderer and preview send 
 t('ZP_MAIL.sending is true (the one switch, shipped ON by t640u; the renderer and the preview below still send nothing)', !MAIL.__err && MAIL.ZP_MAIL && MAIL.ZP_MAIL.sending === true);
 t('the renderer and the preview send nothing (no sendMail / deliverEmail / provider URL / Authorization)', [RENDER, PREVIEW].every((f) => !/sendMail|deliverEmail|api\.resend|Authorization/.test(rd(f))));
 t('the preview makes one fetch only (its own template; no outside request)', (pre.match(/fetch\(/g) || []).length === 1);
-t('the apply endpoint is the same: the sending-off branch still answers the mocked reply and renders nothing', /if \(!ZP_MAIL\.sending\) \{[\s\S]{0,200}ZP_APPLY_API\.stub/.test(rd('functions/api/zp-apply.js')) && !/zp-application-received/.test(rd('functions/api/zp-apply.js')));
+// pt836u retarget (Blake OK 11:14 AM ET Dec 5 2026; was: '...the apply endpoint is the same...' with !/zp-application-received/ on zp-apply.js): Email 1 is now wired on apply.
+// Same strictness: clause 1 kept verbatim, and the Email 1 reference must sit AFTER the sending-off branch, so the off-branch still renders nothing.
+t('the apply endpoint: the sending-off branch still answers the mocked reply and renders nothing (Email 1 is referenced only after that branch)', (() => { const s = rd('functions/api/zp-apply.js'); const code = s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, ''); const off = code.search(/if \(!ZP_MAIL\.sending\) \{/); const ref = code.search(/deliverApplicationReceived\(/); return /if \(!ZP_MAIL\.sending\) \{[\s\S]{0,200}ZP_APPLY_API\.stub/.test(s) && off > -1 && ref > off && code.indexOf("zp-application-received.render.mjs") > -1; })());
 t('no new window.__ global in any file of this step (the renderer, the template, the preview)', [RENDER, TEMPLATE, PREVIEW].every((f) => !/window\.__/.test(rd(f))));
 t('the preview assigns no window property (no global of any name)', !/window\.[A-Za-z_$][\w$]*\s*=/.test(pre));
 

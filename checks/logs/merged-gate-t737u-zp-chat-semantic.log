@@ -1,0 +1,404 @@
+PASS modules present (shared/zp-chat-embed.js, -suggest.js, -calibration-probes.js, functions/api/zp-chat-suggest.js, zp-embed.js, tools/zp-chat-deploy-data.mjs)
+PASS (a) packed size = 16-byte header + count x (4 + dims)
+PASS (a) unpack reads header: version, dims, count, idsHash
+PASS (a) int8 roundtrip: every component within scale/2 (worst 6.16e-4 <= 6.17e-4)
+PASS (a) int8 roundtrip: cosine(original, dequantized) >= 0.999 (worst 0.99995)
+PASS (a) cosineAll matches exact float cosine within 0.005 (worst 0.00061)
+PASS (a) cosineAll with the wrong dims -> null
+PASS (a) topK = the 5 best by score (ties by index)
+PASS (a) topK floor drops everything below it
+PASS (a) unpack: bad magic -> null, truncated -> null, empty -> null, junk -> null
+PASS (a) unpack: other format version -> null
+PASS (a) base64 roundtrip is exact
+PASS (a) generated vectors module is `export default "<base64>"` and says it is generated
+PASS (a) empty vectors module exports '' (BM25 only)
+PASS (a) embedQuery calls env.AI.run(EMBED.model, {text:[question]}) once; input keys exactly [text]
+PASS (a) embedQuery returns a Float32Array of EMBED.dims
+PASS (a) embedQuery: no binding -> null
+PASS (a) embedQuery: binding throws -> null (never throws)
+PASS (a) embedQuery: wrong dims -> null
+PASS (a) embedQuery: malformed output (no data / NaN) -> null
+PASS (a) embedQuery: EMBED.enabled false -> null, no call
+PASS (a) embedQuery: a hanging binding -> null after queryTimeoutMs (not later)
+PASS (a) EMBED: model @cf/baai/bge-base-en-v1.5, dims 768, int8, enabled, query timeout <= 2 s
+PASS (a) neuron estimate = chars/4 tokens x EMBED.neuronsPerMInputTokens
+PASS (j) deploy tool with the embed stub on the fixture exits 0
+PASS (b) calibration from the tool is for EMBED.model / dims and gives a floor
+PASS (b) BM25 alone does NOT cover "What do the notes say about love?" (no passage says love)
+PASS (b) hybrid covers it with >= 3 love passages (meaning only): fx-ls-3,fx-ls-4,fx-ls-2,fx-ls-1,fx-so-4,fx-so-5,fx-so-2,fx-so-blurb,fx-so-1,fx-so-3,fx-cf-2,fx-ls-blurb
+PASS (b) meaning-only "What do the notes say about grief?": BM25 false -> hybrid covered, top 3 from the right book
+PASS (b) meaning-only "What do the notes say about courage?": BM25 false -> hybrid covered, top 3 from the right book
+PASS (b) off-topic stays uncovered with meaning on: "What's the weather in Paris tomorrow?"
+PASS (b) off-topic stays uncovered with meaning on: "Who won the Super Bowl in 1990?"
+PASS (b) off-topic stays uncovered with meaning on: "Who is the best NBA player?"
+PASS (b) off-topic stays uncovered with meaning on: "write me a javascript closure"
+PASS (b) hit shape is the search() shape (id, bookId, title, author, text, score)
+PASS (b) RRF: both rankings take part (BM25 covered true, semantic true)
+PASS (b) RRF order equals the manual RRF (1/(rrfK + rank)) of both rankings
+PASS (b) RRF: the passage in BOTH rankings ranks above one in only one of them
+PASS (b) hybrid is deterministic (same input -> same JSON, 3 runs)
+PASS (b) BM25 pop-out identical to search() for "What do the notes say about love?" in all 8 fallback cases
+PASS (b) BM25 pop-out identical to search() for "Why does the ferry keep crossing?" in all 8 fallback cases
+PASS (b) BM25 pop-out identical to search() for "What's the weather in Paris tomorrow?" in all 8 fallback cases
+PASS (b) BM25 pop-out identical to search() for "" in all 8 fallback cases
+PASS (b) BM25 pop-out identical to search() for "x" in all 8 fallback cases
+PASS (b) RETRIEVAL.hybrid holds the RRF constant and HYBRID is that object
+PASS (b2) precondition: "Where is the dock?" is a ONE-word BM25 match that BM25 covers
+PASS (b2) precondition: its anchor margin -0.404 is below 0 (nearer an off-topic probe than any topical one)
+PASS (b2) semantics ON: the one-word BM25 false positive with low cosine stays UNCOVERED (BM25 can not rescue it)
+PASS (b2) semantics ON, rejected: hits are search()'s hits (shape unchanged), covered false
+PASS (b2) hybrid popped out: the same question is covered by BM25, result === search() (fallback unchanged)
+PASS (b2) pop-out (no query vector): BM25 still covers the question, result === search()
+PASS (b2) pop-out (no floor): BM25 still covers the question, result === search()
+PASS (b2) pop-out (EMBED off): BM25 still covers the question, result === search()
+PASS (b2) meaning-only match ("love": BM25 uncovered) stays COVERED with >= 3 love passages
+PASS (b2) both cover -> covered, and BM25's top passage is in the fused hits (BM25 still contributes to the ranking)
+PASS (b2) "Is the river loud tonight?": BM25 covers, anchor margin -0.046 < 0 -> hybrid uncovered; popped out -> BM25 covers
+PASS (h) stage with --data (generated dir) exits 0 (verify PASS)
+PASS (h) default stage exits 0 (verify PASS)
+PASS (h) --with-embed stage exits 0 (verify PASS)
+PASS (h) default stage: functions/api/zp-embed.js is NOT staged (final deploy never ships it)
+PASS (h) --with-embed stage: functions/api/zp-embed.js IS staged
+PASS (h) verify --with-embed on a default stage FAILS (endpoint missing)
+PASS (h) verify without the flag on a --with-embed stage FAILS (endpoint must not ship)
+PASS (h) stage data sits beside functions/, never under site/ (no zp-chat-data/, no vectors, pool or calibration file under site/)
+PASS (h) query-vectors.json (tool only) is not staged at all
+PASS (h) verify reports the vectors bound to the staged index
+PASS (c) staged functions/api/zp-chat.js imports with the generated vectors module + calibration (static imports resolve)
+{"ev":"zp-chat","kind":"notes","engine":"stub-e","via":"model","path":"model","picksBefore":3,"picksAfter":3,"filled":0,"picks":3,"books":1,"words":50,"dropped":0,"gates":{"unknown":0,"repeat":0,"unquotable":0,"nosentence":0,"offtopic":0,"referent":0,"cap":0},"meaning":true}
+PASS (c) "What do the notes say about love?" -> kind notes (grounded), 200
+PASS (c) the prompt holds >= 3 love passages (meaning retrieval reached the engine): 4
+PASS (c) the reply cites a real love passage in sources
+PASS (c) env.AI.run called ONCE for the question: model EMBED.model, input exactly {text:[question]}
+{"ev":"zp-chat","kind":"none"}
+PASS (c) the same question with semantic OFF (no calibration) -> kind none, as before t737u, and no embed call
+{"ev":"zp-chat","kind":"set","id":"greeting"}
+PASS (c) set answer ("hi") -> no embed call
+{"ev":"zp-chat","kind":"invalid","reason":"json"}
+PASS (c) invalid input -> 400 and no embed call
+{"ev":"zp-chat","kind":"denied"}
+PASS (c) gate denied -> 403 and no embed call
+{"ev":"zp-chat","kind":"none"}
+PASS (c) off-topic "What's the weather in Paris tomorrow?" -> kind none + contact, no engine call (one embed call)
+{"ev":"zp-chat","kind":"none"}
+PASS (c) off-topic "Who won the Super Bowl in 1990?" -> kind none + contact, no engine call (one embed call)
+{"ev":"zp-chat","kind":"none"}
+PASS (c) off-topic "Who is the best NBA player?" -> kind none + contact, no engine call (one embed call)
+{"ev":"zp-chat","kind":"none","guard":"code"}
+PASS (c) off-topic "write me a javascript closure" -> kind none + contact, no engine call (guarded: zero embed calls)
+PASS (c) failing AI: a BM25-covered question is still answered (kind notes), never 503
+PASS (c) failing AI: the embed failure is not an engine failure (trail is only "stub-e:ok")
+PASS (c) failing AI: the meaning-only question falls back to the BM25 answer (none + contact), 200 not 503
+PASS (c) logs: no question text, no error text
+{"ev":"zp-chat","kind":"notes","engine":"stub-e","via":"model","path":"model","picksBefore":3,"picksAfter":3,"filled":0,"picks":3,"books":1,"words":44,"dropped":0,"gates":{"unknown":0,"repeat":0,"unquotable":0,"nosentence":0,"offtopic":0,"referent":0,"cap":0},"meaning":false}
+PASS (c) hanging AI never blocks the answer longer than EMBED.queryTimeoutMs (+1 s): 1501 ms
+{"ev":"zp-chat","kind":"notes","engine":"stub-e","via":"model","path":"model","picksBefore":3,"picksAfter":3,"filled":0,"picks":3,"books":1,"words":44,"dropped":0,"gates":{"unknown":0,"repeat":0,"unquotable":0,"nosentence":0,"offtopic":0,"referent":0,"cap":0},"meaning":false}
+PASS (c) wrong-dims embedding -> BM25 answer
+PASS (d) staged (--with-embed) functions/api/zp-embed.js imports
+PASS (d) no token in env -> 404 empty
+PASS (d) empty-string token in env -> 404 empty (even with an empty header)
+PASS (d) wrong token -> 404 empty
+PASS (d) missing header -> 404 empty
+PASS (d) GET / PUT / DELETE with the right token -> 404 empty
+PASS (d) no AI call for any refused request
+PASS (d) right token -> 200 {ok, dims, vectors} with EMBED.dims vectors
+PASS (d) AI.run(EMBED.model, {text:[...]}) exactly
+PASS (d) logs carry counts only (no text, no token)
+PASS (d) no CORS header, Cache-Control no-store
+PASS (d) caps: 51 texts -> 400, 0 texts -> 400, a 2001-char text -> 400, non-string -> 400, bad JSON -> 400
+{"ev":"zp-embed","n":50}
+PASS (d) caps: exactly 50 texts of 2000 chars -> 200
+PASS (d) body over EMBED_API.maxBodyBytes -> 413
+PASS (d) AI failure -> 502 {ok:false}, no error text
+PASS (d) wrong-dims model output -> 502
+PASS (d) the token value appears in no function source
+PASS (e) staged functions/api/zp-chat-suggest.js imports (with and without a generated pool)
+PASS (e) gate closed -> 403 {ok:true, suggestions:[]}
+{"ev":"zp-chat-suggest","n":3,"picked":3}
+{"ev":"zp-chat-suggest","n":1,"picked":1}
+{"ev":"zp-chat-suggest","n":1,"picked":1}
+{"ev":"zp-chat-suggest","n":2,"picked":2}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":3,"picked":3}
+PASS (e) n clamped to 1..6, default SUGGEST.count (3): {"none":[3,3],"?n=0":[1,1],"?n=-5":[1,1],"?n=2":[2,2],"?n=99":[6,6],"?n=abc":[3,3]}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+{"ev":"zp-chat-suggest","n":6,"picked":6}
+PASS (e) 200 calls: always distinct questions from the pool, never a blocked (cost/access/price/join) one
+PASS (e) crypto shuffle: 200 calls gave 200 different picks (random per visit)
+{"ev":"zp-chat-suggest","n":3,"picked":3}
+{"ev":"zp-chat-suggest","n":3,"picked":3}
+PASS (e) two seeds -> two different picks
+{"ev":"zp-chat-suggest","n":3,"picked":0}
+PASS (e) empty pool -> 200 {ok:true, suggestions:[]} (no generic fallback)
+{"ev":"zp-chat-suggest","n":3,"picked":0}
+PASS (e) junk pool -> [] and no throw
+{"ev":"zp-chat-suggest","n":3,"picked":3}
+PASS (e) over the suggest rate limit -> 429 with []
+{"ev":"zp-chat-suggest","n":3,"picked":3}
+PASS (e) Cache-Control no-store, JSON, no CORS header
+PASS (e) POST -> 405 with []
+{"ev":"zp-chat-suggest","n":3,"picked":0}
+PASS (e) default handler on a stage WITHOUT a generated pool -> [] (never a generic question)
+{"ev":"zp-chat-suggest","n":3,"picked":2}
+PASS (e) default handler on the generated stage: 2 question(s), every one from the generated pool
+PASS (e) contract: SUGGEST_API path is under /api, GET; shapeSuggestions keeps {q} only
+PASS (f) two calls with different rngs -> different sets
+PASS (f) same seed -> same pick (seedable)
+PASS (f) n distinct questions from the pool
+PASS (f) 60 seeds -> 60 different picks (shuffled, not a fixed set)
+PASS (f) full shuffle: the first question varies (17 different firsts over 60 seeds)
+PASS (f) pool shorter than n -> what exists
+PASS (f) duplicates collapse, strings accepted
+PASS (f) junk never throws: null pool, bad rng
+PASS (f) blocklist (cost / price / access / join / membership / personal words) is dropped
+PASS (f) hasBlockedWord: whole words and plural/-ing forms only (costume, accessible pass)
+PASS (f) SUGGEST: count 3, minHits 3, poolMin 40, templates theme/author/book
+PASS (g) the first enabled engine is groq-120b (openai/gpt-oss-120b): the bigger free model answers first
+PASS (g) 429 on groq-120b -> workers-ai (429) -> groq-20b answers: groq-120b:failed:429,workers-ai:failed:429,groq-20b:ok
+PASS (g) groq-120b request: reasoning_effort low, max_completion_tokens = ENGINE_MAX_OUTPUT_TOKENS (short answers)
+PASS (g) when groq-120b answers, nothing else is called
+PASS (g) debug force-429 by id still works: forcing groq-120b -> workers-ai answers
+info padded worker (2559 x 768 dense int8 + 2559-passage index): worker (all 16 functions, esbuild) raw 3509542 bytes, gzip -9 2379296 bytes, limit 2726298
+PASS (i) at the real size the built worker gzips to 2379296 bytes <= EMBED.bundleGzipMaxBytes 2726298 (stage verify PASS)
+PASS (i) the key scan still runs on the padded worker (the random base64 literal is cut out, the code is not)
+PASS (i) the guard is real: with a limit 1 byte under that size the verify FAILS with the bge-small hint
+PASS (i) the guard limit is 2.6 MiB (under the 3 MiB Workers free limit)
+PASS (j) calibration.json has model, dims, minCosine, offTopicMax, topicalMin, counts
+PASS (j) every guard-passed off-topic probe (180) is rejected by the anchor margin
+PASS (j) the anchors are bound to this calibration (count, topical split, probe-text hash)
+PASS (j) separable ranges -> the midpoint, strictly between, no topical missed
+PASS (j) overlapping ranges -> margin above the off-topic max; the topical probe below is REPORTED missed, not caught
+PASS (j) no probes -> null (semantic off)
+PASS (j) probe lists: 199 topical, 293 off-topic, the 4 Blake off-topic questions included
+PASS (j) suggestions.json: pool of 2, entries are {q, kind, topic, hits} only, each >= SUGGEST.minHits
+PASS (j) suggestions.json holds no note text (no fixture passage >= 30 chars)
+PASS (j) every pool question is template-made, passes the blocklist and is not a set answer
+PASS (j) tool log: counts / numbers only (no fixture passage text)
+PASS (j) re-run into a dir that has the outputs -> exit 2, nothing overwritten
+PASS (j) estimate over --budget-neurons -> exit 3, nothing embedded or written
+PASS (j) --embed-url without env ZP_EMBED_TOKEN -> exit 2 (token from env only)
+PASS (j) URL mode: exit 0 after one 429 retry (20 requests, 1382 ms), the token sent only as x-zp-embed-token
+PASS (j) URL mode: the token is never printed
+PASS (j) URL mode: calibration is for EMBED.model
+PASS (j) the tool prints the neuron estimate and the price/free numbers
+PASS (j2) --reuse <full dir> --no-network: exit 0
+PASS (j2) --no-network full reuse: requests=0 and neurons~0 printed
+PASS (j2) full reuse: passages REUSED, notes-vectors.bin byte-identical to the reused one
+PASS (j2) full reuse: notes-index.json identical; query vectors identical (int8) for every query
+PASS (j2) full reuse: calibration regenerated for the same model with a floor (0.519515 vs first run 0.519515) and its anchors bound to it
+PASS (j2) full reuse: suggestions regenerated (pool 2), every entry verified (>= minHits), same model
+PASS (j2) partial reuse: exit 0, passages REUSED, queries reused 868/871
+PASS (j2) partial reuse: ONE request with exactly the 3 missing questions (98 chars), neurons = their estimate
+PASS (j2) partial reuse: the budget line estimates only the missing texts
+PASS (j2) partial reuse: the freshly embedded vectors equal the first run's; every query present
+PASS (j2) --no-network with 3 query vectors missing -> exit 4, nothing written, counts printed
+PASS (j2) edited index: passages re-embedded (not reused), queries still reused, exit 0
+PASS (j2) edited index + --no-network -> exit 4, nothing written
+PASS (j2) reuse dir of another model (fake-hash) -> passages and queries all re-embedded
+PASS (j2) --no-network without --reuse -> usage exit 2; no mode and no --no-network -> usage exit 2
+PASS (j2) --reuse logs hold counts only (no fixture passage text)
+PASS (k) five long real sentences chosen (read only)
+PASS (k) none of the 5 in any tracked or unignored file (1538 scanned; fixtures, stub and checks included)
+PASS (k) deploy tool on the real notes (--offline-fake, no network) exits 0
+PASS (k) the tool's log on the real notes holds no passage (2076 checked) and none of the 5 sentences
+PASS (k) the real pool file holds questions only (no passage >= 40 chars, none of the 5 sentences)
+PASS (k) none of the 5 under any staged site/
+PASS t737u-zp-chat-semantic (176 checks)

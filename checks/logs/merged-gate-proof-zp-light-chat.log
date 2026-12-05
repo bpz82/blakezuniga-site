@@ -1,0 +1,40 @@
+PASS 1 shared/zp-theme.js present and sha256 is the pinned landing owner (78ac70fcf52a)
+PASS 1 shared/zp-theme.js equals the landing worktree file (read-only compare)
+PASS 1 tools/zp-theme-audit.mjs present and sha256 is the pinned landing owner (d5ed58a43c89)
+PASS 1 tools/zp-theme-audit.mjs equals the landing worktree file (read-only compare)
+PASS 1 tools/zp-theme-css.mjs present and sha256 is the pinned landing owner (61852cd0f89a)
+PASS 1 tools/zp-theme-css.mjs equals the landing worktree file (read-only compare)
+PASS 2 surfaces.chat is 'light' (the chat is paper, not the black cover)
+PASS 2 paper is light (luminance >= 0.85) and is not black
+PASS 2 ink is dark (luminance <= 0.25)
+PASS 2 body text on paper >= 4.5:1
+PASS 2 muted small print on paper and on the raised card >= 4.5:1
+PASS 2 gold TEXT (goldInk) on paper >= 4.5:1 (the contact link, the title)
+PASS 2 text on the gold button (onGold on goldFill) >= 4.5:1
+PASS 2 font.body is exactly the Times stack (everything that is not a title)
+PASS 2 font.title is the title face with the Times fallback
+PASS 2 theme file has no dark token in the chat set (no #000 / #f1e9e6 / rgba(0,0,0 in the light set)
+PASS 3 index.html: exactly one <style id="zp-theme-tokens"> node, before the css link
+PASS 3 the token node text === themeCss({ surface: 'chat' }) (the first paint is the one owner's text)
+PASS 3 theme-color meta equals the chat light paper (themeFor(chat).color.paper)
+PASS 3 index.html: no Zuniga Mission / Georgia / system-ui / sans-serif in the page (outside the token node)
+PASS 3 index.html: no colour literal (hex, rgb, hsl, black, white) outside the token node and the theme-color line
+PASS 3 index.html: the one module script is the thin mount (one mount call, no theme code of its own)
+PASS 4 css: the one @font-face is the title family file (the face declaration, not a stack)
+PASS 4 css: no Zuniga Mission / Georgia / system-ui / sans-serif outside the @font-face
+PASS 4 css: no colour literal (hex, rgb, hsl, black, white): every colour is var(--zp-*) or a --zpc alias of one
+PASS 4 css: no radial-gradient (no vignette, no dark overlay)
+PASS 4 css: every font-family is a theme font var (title or body), none typed
+PASS 4 css: the title face is used by exactly one rule: .zpc-title (the page heading)
+PASS 4 css: every --zpc-* colour/font token is an alias of a theme var (var(--zp-...)), none holds a value
+PASS 4 css: the grain is very faint (opacity from the theme) and has no dark vignette rule (.zpc::before removed)
+PASS 4 css: body and html take the paper and ink from the theme
+PASS 5 zp-chat-ui.js imports installTheme from './zp-theme.js' and calls installTheme(doc, { surface: 'chat' }) in mount()
+PASS 5 zp-chat-ui.js: no Zuniga Mission / Georgia / system-ui / sans-serif in code
+PASS 5 zp-chat-ui.js: no colour literal in code (colour comes from the theme vars)
+PASS 5 zp-chat-ui.js: no font set from script (no fontFamily / font-family / style.font)
+PASS 5 the only title is a heading: make(doc, 'h1', 'zpc-title', ...) and nothing else carries zpc-title
+PASS 5 no window.__ global added by the theme wiring
+PASS 6 tools/zp-theme-audit.mjs: --expect defaults to light and takes dark|light
+
+PASS proof-zp-light-chat: 38 passed, 0 failed

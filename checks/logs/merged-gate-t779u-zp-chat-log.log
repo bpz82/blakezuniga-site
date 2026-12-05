@@ -1,0 +1,91 @@
+PASS shared/zp-chat-log.js exists and exports BINDING, scrubQuestion, appendQuestion
+PASS (a) email forms -> [email]
+PASS (a) phone form +1 555 555 5555 -> [phone]
+PASS (a) phone form (555) 555-5555 -> [phone]
+PASS (a) phone form 555-555-5555 -> [phone]
+PASS (a) phone form 555.555.5555 -> [phone]
+PASS (a) phone form 5555555555 -> [phone]
+PASS (a) phone form +44 20 7946 0958 -> [phone]
+PASS (a) phone form 1-555-555-5555 -> [phone]
+PASS (a) a phone at the end of a sentence keeps the full stop
+PASS (a) ordinary numbers stay: "What did Rockefeller say in 38 Letters?"
+PASS (a) ordinary numbers stay: "What happened in 1999 and in 2005-2010?"
+PASS (a) ordinary numbers stay: "Is it worth $1,000,000 or 49.99 or 1,234,567?"
+PASS (a) ordinary numbers stay: "Chapter 12 of 3 books in 2026"
+PASS (a) ordinary numbers stay: "What is 100 percent of 250?"
+PASS (a) a mixed sentence keeps the words around both redactions
+PASS (a) the stored question is capped at LIMITS.maxMessageChars (one owner) and has no control characters
+PASS (a) a long run that ends in an email is scrubbed BEFORE the cap (no half email survives)
+PASS (a) non-string input -> empty string
+PASS (b) the stored record has exactly the six allowed fields
+PASS (b) values: scrubbed question, ISO time, kind, path, pick counts
+PASS (b) planted ip / ua / email / header / cf / reply / note id / book / name never reach the stored value or the key
+PASS (b) the module writes nothing to the console (so no unsanitized question can reach a log line)
+PASS (b) unknown kind -> "none", unknown path -> null, bad counts -> 0
+PASS (b) no path / no picks -> path null, counts 0
+PASS (b) the record built is frozen
+PASS (c) every append is exactly one put and nothing else (no get / list / delete)
+PASS (c) the same question twice -> two puts with two DIFFERENT keys (real random)
+PASS (c) every key matches q/<ISO-ms>/<16 hex> and is well under 512 bytes
+PASS (c) keys sort by time (an earlier ISO sorts before a later one)
+PASS (c) no put overwrites a key already in the store (all keys distinct in a burst of 50)
+PASS (c) the module source has no .delete( / .list( / .get( / .getWithMetadata( call, and exactly one .put(
+PASS (c) the handler never touches the KV itself (no ZP_CHAT_LOG, no .put( / .delete( / .list( , only appendQuestion)
+PASS (c) no admin / read endpoint: no file under functions/ reads the log binding
+PASS (d) a missing / undefined / null env, a missing or malformed binding -> false, no throw
+PASS (d) put() that throws -> false; put() that rejects -> false; nothing thrown
+PASS (d) a failing log writes nothing to the console
+PASS (d) a hostile input object (throwing getter) -> false, no throw
+info stage run exit 0
+PASS (e) an answered question: one put, kind notes, path model, picks counted
+PASS (e) the stored value and key hold no IP, user agent, reply text, note id, book title or raw email
+PASS (e) the console lines from the handler hold no question text and no email
+PASS (e) through the handler an email and a phone in the question are scrubbed before the put, and no console line holds them
+PASS (e) with NO binding the reply is identical in kind and shape (the log never changes a reply)
+PASS (e) a put() that throws does not fail or change the reply
+PASS (e) a put() that rejects does not fail or change the reply
+PASS (e) fallback answer: one put, path fallback
+PASS (e) not in the notes (kind none): one put, kind none, 0 picks
+PASS (e) a guarded question (kind none) is logged once too
+PASS (e) every engine fails (unavailable): one put, kind unavailable
+PASS (e) a set answer ("thanks") is logged once with kind set
+PASS (e) a gate-denied request is NOT logged
+PASS (e) an unreadable body is NOT logged
+PASS (e) an empty question is NOT logged
+PASS (e) a rate-limited request is NOT logged
+PASS (e) the handler passes the append promise to waitUntil (the write finishes after the reply)
+PASS (f) ZP_CHAT_UI.privacyLine is exactly Blake's sentence
+PASS (f) mounted: one .zpc-privacy paragraph holding exactly the sentence
+PASS (f) it sits under the composer: the next sibling after the form, in the same panel (not a heading)
+PASS (f) no other element repeats the sentence on the mounted page
+PASS (f) the CSS rule is small (<= 14px), uses the muted token var(--zpc-dim), not display:none / hidden
+PASS (f) the muted ink on the chat paper is readable (5.94:1, AA body text needs 4.5)
+info sentence hits: checks/t779u-zp-chat-log.mjs, shared/zp-chat-ui.js
+PASS (f) ONE OWNER: the sentence is in shared/zp-chat-ui.js only (plus this check); no other source, HTML, CSS or registry file has a copy
+PASS (f) zp-chat/index.html holds no copy and no second privacy paragraph
+PASS (g) wrangler.jsonc is valid JSON
+PASS (g) go-live (c): top-level kv_namespaces (production) holds exactly { binding ZP_CHAT_LOG, id <the stage script's PROD log id> } then { binding ZP_MEMBERS, id <the stage script's PROD members id> }, each exactly {binding,id}; (was: no top-level kv_namespaces)
+PASS (g) go-live (c): the four ids are distinct (no production id equals a preview id), each 32 lowercase hex
+PASS (g) env.preview.kv_namespaces holds exactly { binding ZP_CHAT_LOG, id <the stage script's LOG id> } then { binding ZP_MEMBERS, id <the stage script's MEMBERS id> } (t797s: was exactly one)
+PASS (g) each binding name appears twice (top level + env.preview) and exactly four namespace ids are in the file (go-live c: was once / two)
+PASS (g) the AI binding is kept at the top level and repeated under env.preview
+PASS (g) no other bindings, no secrets; the ONE top-level var is the production link-origin flag = "1" (go-live b), env.preview has no vars (keys: top level and env.preview)
+PASS (g) the namespace id is written in the stage script only (no other tracked file holds it), the binding name is read from the module there
+info namespace id hits: tools/stage-zp-chat-preview.sh
+PASS (g) ONE OWNER of the namespace id: only tools/stage-zp-chat-preview.sh holds it (this check reads it from there)
+PASS (g) t797s ONE OWNER of the members namespace id: only tools/stage-zp-chat-preview.sh holds it
+PASS (g) go-live (c) ONE OWNER of each production namespace id: only tools/stage-zp-chat-preview.sh holds it
+PASS (g) tools/stage-zp-chat-verify.mjs PASSes on the stage and asserts the wrangler rows
+info PASS layout wrangler.jsonc
+info PASS size guard: worker (all 16 functions, esbuild) raw 249544 bytes, gzip -9 71221 bytes, limit 2726298
+info PASS wrangler: top-level kv_namespaces (production) = [{ binding ZP_CHAT_LOG, id f0c3c5086b5640c687c419e872465fe8 }, { binding ZP_MEMBERS, id 6d853960621b4abeb31cb78d925acf10 }]
+info PASS wrangler: env.preview.kv_namespaces = [{ binding ZP_CHAT_LOG, id 69746c612c3244b3a22714d1a89cd44e }, { binding ZP_MEMBERS, id 4babe773f65d4a7b907d50798327f0dc }] (names read from shared/zp-chat-log.js and shared/zp-pay-config.js ENV_NAMES.membersKv)
+info PASS wrangler: production ids differ from preview ids (four distinct namespaces)
+info PASS wrangler: exactly four namespace ids in the file (two per environment)
+info PASS wrangler: ZP_CHAT_LOG and ZP_MEMBERS each appear twice (top level + env.preview)
+info PASS wrangler: top-level AI binding kept
+info PASS wrangler: env.preview repeats the AI binding (Pages does not inherit bindings)
+info PASS wrangler: top-level vars is exactly { ZP_LINK_LIVE: "1" } (production link origin on the live domain); env.preview has no vars
+info PASS wrangler: no other bindings, no secrets, no other vars (exact key sets)
+
+PASS t779u-zp-chat-log: 75 passed, 0 failed

@@ -15,6 +15,7 @@
  */
 import { SIGNIN_PATHS } from './zp-signin-paths.js';
 import { themeBlock } from './zp-theme.js';
+import { attachPasswordToggle, ZP_PWTOGGLE_CSS } from './zp-password-toggle.js';   // t837u: the one show/hide-password eye (cover sheet + invitation page)
 
 export const ZP_SIGNIN_FORM = Object.freeze({ enabled: true, requestTimeoutMs: 15000, coverButtonLabel: 'Sign in' });
 
@@ -58,7 +59,7 @@ dialog.zps-dialog::backdrop{background:var(--zp-backdrop);-webkit-backdrop-filte
 .zps-msg[data-kind="error"]{color:var(--zp-error);}
 .zps-join{margin-top:10px;}
 .zps-pay{display:flex;align-items:center;justify-content:center;margin:8px 0 0;text-decoration:none;box-sizing:border-box;}
-`;
+${ZP_PWTOGGLE_CSS}`;
 }
 
 function el(doc, tag, props, kids) {
@@ -105,6 +106,7 @@ export function buildForm(doc, { idPrefix = 'zps' } = {}) {
   const email = el(doc, 'input', { class: 'zps-input', id: emailId, name: 'email', type: 'email', autocomplete: 'email', inputmode: 'email', autocapitalize: 'off', spellcheck: 'false', required: true });
   const pw = el(doc, 'input', { class: 'zps-input', id: pwId, name: 'password', type: 'password', autocomplete: 'current-password', required: true });
   const pwField = el(doc, 'div', { class: 'zps-field' }, [el(doc, 'label', { for: pwId, text: COPY.password }), pw]);
+  const eye = attachPasswordToggle(pw);   // t837u: the eye (caught inside; on failure it is null and the field stays a plain password input)
   const submit = el(doc, 'button', { class: 'zps-submit', type: 'submit', text: COPY.submit });
   const toggle = el(doc, 'button', { class: 'zps-link', type: 'button', text: COPY.forgot });
   const msg = el(doc, 'p', { class: 'zps-msg', role: 'status', 'aria-live': 'polite' });
@@ -136,7 +138,7 @@ export function buildForm(doc, { idPrefix = 'zps' } = {}) {
     const body = mode === 'reset' ? { email: addr } : { email: addr, password: pw.value };
     try {
       const { status, json } = await post(mode === 'reset' ? SIGNIN_PATHS.link : SIGNIN_PATHS.signin, body, ZP_SIGNIN_FORM.requestTimeoutMs);
-      pw.value = '';                                        // an answer came back: the password never stays in the field (a network failure keeps it so a retry does not mean retyping)
+      pw.value = ''; if (eye) eye.hide();                   // an answer came back: the password never stays in the field (a network failure keeps it so a retry does not mean retyping)
       const text = json && typeof json.message === 'string' ? json.message : '';
       if (status === 200 && mode === 'signin' && json && json.ok && safeNext(json.next)) { doc.defaultView.location.assign(json.next); return; }
       if (status === 200 && mode === 'reset') { say(text); return; }

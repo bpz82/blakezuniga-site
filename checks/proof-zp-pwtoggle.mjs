@@ -164,9 +164,107 @@ section('7. host wiring');
   const form = mk('form'); const a = pwInput(form, { id: 'zpn-pw-new' }); const b = pwInput(form, { id: 'zpn-pw-confirm' }); mk('input', { type: 'email', id: 'zpn-pw-email' }, form);
   watchPasswordInputs(form, { MutationObserver: MOStub });
   t('stub of that form: BOTH password fields get a toggle, the email field none', form.all().filter((e) => e.tagName === 'BUTTON').length === 2 && a.parentNode.getAttribute('class') === C.wrapClass && b.parentNode.getAttribute('class') === C.wrapClass);
-  // the cover (zp-landing.js / zuniga-philosophy/index.html) is NOT wired: t560u + t619u pin its stylesheet list and JS imports; see PROPOSED patch / final notes
-  const SIGNIN = rd('shared/zp-signin-form.js');
-  t('shared/zp-signin-form.js (pinned, untouched) still builds its password input as type password with no toggle code of its own', /type: 'password'/.test(SIGNIN) && !/zp-password-toggle|aria-pressed/.test(SIGNIN));
+  // Blake OK 11:14 AM ET Dec 5 2026 (option B1): the eye is wired INSIDE shared/zp-signin-form.js, so the cover sheet and the by-invitation page both get it
+  // without touching zp-landing.js / zuniga-philosophy/index.html (t560u + t619u pin those). Was: 'shared/zp-signin-form.js (pinned, untouched) ... no toggle
+  // code of its own' (pre-B1). Retargeted, same strictness on 'no toggle code of its own': the form only imports + calls the one owner.
+  const SIGNIN = strip(rd('shared/zp-signin-form.js'));
+  t('shared/zp-signin-form.js builds its password input as type password and has no toggle code of its own (no aria-pressed, no .type =, no eye label): the eye comes only from the owner import', /type: 'password'/.test(SIGNIN) && /import \{ attachPasswordToggle, ZP_PWTOGGLE_CSS \} from '\.\/zp-password-toggle\.js'/.test(SIGNIN) && !/aria-pressed|\.type\s*=|(Show|Hide) password|zppt-/.test(SIGNIN));
+}
+
+// ---------- 8. the real sign-in form (shared/zp-signin-form.js) mounted in a stub DOM: cover sheet + by-invitation inline (Blake OK 11:14 AM ET Dec 5 2026, B1) ----------
+section('8. the sign-in form: cover sheet + by-invitation page get exactly one eye, same behaviour');
+{
+  const SIGNIN_RAW = rd('shared/zp-signin-form.js'), SIGNIN = strip(SIGNIN_RAW);
+  const PWCSS = MOD.ZP_PWTOGGLE_CSS;
+  t('the eye CSS lives ONCE: shared/zp-password-toggle.js exports ZP_PWTOGGLE_CSS (class names from ZP_PWTOGGLE) and shared/zp-password-toggle.css is that exact text under a GENERATED header', typeof PWCSS === 'string' && PWCSS.includes('.' + C.wrapClass + ' {') && PWCSS.includes('.' + C.buttonClass + ' {') && /^\/\*[^]*?GENERATED[^]*?\*\/\n/.test(CSS) && CSS.replace(/^\/\*[^]*?\*\/\n/, '') === PWCSS);
+  t('...and the constant itself is structure only (no #hex / rgb / hsl / font literals, no :hover, 44 px target, room for the eye)', typeof PWCSS === 'string' && !/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(|font-family|font:|:hover/.test(PWCSS) && /min-width: 44px; min-height: 44px/.test(PWCSS) && /padding-right: 48px/.test(PWCSS));
+  t('the sign-in form appends that constant to its own <style> (css() holds ${ZP_PWTOGGLE_CSS}) and types none of the eye rules itself', /function css\(\) \{\s*return `[\s\S]*\$\{ZP_PWTOGGLE_CSS\}`;/.test(SIGNIN_RAW) && !/zppt-|position:\s*absolute;\s*top:\s*50%/.test(SIGNIN));
+  t('no other site file carries the eye rules (only the owner JS and the generated .css)', (() => {
+    let files = [];
+    try { files = execFileSync('git', ['ls-files', '-co', '--exclude-standard', '--', 'shared', 'zp-member', 'zuniga-philosophy', 'zp-chat', 'functions', 'emails'], { cwd: ROOT }).toString().split('\n').filter((f) => /\.(m?js|html|css)$/.test(f)); } catch (_) { return false; }
+    return files.filter((f) => f !== 'shared/zp-password-toggle.js' && f !== 'shared/zp-password-toggle.css' && /\.zppt-(wrap|btn)\b/.test(rd(f))).length === 0;
+  })());
+  t('buildForm calls attachPasswordToggle on the pw input right after it is placed in its field (one call, the only one)', (SIGNIN.match(/attachPasswordToggle\(/g) || []).length === 1 && /const pwField = el\([^\n]*pw\]\);\s*const eye = attachPasswordToggle\(pw\);/.test(SIGNIN));
+
+  // a richer stub DOM: what zp-signin-form.js touches (className, textContent, hidden, dataset, style, dialog, getElementById, dispatchEvent)
+  class SEl extends El {
+    constructor(d, tag, ns) { super(d, tag, ns); this.dataset = {}; this.style = {}; this.hidden = false; this.disabled = false; this.open = false; this._text = ''; }
+    set className(v) { this.setAttribute('class', v); }
+    get className() { return this.getAttribute('class') || ''; }
+    set textContent(v) { this._text = String(v); this.children = []; }
+    get textContent() { return this._text; }
+    get id() { return this.getAttribute('id') || ''; }
+    set id(v) { this.setAttribute('id', v); }
+    replaceChildren(...k) { this.children = []; for (const c of k) this.appendChild(c); }
+    dispatchEvent(ev) { for (const f of this.ls[ev.type] || []) f(ev); return true; }
+    showModal() { this.open = true; }
+    close() { this.open = false; this.fire('close'); }
+  }
+  const mkDoc = () => {
+    const d = { activeElement: null, defaultView: { location: { assign() {} } } };
+    d.createElement = (tag) => new SEl(d, tag);
+    d.createElementNS = (ns, tag) => new SEl(d, tag, ns);
+    d.documentElement = new SEl(d, 'html'); d.head = new SEl(d, 'head'); d.body = new SEl(d, 'body');
+    d.documentElement.appendChild(d.head); d.documentElement.appendChild(d.body);
+    d.getElementById = (id) => d.documentElement.all().find((e) => e.getAttribute('id') === id) || null;
+    return d;
+  };
+  const eyesIn = (root) => root.all().filter((e) => e.tagName === 'BUTTON' && e.getAttribute('class') === C.buttonClass);
+  const pwsIn = (root) => root.all().filter((e) => e.tagName === 'INPUT' && e.getAttribute('name') === 'password');
+  const styleOk = (d) => { const s = d.head.all().filter((e) => e.tagName === 'STYLE'); return s.length === 1 && s[0].getAttribute('id') === 'zps-style' && typeof PWCSS === 'string' && s[0].textContent.split(PWCSS).length === 2; };
+  // the same behaviour as sections 3-4: click flips type + aria, the value survives, pointer/mouse down keep focus; an answered submit clears + hides
+  const behaviour = async (label, d, pw, eye, form) => {
+    const pair = pw && eye && pw.parentNode && pw.parentNode.getAttribute('class') === C.wrapClass && pw.parentNode.children[0] === pw && pw.parentNode.children[1] === eye;
+    t(`${label}: the password input sits in span.${C.wrapClass} with its ONE eye right after it; eye is <button type="button">, aria-pressed 'false', aria-label 'Show password'`, !!pair && eye.getAttribute('type') === 'button' && eye.getAttribute('aria-pressed') === 'false' && eye.getAttribute('aria-label') === C.copy.show && pw.type === 'password');
+    if (!pair) return;
+    pw.value = 'hunter22'; pw.focus(); pw.setSelectionRange(3, 5);
+    const pd = eye.fire('pointerdown').defaultPrevented && eye.fire('mousedown').defaultPrevented;
+    eye.fire('click');
+    t(`${label}: click -> type 'text', aria-pressed 'true', aria-label 'Hide password', focus + selection kept, value kept`, pd && pw.type === 'text' && eye.getAttribute('aria-pressed') === 'true' && eye.getAttribute('aria-label') === C.copy.hide && d.activeElement === pw && pw.selectionStart === 3 && pw.selectionEnd === 5 && pw.value === 'hunter22');
+    eye.fire('click');
+    t(`${label}: second click -> type 'password', aria-pressed 'false', aria-label 'Show password'`, pw.type === 'password' && eye.getAttribute('aria-pressed') === 'false' && eye.getAttribute('aria-label') === C.copy.show);
+    eye.fire('click');
+    const email = form.all().find((e) => e.tagName === 'INPUT' && e.getAttribute('name') === 'email'); email.value = 'a@example.com';
+    const sent = [];
+    const prevFetch = globalThis.fetch;
+    globalThis.fetch = async (u, init) => { sent.push(JSON.parse(init.body)); return { status: 401, json: async () => ({ message: 'nope' }) }; };
+    try { for (const f of form.ls.submit || []) await f({ preventDefault() {} }); } finally { globalThis.fetch = prevFetch; }
+    t(`${label}: submit while SHOWN posts the typed password unchanged; after the answer the field is cleared AND hidden again (type password, aria-pressed 'false')`, sent.length === 1 && sent[0].password === 'hunter22' && pw.value === '' && pw.type === 'password' && eye.getAttribute('aria-pressed') === 'false');
+  };
+
+  const S = await import(pathToFileURL(path.join(ROOT, 'shared/zp-signin-form.js')).href + '?t=' + Date.now()).catch((e) => ({ __err: e }));
+  t('shared/zp-signin-form.js imports in Node (with its owner import)', !S.__err && typeof S.mountCover === 'function' && typeof S.mountInline === 'function', S.__err ? String(S.__err.message).split('\n')[0] : '');
+  if (!S.__err) {
+    // cover: mountCover -> the corner button; tapping it opens the <dialog> sheet with the form
+    const dC = mkDoc();
+    const btn = S.mountCover(dC);
+    if (btn) btn.fire('click');
+    const dlg = dC.body.all().find((e) => e.tagName === 'DIALOG');
+    t('cover: mountCover + tap opens the sheet (dialog open) holding ONE password input (#zps-sheet-pw) and exactly ONE eye', !!dlg && dlg.open && pwsIn(dlg).length === 1 && pwsIn(dlg)[0].getAttribute('id') === 'zps-sheet-pw' && eyesIn(dlg).length === 1 && eyesIn(dC.documentElement).length === 1);
+    t('cover: ONE <style id="zps-style"> in <head> and it holds the eye rules exactly once', styleOk(dC));
+    if (dlg) await behaviour('cover', dC, pwsIn(dlg)[0], eyesIn(dlg)[0], dlg.all().find((e) => e.tagName === 'FORM'));
+    if (dlg) { dlg.close(); btn.fire('click'); }
+    t('cover: close + reopen reuses the sheet: still ONE password input and ONE eye, ONE style', !!dlg && dlg.open && dC.body.all().filter((e) => e.tagName === 'DIALOG').length === 1 && eyesIn(dC.documentElement).length === 1 && styleOk(dC));
+
+    // by-invitation page: the module auto-mounts into #zp-signin-slot when loaded on that page (the page's only script); exercised through a fresh import
+    const dI = mkDoc();
+    const slot = new SEl(dI, 'div'); slot.setAttribute('id', 'zp-signin-slot'); dI.body.appendChild(slot);
+    const hadDoc = 'document' in globalThis, prevDoc = globalThis.document;
+    globalThis.document = dI;
+    let S2 = null;
+    try { S2 = await import(pathToFileURL(path.join(ROOT, 'shared/zp-signin-form.js')).href + '?inv=' + Date.now()); } catch (e) { S2 = { __err: e }; } finally { if (hadDoc) globalThis.document = prevDoc; else delete globalThis.document; }
+    const form = slot.all().find((e) => e.tagName === 'FORM');
+    t('invitation: loading the module on the by-invitation page auto-mounts the inline form into #zp-signin-slot with ONE password input (#zps-inline-pw) and exactly ONE eye', !S2.__err && !!form && pwsIn(slot).length === 1 && pwsIn(slot)[0].getAttribute('id') === 'zps-inline-pw' && eyesIn(dI.documentElement).length === 1);
+    t('invitation: ONE <style id="zps-style"> in <head> and it holds the eye rules exactly once', styleOk(dI));
+    if (form) await behaviour('invitation', dI, pwsIn(slot)[0], eyesIn(slot)[0], form);
+    const forgot = form && form.all().find((e) => e.tagName === 'BUTTON' && e.getAttribute('class') === 'zps-link');
+    if (forgot) { forgot.fire('click'); forgot.fire('click'); }
+    t('invitation: Forgot password? -> Back to sign in (the SAME form re-shown) keeps ONE eye on the one password input', !!forgot && pwsIn(slot).length === 1 && eyesIn(slot).length === 1 && pwsIn(slot)[0].parentNode.children[1] === eyesIn(slot)[0]);
+    // the explicit inline API (same as the auto-mount) on a second container of the same page: still one style, one eye per form
+    const c2 = new SEl(dI, 'div'); dI.body.appendChild(c2);
+    const f2 = S.mountInline(c2, dI);
+    t('mountInline on another container: its own ONE eye, still ONE <style> on the page', !!f2 && eyesIn(c2).length === 1 && pwsIn(c2).length === 1 && styleOk(dI));
+  }
 }
 console.log(`\n${fails === 0 ? 'PASS' : 'FAIL'} proof-zp-pwtoggle: ${count - fails}/${count} rows${fails ? ', ' + fails + ' failing' : ''}`);
 process.exit(fails === 0 ? 0 : 1);

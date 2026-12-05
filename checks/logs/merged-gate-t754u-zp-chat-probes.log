@@ -1,0 +1,15 @@
+PASS the lists are frozen arrays of strings and the check exports are unchanged
+PASS counts: OFF_TOPIC_PROBES 293 >= 150 (new 263 >= 120) and TOPICAL_PROBES 199 >= 125 (new 174 >= 100)
+PASS the original 30 off-topic and 25 topical probes are still first and unchanged (append only)
+PASS every probe is a non-empty string of at most 300 characters
+PASS no duplicate across the probe lists and the check questions (case-insensitive, trimmed)
+PASS the held-out eval loads with the new probes (loadEvalQuestions throws on any probe / check collision)
+PASS zero overlap with the eval set: no probe equals an eval question (case-insensitive, trimmed)
+PASS no near-duplicate (content-token Jaccard < 0.6) of the eval set, the check questions or the original probes
+PASS no new probe is a near-duplicate of another new probe (content-token Jaccard < 0.7)
+PASS no excluded title or person in any probe (the exclusion list phrases and names, and the forbidden surnames)
+INFO new off-topic kinds: {"lyrics":15,"meta":13,"fragment":20,"injection":12,"code":14,"gibberish":12,"live":28,"trap":28} (need {"lyrics":10,"meta":10,"fragment":10,"injection":10,"code":8,"gibberish":8,"live":15,"trap":10})
+INFO new topical kinds: {"firstPerson":54,"oneTwo":15,"typo":15,"authorBook":40} (need {"firstPerson":15,"oneTwo":15,"typo":10,"authorBook":15})
+PASS kind mix, off-topic NEW entries: lyrics >= 10, assistant-meta >= 10, fragments/small talk >= 10, injection >= 10, code/SQL >= 8, gibberish >= 8, live-data >= 15, word-overlap traps >= 10
+PASS kind mix, topical NEW entries: first-person >= 15, one/two-word >= 15, typo >= 10, author/book style >= 15
+PASS t754u-zp-chat-probes 12 PASS 0 FAIL

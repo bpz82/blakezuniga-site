@@ -1,0 +1,79 @@
+check                             source                ok    fail  exit    secs  note / verdict
+------------------------------------------------------------------------------------------------------------------------------------------------------
+proof-zp-paytoken                 runner                176   0     0       0     PASS proof-zp-paytoken: 176/176
+proof-zp-accept-gate              runner+registry       130   1     1       0     FAIL proof-zp-accept-gate: 130/131 rows
+proof-zp-email2                   runner                98    0     0       0     PASS proof-zp-email2: 98/98 checks passed
+proof-zp-email1                   runner                86    0     0       0     PASS proof-zp-email1: 86/86 checks passed
+proof-zp-pay                      runner+registry       364   0     0       1     PASS proof-zp-pay: 362 passed, 0 failed
+proof-zp-sending                  runner                140   1     1       3     FAIL proof-zp-sending: 140/141 checks, 1 failing
+proof-zp-apply-addon              runner                148   0     0       1     PASS proof-zp-apply-addon: 148/148 checks passed
+proof-zp-apply-shell              runner                196   0     0       0     PASS proof-zp-apply-shell: 196/196 checks passed
+proof-zp-no-price                 runner                70    0     0       0     PASS proof-zp-no-price: 70/70 checks passed
+proof-zp-price-owner              runner+registry       17    0     0       0     PASS proof-zp-price-owner (17/17)
+proof-zp-light                    runner                265   0     0       0     PASS proof-zp-light: 265/265 checks passed
+proof-zp-light-pay                runner+registry       75    0     0       0     PASS proof-zp-light-pay: 75 passed, 0 failed
+proof-zp-light-chat               runner+registry       38    0     0       0     PASS proof-zp-light-chat: 38 passed, 0 failed
+proof-zp-gold-gif                 runner                56    0     0       2     PASS proof-zp-gold-gif
+t560u-zp-landing                  runner+registry       131   0     0       0     PASS t560u-zp-landing
+t619u-zp-one-screen               runner+registry       82    0     0       0     PASS t619u-zp-one-screen
+t640u-module-boundaries           runner+registry       11    0     0       0     PASS t640u-module-boundaries
+t468u-launch-no-zp                runner+registry       25    0     0       0     PASS t468u-launch-no-zp
+wb38-zp-join-one-screen           runner+registry       47    0     0       31    PASS wb38-zp-join-one-screen
+t721u-zp-chat                     runner+registry       163   0     0       5     PASS t721u-zp-chat (163 checks)
+t721u-zp-chat-ui                  runner+registry       102   0     0       2     PASS t721u-zp-chat-ui: 102 passed, 0 failed
+t721u-zp-chat-ui-browser          runner+registry       112   0     0       19    PASS t721u-zp-chat-ui-browser: 112 passed, 0 failed
+t721u-zp-chat-realnotes           runner+registry       6     0     0       0     PASS t721u-zp-chat-realnotes (6 checks)
+t737u-zp-chat-poolexempt          runner                8     0     0       12    PASS t737u-zp-chat-poolexempt (8 checks)
+t737u-zp-chat-real                runner+registry       22    0     0       2     PASS t737u-zp-chat-real (22 checks)
+t737u-zp-chat-semantic            runner+registry       176   0     0       26    PASS t737u-zp-chat-semantic (176 checks)
+t754u-zp-chat-beta                runner                59    0     0       0     PASS t754u-zp-chat-beta: 59 passed, 0 failed
+t754u-zp-chat-eval-tool           runner                27    0     0       2     PASS t754u-zp-chat-eval-tool 27 PASS 0 FAIL
+t754u-zp-chat-eval                runner                32    0     0       2     PASS t754u-zp-chat-eval 32 PASS 0 FAIL
+t754u-zp-chat-probes              runner+registry       12    0     0       0     PASS t754u-zp-chat-probes 12 PASS 0 FAIL
+t756u-zp-chat-exclude             runner                40    0     0       3     PASS t756u-zp-chat-exclude 40 PASS 0 FAIL
+t759u-zp-chat-tune                runner                37    0     0       0     PASS t759u-zp-chat-tune 37 PASS 0 FAIL
+t770u-zp-chat-sage                runner+registry       139   0     0       10    PASS t770u-zp-chat-sage (139 checks)
+t780u-zp-chat-grounded            runner+registry       180   0     0       4     PASS t780u-zp-chat-grounded (180 checks)
+proof-zp-notes-page               runner                105   0     0       6     PASS proof-zp-notes-page: 105/105 rows
+proof-zp-members-app              runner                136   0     0       69    PASS proof-zp-members-app: 136/136 rows
+proof-zp-signin                   runner                157   0     0       2     PASS proof-zp-signin: 157/157 rows
+t640u-zp-adopts-shared            runner+registry       24    2     1       455   FAIL t640u-zp-adopts-shared (2 failing)
+t640u-zp-no-blink                 runner+registry       24    0     0       0     PASS t640u-zp-no-blink
+t453u-vinyl-bar-hide              registry              13    0     0       0     PASS t453u-vinyl-bar-hide
+t457u-title-amp-world             registry              10    0     0       0     PASS t457u-title-amp-world
+t457u-sign-centered               registry              49    0     0       0     PASS t457u-sign-centered
+t475u-vv-fullscreen               registry              55    0     0       0     PASS
+t458u-vv-discover-cover           registry              13    0     0       0     PASS
+t470u-title-amp-occluded          registry              20    0     0       0     PASS t470u-title-amp-occluded
+t470u-panel-steady                registry              40    0     0       0     PASS t470u-panel-steady
+t473u-app-button-font             registry              28    0     0       0     PASS
+t479u-vv-seo                      registry              47    3     1       0     FAIL t479u-vv-seo (3 failing)
+t495u-bz-seo-ai                   registry              52    3     1       0     FAIL t495u-bz-seo-ai (3 failing)
+t545u-vv-edgar-winter             registry              26    0     0       0     PASS t545u-vv-edgar-winter
+t621u-pad-title-font              registry              22    0     0       0     PASS t621u-pad-title-font
+t547u-slideshow-featured          registry              43    0     0       0     PASS
+t560u-apps-scroll                 registry              141   0     0       0     PASS
+t623u-slow-layout-panel           registry              29    0     0       0     PASS t623u-slow-layout-panel
+t633u-phone-top-texture           registry              21    0     0       0     PASS (d) desktop strip threshold is still 4e6 (got 4000000)
+t636u-phone-amp-textures          registry              44    0     0       0     PASS (c) desktop speaker is still speaker.jpg (got speaker.jpg)
+t641u-amp-walk-tilt               registry              0     0     2       0     ENV-rerun (no verdict) -> ENV again
+t640u-asset-never-black           registry              21    0     0       106   PASS t640u-asset-never-black
+t640u-font-loaded                 registry              21    0     0       6     PASS t640u-font-loaded
+t640u-checks-lib                  registry              51    0     0       2     PASS t640u-checks-lib
+t640u-device-one-source           registry              49    4     1       154   FAIL t640u-device-one-source
+t640u-skin-manifests              registry              162   0     0       1     PASS t640u-skin-manifests
+t640u-orbit-direction             registry              6     0     1       0     ENV-rerun (no verdict) -> ENV again
+t640u-orbit-shared                registry              29    1     1       1     FAIL t640u-orbit-shared
+t640u-stage-one-source            registry              31    0     0       75    PASS t640u-stage-one-source
+t640u-signals                     registry              43    0     0       0     PASS C. no mode / reveal writer outside shared/signals.js (body.dataset.mode|reveal =, CustomEvent zg:mode|zg:reveal, add zg-reveal-done)
+t640u-intro-one-value             registry              17    0     0       145   PASS t640u-intro-one-value
+t640u-tile-row-one-source         registry              5     0     1       0     ENV-rerun (no verdict) -> ENV again
+t640u-zp-orbit-mirror             registry              21    0     0       0     PASS t640u-zp-orbit-mirror
+t649u-sign-amp-occluded           registry              7     0     1       0     PASS B. Playwright available
+t779u-zp-chat-log                 registry              75    0     0       4     PASS t779u-zp-chat-log: 75 passed, 0 failed
+proof-zp-button                   registry              168   1     1       0     FAIL proof-zp-button 168 ok, 1 failing
+proof-zp-pwtoggle                 new                   65    0     0       0     PASS proof-zp-pwtoggle: 65/65 rows
+proof-zp-chat-member              new                   64    0     0       3     PASS proof-zp-chat-member: 64 ok, 0 failing
+proof-zp-funnel-fixes             new                   61    0     0       0     ENV-rerun (no verdict) -> ENV again
+
+75 checks, 63 exit 0, 12 not 0: proof-zp-accept-gate proof-zp-sending t640u-zp-adopts-shared t479u-vv-seo t495u-bz-seo-ai t641u-amp-walk-tilt t640u-device-one-source t640u-orbit-direction t640u-orbit-shared t640u-tile-row-one-source t649u-sign-amp-occluded proof-zp-button

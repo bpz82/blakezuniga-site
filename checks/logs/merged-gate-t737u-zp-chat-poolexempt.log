@@ -1,0 +1,9 @@
+PASS baseline fixture stage exits 0 (verify PASS)
+PASS (a) listed + non-listed pool questions both in site/: verify exits 1 with the pool-question FAIL
+PASS (a) only listed questions (check, named-check, topical, off-topic) in site/: NOT flagged
+PASS (a) the listed question alone in site/ (non-listed absent): not flagged, verify exits 0
+PASS (a) the non-listed question alone in site/: flagged, exit 1
+PASS (b) pool questions all listed-or-absent: verify exits 0, no FAIL line
+PASS (c) a pool question that merely CONTAINS a listed question is still flagged (exit 1)
+PASS (c) a case/punctuation variant of a listed question is not exempt (no normalizing)
+PASS t737u-zp-chat-poolexempt (8 checks)

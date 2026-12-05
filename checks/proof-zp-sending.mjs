@@ -83,7 +83,9 @@ const env = (over = {}) => ({
   RESEND_API_KEY: FAKE_KEY,
   ZP_TOKEN_SECRET: FAKE_SECRET,
   ZP_ADMIN_TOKEN: FAKE_ADMIN,
-  ASSETS: { fetch: async () => new Response(templateText(), { status: 200 }) },
+  // pt836u retarget C1 (Blake OK 11:14 AM ET Dec 5 2026; was: fetch: async () => new Response(templateText(), ...) for ANY path): the same fake binding,
+  // now path-aware: it serves the template that was asked for (clean URL /emails/<name> -> emails/<name>.html), so Email 1 (apply) and the 24-hour email (invite) each get their own.
+  ASSETS: { fetch: async (u) => new Response(rd('emails/' + new URL(String(u)).pathname.split('/').pop() + '.html'), { status: 200 }) },
   ...over,
 });
 // a value that throws on ANY access: the sending-off paths must not touch env at all
@@ -313,15 +315,20 @@ async function main() {
       t('b: the one call goes to https://api.resend.com/emails with Authorization Bearer <the fake key>', c.url === 'https://api.resend.com/emails' && c.init.headers.Authorization === 'Bearer ' + FAKE_KEY);
       t('b: body.to is exactly the test address (the applicant is never in To)', JSON.stringify(b.to) === JSON.stringify([TEST_ADDR]) && !JSON.stringify(b.to).includes('alex@example.com'));
       t("b: subject starts '[TEST for alex@example.com] '", b.subject.startsWith('[TEST for alex@example.com] '), b.subject);
-      t("b: html has 'Hi Alex,' and the test banner names the intended address", b.html.includes('Hi Alex,') && b.html.includes(T + 'alex@example.com'));
-      const tok = tokenFromHtml(b.html);
-      t('b: the html has an access link with ?t= (the token)', tok.length > 40 && b.html.includes('?t=' + tok));
-      const verNow = await ACCESS.verifyAccessToken(tok, FAKE_SECRET, Math.floor(Date.now() / 1000));
-      t('b: the token verifies with the fake secret, kind access, name Alex, exp - iat = 24 h', verNow.ok === true && verNow.payload.k === 'access' && verNow.payload.n === 'Alex' && verNow.payload.exp - verNow.payload.iat === 86400, JSON.stringify(verNow.ok ? verNow.payload : verNow));
-      t('b: the personal snippet is quoted (its first words) but the whole paragraph is not', b.html.includes('I write songs late at night') && !b.html.includes('put it back together'));
-      t("b: the plain-text alternative has the greeting and the same link", b.text.includes('Hi Alex,') && b.text.includes('?t=' + tok) && !/<[a-z]/i.test(b.text));
-      t('b: the idempotency key header is present', typeof c.init.headers['Idempotency-Key'] === 'string' && /^zp-access-/.test(c.init.headers['Idempotency-Key']));
-      t('b: the response has no mailed field, no token and no link', a.json && !('mailed' in a.json) && !JSON.stringify(a.json).includes('?t=') && !JSON.stringify(a.json).includes(tok));
+      // pt836u retarget C2 (Blake OK 11:14 AM ET Dec 5 2026): the apply path now mails EMAIL 1 ('application received'), not the 24-hour access email.
+      // The 7 access-email rows below are replaced one-for-one (same count) by rows proving Email 1's identity. The 24-hour email itself stays proved by
+      // section 5 (invite) here and by proof-zp-email2 / proof-zp-apply-addon; the token stays proved on the invite rows and in proof-zp-paytoken.
+      // Was: "b: html has 'Hi Alex,' and the test banner names the intended address" / "b: the html has an access link with ?t= (the token)" /
+      // "b: the token verifies with the fake secret, kind access, name Alex, exp - iat = 24 h" / "b: the personal snippet is quoted (its first words) but the
+      // whole paragraph is not" / "b: the plain-text alternative has the greeting and the same link" / idempotency /^zp-access-/ / response row (+ no tok).
+      const E1 = ['Thank you so much for your interest in Zuniga Philosophy.', 'Blake reviews every applicant personally.', 'If he has any questions regarding your submission, you may get a call, text or email.'];
+      t("b: html greets 'Alex,' (Email 1 h1) with the three approved paragraphs in order; subject is exactly '[TEST for alex@example.com] Zuniga Philosophy' (in test mode the intended address is named in the subject prefix; Email 1 has no banner)", b.html.includes('>Alex,</h1>') && b.subject.startsWith('[TEST for alex@example.com] ') && b.subject === '[TEST for alex@example.com] Zuniga Philosophy' && E1.every((p, i) => b.html.includes(p) && (i === 0 || b.html.indexOf(E1[i - 1]) < b.html.indexOf(p))), b.subject);
+      t('b: the html has NO access link and no token (Email 1 carries none), and no PLACEHOLDER / left-over {{ / 24-hour wording in html or text', !b.html.includes('?t=') && !/access_url|zp-member/.test(b.html) && !/PLACEHOLDER|\{\{|\b24[- ]?hours?\b/i.test(b.html + b.text));
+      t('b: no token anywhere in html or text', !/[A-Za-z0-9_-]{30,}\.[A-Za-z0-9_-]{20,}/.test(b.html + b.text));
+      t("b: the applicant's paragraph is not in the html or text", !b.html.includes('I write songs late at night') && !b.text.includes('I write songs late at night'));
+      t('b: the plain-text alternative has the greeting and the paragraphs, no tags', b.text.startsWith('Alex,\n\nThank you so much for your interest in Zuniga Philosophy.') && b.text === ['Alex,', ...E1].join('\n\n') && !/<[a-z]/i.test(b.text), JSON.stringify(b.text).slice(0, 160));
+      t('b: the idempotency key header is present', typeof c.init.headers['Idempotency-Key'] === 'string' && /^zp-received-[0-9a-f]{16}$/.test(c.init.headers['Idempotency-Key']));
+      t('b: the response has no mailed field, no token and no link', a.json && !('mailed' in a.json) && !JSON.stringify(a.json).includes('?t='));
     }
     restoreFetch();
 

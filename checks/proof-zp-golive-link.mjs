@@ -104,7 +104,8 @@ section('4. the Pages Function handlers thread env (live env through the real on
   // the handlers pass their own env to deliverEmail / deliverSignin; proven by source (no handler reads the origin itself) and by the deliver rows above
   for (const f of ['functions/api/zp-apply.js', 'functions/api/zp-invite.js', 'functions/api/zp-signin-link.js']) {
     const s = rd(f);
-    t(`${f}: passes its env to the deliver helper and builds no link itself`, /deliver(Email|Invites|Signin)\(\{[\s\S]{0,300}?\benv\b/.test(s) && !/linkOrigin|tokenLink|signinLink|payTokenLink|memberHomeUrl/.test(s.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '')));
+    // pt836u retarget (Blake OK 11:14 AM ET Dec 5 2026; was: deliver(Email|Invites|Signin)): + exactly one helper name, deliverApplicationReceived (Email 1 on apply); rest unchanged
+    t(`${f}: passes its env to the deliver helper and builds no link itself`, /deliver(Email|Invites|Signin|ApplicationReceived)\(\{[\s\S]{0,300}?\benv\b/.test(s) && !/linkOrigin|tokenLink|signinLink|payTokenLink|memberHomeUrl/.test(s.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '')));
   }
   const d = rd('shared/zp-deliver.js').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
   t('shared/zp-deliver.js: tokenLink / memberHomeUrl / signinLink are called with env and the hero URL uses linkOriginFor(env)', /tokenLink\(token,\s*env\)/.test(d) && /memberHomeUrl\(env\)/.test(d) && /signinLink\(plan\.token,\s*env\)/.test(d) && (d.match(/linkOriginFor\(env\)/g) || []).length >= 2);

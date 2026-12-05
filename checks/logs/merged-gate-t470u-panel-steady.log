@@ -1,0 +1,42 @@
+root /workspace/website/preview-zp-merged
+ok   panel-pose.js exports bakePanelPose, applyPanelWorldPose, steadyPanel
+ok   applyPanelWorldPose: lock = stored pose exactly
+ok   steadyPanel, reference not ready: no live-camera pose, no bake (bakes 0)
+ok   steadyPanel, reference not ready: lock hidden until baked
+ok   steadyPanel, reference ready: baked once (bakes 1)
+ok   steadyPanel after bake, pointer-orbit camera: lock = baked pose, no rebake (bakes 1)
+ok   steadyPanel after bake, amp-walk camera: lock = baked pose, no rebake (bakes 1)
+ok   steadyPanel after bake, ref-lost camera: lock = baked pose, no rebake (bakes 1)
+ok   photo-tv.js exports refCamPose and makePanelPlace
+ok   refCamPose, no orbit: null, reference untouched, live camera not read (returned null, reads )
+ok   refCamPose, orbit ok false: null, reference untouched, live camera not read (returned null, reads )
+ok   refCamPose, orbit R 0: null, reference untouched, live camera not read (returned null, reads )
+ok   refCamPose, ready (layout yaw/pitch): returns the reference camera, never the live one (ok)
+ok   refCamPose, ready (layout yaw/pitch): position on the orbit from yaw 1.1 / pitch 0.3, looks at the orbit centre (37.056, 18.821, 15.333)
+ok   refCamPose, ready (layout yaw/pitch): fov 38, live aspect, near 2, far 2000
+ok   refCamPose, ready (layout yaw/pitch): live camera read for .aspect only (aspect)
+ok   refCamPose, ready (defaults): returns the reference camera, never the live one (ok)
+ok   refCamPose, ready (defaults): position on the orbit from yaw 0.6 / pitch 0.55, looks at the orbit centre (22.255, 27.907, 26.145)
+ok   refCamPose, ready (defaults): fov 38, live aspect, near 2, far 2000
+ok   refCamPose, ready (defaults): live camera read for .aspect only (aspect)
+ok   makePanelPlace(...) returns place() (function)
+ok   place(), orbit not ready: no bake, lock hidden, live camera not read (bakes 0)
+ok   place(), layout runtime not ready: no bake, lock hidden (bakes 0)
+ok   place(), non-perspective camera: ignored (bakes 0)
+ok   place(), orbit + layout ready: baked once from the reference camera (bakes 1)
+ok   place(): baked pose comes from the reference camera
+ok   place() after bake, pointer-orbit camera: lock = baked pose, no rebake, live pose not read (bakes 1)
+ok   place() after bake, amp-walk camera: lock = baked pose, no rebake, live pose not read (bakes 1)
+ok   place() after bake, showYaw camera: lock = baked pose, no rebake, live pose not read (bakes 1)
+ok   mountPhotoTV: refCam is the one-line caller refCamPose(refC, dbg.homeOrbit, window, camera)
+ok   mountPhotoTV: place is the one-line caller makePanelPlace(dbg, poseState, lock, bakePanel, steadyPanel)
+ok   photo-tv.js: refCamPose() found
+ok   refCamPose(): no `return c` / live-camera fallback
+ok   photo-tv.js: place() found
+ok   place(): goes through steadyPanel (stored world pose, camera-free apply)
+ok   place(): never copies the live camera onto the lock
+ok   place(): pose camera is the reference camera (n/a)
+ok   place(): no per-frame "pivot follows the camera" path
+ok   bakePanel(): pose camera is `const c = refCam();` (refCam())
+ok   onBeforeRender hooks + renderer.render wrapper call place()
+PASS t470u-panel-steady

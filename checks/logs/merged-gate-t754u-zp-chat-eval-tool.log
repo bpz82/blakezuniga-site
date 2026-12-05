@@ -1,0 +1,28 @@
+PASS modules present (tools/zp-chat-eval-questions.mjs, tools/zp-chat-deploy-data.mjs)
+PASS stub run with every eval question exits 0
+PASS (d) query-vectors.json holds a vector for all 366 eval questions
+PASS (d) the packed vectors match the stored question list (count, dims)
+PASS (d) calibration counts come from the probe lists only (offTopic 293 = 293, topical 199 = 199)
+PASS (d) no eval question is in the suggestion pool (2 entries)
+PASS (c) stub run with ONE eval question exits 0
+PASS (c) the stored query count differs (871 vs 506): the eval questions were really the only change
+PASS (c) calibration.json identical with or without the eval questions (minCosine, ranges, counts; only generatedAt differs)
+PASS (c) the suggestion pool is identical with or without the eval questions
+PASS (c) notes-index.json and notes-vectors.bin identical
+PASS (b) --reuse --no-network with every eval vector stored: exit 0
+PASS (b) requests=0 and neurons~0 printed
+PASS (b) reused: same stored questions and identical packed vectors
+PASS (b) reused: calibration identical (generatedAt aside)
+PASS (a) --reuse --no-network with 1 unstored eval question: exit 4
+PASS (a) nothing written (none of the 5 files, no partial output)
+PASS (a) the message names the count (0 passages and 1 queries would need embedding)
+PASS (e) --reuse with the stub and 1 new eval question: exit 0
+PASS (e) exactly ONE request, with only the new question (budget line texts=1, chars = its length)
+PASS (e) the new question is stored and every old vector is unchanged
+PASS (e) passages reused byte for byte
+PASS (f) runner on stub data: the real rows ran (answered rate, false-cover rate, baseline, worst list for all / dev / holdout)
+PASS (f) EVAL_REPORT written with one row per question (366), each with id, kind, bestCos, covered, hits, split
+PASS (f) the runner output holds no passage text
+PASS (f) the two threshold rows per split (x3 splits) are rows (MEASURE or PASS in --measure mode)
+PASS (f) runner without the private data: SKIP and the fixture rows decide the exit (0)
+PASS t754u-zp-chat-eval-tool 27 PASS 0 FAIL

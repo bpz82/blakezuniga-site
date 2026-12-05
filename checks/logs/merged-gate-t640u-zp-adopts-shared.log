@@ -1,0 +1,30 @@
+ok   (A) zuniga-philosophy/notebook.skin.js default-exports the notebook manifest (paper canvas 1536 desktop / 1024 phone)
+ok   (A) shared/models.js MODELS has the notebook row (owner zp-landing.js, skin notebook.skin.js, motion GUITAR_ORBIT)
+ok   (A) zp-scene.js calls shared/stage.js setupStage with post: false and deps { THREE }
+ok   (A) zp-scene.js keeps the caller shape: THREE re-export, HOME_L, pixelRatioFor, setupStage(renderer, scene, camera, focus, mobile)
+ok   (A) zp-scene.js is a thin wrapper (builds nothing: no new THREE.*, lights, PMREM, renderer settings or render call of its own)
+ok   (A) zp-orbit.js = shared/orbit.js createOrbit(NOTEBOOK_ORBIT = { ...GUITAR_ORBIT, frame: 'object' }) (step 13 MC: config only, pitch kept), no maths of its own
+ok   (A) zp-landing.js reads the paper size via canvasSize(NOTEBOOK_SKIN, 'paper', mobile); ZP's own touch-OR-small mobile rule unchanged (Decision 9 not applied)
+ok   (B) snapshot checks/t640u-zp-snapshot-af8164b.json present, captured on af8164b
+ok   (B) t689u: shared/orbit.js holds the t689u sensitivities exactly once ("sensTouch: .00288, sensMouse: .00156"; found 1)
+ok   (B phone) t689u: real tree and sensitivity-restored copy both boot
+ok   (B phone) t689u: before the first drag (boot + 70 frames) the real tree equals the restored copy exactly
+ok   (B phone) t689u: the first drag moves the camera the same way but less than at the old sensitivity (x shift 12.447503 vs 20.533989; off 87.0266)
+ok   (B desktop) t689u: real tree and sensitivity-restored copy both boot
+ok   (B desktop) t689u: before the first drag (boot + 70 frames) the real tree equals the restored copy exactly
+ok   (B desktop) t689u: the first drag moves the camera the same way but less than at the old sensitivity (x shift 6.775456 vs 11.250649; off 87.2412)
+ok   (B phone) page boots in the harness
+ok   (B phone) 532 fixed-dt frames (entrance, touch drag right+down, mouse drag left, idle spin, resize): camera pos (x mirrored about the look target, step 13 MC) / look / aspect and setSize/render order equal af8164b — worst |diff| 0
+ok   (B phone) boot setSize / setPixelRatio / render sequence and pixel ratio equal af8164b — setPixelRatio,setSize 393x452,setSize 393x452,render,render pr 1.5 vs setPixelRatio,setSize 393x452,setSize 393x452,render,render pr 1.5
+ok   (B desktop) page boots in the harness
+ok   (B desktop) 532 fixed-dt frames (entrance, touch drag right+down, mouse drag left, idle spin, resize): camera pos (x mirrored about the look target, step 13 MC) / look / aspect and setSize/render order equal af8164b — worst |diff| 0
+ok   (B desktop) boot setSize / setPixelRatio / render sequence and pixel ratio equal af8164b — setPixelRatio,setSize 1280x520,setSize 1280x520,render,render pr 2 vs setPixelRatio,setSize 1280x520,setSize 1280x520,render,render pr 2
+ok   (C) Playwright available
+     (C 393) {"size":[589,835],"sha":"72a39ea963332ec86cc56c33332013a2f19197f5c1bc68e61d80c61265c3d738","yellow":2195,"red":290,"dragSign":-1,"spinSign":1,"margins":[-0.02175,-0.04823,0.01095],"errs":[]}
+ok   (C 393) /zuniga-philosophy/ renders the notebook (WebGL canvas read back)
+FAIL (C 393) WebGL canvas pixels at t = 2 s: sha256 equal to af8164b (pixel diff 0) — 72a39ea963332ec8 [589,835] vs f116df203a3bd7e0 [589,835]
+     (C 393) margin-centroid signs (logged only, step 13 MC; superseded by t640u-orbit-direction): drag -1 spin 1 (af8164b: 1 / 1)
+ok   (C 393) no page errors
+     (C 1280) {"size":[1280,534],"sha":"8e8f5419d8d7540b53c288070f74559372b8a00bb7d07e85365ae45d6c485ad1","yellow":960,"red":115,"dragSign":-1,"spinSign":-1,"margins":[-0.00203,-0.02692,-0.0371],"errs":[]}
+FAIL (C 1280) /zuniga-philosophy/ renders the notebook (WebGL canvas read back)
+FAIL t640u-zp-adopts-shared (2 failing)
