@@ -1,0 +1,24 @@
+FAIL shared/zp-password-toggle.js imports in Node: Cannot find module '/workspace/website/preview-zp-pwtoggle/checks/logs/before-tree/shared/zp-password-toggle.js' imported from /workspace/website/preview-zp-pwtoggle/checks/proof-zp-pwtoggle.mjs
+
+--- 1. the owner file
+FAIL shared/zp-password-toggle.js exports attachPasswordToggle, watchPasswordInputs and the frozen ZP_PWTOGGLE constants
+FAIL labels live in ONE frozen COPY object: 'Show password' / 'Hide password' typed once each
+FAIL the class names come from the owner constant (each class literal typed once, inside ZP_PWTOGGLE)
+ok   no imports (no pay / price / member strings reach the cover closure)
+ok   no window global: no window./globalThis/self property assignment
+ok   no innerHTML / outerHTML / insertAdjacentHTML / document.write / eval
+FAIL the button is a real <button type="button"> (createElement(button), type button), not an <a> or <div>
+FAIL the toggle is a CLICK handler (Enter / Space on a real button fire click natively) and there is no key handler that would double-toggle
+FAIL pointerdown AND mousedown default-prevented (focus stays in the input, the phone keyboard stays up)
+FAIL selection range kept across the flip (selectionStart/End read, setSelectionRange restored) and focus restored with preventScroll
+FAIL the icon is an inline SVG with aria-hidden="true" (no external asset)
+FAIL this module is the ONLY writer of type = 'text' on a password field and the only eye button: no other site file sets `.type = 'text'` or carries a 'Show/Hide password' label
+
+--- 2. the CSS (structure only; tokens, no new colour or font literals)
+FAIL tap target >= 44 x 44 px (width, height, min-width, min-height)
+FAIL the eye sits inside the field right edge (absolute, right: 0) and the input keeps room (padding-right >= 44px) so typed text is not covered
+FAIL no hover dependence: no :hover rule; has touch-action manipulation and a :focus-visible ring
+FAIL no colour or font literals: no #hex, rgb(), hsl(), font-family / font shorthand; colour is inherit / currentColor
+FAIL the class names in the CSS are the ones the owner constant holds
+
+FAIL proof-zp-pwtoggle: 3/18 rows, 15 failing (module missing)

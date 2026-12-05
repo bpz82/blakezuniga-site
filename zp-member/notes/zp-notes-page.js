@@ -15,6 +15,7 @@
 import { SIGNIN_PATHS } from '../../shared/zp-signin-paths.js';
 import { ZP_PASSWORD } from '../../shared/zp-password.js';
 import { PATHS } from '../../shared/zp-pay-config.js';
+import { watchPasswordInputs } from '../../shared/zp-password-toggle.js';   // t837u: the one show/hide-password eye (both fields below)
 
 const $ = (id) => document.getElementById(id);
 
@@ -143,6 +144,7 @@ async function openJoin() {
 }
 
 export async function run() {
+  try { watchPasswordInputs($('zpn-pw-form')); } catch (_) { /* t837u: the eye on #zpn-pw-new and #zpn-pw-confirm (kept out of passwordStep: that code is pinned byte-identical); a failure leaves plain password fields */ }
   const st = await passwordState();
   if (st.state !== 'none') { passwordStep(st); return; }              // no notebook, no chat until the password exists
   startNotebook();
