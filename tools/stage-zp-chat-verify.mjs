@@ -301,8 +301,11 @@ try {
   w.ai && w.ai.binding === 'AI' ? ok('wrangler: top-level AI binding kept') : bad('wrangler: top-level AI binding missing');
   pv.ai && pv.ai.binding === 'AI' ? ok('wrangler: env.preview repeats the AI binding (Pages does not inherit bindings)') : bad('wrangler: env.preview AI binding missing');
   const kinds = new Set([...Object.keys(w), ...Object.keys(pv)]);
-  const extra = ['d1_databases', 'r2_buckets', 'durable_objects', 'services', 'queues', 'vars', 'secrets'].filter((k) => kinds.has(k));
-  extra.length === 0 && Object.keys(w).sort().join() === 'ai,compatibility_date,env,kv_namespaces,name,pages_build_output_dir' && Object.keys(pv).sort().join() === 'ai,kv_namespaces' && Object.keys(w.env || {}).join() === 'preview' ? ok('wrangler: no other bindings, no vars (exact key sets)') : bad(`wrangler: unexpected keys ${extra.join(', ')} / key set`);
+  const extra = ['d1_databases', 'r2_buckets', 'durable_objects', 'services', 'queues', 'secrets'].filter((k) => kinds.has(k));   // go-live (b): 'vars' is allowed ONLY as the one exact top-level var checked below
+  const LINK_FLAG = (await import(pathToFileURL(path.join(HERE, '..', 'shared', 'zp-mail.js')).href)).ZP_MAIL.linkOriginEnvFlag;
+  const varsOk = !!w.vars && typeof w.vars === 'object' && !Array.isArray(w.vars) && Object.keys(w.vars).length === 1 && Object.keys(w.vars)[0] === LINK_FLAG && w.vars[LINK_FLAG] === '1' && pv.vars === undefined;
+  varsOk ? ok(`wrangler: top-level vars is exactly { ${LINK_FLAG}: "1" } (production link origin on the live domain); env.preview has no vars`) : bad(`wrangler: top-level vars must be exactly one key ${LINK_FLAG} = "1" and env.preview must have no vars`);
+  extra.length === 0 && Object.keys(w).sort().join() === 'ai,compatibility_date,env,kv_namespaces,name,pages_build_output_dir,vars' && Object.keys(pv).sort().join() === 'ai,kv_namespaces' && Object.keys(w.env || {}).join() === 'preview' ? ok('wrangler: no other bindings, no secrets, no other vars (exact key sets)') : bad(`wrangler: unexpected keys ${extra.join(', ')} / key set`);
 } catch (e) {
   bad(`wrangler.jsonc not readable as JSON: ${String(e && e.message).split('\n')[0]}`);
 }

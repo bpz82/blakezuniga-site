@@ -38,6 +38,7 @@ const imp = async (f, q = '') => import(pathToFileURL(path.join(ROOT, f)).href +
 const CFG = await imp('shared/zp-pay-config.js');
 const LOGMOD = await imp('shared/zp-chat-log.js');
 const TOKEN_ENV = (await imp('shared/zp-mail.js')).ZP_MAIL.envTokenSecretName;
+const MAILFLAG = (await imp('shared/zp-mail.js')).ZP_MAIL.linkOriginEnvFlag;   // go-live (b): the one production var's NAME, read from its owner
 const MEMBERS_BINDING = CFG.ENV_NAMES.membersKv, LOG_BINDING = LOGMOD.BINDING;
 
 // ---- a fake Workers KV: get / put with expirationTtl (clock = Date.now), values stored as strings
@@ -67,7 +68,7 @@ await guard(async () => {
   const pv = (w.env && w.env.preview) || {};
   const kv = pv.kv_namespaces || [];
   const top = Array.isArray(w.kv_namespaces) ? w.kv_namespaces : [];
-  t('a3 top level: exactly name, compatibility_date, pages_build_output_dir, ai, kv_namespaces, env; NO vars or secrets (go-live c: kv_namespaces is now the production pair)', Object.keys(w).sort().join() === 'ai,compatibility_date,env,kv_namespaces,name,pages_build_output_dir' && Array.isArray(w.kv_namespaces) && !w.vars && !w.secrets);
+  t('a3 top level: exactly name, compatibility_date, pages_build_output_dir, ai, kv_namespaces, env, vars; vars is EXACTLY one key (the link-origin flag named by ZP_MAIL.linkOriginEnvFlag) with the string "1"; NO secrets (go-live c: kv_namespaces is the production pair; go-live b: the one var)', Object.keys(w).sort().join() === 'ai,compatibility_date,env,kv_namespaces,name,pages_build_output_dir,vars' && Array.isArray(w.kv_namespaces) && !!w.vars && typeof w.vars === 'object' && Object.keys(w.vars).length === 1 && Object.keys(w.vars)[0] === MAILFLAG && w.vars[MAILFLAG] === '1' && !w.secrets);
   t('a4 env has only preview; preview has only ai + kv_namespaces (no vars, no secrets)', Object.keys(w.env || {}).join() === 'preview' && Object.keys(pv).sort().join() === 'ai,kv_namespaces' && pv.ai && pv.ai.binding === 'AI' && w.ai && w.ai.binding === 'AI');
   t('a5 env.preview.kv_namespaces is EXACTLY two entries, in order: the chat log then the members store', kv.length === 2 && kv[0] && kv[1] && kv[0].binding === LOG_BINDING && kv[1].binding === MEMBERS_BINDING, kv.map((e) => e && e.binding).join(','));
   t('a5b top-level kv_namespaces (production) is EXACTLY two entries, in order, each exactly {binding,id}: the chat log (LOG_BINDING) then the members store (ENV_NAMES.membersKv), same names as env.preview', top.length === 2 && top.every((e) => e && Object.keys(e).sort().join() === 'binding,id') && top[0].binding === LOG_BINDING && top[1].binding === MEMBERS_BINDING && kv.every((e) => e && Object.keys(e).sort().join() === 'binding,id'), top.map((e) => e && e.binding).join(','));

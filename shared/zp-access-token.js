@@ -16,7 +16,7 @@
  *   crypto.subtle.verify (the platform's constant-time check), so there is no hand-written compare to get wrong.
  */
 import { ZP_OFFER } from './zp-access-offer.js';
-import { ZP_MAIL } from './zp-mail.js';
+import { ZP_MAIL, linkOriginFor } from './zp-mail.js';
 import { firstName } from './zp-email-personalize.js';
 import { normEmail } from './zp-member-store.js';   // t789u: the ONE email normaliser (the emailHash below and the account keys use it)
 import { PAY_LINK_PARAM, PATHS, TTL, planById } from './zp-pay-config.js';   // t775u: the pay token's lifetime, plan table and link path (zp-pay-config imports only zp-mail: no cycle)
@@ -171,15 +171,15 @@ export async function verifyPayToken(token, secret, now, expectedPlan) {
   return { ok: true, payload: { v: p.v, k: p.k, h: p.h, n: p.n, pl: p.pl, iat: p.iat, exp: p.exp } };
 }
 
-// the member landing (notes) page address for the emails (one origin, one path; the origin is ZP_MAIL.linkOrigin)
-export function memberHomeUrl() {
-  return ZP_MAIL.linkOrigin + ZP_MAIL.memberHomePath;
+// the member landing (notes) page address for the emails (one origin, one path; the origin is linkOriginFor(env): live on the production deployment, else the preview origin)
+export function memberHomeUrl(env) {
+  return linkOriginFor(env) + ZP_MAIL.memberHomePath;
 }
 
-// tokenLink(token) -> the link for the email. The token must have the signed shape; anything else throws (fail closed).
-export function tokenLink(token) {
+// tokenLink(token, env) -> the link for the email. The token must have the signed shape; anything else throws (fail closed).
+export function tokenLink(token, env) {
   if (typeof token !== 'string' || !TOKEN_RE.test(token)) throw new Error('token: wrong shape');
-  return memberHomeUrl() + '?' + ZP_MAIL.tokenParam + '=' + token;
+  return memberHomeUrl(env) + '?' + ZP_MAIL.tokenParam + '=' + token;
 }
 
 // payTokenPath(token) -> PATHS.payLink?p=<token> (same-origin path; the Stripe cancel_url uses it). payTokenLink(token) -> the absolute email link.
@@ -188,8 +188,8 @@ export function payTokenPath(token) {
   if (typeof token !== 'string' || !TOKEN_RE.test(token)) throw new Error('token: wrong shape');
   return PATHS.payLink + '?' + PAY_LINK_PARAM + '=' + token;
 }
-export function payTokenLink(token) {
-  return ZP_MAIL.linkOrigin + payTokenPath(token);
+export function payTokenLink(token, env) {
+  return linkOriginFor(env) + payTokenPath(token);
 }
 
 // the provider idempotency key for one send: 'zp-<kind>-' + 32 hex of SHA-256(token). The same token always gives the same key.
@@ -235,8 +235,8 @@ export async function verifySigninToken(token, secret, now, purposes) {
   return { ok: true, payload: { email: p.e, customerId: p.c, plan: p.pl, purpose: p.pu, jti: p.j, iat: p.iat, exp: p.exp } };
 }
 
-// signinLink(token) -> the absolute email link <linkOrigin><member landing path>?s=<token> (same shape rule as tokenLink: fail closed)
-export function signinLink(token) {
+// signinLink(token, env) -> the absolute email link <linkOriginFor(env)><member landing path>?s=<token> (same shape rule as tokenLink: fail closed)
+export function signinLink(token, env) {
   if (typeof token !== 'string' || !TOKEN_RE.test(token)) throw new Error('token: wrong shape');
-  return memberHomeUrl() + '?' + ZP_TOKEN.signinParam + '=' + token;
+  return memberHomeUrl(env) + '?' + ZP_TOKEN.signinParam + '=' + token;
 }

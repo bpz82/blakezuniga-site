@@ -14,7 +14,7 @@
 #   t787u: <out>/zp-chat-data/notes-library.json   the members' notes page library (tools/build-zp-library.mjs: exclusions applied; ids + text
 #                                   only), built from the same books file, with and without --data. Never under site/.
 #   <out>/wrangler.jsonc            Pages project config: top-level AI binding + the question-log (t779u) and members (t797s) KV bindings on the PRODUCTION namespaces (go-live c);
-#                                   env.preview = AI + the same two bindings on the PREVIEW namespaces; no secrets, no env values)
+#                                   env.preview = AI + the same two bindings on the PREVIEW namespaces; no secrets; ONE plain top-level var, the link-origin flag = "1" (go-live b, production only; its name is read from shared/zp-mail.js))
 # Then runs tools/stage-zp-chat-verify.mjs (layout, esbuild bundle, notes not under site/).
 # <out-dir> must be absent or empty (nothing is deleted).
 # Deploy steps: see the t721u build report (how to stage, upload with wrangler pages deploy <out>/site, and set the
@@ -119,12 +119,17 @@ for i in 0 1 2 3; do
   done
 done
 # kv-id-guard:end
+#    go-live (b): PRODUCTION deployments build every email link on the live origin through ONE plain (non-secret) Pages var at the top level of wrangler.jsonc
+#    (env.preview gets none, so the preview alias keeps the preview origin). The var NAME is owned by shared/zp-mail.js (ZP_MAIL.linkOriginEnvFlag) and is read there, never retyped here.
+ZP_LINK_FLAG_NAME="$(node --input-type=module -e "import('$REPO/shared/zp-mail.js').then((m) => process.stdout.write(m.ZP_MAIL.linkOriginEnvFlag))")"
+if [ -z "$ZP_LINK_FLAG_NAME" ]; then echo "FAIL could not read linkOriginEnvFlag from shared/zp-mail.js" >&2; exit 2; fi
 cat > "$OUT/wrangler.jsonc" <<JSONC
 {
   "name": "bz-zp-preview",
   "compatibility_date": "2026-12-01",
   "pages_build_output_dir": "./site",
   "ai": { "binding": "AI" },
+  "vars": { "$ZP_LINK_FLAG_NAME": "1" },
   "kv_namespaces": [
     { "binding": "$ZP_CHAT_LOG_BINDING", "id": "$ZP_CHAT_LOG_KV_ID_PROD" },
     { "binding": "$ZP_MEMBERS_BINDING", "id": "$ZP_MEMBERS_KV_ID_PROD" }

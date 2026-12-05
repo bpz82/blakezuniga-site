@@ -48,6 +48,8 @@ export const ZP_MAIL = Object.freeze({
   assetsBindingName: 'ASSETS',                 // the Pages binding that serves the static email template (same site, no outside call)
   templatePath: '/emails/zp-24h-access',       // the clean URL of emails/zp-24h-access.html on the site
   linkOrigin: 'https://zp.bz-zp-preview.pages.dev',   // the ONE link origin: the PREVIEW origin (zp alias), still preview-only (t776u). The real domain is decided at launch.
+  linkOriginLive: 'https://zp.blakezuniga.com',   // go-live (b): the ONE production link origin (also the pay return origin: shared/zp-pay-config.js ORIGINS.exact reads it from here). Used only through linkOriginFor(env).
+  linkOriginEnvFlag: 'ZP_LINK_LIVE',           // go-live (b): the NAME of a plain (non-secret) Pages var; exactly the string '1' switches the email links to linkOriginLive (set at the top level of the staged wrangler.jsonc = production only)
   memberHomePath: '/zp-member/notes/',         // the member landing page (the notes page) the email links to and a paying member lands on (the ONE copy; t787u: the separate welcome page is gone)
   tokenParam: 't',                             // the query parameter that carries the signed token on the member landing page
   maxSendsPerCall: 40,                         // Workers Free allows 50 subrequests per request: 40 sends + the template fetch, with room to spare
@@ -66,6 +68,12 @@ const IDEM_RE = /^[A-Za-z0-9_.:-]{8,200}$/;
 // Shape check only (no key is hardcoded anywhere): 're_' plus at least 13 more characters, no whitespace.
 export function keyLooksOk(k) {
   return typeof k === 'string' && k.length >= 16 && k.startsWith('re_') && !/\s/.test(k);
+}
+
+// go-live (b): the origin every email link is built on for THIS deployment. Pure. The live origin only when env is an object and the flag var is exactly '1';
+// anything else (no env, '0', 'true', ' 1', a number) = the preview origin, so a mistake fails to preview, never to live.
+export function linkOriginFor(env) {
+  return env !== null && typeof env === 'object' && env[ZP_MAIL.linkOriginEnvFlag] === '1' ? ZP_MAIL.linkOriginLive : ZP_MAIL.linkOrigin;
 }
 
 const fail = (error, status) => (status === undefined ? { ok: false, error } : { ok: false, status, error });

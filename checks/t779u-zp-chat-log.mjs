@@ -20,6 +20,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(process.argv.slice(2).find((a) => !a.startsWith('--')) || process.env.T779U_ROOT || path.resolve(HERE, '..'));
 const rel = (p) => pathToFileURL(path.join(ROOT, p)).href;
+const MAILFLAG = (await import(rel('shared/zp-mail.js'))).ZP_MAIL.linkOriginEnvFlag;   // go-live (b): the one production var's NAME, read from its owner
 const SENTENCE = 'Chat questions are reviewed during the beta.';   // Blake's exact words (this check and the brief may hold a copy; no source file may)
 let pass = 0;
 const failures = [];
@@ -322,7 +323,7 @@ if (STAGED_OUT && fs.existsSync(path.join(STAGED_OUT, 'wrangler.jsonc'))) {
     expect(`(g) env.preview.kv_namespaces holds exactly { binding ${BIND}, id <the stage script's LOG id> } then { binding ${MEMBERS_BIND}, id <the stage script's MEMBERS id> } (t797s: was exactly one)`, Array.isArray(pv.kv_namespaces) && pv.kv_namespaces.length === 2 && pv.kv_namespaces[0].binding === BIND && !!owned && pv.kv_namespaces[0].id === owned[1] && pv.kv_namespaces[1].binding === MEMBERS_BIND && !!ownedM && pv.kv_namespaces[1].id === ownedM[1] && owned[1] !== ownedM[1] && pv.kv_namespaces.every((e) => Object.keys(e).sort().join() === 'binding,id'), JSON.stringify(pv.kv_namespaces));
     expect('(g) each binding name appears twice (top level + env.preview) and exactly four namespace ids are in the file (go-live c: was once / two)', raw.split(BIND).length === 3 && raw.split(MEMBERS_BIND).length === 3 && (raw.match(/"id"\s*:/g) || []).length === 4);
     expect('(g) the AI binding is kept at the top level and repeated under env.preview', w.ai && w.ai.binding === 'AI' && pv.ai && pv.ai.binding === 'AI');
-    expect('(g) no other bindings, no vars / secrets (keys: top level and env.preview)', Object.keys(w).sort().join() === 'ai,compatibility_date,env,kv_namespaces,name,pages_build_output_dir' && Object.keys(pv).sort().join() === 'ai,kv_namespaces' && Object.keys(w.env || {}).join() === 'preview');
+    expect('(g) no other bindings, no secrets; the ONE top-level var is the production link-origin flag = "1" (go-live b), env.preview has no vars (keys: top level and env.preview)', Object.keys(w).sort().join() === 'ai,compatibility_date,env,kv_namespaces,name,pages_build_output_dir,vars' && !!w.vars && Object.keys(w.vars).length === 1 && Object.keys(w.vars)[0] === MAILFLAG && w.vars[MAILFLAG] === '1' && w.secrets === undefined && pv.vars === undefined && Object.keys(pv).sort().join() === 'ai,kv_namespaces' && Object.keys(w.env || {}).join() === 'preview');
     expect('(g) the namespace id is written in the stage script only (no other tracked file holds it), the binding name is read from the module there', !!owned && /m\.BINDING/.test(stageSrc) && !/"binding":\s*"ZP_CHAT_LOG"/.test(stageSrc) && /m\.ENV_NAMES\.membersKv/.test(stageSrc) && !/"binding":\s*"ZP_MEMBERS"/.test(stageSrc));
     const idFiles = [], idFilesM = [], idFilesP = [], idFilesPM = [];
     if (owned && ownedM && ownedP && ownedPM) {

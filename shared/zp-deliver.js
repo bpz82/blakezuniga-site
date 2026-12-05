@@ -12,7 +12,7 @@
  *
  * Nothing returned here ever contains a token, a link, the key, the template or the body. Errors are short generic codes.
  */
-import { ZP_MAIL, sendMail, planMessage, keyLooksOk } from './zp-mail.js';
+import { ZP_MAIL, sendMail, planMessage, keyLooksOk, linkOriginFor } from './zp-mail.js';
 import { secretOk, signAccessToken, tokenLink, memberHomeUrl, idempotencyKeyFor, signinLink } from './zp-access-token.js';
 import { checkEmail } from './zp-email-check.js';
 import { buildAccessEmail, buildAccessText, subjectFor } from '../emails/zp-24h-access.render.mjs';
@@ -60,12 +60,12 @@ export async function deliverEmail({ variant, applicant, note, env, template, fe
     return fail('not_configured');
   }
 
-  const link = tokenLink(token);
+  const link = tokenLink(token, env);
   const shown = { name: a.name, email: addr.email, paragraph: a.paragraph };
   const opts = {
     note,
-    welcomeUrl: memberHomeUrl(),   // the email template's {{welcome_url}} placeholder name is kept; its value is the member landing page
-    heroUrl: ZP_MAIL.linkOrigin + '/' + ZP_HERO.path,   // t718u: the hero GIF on the link origin (the email must load it from outside)
+    welcomeUrl: memberHomeUrl(env),   // the email template's {{welcome_url}} placeholder name is kept; its value is the member landing page
+    heroUrl: linkOriginFor(env) + '/' + ZP_HERO.path,   // t718u: the hero GIF on the link origin (the email must load it from outside)
     testBanner: ZP_MAIL.live ? undefined : addr.email,   // test mode: the banner names the address the mail was meant for
     ...(variant === 'access' ? { accessUrl: link } : { inviteUrl: link }),
   };
@@ -129,8 +129,8 @@ export async function deliverSignin({ plan, env, template, fetchImpl } = {}) {
   if (!addr.ok) return fail('address');
   let link, html, text, subject;
   try {
-    link = signinLink(plan.token);
-    const opts = { link, heroUrl: ZP_MAIL.linkOrigin + '/' + ZP_HERO.path };
+    link = signinLink(plan.token, env);
+    const opts = { link, heroUrl: linkOriginFor(env) + '/' + ZP_HERO.path };
     html = renderSignin(template, plan.purpose, opts);
     text = buildSigninText(plan.purpose, opts);
     subject = subjectForSignin(plan.purpose);
