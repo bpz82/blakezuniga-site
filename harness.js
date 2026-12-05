@@ -51,7 +51,7 @@ const LOAD_MAX_MS = 60000;
 const TAP_PX = 10; // movement below this is a tap, not a swipe
 const INTRO_MS = 900; // slide-in window reported as data-state="intro"
 const REVEAL_FALLBACK_MS = 8000;
-const REVEAL_PENDING_MAX_MS = 0; // t845u (Blake: slow Android showed a black screen): if the ZUNIGA word has not even started REVEAL_FALLBACK_MS after load, show the tiles now (was 180000). A word that has started ('in'/'hold') still holds the tiles until 'down'.
+const REVEAL_PENDING_MAX_MS = 180000; // intro-polish: cap on waiting for a live word (phase 'wait') before assuming it hung
 const GAP = 16; // px between tiles in the row
 
 const entries = new Map(); // id -> entry
@@ -621,13 +621,15 @@ function startIntro() {
   sync();
 }
 
-function maybeShowRing() {
+function showRing() {
   if (ringShown || !ring) return;
-  if (revealPhase === 'down' || revealPhase === 'widgets' || revealPhase === 'done') {
-    ring.classList.add('zg-on');
-    ringShown = true;
-    startIntro();
-  }
+  ring.classList.add('zg-on');
+  ringShown = true;
+  startIntro();
+}
+
+function maybeShowRing() {
+  if (revealPhase === 'down' || revealPhase === 'widgets' || revealPhase === 'done') showRing();
 }
 
 function onReveal(e) {
@@ -859,6 +861,15 @@ function boot() {
       // intro-polish: a live word still waiting for BOOT.ready (phase 'wait', no zg:reveal yet) is not a failed word.
       // Keep waiting (hard cap) so the tiles never come up before the real 'down'; a failed word emits 'done' itself.
       if (!revealPhase && window.__zgWordPending && Date.now() - tFallback < REVEAL_PENDING_MAX_MS) {
+        // t845u (Blake: slow Android showed only a black screen): the word has not even started, so show the tile row and
+        // Explore now (body.zg-tiles-early, read only by chrome.css). zg-reveal-done stays for the real reveal, because the
+        // amp prefetch, walk help, photo TV and pixel-ratio code wait on it and must not compete with the guitar boot.
+        showRing();
+        try {
+          document.body.classList.add('zg-tiles-early');
+        } catch (_) {
+          /* ignore */
+        }
         setTimeout(fallback, 1000);
         return;
       }

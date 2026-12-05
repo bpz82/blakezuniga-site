@@ -124,7 +124,7 @@ body[data-mode="walk"] #flip {
 
 /* Hide Explore during the ZUNIGA load-in (Blake t143u). Home/Flip stay walk-only. */
 body.zg-intro #zg-explore,
-body:not(.zg-reveal-done) #zg-explore {
+body:not(.zg-reveal-done):not(.zg-tiles-early) #zg-explore {   /* t845u: zg-tiles-early = slow phone, word not started 8 s after page start (harness.js) */
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
