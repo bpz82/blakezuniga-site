@@ -1,0 +1,29 @@
+ok   widgets.js imports in Node (stub DOM)
+ok   harness.js imports and boots against the stub DOM
+ok   (a) widgets.js exports the zuniga-philosophy tile
+FAIL (a) ZP tile href === https://zp.blakezuniga.com/zuniga-philosophy/ (got zuniga-philosophy/)
+FAIL (a) ZP tile def carries sameTab: true
+ok   (a) ZP tile title and iconSrc unchanged
+ok   (a) harness registered the ZP tile (snapshot accepted the https landing href: sameTab path)
+FAIL (b) ZP tile is a real <a> with href https://zp.blakezuniga.com/zuniga-philosophy/ (tag A, href zuniga-philosophy/)
+ok   (b) ZP tile has no target and no rel (same tab, not _blank)
+FAIL (b) tap -> window.location.assign(https://zp.blakezuniga.com/zuniga-philosophy/) exactly once (got ["zuniga-philosophy/"])
+ok   (b) tap never calls window.open (got 0)
+ok   (c) Curl Tapes def unchanged (href https://thecurltapes.com, no sameTab)
+ok   (c) Curl Tapes tile is <a target=_blank rel=noopener noreferrer>
+ok   (c) Curl Tapes tap -> window.open(url, _blank) and no location.assign
+ok   (c) a def with an https href and no sameTab registers
+ok   (c) it renders target=_blank rel=noopener
+ok   (c) its tap -> window.open _blank, never location.assign
+[zg] register rejected: duplicate id "contact"
+ok   (c) duplicate ids are still rejected (harness rules untouched)
+FAIL (d) functions/index.js exports onRequest -> Cannot find module '/workspace/website/preview-zp-button/functions/index.js' imported from /workspace/website/preview-zp-button/checks/proof-zp-button.mjs
+ok   (e) 'zp.blakezuniga.com' appears 0 times in widgets.js
+ok   (e) 'zp.blakezuniga.com' appears 0 times in harness.js
+FAIL (e) 'zp.blakezuniga.com' appears 0 times in functions/index.js (file missing)
+FAIL (e) 'zp.blakezuniga.com' appears 0 times in shared/zp-home.js (file missing)
+ok   (e) harness.js has no code line naming 'zuniga-philosophy'
+FAIL (e) shared/zp-home.js reads the origin from ZP_MAIL.linkOriginLive (shared/zp-mail.js, the one owner)
+FAIL (e) ZP_HOME is frozen {origin, landingPath, landingUrl}
+ok   (f) index.html byte-identical to 0004246 (git diff --quiet exit 0)
+FAIL proof-zp-button 18 ok, 9 failing

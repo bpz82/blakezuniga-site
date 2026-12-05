@@ -6,6 +6,8 @@
  * exported `widgets` list, so they do not appear on the home ring.
  */
 
+import { ZP_HOME } from './shared/zp-home.js';   // the ZP tile's destination (one owner; operator ask 'ZP button -> zp host', Blake pt832u Dec 5 2026)
+
 const CONTACT_ENDPOINT = 'https://thecurltapes.netlify.app/api/bz-contact';
 const MAILTO_FALLBACK = 'blake@blakezuniga.com';
 
@@ -250,14 +252,17 @@ function vinylVaultWidget() {
   };
 }
 
-// t560u preview (Blake): Zuniga Philosophy landing page. The tile is a same-tab <a> to the relative page zuniga-philosophy/
-// (harness validPageHref); mount is unused (the harness never opens a panel for an href tile).
+// Zuniga Philosophy tile (t560u; Blake pt832u Dec 5 2026: "When they click ZP it should just launch them to everything we already
+// built, just a fresh page with the right domain"). The tile is a same-tab <a> (full navigation, no overlay) to the ZP landing page on
+// the zp host: ZP_HOME.landingUrl (shared/zp-home.js). sameTab: true lets the harness take an https href in the same tab.
+// mount is unused (the harness never opens a panel for an href tile).
 function zunigaPhilosophyWidget() {
   return {
     id: 'zuniga-philosophy',
     title: 'Zuniga Philosophy',
     iconSrc: 'zuniga-philosophy/icon.svg',
-    href: 'zuniga-philosophy/',
+    href: ZP_HOME.landingUrl,
+    sameTab: true,
     mount() { /* no in-page popup */ },
   };
 }

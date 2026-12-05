@@ -126,7 +126,7 @@ function snapshot(def) {
   if (def.href !== undefined && def.href !== null && def.href !== '') {
     if (!validHref(def.href)) return reject('href must be an https URL or a same-origin page path for "' + id + '"');
     href = def.href;
-    sameTab = validPageHref(href);
+    sameTab = validPageHref(href) || (def.sameTab === true && validHttpsHref(href));   // pt832u: an https href is same-tab only when the def says sameTab: true
   }
   // amp12 (Blake t208u): optional panel:'wide' (large panel, used by Photos); anything else = the normal panel
   // intro-polish: optional href (https) makes the tile a new-tab link and skips the in-page panel
