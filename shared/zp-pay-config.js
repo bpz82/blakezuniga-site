@@ -104,9 +104,7 @@ export const safeCancelPath = (value) => (cancelPathOk(value) ? value : PATHS.ca
 
 // Return URLs are built from the REQUEST URL's origin (never a client-supplied value) and only for these origins.
 export const ORIGINS = Object.freeze({
-  exact: Object.freeze(['https://blakezuniga.com', 'https://www.blakezuniga.com', 'https://bz-zp-preview.pages.dev', ZP_MAIL.linkOriginLive,
-    'https://bz-zp-test.pages.dev', // throwaway test site, Blake OK 12:17 PM ET Dec 5 2026 (card t842s3962); remove before/at production go-live is Blake's call. Revert = delete this one line
-  ]), // go-live production fix (operator-asked): the zp production origin; its ONE owner is shared/zp-mail.js ZP_MAIL.linkOriginLive
+  exact: Object.freeze(['https://blakezuniga.com', 'https://www.blakezuniga.com', 'https://bz-zp-preview.pages.dev', ZP_MAIL.linkOriginLive]), // go-live production fix (operator-asked): the zp production origin; its ONE owner is shared/zp-mail.js ZP_MAIL.linkOriginLive
   previewHost: 'bz-zp-preview.pages.dev', // + https://<one label>.bz-zp-preview.pages.dev (branch / deployment aliases)
   mockOnlyDev: Object.freeze(['localhost', '127.0.0.1']), // http://<these>[:port], mock mode only (local dev server, proofs)
 });

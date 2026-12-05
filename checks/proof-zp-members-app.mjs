@@ -463,7 +463,7 @@ section('9. t807u: Feed first, and the Ask bar (one central bar, a swipe row of 
     'functions/api/zp-apply.js': 'f8a97bbfacf727097e4ae8e9881c59b106026d71bd6412a9ff8539882b2d17e2', // 8620341 mail-on; pt836u: Email 1 on apply
     'functions/api/zp-signin-link.js': 'b70b7f1357624eab9c044225378196a5e0ef22c729c6191d47dc2bbee30f5904', // 8620341 mail-on
     'shared/zp-signin.js': 'c32438ff19790853a7e4fd9c29ac56f680841ca81e8c462d1cd2b4ad60702444', // 8620341 mail-on
-    'shared/zp-pay-config.js': '71f5737c69e7ead2d298591777d0cdf34e683e6d6e61cd819f41969135e1143f', // go-live (b) link origin (reuses the one live origin); re-pinned Blake OK 12:17 PM ET Dec 5 2026 (card t842s3962): + ONE throwaway-test-origin line (bz-zp-test.pages.dev); was 473fce2f0f75bf8123282703264e9d2395fe193efbbd84eaeae0f86db538a6f5
+    'shared/zp-pay-config.js': '473fce2f0f75bf8123282703264e9d2395fe193efbbd84eaeae0f86db538a6f5', // go-live (b) link origin (reuses the one live origin); re-pinned Blake OK 12:36 PM ET Dec 5 2026 (card t842s3967): test-site origin removed at go-live (was 71f5737c69e7ead2d298591777d0cdf34e683e6d6e61cd819f41969135e1143f)
     // Blake OK 10:27 AM ET Dec 5 2026: zp host routing middleware (pt832u/t833u/t834u). Any further edit to it fails until re-pinned.
     'functions/_middleware.js': '719e157dfce4df3c7f81e6bdf1ce08f62418119f2fd8591a8ea6cb2dde8101f3',
     // Blake OK 11:14 AM ET Dec 5 2026 (t839u): chat gate hook wired to shared/zp-chat-member.js (one import + MEMBERSHIP_CHECK = memberAllowed). Any further edit fails until re-pinned.

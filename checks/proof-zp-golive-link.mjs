@@ -112,7 +112,7 @@ section('4. the Pages Function handlers thread env (live env through the real on
 }
 
 section('5. one owner: pay origins reuse the live origin');
-t('ORIGINS.exact still lists the four origins in order, the zp one once, plus ONLY the one named throwaway test origin bz-zp-test.pages.dev (Blake OK 12:17 PM ET Dec 5 2026, card t842s3962; retarget OK 12:36 PM ET Dec 5 2026, card t842s3967; originAllowed unchanged)', !CFG.__err && CFG.ORIGINS.exact.join() === ['https://blakezuniga.com', 'https://www.blakezuniga.com', 'https://bz-zp-preview.pages.dev', LIVE_O, 'https://bz-zp-test.pages.dev'].join() && CFG.ORIGINS.exact.filter((o) => o === LIVE_O).length === 1);
+t('ORIGINS.exact still lists exactly the four origins, the zp one once (originAllowed unchanged)', !CFG.__err && CFG.ORIGINS.exact.join() === ['https://blakezuniga.com', 'https://www.blakezuniga.com', 'https://bz-zp-preview.pages.dev', LIVE_O].join() && CFG.ORIGINS.exact.filter((o) => o === LIVE_O).length === 1);
 t('ORIGINS.exact takes the zp entry from ZP_MAIL.linkOriginLive (no string literal of it in shared/zp-pay-config.js)', /ZP_MAIL\.linkOriginLive/.test(rd('shared/zp-pay-config.js')) && !/zp\.blakezuniga\.com/.test(rd('shared/zp-pay-config.js').replace(/\/\/.*$/gm, '')));
 t('originAllowed(live origin) true in mock and stripe; look-alikes denied', !CFG.__err && ['mock', 'stripe'].every((m) => CFG.originAllowed(LIVE_O, m) === true && !CFG.originAllowed(LIVE_O + '.evil.com', m) && !CFG.originAllowed('http://zp.blakezuniga.com', m)));
 
