@@ -1,0 +1,181 @@
+
+--- 1. config + owners
+ok   modules load (access token, store, password, signin, gate, deliver, three functions)
+ok   ZP_MAIL is shipped LIVE: sending true, live true, fromLive set (the one owner); the proof env holds no provider key, so every path here stays planned only
+ok   the signin kind is NOT in ZP_TOKEN.kinds (the acceptance gate never treats it as an invitation); ZP_TOKEN.signinTtlSeconds === 900 (15 minutes, ONE value)
+ok   the 15-minute life is typed in ONE code file (shared/zp-access-token.js); the email says "N minutes" from it
+ok   the sign-in link is <ZP_MAIL.linkOrigin><member landing path>?s=<token> (signinLink)
+ok   rate limits come from the EXISTING limiter owner (shared/zp-chat-limits.js createLimiter, extended with windowMs / peek / record); no second limiter
+ok   the email address check is the existing validator (checkEmail from shared/zp-email-check.js), not a copy
+ok   shared/zp-signin.js never imports the gate (the gate imports it: no cycle)
+ok   the three functions are thin wiring: each under 45 lines and importing shared/zp-signin.js
+ok   the email is a fourth layout reusing the render engine (emails/zp-signin.render.mjs imports renderAccessEmail, theme, hero from the owners); one owner for the subjects
+
+--- 2. the password hash (shared/zp-password.js)
+ok   the owner exports the policy (10..200), 100000 iterations (the Workers WebCrypto maximum, stated in a comment), PBKDF2-SHA256
+ok   the iteration count 100000 is typed ONCE in shared/ + functions/ code
+ok   the record is exactly {alg:"pbkdf2-sha256", iter:100000, salt(16 bytes, b64url), hash(32 bytes, b64url), setAt}
+ok   the same password hashed twice gives different salts and different hashes (per-user random salt)
+ok   verify: the right password is true, wrong / empty / almost-right are false
+ok   verify never throws on a malformed record / non-string input (false)
+ok   the compare is the constant-time owner (zp-crypto.js timingSafeEqual), not ===
+ok   policy: 9 chars short, 10 ok, 200 ok, 201 long, non-string refused, mismatch refused (characters, not bytes)
+ok   hashPassword refuses a password outside the policy (throws)
+
+--- 3. store: acct + em index; the webhook writes the index in the SAME pass as cus:/cs: and never touches pw
+ok   webhook (checkout.session.completed with an email) -> 200  [200  {"received":true}]
+ok   the webhook wrote cus:<id> AND em:<normalised email> -> {customerId} (same pass)
+ok   and linked the account: acct:<email> {email, customerId, plan, pwVersion:0} with NO pw
+ok   memberOf: active for that email (any case); not active for another email
+ok   PAYMENT AFTER APPROVAL: the webhook links the same account, the pw record is byte-identical and pwVersion unchanged
+ok   ...and that email is now an active member
+ok   a cancel event flips the cus: record: memberOf is NOT active (canceled), pw untouched
+ok   a checkout with no email (the mock checkout carries none) writes no em: key (nothing to index)
+ok   the store honours a TTL (used:<jti> marks expire; the memory store enforces it itself)
+ok   with a bound KV the same call passes expirationTtl (>= 60) to kv.put
+
+--- 4. POST /api/zp-signin {email, password}
+ok   wrong password / unknown email / canceled member (correct pw) / refunded / no password yet -> ONE identical 401  [401,401,401,401,401]
+ok   the 401 has the same headers (content-type, no-store, noindex) and sets no cookie
+ok   equal work: wrong password, unknown email and no-password account each run exactly ONE PBKDF2 (the dummy salt on the no-record path)  [1,1,1]
+ok   success (email case-insensitive) -> 200 {ok:true,next:<member landing path>} + the membership cookie (HttpOnly; Secure; SameSite=Lax)  [200 {"ok":true,"next":"/zp-member/notes/"}]
+ok   that cookie opens the notes page through the gate (200, next() called)
+ok   the session is a MEMBER session with the plan and email (issued exactly like the paid flow: issueAccessToken kind member)
+ok   the response never echoes the password or the email
+ok   bad request shape (no body) -> 400 generic, no cookie  [400]
+ok   bad request shape (no password) -> 400 generic, no cookie  [400]
+ok   bad request shape (numeric password) -> 400 generic, no cookie  [400]
+ok   bad request shape (empty password) -> 400 generic, no cookie  [400]
+ok   bad request shape (bad address) -> 400 generic, no cookie  [400]
+ok   bad request shape (typo domain) -> 400 generic, no cookie  [400]
+ok   bad request shape (array body) -> 400 generic, no cookie  [400]
+ok   malformed JSON -> 400; GET -> 405; cross-site Origin -> 403
+ok   no secret configured -> 503 (nobody is signed in), still no cookie
+ok   per EMAIL: 5 failures -> the 6th attempt (any IP) is 429 {ok:false,message:"Too many tries..."}; the correct password is refused too while blocked  [401,401,401,401,401,429]
+ok   the 429 is neutral: the same body for a real and an unknown email; has Retry-After; no cookie
+ok   per IP: 20 failures across different emails -> the 21st is 429  [401,401,401,401,401,401,401,401,401,401,401,401,401,401,401,401,401,401,401,401,429]
+ok   ...and a blocked IP cannot sign in even with a correct password (429)
+ok   a normal member on another IP is unaffected (200)
+ok   a SUCCESSFUL sign-in is not counted as a failure (10 successes in a row stay 200)
+
+--- 5. the 24 h window: approved people sign in with their password; after it ends (not paid) a CORRECT password gets 403 {join:true}
+ok   approved, inside the 24 h: correct password -> 200 + the ACCEPTANCE cookie (zp_accepted), not a member cookie  [200 {"ok":true,"next":"/zp-member/notes/"}]
+ok   the re-issued session keeps the ORIGINAL expiry (iat = approvedAt, exp = approvedAt + 24 h, Max-Age = the remaining ~23 h), never extended  [82798]
+ok   that cookie opens the notes page and the library API
+ok   approved, 24 h over, not paid: CORRECT password -> 403 {"ok":false,"message":"Your 24-hour access has ended.","join":true,"pay":[one signed pay link per plan]}, no cookie  [{"ok":false,"message":"Your 24-hour access has ended.","join":true,"pay":[{"plan]
+ok   same account, WRONG password -> the identical neutral 401 (not enumeration: only a correct password learns anything)
+ok   after that person pays (webhook em:), the SAME password gives a MEMBER session
+ok   and the window really ends: the in-window account 25 h later gets the 403 join (Date pinned)
+
+--- 6. POST /api/zp-signin-link {email}: the same neutral 200 for everyone; one planned message for a member (live mode, no key: nothing sent); with a stubbed key one send
+ok   member / non-member / canceled / unknown -> IDENTICAL status, body and headers: 200 {"ok":true,"message":"If that email has a membership, a sign-in link is on its way."}  [200:{"ok":true,"message":"If that  | 200:{"ok":true,"message":"If that  | 200:{"ok":true,"message":"If that  | 200:{"ok":true,"message":"If that ]
+ok   the member planned EXACTLY ONE message, to that email; the non-member, the canceled member and the unknown planned none  [1]
+ok   its link is <linkOrigin><member landing path>?s=<signin token>; the token verifies; exp - iat == ZP_TOKEN.signinTtlSeconds (900)
+ok   the token carries email + customer id + plan + a random jti, and the signin kind is refused by the ACCEPTANCE verifier and by the pay verifier
+ok   the message: subject "Reset your Zuniga Philosophy password" (planned in LIVE mode: to the intended address, no [TEST for ...] prefix, no test banner); html has ONE button with the link; the text alternative has the link
+ok   a member with NO password yet gets the "Set your Zuniga Philosophy password" subject (one owner for both strings)
+ok   no provider key in env: the path stays planned only and NO network call was made (global fetch is a counting stub: 0 calls)  [0]
+ok   with a provider key (stubbed fetch): the reply is the same neutral 200, EXACTLY ONE provider call (the stub, never the network), from = fromLive, to = [the intended address], no [TEST prefix, nothing planned  [200 calls=1 Zuniga Philosophy <notes@updates.blakezuniga.com>]
+ok   the stubbed send leaks nothing in the HTTP reply (no link, no token, no key) and a non-member with the same key makes NO provider call
+ok   there is no HTTP route that returns the planned message or link (no function exports/reads plannedSignins; the reply body has no link, no token)
+ok   same work on the non-member path: a token is signed either way (the non-member path calls the same signer); only an eligible account is planned
+ok   link: bad request shape (no body) -> 400 generic
+ok   link: bad request shape (numeric email) -> 400 generic
+ok   link: bad request shape (bad address) -> 400 generic
+ok   link: bad request shape (typo) -> 400 generic
+ok   the link endpoint is limited: 3 per email per 15 min, the 4th is 429 (neutral); only 3 messages were planned  [200,200,200,429]
+ok   ...and 10 per IP (the 11th is 429)  [200,200,200,200,200,200,200,200,200,200,429]
+
+--- 7. redeem: GET <member landing>?s=<token> at the gate
+ok   valid link -> 302 to the clean URL (no s=, no token anywhere in Location) with the MEMBER cookie and the short password-marker cookie  [302 /zp-member/notes/]
+ok   the member cookie is a membership session issued like the paid flow (kind member, plan, email, sub)
+ok   the marker cookie is a signin-kind token with purpose "allow", 15 minutes (Max-Age 900)
+ok   used:<jti> was recorded (TTL = the token life)
+ok   the marker is NOT redeemable as a link (allow purpose in s= -> 403)
+ok   SECOND USE -> by-invitation 403 with "This sign-in link was already used or expired. Request a new one." (no cookie)
+ok   the used line comes from the flow owner (shared/zp-signin.js COPY.linkUsed), typed once; the gate imports it
+ok   EXPIRED (16 min later) -> 403
+ok   ...but still valid at 14 minutes (the life is 15)
+ok   forged (another secret) as ?s= -> 403, no cookie  [403]
+ok   garbage as ?s= -> 403, no cookie  [403]
+ok   an ACCESS token (kind swap) as ?s= -> 403, no cookie  [403]
+ok   an INVITE token (kind swap) as ?s= -> 403, no cookie  [403]
+ok   a PAY token (kind swap) as ?s= -> 403, no cookie  [403]
+ok   a MEMBER session token (kind swap) as ?s= -> 403, no cookie  [403]
+ok   a payload with a tampered email (signature kept) as ?s= -> 403, no cookie  [403]
+ok   a signin token as ?t= (the INVITATION param) -> 403, no cookie (the acceptance gate never accepts it)
+ok   a signin token as the acceptance cookie -> 403
+ok   s= on a non-landing path is not a redeem (the checkout path stays gated, no cookie)
+ok   POST with ?s= is never a redeem (403)
+ok   CANCELED between send and redeem -> 403 (the member record is re-checked at redeem), no cookie
+ok   the redeem never echoes a token (no response body or header contains it)
+
+--- 8. set / reset a password: allowed only with a fresh link redeem (or payment) or a first-time acceptance cookie
+ok   a member session ALONE cannot change the password (no marker, no acceptance cookie) -> 403, nothing written
+ok   no cookie at all -> 403; a forged marker -> 403; a link-purpose token as the marker -> 403
+ok   GET /api/zp-password with the marker -> {state:"create",mode:"reset"} (the notes page then shows the password panel, not the library)  [{"state":"create","mode":"reset"}]
+ok   policy: 9 characters -> 400 and NOTHING written  [400]
+ok   policy: 201 characters -> 400 and NOTHING written  [400]
+ok   policy: mismatch -> 400 and NOTHING written  [400]
+ok   policy: no confirm -> 400 and NOTHING written  [400]
+ok   policy: non-string -> 400 and NOTHING written  [400]
+ok   with the marker: 200 {ok:true,next}, the hash is REPLACED (new salt), pwVersion bumped, the marker cookie is cleared (Max-Age=0), a fresh member cookie is set  [200 {"ok":true,"next":"/zp-member/notes/"}]
+ok   the OLD password no longer signs in (401); the NEW one does (200)
+ok   the stored record never contains a plaintext password (scan the whole store JSON for every password used)
+ok   the response and Set-Cookie of a password change never contain the password
+ok   the marker is gone after use: the same browser cannot change it again without a new link (403)
+ok   after payment (allowFor, what zp-claim sets) an account with NO password gets the allow marker; an account WITH a password gets none
+ok   the payer can set the first password with that marker (200); a second try with the old marker value is allowed only until it expires (15 min)
+
+--- 9. approval flow end to end (Email 2 link -> cookie -> email step -> create password -> session -> library)
+ok   the 24 h link sets the acceptance cookie and 302s to the clean URL (as before)
+ok   the notes page asks GET /api/zp-password: the email has NO password yet -> {state:"email"} (step 1 "Enter your email")  [{"state":"email"}]
+ok   no cookie -> {state:"none"} (no password panel for a stranger)
+ok   step 1 with a DIFFERENT email -> 403 "That email doesn't match this invitation."
+ok   step 1 with the right email (compared normalised: case + spaces) -> 200 {ok:true,step:2}, nothing written yet
+ok   step 2 with a mismatching confirm -> 400; too short -> 400; missing email (first time) -> 400
+ok   step 2 with the wrong email -> 403 and nothing written
+ok   step 2 right: 200 {ok:true,next}; acct:<email> holds the PBKDF2 record, pwVersion 1, approvedAt = the token's iat, name, kind; ph:<email hash> marker written  [200 {"ok":true,"next":"/zp-member/notes/"}]
+ok   the account holds no plaintext (store JSON scanned for the password)
+ok   afterwards: the page state is {state:"none"} (library + chat show), the page is 200 and the library API is 200 with the SAME acceptance cookie
+ok   SECOND visit with the 24 h link and an existing password: opens the notes, NO prompt ({state:"none"})
+ok   /api/zp-password POST is refused when a password already exists (403, hash unchanged)
+ok   ...with no acceptance cookie -> 403; with a pay-kind / member-kind cookie -> 403
+ok   ...and with the email of ANOTHER invitation -> 403
+ok   then the cover sign-in works for that approved person with email + password (acceptance cookie, original expiry)
+ok   after the 24 h (not paid): the correct password -> 403 join:true; a wrong password -> the identical neutral 401
+ok   an acceptance cookie whose email never had an account but has a marker for another email stays isolated (ph is per email hash)
+ok   the notes page asks the password state BEFORE loading the library and the chat, and hides them until the password exists (t803u RE-TARGET of the mechanism, same claim: the library and the chat now live in the notebook, started by startNotebook(), and the notebook's mount point #zp-app is hidden in the html until then)
+ok   the notes page has step 1 "Enter your email", step 2 "Create your password" + "Confirm password", and the reset/set titles
+
+--- 10. pwVersion: a password change signs the other sessions out (needs the durable store: tested with a bound KV)
+ok   KV bound: a session from BEFORE the reset is refused (401 password-changed); the session the reset issued is valid  [true 200 password-changed true]
+ok   the old session is refused at the gate too (403) and the new one opens the notes page
+ok   DOCUMENTED LIMIT: with the per-isolate MEMORY store the version is not enforced (an old session stays valid); real enforcement needs the ZP_MEMBERS KV, same rule as the status check
+
+--- 11. logs, client code, the cover button and the invitation form
+ok   no email, password, token or link appears in ANY console line (105 lines captured, 30 sensitive strings checked)
+ok   the log lines are counts only (JSON with an evt name and integer fields)
+ok   zero UNEXPECTED fetch calls in the whole run (every provider call above went to the recording stub, never the network) and ZP_MAIL is shipped sending true / live true  [0]
+ok   client code never stores the password: no localStorage / sessionStorage / indexedDB / document.cookie / history state
+ok   client code never logs (no console.*) and never puts a password or email in a URL (no ?password= / password= / email= in a URL, no location.search use for it)
+ok   client code holds no secret (no env names, no key shapes, no token secret, no hash code)
+ok   the password field is type=password with the right autocomplete (current-password on sign-in, new-password when creating) and is cleared after every submit
+ok   the password goes only in a JSON POST body (JSON.stringify), never a URL or a GET
+ok   no innerHTML / outerHTML / insertAdjacentHTML / document.write / eval in the form or the notes page (text nodes only)
+ok   no window.* / globalThis.* global is added by the form (no new globals)
+ok   the cover button: position fixed, TOP-RIGHT, inside the safe area (env(safe-area-inset-top / -right)), >= 44px target, small + quiet (transparent, muted ink), Times via var(--zp-font-body)
+ok   being position:fixed it adds no flow box: the cover button is appended to <body> by mountCover and no cover CSS / layout file is edited (landing.css untouched by this job)
+ok   the sheet reuses the Apply form's pop-in look: <dialog>, the apply token set scoped on it (themeBlock), --zp-sheet / --zp-sheet-ring / --zp-sheet-shadow / --zp-backdrop, safe-area padding, 44px close, backdrop tap + Esc close, focus returns
+ok   no colour or font LITERAL in the form file (hex / rgb / font names): only var(--zp-*) tokens
+ok   the sheet shows: heading "Sign in", an email field, a password field, the "Sign in" button, a "Forgot password?" link that switches the SAME form to email-only "Email me a reset link" (+ "Back to sign in"), and Close
+ok   the form handles: 200 -> go to the server's next (same-origin path only); 401/429/400 -> the server's own line; 403 {join:true,pay} -> the line then one signed pay link per plan (RE-TARGETED from the Join pop-in import, see the 24 h row: zp-checkout needs a live acceptance cookie)
+ok   the cover mounts it with ONE caught dynamic-import line in zuniga-philosophy/zp-landing.js; the form module is the ONLY place the markup lives (the invitation page and the cover both call it)
+ok   the cover itself has no price, no Join and no password text in its static files
+ok   the by-invitation page keeps 403, no-store, noindex and the by-invitation sentence + the Apply link
+ok   ...and holds the sign-in form under "Already a member?": the heading, the mount slot and ONE external module script (no inline code)
+ok   ...with no price and no Join on it
+ok   ...and the form module auto-mounts inline when the slot is present (mountInline, id zps-inline-*), the same buildForm as the cover
+ok   the used-link page is the same 403 by-invitation page (sentence, Apply link, form) with ONE extra line above it
+
+PASS proof-zp-signin: 157/157 rows

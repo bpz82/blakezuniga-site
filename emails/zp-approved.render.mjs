@@ -36,6 +36,8 @@ export const PAY_PLACEHOLDER = Object.freeze({ monthly: 'PLACEHOLDER-PAY-TOKEN-N
 // The sender's subject line (Blake t786u): THE ONE COPY, like Email 1. U+2019 apostrophe, as in "Here’s" in this email. Future sends import these.
 export const SUBJECT = 'You’re Approved for Zuniga Philosophy';
 export function subject() { return SUBJECT; }
+// the clean URL of emails/zp-approved.html on the site (the sender reads the template through the ASSETS binding at this path), like Email 1's TEMPLATE_PATH
+export const TEMPLATE_PATH = '/emails/zp-approved';
 
 // The token values for one applicant. applicant: { name }. opts: { accessUrl?, heroUrl?, signatureUrl? } (the sender passes absolute
 // https URLs; the preview uses the relative paths from emails/ and the notes page link).

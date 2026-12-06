@@ -1,0 +1,169 @@
+
+== 0. files
+ok   file shared/zp-email-personalize.js exists
+ok   file shared/zp-invite-list.js exists
+ok   file emails/zp-24h-access.render.mjs exists
+ok   file functions/api/zp-invite.js exists
+ok   file tools/zp-invite.mjs exists
+ok   file emails/zp-24h-access.html exists
+ok   file emails/zp-24h-access-preview.html exists
+ok   file functions/api/zp-apply.js exists
+ok   file checks/proof-zp-apply-shell.mjs exists
+
+== 1. personalization (pure module + renderer)
+ok   zp-email-personalize.js imports in Node (pure)
+ok   render module imports in Node (pure)
+ok   zp-invite-list.js imports in Node (pure)
+ok   PERSONALIZE and PERSONAL_COPY are frozen; limits are numbers (quoteMaxChars 110, noteMaxChars 200)
+ok   PERSONAL_COPY has two or three frames, each with one {q}
+ok   firstName('alex rivera') -> 'Alex' (all lower: title-cased)
+ok   firstName('ALEX RIVERA') -> 'Alex' (all caps: title-cased)
+ok   firstName('Alex Rivera') -> 'Alex' (mixed case kept as typed)
+ok   firstName('McDonald Ann') -> 'McDonald' (mixed case kept)
+ok   firstName('') -> 'there'
+ok   firstName(undefined) -> 'there'
+ok   firstName never derives a name from the email local part ('there', not 'Alex')
+ok   firstName of junk ('12345', '<img src=x>') -> 'there'
+ok   firstName("dana o'brien") -> 'Dana' (the first word only)
+ok   thoughtful applicant: the line quotes a SHORT snippet (<= quoteMaxChars, nonempty) -- "I write songs late at night and I keep getting stuck on the bridge." (67)
+ok   thoughtful applicant: the full paragraph is NOT quoted (paragraph is longer than the quote cap)
+ok   the line is one of PERSONAL_COPY.frames with the snippet in the {q} place
+ok   two different applicants get different personal lines
+ok   short applicant: quotes the short paragraph in full (Just curious, want a look.) -- You wrote: “Just curious, want a look.”
+ok   empty name -> first_name 'there' and full_name ''
+ok   junk why (markup, link, address, phone, symbols) -> the generic line, with no quote
+ok   empty why -> the generic line (no quote)
+ok   why with an email, phone, URL and <script>: the line contains none of them (sanitised) -- You said you want: “I want the notes for my band, email me at or call and see alert(1) for real.”
+ok   a very long sentence is clipped at a word boundary with one ellipsis, never over quoteMaxChars -- 105 chars
+ok   personalLine is deterministic for the same applicant (same input, same line, every call)
+ok   a batch does not look identical: 30 emails use at least two of the frames -- 3 frames seen
+ok   sanitizeNote: a 500-char note is capped at noteMaxChars (200)
+ok   sanitizeNote: an email, a URL and a phone number are removed
+ok   access: the greeting reads 'Hi Maria,' (name title-cased from MARIA SANTOS)
+ok   access: the personal block (gold rule) is in the output, under the headline
+ok   invite: the heading says the window is an invitation (it starts on redeem), not "start now"
+ok   access: attribution shows the full name (&mdash; Maria Santos)
+ok   empty name: the greeting reads 'Hi there,' and there is no attribution line
+ok   the rendered junk why carries no link, address, phone, markup or script
+ok   HTML in the name is escaped and never becomes a tag (no <img in the output)
+ok   the personal line is HTML-escaped in the output (no raw <, >, or " from the applicant)
+ok   an apostrophe name is escaped (Hi Dana, with the apostrophe handled by the renderer)
+ok   the personal block is kept for access and removed for invite (token list unchanged)
+ok   the new tokens are in the one token list: first_name, full_name, personal_line, intro, invite_url, invite_note, footer_reason
+ok   the template uses only tokens in the list (one copy of the list)
+ok   the template carries the greeting, the personal block and the note block as declared regions
+ok   unknown block marker or unbalanced block fails closed
+
+== 2. variants (access and invite; one layout)
+ok   VARIANTS has exactly access and invite, frozen
+ok   access mentions the application (applied)
+ok   invite does NOT mention "applied" or "application" anywhere visible
+ok   invite copy says Blake invited you and comes from VARIANTS (not typed in the template)
+ok   invite: the access button uses the invite link (?t=INVITE-TOKEN-PLACEHOLDER) -- ../zp-member/notes/?t=INVITE-TOKEN-PLACEHOLDER
+ok   access: the button goes to the welcome page (no invite token)
+ok   invite: the personal block is omitted (no quote, no greeting by name)
+ok   invite: the admin note shows when given, labelled, sanitised
+ok   invite: no note given -> the note block is omitted
+ok   invite: greeting says Hi there, (no name is ever guessed for an invite)
+ok   invite built from a named applicant greets by first name (Hi Maria,), and shows no surname or quote (t717u)
+ok   both variants: no unfilled {{ token, and the pricing line is from pricingLine()
+ok   both variants: no <script, no <form, no JS event attributes
+ok   both variants: every <table> is role="presentation" and no flex / grid
+ok   the variant copy lives in VARIANTS only (the invite preheader is not in the template)
+ok   ONE layout per email: exactly four emails/*.html templates (zp-24h-access.html, zp-application-received.html, zp-approved.html, zp-signin.html) -- zp-24h-access.html, zp-application-received.html, zp-approved.html, zp-signin.html
+ok   t727u MC: invite and access both come from that one template (same branding: gold rule, LIGHT paper panels, no #0b0b0e / #121217)
+ok   invite preview works through the renderer with the placeholder token only
+
+== 3. list rules (shared/zp-invite-list.js)
+ok   typo alex@gmail.con is REJECTED with did-you-mean alex@gmail.com (never auto-corrected) -- [{"email":"alex@gmail.con","name":"","status":"rejected","reason":"typo","suggestion":"alex@gmail.com"},{"email":"good@example.com","name":"","status":"would-invite"},{"email":"garbage","name":"","status":"rejected","reason":"shape"}]
+ok   duplicate in another case is dropped (good@example.com once)
+ok   garbage is rejected with a reason and no suggestion
+ok   makeInviteToken() throws not wired (fail closed)
+ok   inviteLink rejects a token with a bad shape (fail closed)
+ok   the placeholder token is INVITE-TOKEN-PLACEHOLDER (one frozen config)
+ok   a 51-entry list is over the cap (too many)
+ok   the cap is exactly 50 (50 entries are accepted)
+
+== 4. functions/api/zp-invite.js (admin, stub true = dry run)
+ok   functions/api/zp-invite.js imports in Node
+ok   no Authorization header (env set) -> 401 -- 401
+ok   wrong token -> 401 with no detail (error is just unauthorized) -- {"ok":false,"error":"unauthorized"}
+ok   Basic auth instead of Bearer -> 401
+ok   env token unset -> 503 {ok:false, error:'admin invite not configured'} -- 503
+ok   env token shorter than 24 characters -> 503 (closed to everyone)
+ok   env token empty -> 503
+ok   valid token + list -> 200 dryRun mocked -- 200
+ok   alex@gmail.con -> rejected, suggestion alex@gmail.com -- [{"email":"alex@gmail.con","name":"","status":"rejected","reason":"typo","suggestion":"alex@gmail.com"},{"email":"good@example.com","name":"","status":"would-invite"},{"email":"garbage","name":"","status":"rejected","reason":"shape"}]
+ok   good@example.com -> would-invite
+ok   duplicate in a different case is removed (3 results, not 4) -- 3 results
+ok   garbage -> rejected
+ok   the response never echoes the admin token
+ok   zero fetch() calls across the run (never-fetch spy) -- fetch calls 0
+ok   only ZP_ADMIN_TOKEN was read from the environment (no other env key) -- ["ZP_ADMIN_TOKEN"]
+ok   more than the max (51 emails) -> 422 -- 422
+ok   GET -> 405 with Allow: POST
+ok   text/plain -> 415
+ok   body over 32 KB (declared) -> 413
+ok   body over 32 KB (streamed, no length) -> 413
+ok   bad JSON with a good token -> 400
+ok   note over 200 characters -> 422
+ok   Origin not the same origin -> 403
+ok   thrown error -> 500 generic, no stack -- {"ok":false,"error":"Something went wrong. Please try again.
+ok   no-store and JSON headers on the reply
+ok   zero fetch() calls across the whole endpoint run -- fetch calls 0
+ok   stub flag line found exactly once in the function
+ok   stub false -> 501 {ok:false, error:"not wired"} (after the auth gate) -- 501 {"ok":false,"error":"not wired"}
+
+== 5. tools/zp-invite.mjs (dry run; no network; no env)
+ok   CLI with a list exits 0 -- exit 0 
+ok   CLI table lists the .con as rejected with the suggestion alex@gmail.com -- #   status        email                               reason / did you mean
+1   rejected      alex@gmail.con                      typo: did you mean alex@gmail.com?
+2   would-invite  good@example.com 
+ok   CLI table lists good@example.com as would-invite (columns: #, status, email, reason)
+ok   CLI made no network call (the trap did not fire)
+ok   CLI reads stdin when no list option is given (exit 0, both listed) -- exit 0
+ok   --out DIR writes one invite HTML per would-invite address (2 files) -- 1-invite.html, 2-invite.html
+ok   the written invites have no {{ token and carry the placeholder link
+ok   the written invites are the invite variant (no "applied", Blake invited you, the note)
+ok   the written invites use the placeholder token only (no real-looking token)
+ok   t640u: the sending switch line is found exactly once in the owner (temp copy)
+ok   --send refuses (sending off, temp copy): exit 3 and prints the retired line (Dec 6 2026: --send is retired in every mode) -- exit 3
+ok   --send on the shipped tree with no provider key in env: exit 3, prints the retired line, no network call (Dec 6 2026) -- exit 3 retired: approve from the owner email (Email 2)
+
+ok   no list at all (and no stdin) -> usage, exit 2 or a usable error -- exit 1
+ok   CLI, list module, renderer and personalize module import no network module and call no fetch
+ok   list module, renderer and personalize module read no process.env; the CLI reads it only on the --send path (t717u)
+ok   the CLI parses the list with the SAME function as the endpoint (checkInviteList from shared/zp-invite-list.js)
+ok   the CLI renders through the shared renderer (buildAccessEmail), no second renderer
+
+== 6. source greps (one copy, no secrets, no storage, no globals)
+ok   no secret-looking string in shared/zp-email-personalize.js
+ok   no secret-looking string in shared/zp-invite-list.js
+ok   no secret-looking string in emails/zp-24h-access.render.mjs
+ok   no secret-looking string in functions/api/zp-invite.js
+ok   no secret-looking string in tools/zp-invite.mjs
+ok   no secret-looking string in emails/zp-24h-access-preview.html
+ok   no secret-looking string in emails/zp-24h-access.html
+ok   no localStorage / sessionStorage / document.cookie in the new files
+ok   no window.__ and no window.x = assignment in the new files or the preview
+ok   the admin token NAME is in code only in functions/api/zp-invite.js (once, code not comments) -- functions/api/zp-invite.js
+ok   ZP_INVITE_API is defined once in the repo (the stub flag lives in one place)
+ok   the invite limit 50 is written once (shared/zp-invite-list.js), referenced elsewhere
+ok   the personal line cap (quoteMaxChars: 110) is written once
+ok   the member landing path is typed once ('/zp-member/notes/' in zp-mail.js ZP_MAIL.memberHomePath; t787u RE-TARGET of the welcome-path row); ZP_INVITE_CONFIG.memberHomeHref derives from it; no code file types the relative '../zp-member/notes/' or the old welcome path
+ok   the personal copy frame "You said you want" is written once (shared/zp-email-personalize.js)
+ok   the placeholder token text is written once (shared/zp-invite-list.js)
+ok   the brand gold hex is still not copied into the new files (it comes from ZP_OFFER)
+ok   gate copy ('not wired', 'method not allowed', 'forbidden', 'send JSON', 'request too large', 'could not read that request', the generic failure) is typed once in the code (functions/api/zp-apply.js COPY); zp-pay-wire.js (counted) may add only the 'forbidden' status-text entry
+ok   list copy ('send a list of emails', 'too many emails in one call') is typed once (shared/zp-invite-list.js LIST_COPY); the endpoint and the CLI import it
+ok   the invite endpoint names the token env only as a constant (no token value anywhere)
+ok   constant-time compare present, and the token is never compared with === 
+ok   the endpoint imports reply and readCapped from zp-apply.js (reuse; the unused verifyMx import is gone, no copy of the stub)
+ok   the apply function still answers the same way (verifyMx and stub untouched)
+ok   the preview page has the applicant switcher (3) and the Variant toggle (Access / Invite) next to Phone/Desktop
+ok   the preview banner still says PREVIEW - placeholders, not sent
+
+== 7. earlier proof (proof-zp-apply-shell.mjs) still exits 0
+FAIL proof-zp-apply-shell.mjs exits 0 on this tree -- exit 1: FAIL proof-zp-apply-shell: 195/196 checks passed
+
+FAIL proof-zp-apply-addon: 147/148 checks passed

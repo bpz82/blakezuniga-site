@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // tools/zp-invite.mjs (t716u, Blake t716u: admin "invite by email"; t717u: --send runs the SAME send core as the endpoint).
+// RETIRED Dec 6 2026 (Blake "finish and launch ZP"): --send now exits 3 ('retired: approve from the owner email (Email 2)'); the dry run and --out stay.
 // It uses the SAME list rules as the endpoint (shared/zp-invite-list.js), the SAME renderer and the SAME send path
 // (shared/zp-deliver.js deliverInvites -> shared/zp-mail.js sendMail). The only env reads are in the --send path (process.env,
 // via sendReady). Dry run is the default.
@@ -55,6 +56,8 @@ async function main() {
   const o = parseArgs(process.argv.slice(2));
   if (o.help) { console.log(USAGE); return 0; }
   if (o.bad) { console.error(o.bad); console.error(USAGE); return 2; }
+  // Blake Dec 6 2026: the 24-hour invite send is RETIRED. Email 2 goes out only from the owner's Approve (functions/api/zp-approve.js).
+  if (o.send) { console.error('retired: approve from the owner email (Email 2)'); return 3; }
   if (o.send && !ZP_MAIL.sending) { console.error('not wired: sending is off (ZP_MAIL.sending is false in shared/zp-mail.js)'); return 3; }
   if (o.send && !sendReady(process.env)) { console.error('missing key: the provider key or the token secret is not set in the environment (values are never printed)'); return 3; }
 

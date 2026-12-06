@@ -14,12 +14,17 @@
  * Nothing returned here ever contains a token, a link, the key, the template or the body. Errors are short generic codes.
  */
 import { ZP_MAIL, sendMail, planMessage, keyLooksOk, linkOriginFor } from './zp-mail.js';
-import { secretOk, signAccessToken, tokenLink, memberHomeUrl, idempotencyKeyFor, signinLink } from './zp-access-token.js';
+import { secretOk, signAccessToken, signPayToken, payTokenPath, tokenLink, memberHomeUrl, idempotencyKeyFor, signinLink } from './zp-access-token.js';
 import { checkEmail } from './zp-email-check.js';
 import { buildAccessEmail, buildAccessText, subjectFor } from '../emails/zp-24h-access.render.mjs';
 import { buildSigninText, renderSignin, subjectForSignin } from '../emails/zp-signin.render.mjs';
 import { ZP_HERO } from './zp-hero.js';
+import { originAllowed, resolveMode } from './zp-pay-config.js';
+import { APPROVE, approveSecretOk, signApprove } from './zp-approve-token.js';
+import * as OWNER from './zp-owner.js';
 import { renderApplicationReceived, subject as receivedSubject, HERO as RECEIVED_HERO, SIGNATURE as RECEIVED_SIGNATURE } from '../emails/zp-application-received.render.mjs';
+
+import { renderApproved, buildApprovedText, subject as approvedSubject } from '../emails/zp-approved.render.mjs';
 
 // the sending gate. Reads env only after the one switch is on (no env read at all while sending is off); false without the provider key and token secret.
 export function sendReady(env) {
@@ -122,6 +127,66 @@ export async function deliverApplicationReceived({ applicant, env, template, fet
   }
   const planned = planMessage(addr.email, receivedSubject());
   const out = await sendMail({ to: planned.to, subject: planned.subject, html, text, idempotencyKey: await receivedKey(addr.email, now) }, env, { fetchImpl });
+  return out.ok ? { ok: true, status: out.status } : { ok: false, status: out.status, error: out.error };
+}
+
+// ---- Blake Dec 6 2026 (finish and launch ZP): EMAIL 2 ('approved') and the OWNER notice. Both build their links on the REQUEST origin when
+// shared/zp-pay-config.js originAllowed says so (an allowed test or production deployment gets links on its own origin), else on linkOriginFor(env).
+const linkBase = (env, origin) => (typeof origin === 'string' && originAllowed(origin, resolveMode(env)) ? origin : linkOriginFor(env));
+// 'zp-<kind>-' + 16 hex of SHA-256(application id): one provider key per application and kind (the same application never mails twice)
+async function appKey(kind, id) {
+  const d = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(id))));
+  let hex = '';
+  for (let i = 0; i < 8; i++) hex += d[i].toString(16).padStart(2, '0');
+  return 'zp-' + kind + '-' + hex;
+}
+const nowOf = (now) => (Number.isInteger(now) ? now : Math.floor(Date.now() / 1000));
+
+// deliverApproved: the approved template, EXACT (emails/zp-approved.render.mjs). Links: the 24-hour invite accept link (the notes page asks for the email, then the
+// password) and the two signed pay links. application = the stored record (shared/zp-applications.js).
+export async function deliverApproved({ application, env, origin, template, fetchImpl, now } = {}) {
+  if (!ZP_MAIL.sending) return fail('not_sending');
+  if (typeof template !== 'string' || !template) return fail('template');
+  const a = application && typeof application === 'object' ? application : {};
+  const addr = checkEmail(a.email);
+  if (!addr.ok) return fail('address');
+  const secret = env && typeof env === 'object' ? env[ZP_MAIL.envTokenSecretName] : undefined;
+  const at = nowOf(now);
+  const base = linkBase(env, origin);
+  let html, text;
+  try {
+    const access = await signAccessToken({ email: addr.email, name: a.name, kind: 'invite', now: at }, secret);
+    const pay = async (plan) => base + payTokenPath(await signPayToken({ email: addr.email, name: a.name, plan, now: at }, secret));
+    const opts = {
+      accessUrl: base + ZP_MAIL.memberHomePath + '?' + ZP_MAIL.tokenParam + '=' + access,
+      payUrls: { monthly: await pay('monthly'), lifetime: await pay('lifetime') },
+      heroUrl: base + '/' + RECEIVED_HERO.path,
+      signatureUrl: base + '/' + RECEIVED_SIGNATURE.path,
+    };
+    html = renderApproved(template, { name: a.name }, opts);
+    text = buildApprovedText(template, { name: a.name }, opts);
+  } catch (_) {
+    return fail('not_configured');
+  }
+  const planned = planMessage(addr.email, approvedSubject());
+  const out = await sendMail({ to: planned.to, subject: planned.subject, html, text, idempotencyKey: await appKey('approved', a.id) }, env, { fetchImpl });
+  return out.ok ? { ok: true, status: out.status } : { ok: false, status: out.status, error: out.error };
+}
+
+// deliverOwnerNotice: the plain owner email (shared/zp-owner.js) with the one signed approve link. No ZP_APPROVE_SECRET = the same email with the
+// 'unavailable' line instead of a link (the owner still learns of the application).
+export async function deliverOwnerNotice({ application, env, origin, fetchImpl, now } = {}) {
+  if (!ZP_MAIL.sending) return fail('not_sending');
+  const a = application && typeof application === 'object' ? application : {};
+  const addr = checkEmail(OWNER.ownerAddress(env));
+  if (!addr.ok) return fail('address');
+  const secret = env && typeof env === 'object' ? env[APPROVE.secretName] : undefined;
+  let url = null;
+  if (approveSecretOk(secret)) {
+    try { url = linkBase(env, origin) + APPROVE.path + '?' + APPROVE.param + '=' + (await signApprove({ id: a.id, now: nowOf(now) }, secret)); } catch (_) { return fail('render'); }
+  }
+  const planned = planMessage(addr.email, OWNER.subject(a.name));
+  const out = await sendMail({ to: planned.to, subject: planned.subject, html: OWNER.html(a, url), text: OWNER.text(a, url), idempotencyKey: await appKey('owner', a.id) }, env, { fetchImpl });
   return out.ok ? { ok: true, status: out.status } : { ok: false, status: out.status, error: out.error };
 }
 
