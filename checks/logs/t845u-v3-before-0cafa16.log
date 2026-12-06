@@ -5,6 +5,7 @@ FAIL W the gate uses both constants (the failsafe is no longer declared-but-unus
 FAIL W 'wait' -> 'in' is decided by the gate (not by BOOT.ready alone)
 FAIL W 'hold' -> 'down' (G.visible, emit down + widgets) is behind the gate
 FAIL W reduced motion: veil / guitar / widgets wait for the gate, the word fades in on its own clock
+FAIL W early start settles the rest scale before the fit lock is measured (browser probe: unsettled sc at 8 s gave a 5% larger, higher name than the approved intro)
 FAIL W the early start is recorded only when BOOT.ready was not there (normal phones: flag stays false)
 ok   W harness.js and chrome.css carry no early-tiles path (no tiles before the intro)
 ok   W harness.js keeps the 180 s last-resort cap (only for a word that never starts)
