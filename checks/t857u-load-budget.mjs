@@ -115,14 +115,14 @@ const isRel = (s) => /^\.{1,2}\//.test(s);
   // for a phone and a desktop and compare what they pick. (Why not a static link any more: phones must fetch phone/top-1024-v2.jpg only; a static preload of the 2048 file would download both.)
   {
     const vm = await import('node:vm');
-    const hs = [...idx.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]).find((t) => t.includes('id=ztop'));
+    const hs = [...idx.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]).find((t) => t.includes("id: 'ztop'"));
     const lnTouch = (idx.match(/^const TOUCH = .*$/m) || [''])[0], lnMobile = (idx.match(/^const MOBILE = .*$/m) || [''])[0], lnFiles = (idx.match(/^const files = \{.*$/m) || [''])[0];
     report(!!hs && !!lnTouch && !!lnMobile && !!lnFiles, 'a3 t861u the head picker script, `const TOUCH`, `const MOBILE` and `const files` are all found in index.html');
     report(!/<link rel="preload"[^>]*as="image"/.test(idx), 'a3 t861u no static image preload in the HTML (a static preload of one file would make the other platform download both)');
     report((lnFiles.match(/top-?\d+[^'"]*\.jpg|phone\/top/g) || []).length === 0 && !/(top-2048-v2|top-1024-v2)/.test(idx.replace(hs || '', '').replace(/\/\/.*|\/\*[\s\S]*?\*\//g, '')), 'a3 t861u one value one place: the two top-photo file names appear only in the head picker script (files.top reads the link back)');
     const run = (touch, w, h) => {   // returns the link the head script created, files.top, and the module's MOBILE
       const links = [];
-      const doc = { head: { insertAdjacentHTML: (pos, h) => { const m = /^<link ([^>]*)>$/.exec(h); if (!m || pos !== 'beforeend') throw new Error('unexpected head markup ' + h); const at = {}; for (const kv of m[1].split(' ')) { const [k, v] = kv.split('='); at[k] = v === undefined ? '' : v; } links.push({ attrs: at, rel: at.rel, as: at.as, crossOrigin: 'crossorigin' in at ? 'anonymous' : null, id: at.id, getAttribute(k) { return this.attrs[k]; } }); } }, getElementById: (i) => links.find((l) => l.id === i) || null };
+      const doc = { head: { appendChild: (l) => { links.push(l); } }, createElement: (tag) => ({ tag, getAttribute(k) { return this[k]; } }), getElementById: (i) => links.find((l) => l.id === i) || null };
       const win = { addEventListener() {}, setTimeout() {}, document: doc, matchMedia: (q) => ({ matches: touch.coarse && /pointer: coarse/.test(q) }), screen: { width: w, height: h } };
       if (touch.ontouch) win.ontouchstart = null;
       win.window = win; const ctx = vm.createContext(win);
@@ -144,8 +144,8 @@ const isRel = (s) => /^\.{1,2}\//.test(s);
     for (const [name, t, w, h, exp] of cases) {
       let r; try { r = run(t, w, h); } catch (e) { r = { err: String(e) }; }
       const want = exp ? PHONE : DESK;
-      report(r && !r.err && r.mobile === exp && r.nLinks === 1 && r.top === want && r.link.attrs.href === 'assets/' + want && r.link.attrs.href.indexOf(' ') < 0 && r.link.rel === 'preload' && r.link.as === 'image' && r.link.crossOrigin === 'anonymous',
-        `a3 t861u ${name}: module MOBILE=${r.mobile}, files.top=${r.top}, head preload=${r.link && r.link.attrs.href} (crossOrigin ${r.link && r.link.crossOrigin}, ${r.nLinks} link) ${r.err || ''} -> expect ${want}; head rule agrees with MOBILE and the loader URL equals the preload URL`);
+      report(r && !r.err && r.mobile === exp && r.nLinks === 1 && r.top === want && r.link.tag === 'link' && r.link.href === 'assets/' + want && r.link.rel === 'preload' && r.link.as === 'image' && r.link.crossOrigin === 'anonymous',
+        `a3 t861u ${name}: module MOBILE=${r.mobile}, files.top=${r.top}, head preload=${r.link && r.link.href} (crossOrigin ${r.link && r.link.crossOrigin}, ${r.nLinks} link) ${r.err || ''} -> expect ${want}; head rule agrees with MOBILE and the loader URL equals the preload URL`);
     }
     const imgLoader = rd('vendor/three/build/three.module.min.js');
     report(/crossOrigin\s*=\s*["']anonymous["']/.test(imgLoader) || /["']anonymous["']/.test(imgLoader), 'a3 t861u the TextureLoader default crossOrigin is "anonymous" (the preload link uses the same mode, so the browser reuses the fetch)');
