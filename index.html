@@ -60,7 +60,7 @@
 document.head.appendChild(Object.assign(document.createElement('link'), { rel: 'preload', as: 'image', crossOrigin: 'anonymous', id: 'ztop', href: 'assets/' + (matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window || Math.min(screen.width, screen.height) < 600 ? 'phone/top-1024-v2.jpg' : 'top-2048-v2.jpg') }));
 </script>
 <link rel="preload" href="assets/fonts/ZunigaMission-Regular-v3.woff2" as="font" type="font/woff2" crossorigin>
-<!-- t857u: three + every addon the main module imports are self-hosted under vendor/three/ (relative URLs: no import map, no third-party CDN); fetched up front -->
+<!-- t857u: three + its addons are self-hosted under vendor/three/ (relative URLs, no import map, no CDN) -->
 <link rel="modulepreload" href="./vendor/three/build/three.module.min.js">
 <link rel="modulepreload" href="./vendor/three/examples/jsm/postprocessing/Pass.js">
 <link rel="modulepreload" href="./vendor/three/examples/jsm/postprocessing/MaskPass.js">
@@ -1789,8 +1789,7 @@ const loader = new THREE.TextureLoader();
 const files = { top: document.getElementById('ztop').getAttribute('href').slice(7), wood: MOBILE ? 'phone/wood-768.webp' : 'wood-1024.jpg', maple: 'maple.jpg', headFace: MOBILE ? 'phone/headstock-face-sym.webp' : 'headstock-face-sym.jpg', knobVol: 'knob-volume.jpg', knobTone: 'knob-tone.jpg', knobSkirt: 'knob-skirt.jpg', label1225: 'label-1225.jpg', labelBPZ: 'label-bpz.jpg' };
 let nLoaded = 0;
 // amp10 (Blake t196u) 10e: the loads start now (network + decode off the critical path) but are awaited only when the guitar is built
-// t857u: TextureLoader.load returns the Texture at once (its image arrives later), so TX[k] exists now and the guitar's geometry + materials are built
-// while the images download (the build no longer waits for the 539 KB top photo); bootFinish awaits TXP before it reads any image.
+// t857u: TextureLoader.load returns the Texture at once, so TX[k] exists now and the guitar is built while the images download; bootFinish awaits TXP.
 const TXP = Promise.all(Object.entries(files).map(([k, f]) => new Promise((res, rej) => {
   const tx = loader.load('assets/' + f, t => { nLoaded++; lbar.style.width = (100 * nLoaded / Object.keys(files).length) + '%'; res(t); }, undefined, e => rej(new Error('texture ' + f)));
   tx.colorSpace = THREE.SRGBColorSpace; tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.anisotropy = Q.aniso; TX[k] = tx;
@@ -2116,11 +2115,9 @@ const zgW = {
       if (shadowMat) shadowMat.opacity = 0.45;
     }
     const bootReady = () => !!(typeof BOOT !== 'undefined' && BOOT.ready);
-    // t845u v3 (Blake t856u): THE ONE place that decides when the intro may start ('wait' -> 'in') and when the guitar + tiles may come up
-    // ('hold' -> 'down'). Order stays wait -> in -> hold -> down -> done on every phone: the word first, the tiles after it, never before.
-    // BOOT.ready (guitar boot finished) opens both steps, exactly as before. A phone that is still booting after WAIT_PATIENCE_MS (page time)
-    // starts the word anyway once the guitar geometry exists (BOOT.main), so the word shows over the black veil instead of a black screen;
-    // 'hold' then lasts until BOOT.ready. WAIT_FAILSAFE_MS (page time) opens both steps without BOOT.ready (and without BOOT.main) so a stalled boot still ends intro -> tiles.
+    // t845u v3 (Blake t856u): the ONE place deciding 'wait' -> 'in' and 'hold' -> 'down'; the word first, the tiles after it, on every phone.
+    // BOOT.ready opens both. After WAIT_PATIENCE_MS a still-booting phone starts the word once BOOT.main (geometry) exists; 'hold' lasts until
+    // BOOT.ready. WAIT_FAILSAFE_MS opens both without BOOT.ready, so a stalled boot still ends intro -> tiles.
     // [zg-intro-gate:begin] pure (no DOM, no closure state): checks/t845u-slow-phone-first-content.mjs extracts this block by marker and runs it
     const WAIT_PATIENCE_MS = 8000;
     const WAIT_FAILSAFE_MS = 60000;
@@ -2540,8 +2537,8 @@ const zgW = {
         }
 
         if (reducedIntro) {
-          // t845u v3: on a normal phone the gate is open at 'in' (BOOT.ready), so u and fade are exactly as before. On a slow phone ('in' before
-          // BOOT.ready) the word fades in on its own clock, the veil/guitar/widgets wait for the gate, and their QUICK_S restarts when it opens.
+          // t845u v3: normal phone: gate open at 'in' (BOOT.ready), u and fade as before. Slow phone: the word fades in on its own clock,
+          // veil/guitar/widgets wait for the gate and their QUICK_S restarts when it opens.
           const open = introGate('down');
           if (open && earlyIn && !earlyReleased) { earlyReleased = true; phaseAt = performance.now(); }
           const u = open ? phaseU(QUICK_S) : 0;
@@ -2772,7 +2769,7 @@ function loop(now) {   // the one rAF loop (boot loop first, the main tick once 
   requestAnimationFrame(loop);
   if (BOOT.main) tick(now); else bootTick(now);
 }
-// t857u: declared BEFORE the first rAF callback (bootTick calls idleSkipRender -> bootIdle in the first frame; a later const was a TDZ ReferenceError there)
+// t857u: declared BEFORE the first rAF callback (bootTick -> idleSkipRender -> bootIdle runs in frame 1; a later const was a TDZ error)
 /* t857u: while the intro has not started (no data-reveal, canvas not shown) nothing visible moves: the canvas is opacity 0 over the black page, so the boot's
    frame pacing (8 ms of CPU per frame, one texture upload / compile / warm draw per frame, a full render of the invisible scene every frame) only
    delays BOOT.ready. In that phase (bootIdle) a boot step keeps going in the same frame until IDLE_SLICE_MS of CPU is used, and the invisible
