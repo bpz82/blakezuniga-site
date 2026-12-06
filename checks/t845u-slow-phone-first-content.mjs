@@ -1,23 +1,27 @@
-// t845u-slow-phone-first-content (Blake ask t845u, 3:43 PM ET Dec 5 2026: a customer on a slower
-// Android loaded https://blakezuniga.com and "it literally wouldn't pop up").
-// Protects the first-visible-content contract on a slow phone:
-//   (a) If the ZUNIGA word has not started 8 s after page start (__zgWordPending, no reveal phase),
-//       the tile row becomes visible (.zg-on) and body gets zg-tiles-early, but NOT zg-reveal-done
-//       (amp prefetch / walk-help / photo-TV / pixel-ratio must not start early).
-//   (b) chrome.css hides #zg-explore only when the body has neither zg-reveal-done nor zg-tiles-early;
-//       with zg-tiles-early, Explore is visible. body.zg-intro still hides it.
-//   (c) If the word has already started ('in') before 8 s, the tiles stay hidden until 'down'.
-//   (d) Hand-off: after the early tiles show, the real intro ('in') hides them again and the approved reveal runs ('down' shows them).
-//   (e) While the early tiles stand in, chrome.css keeps them cheap to composite (no backdrop-filter, will-change, animation) so the guitar boot is not starved.
-// Runs the real harness.js boot() under a fake DOM and fake timers (advances 8 s instantly).
-// Node, no browser. Runtime < 2 s. Exits nonzero on fail.
-// Fail-before (live main 0cafa16): checks/logs/t845u-slow-phone-first-content-before.log (exit 1)
-// Pass-after  (tip with this check): checks/logs/t845u-slow-phone-first-content-after.log (exit 0)
-// Browser evidence (throttled Android Chrome UA, Slow 4G, CPU 6x, SwiftShader), not this file:
-//   live blakezuniga.com: /workspace/website/slow-android-t845u/proof-live.log (nothing visible in 45 s)
-//   preview f50e3bd6:     /workspace/website/slow-android-t845u/proof-preview2.log (PASS 12.6 s, tiles+Explore, 0 amp requests)
+// t845u-slow-phone-first-content (Blake ask t845u, Dec 5 2026: a customer on a slower Android loaded blakezuniga.com and "it literally wouldn't pop up";
+// v3 / Blake t856u, Dec 6 2026, the LITERAL goal, as behavior, for EVERY phone including slow ones:
+//   (1) the approved intro (the ZUNIGA Folk Blues word and reveal) plays FIRST;
+//   (2) the apps/tiles come up AFTER the intro;
+//   (3) once the tiles are up they NEVER disappear or blink.)
+// This file REPLACES the v2 assertions that encoded "tiles at 8 s before the intro" (zg-tiles-early, lite tiles, hand-off cases (a)-(e)): the behavior Blake asked for changed.
+// Owner under test: the ZUNIGA word's intro-phase machine in index.html (zgWordLoad build(): wait -> in -> hold -> down -> done) and its one gate zgIntroGate(),
+// extracted by the markers [zg-intro-gate:begin]/[zg-intro-gate:end] and run with node:vm (pure: no DOM, no closure state, no new global / script / request).
+// The tiles' owner is harness.js (the REAL file is booted here under a fake DOM + fake timers, fed the zg:reveal events the phase machine emits).
+// Cases:
+//   W  wiring: the gate decides 'wait'->'in', 'hold'->'down' and the reduced-motion release; one patience constant, one failsafe constant, both used;
+//              harness.js / chrome.css carry no early-tiles path.
+//   G  gate truth table (pure): ready opens both steps; slow phone (not ready): 'in' only once BOOT.main and now >= T; 'down' never before ready/failsafe;
+//              BOOT.main false -> still waits until the failsafe.
+//   P  tiles never before the intro: with the word pending (no reveal) the tile row stays hidden (8 s, 60 s, 170 s: the 180 s cap is only the word-never-started fallback).
+//   S  phase timeline per phone (real gate + the IN_S/HOLD_S/DOWN_S/QUICK_S parsed from index.html, real harness.js): slow / slow+late main / fast / stall /
+//              no-main stall / reduced slow / reduced fast: 'in' first, tiles only at down|widgets|done and after 'in', 'down' not before ready, tiles never removed.
+//   F  fast phone unchanged: ready before T gives the same event sequence as the pre-v3 gate (ready only).
+// Node, no browser. Runtime < 3 s. Exits nonzero on fail. Never loosened: the old v2 early-tiles assertions are gone because the asked behavior changed.
+// Runs: fail-before on c68a30e (v2) and 0cafa16 (live before v2), pass-after on v3: checks/logs/t845u-v3-before-c68a30e.log, -before-0cafa16.log, -after.log
+// Browser evidence is not in this file (SwiftShader boot timelines: see the v3 report).
 import { pathToFileURL } from 'node:url';
 import fs from 'node:fs';
+import vm from 'node:vm';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -202,136 +206,177 @@ async function bootHarness() {
   await import(href);
 }
 
-const has = (cls, name) => cls.split(/\s+/).includes(name);
-// Does a selector's leading "body[...]...:not(...)" part match a body with these classes (and data-* attrs)?
-function bodyMatches(s0, cls, attrs = {}) {
-  const i = s0.search(/\bbody\b/);
-  if (i < 0) return false;
-  const s = s0.slice(i).trim();
-  if (!s.startsWith('body')) return false;
-  const rest = s.slice(4);
-  for (const am of rest.matchAll(/\[([^\]]+)\]/g)) {
-    const raw = am[1];
-    if (raw === 'hidden' || raw.startsWith('hidden')) return false;
-    const eq = raw.indexOf('=');
-    const k = (eq < 0 ? raw : raw.slice(0, eq)).trim();
-    const v = eq < 0 ? '' : raw.slice(eq + 1).trim().replace(/^['"]|['"]$/g, '');
-    if (String(attrs[k] || '') !== v) return false;
+
+// ---------------------------------------------------------------------------------------------------------------------------
+const indexSrc = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const harnessSrc = fs.readFileSync(path.join(root, 'harness.js'), 'utf8');
+const chromeCss = fs.readFileSync(path.join(root, 'chrome.css'), 'utf8');
+
+// ---- W: wiring + extraction ----
+const BEGIN = '// [zg-intro-gate:begin]', END = '// [zg-intro-gate:end]';
+const nBegin = indexSrc.split(BEGIN).length - 1, nEnd = indexSrc.split(END).length - 1;
+report(nBegin === 1 && nEnd === 1, `W index.html has exactly one [zg-intro-gate] block (begin=${nBegin} end=${nEnd})`);
+let gate = null, T = NaN, FAILSAFE = NaN;
+if (nBegin === 1 && nEnd === 1) {
+  const b0 = indexSrc.indexOf(BEGIN), block = indexSrc.slice(indexSrc.indexOf('\n', b0), indexSrc.indexOf(END));   // from the line after the begin marker
+  try {
+    const out = vm.runInNewContext(block + '\n;({ zgIntroGate, WAIT_PATIENCE_MS, WAIT_FAILSAFE_MS })', Object.create(null), { timeout: 1000 });
+    gate = out.zgIntroGate; T = out.WAIT_PATIENCE_MS; FAILSAFE = out.WAIT_FAILSAFE_MS;
+  } catch (e) { console.log('gate block did not run in vm: ' + e.message); }
+}
+report(typeof gate === 'function' && T === 8000 && FAILSAFE === 60000, `W gate extracted and runs in vm (T=${T} ms, failsafe=${FAILSAFE} ms)`);
+const count = (re) => (indexSrc.match(re) || []).length;
+report(count(/const WAIT_PATIENCE_MS\s*=/g) === 1 && count(/const WAIT_FAILSAFE_MS\s*=/g) === 1 && count(/\b8000\b/g) >= 1,
+  `W the patience time and the failsafe are each defined once (patience defs=${count(/const WAIT_PATIENCE_MS\s*=/g)}, failsafe defs=${count(/const WAIT_FAILSAFE_MS\s*=/g)})`);
+report(/function zgIntroGate\([\s\S]{0,300}WAIT_FAILSAFE_MS[\s\S]{0,300}WAIT_PATIENCE_MS/.test(indexSrc), 'W the gate uses both constants (the failsafe is no longer declared-but-unused)');
+report(/phase === 'wait'[\s\S]{0,900}?if \(introGate\('in'\)\) \{[\s\S]{0,200}?enterPhase\('in'\);\s*emit\('in'\)/.test(indexSrc) &&
+  !/if \(bootReady\(\)\) \{\s*enterPhase\('in'\)/.test(indexSrc), "W 'wait' -> 'in' is decided by the gate (not by BOOT.ready alone)");
+report(/phaseU\(HOLD_S\) >= 1 && introGate\('down'\)/.test(indexSrc), "W 'hold' -> 'down' (G.visible, emit down + widgets) is behind the gate");
+report(/const open = introGate\('down'\);[\s\S]{0,300}const u = open \? phaseU\(QUICK_S\) : 0;/.test(indexSrc) && !/bootReady\(\) \? phaseU\(QUICK_S\)/.test(indexSrc),
+  'W reduced motion: veil / guitar / widgets wait for the gate, the word fades in on its own clock');
+report(/earlyIn = !bootReady\(\)/.test(indexSrc), "W the early start is recorded only when BOOT.ready was not there (normal phones: flag stays false)");
+report(!/zg-tiles-early|hideEarlyTiles|lite tile/.test(harnessSrc + chromeCss), 'W harness.js and chrome.css carry no early-tiles path (no tiles before the intro)');
+report(!/REVEAL_PENDING_MAX_MS\s*=\s*0\b/.test(harnessSrc) && /REVEAL_PENDING_MAX_MS\s*=\s*180000/.test(harnessSrc), 'W harness.js keeps the 180 s last-resort cap (only for a word that never starts)');
+
+const num = (name) => { const m = indexSrc.match(new RegExp('const ' + name + '\\s*=\\s*([0-9.]+);')); return m ? +m[1] * 1000 : NaN; };
+const IN_MS = num('IN_S'), HOLD_MS = num('HOLD_S'), DOWN_MS = num('DOWN_S'), QUICK_MS = num('QUICK_S');
+report([IN_MS, HOLD_MS, DOWN_MS, QUICK_MS].every(Number.isFinite), `W phase durations parsed from index.html (in ${IN_MS} hold ${HOLD_MS} down ${DOWN_MS} quick ${QUICK_MS} ms)`);
+
+// ---- G: gate truth table ----
+if (typeof gate === 'function') {
+  const g = (step, now, ready, main) => gate(step, { now, ready, main });
+  let bad = [];
+  for (const now of [0, 1000, 7999, 8000, 20000, 59999, 60000, 100000]) for (const main of [false, true]) for (const step of ['in', 'down']) {
+    const want = now >= 60000 ? true : step === 'in' ? (main && now >= 8000) : false;
+    if (g(step, now, false, main) !== want) bad.push(`not-ready ${step} now=${now} main=${main}`);
+    if (g(step, now, true, main) !== true) bad.push(`ready ${step} now=${now} main=${main}`);
   }
-  const parts = rest.match(/(\.[a-z0-9_-]+|:not\([^)]+\))/gi) || [];
-  for (const p of parts) {
-    if (p.startsWith('.')) { if (!has(cls, p.slice(1))) return false; }
-    else if (p.startsWith(':not(')) {
-      const inner = p.slice(5, -1);
-      if (inner.startsWith('.') && has(cls, inner.slice(1))) return false;
+  report(bad.length === 0, `G gate truth table over now x main x step x ready (mismatches: ${bad.join('; ') || 'none'})`);
+  report(g('in', 7999, false, true) === false && g('in', 8000, false, true) === true, "G slow phone: 'in' starts exactly at T=8 s once the guitar geometry exists");
+  report(g('in', 30000, false, false) === false, "G BOOT.main false (geometry not built) before the failsafe: still waits");
+  report(g('down', 30000, false, true) === false && g('down', 59999, false, true) === false, "G 'down' (guitar + tiles) never opens before BOOT.ready or the failsafe");
+  report(g('in', 60000, false, false) === true && g('down', 60000, false, false) === true, "G failsafe at 60 s opens both steps even with no BOOT.main / BOOT.ready");
+  report(g('in', 2000, true, true) === true && g('down', 2000, true, true) === true, 'G normal phone: BOOT.ready opens both steps at once (as before)');
+}
+
+// ---- real-harness runner ----
+async function harnessWorld() {
+  const timers = makeTimers();
+  const dom = makeDom();
+  const win = installGlobals(timers, dom);
+  win.__zgWordPending = true;
+  buildPage(dom);
+  await bootHarness();
+  const ring = [...(dom.doc.getElementById('zg-root')?.children || [])].find((c) => c.classList.contains('zg-ring'));
+  const log = { on: [], off: [] };
+  if (ring) {
+    const add = ring.classList.add.bind(ring.classList), rem = ring.classList.remove.bind(ring.classList);
+    ring.classList.add = (...xs) => { if (xs.includes('zg-on') && !ring.classList.contains('zg-on')) log.on.push(timers.now()); add(...xs); };
+    ring.classList.remove = (...xs) => { if (xs.includes('zg-on') && ring.classList.contains('zg-on')) log.off.push(timers.now()); rem(...xs); };
+  }
+  const on = () => !!(ring && ring.classList.contains('zg-on'));
+  const emit = (phase) => { win.__zgWordPending = false; dom.doc.dispatchEvent({ type: 'zg:reveal', detail: { phase } }); };
+  return { timers, dom, win, ring, log, on, emit };
+}
+
+// ---- P: tiles never before the intro ----
+{
+  const w = await harnessWorld();
+  report(!!w.ring, 'P harness built the tile row (.zg-ring)');
+  const seen = [];
+  for (const [t, label] of [[8001, '8 s'], [60000, '60 s'], [170000, '170 s']]) { w.timers.advance(t - w.timers.now()); seen.push(`${label}:${w.on()}`); }
+  report(seen.every((s) => s.endsWith('false')), `P word pending (ready not there, no 'in' yet): the tile row stays hidden, no black-screen shortcut (${seen.join(' ')})`);
+}
+
+if (typeof gate !== 'function') {
+  console.log('FAIL t845u-slow-phone-first-content (no gate: this tree has no v3 intro gate)');
+  process.exit(1);
+}
+
+// ---- S / F: phase timeline per phone ----
+// Drives the phase machine's decisions with the REAL gate and the phase durations read from index.html, at 20 Hz frames; feeds the emitted
+// zg:reveal phases to the REAL harness.js. mode 'pre' = the pre-v3 rule (BOOT.ready alone) for the F comparison.
+function timeline({ readyAt, mainAt, reduced = false, rule = 'v3', endMs = 130000 }) {
+  const ev = []; let phase = 'wait', phaseAt = 0, early = false, released = false, inAt = 0, relAt = 0, down = false;
+  const open = (step, now) => (rule === 'pre' ? now >= readyAt : gate(step, { now, ready: now >= readyAt, main: now >= mainAt }));
+  for (let now = 0; now <= endMs; now += 50) {
+    if (phase === 'wait') {
+      if (open('in', now)) { early = !(now >= readyAt); inAt = now; phase = 'in'; phaseAt = now; ev.push([now, 'in', early]); }
+    } else if (reduced) {
+      if (phase === 'done') break;
+      const o = rule === 'pre' ? now >= readyAt : open('down', now);
+      if (o && early && !released) { released = true; phaseAt = now; }
+      const u = o ? Math.min(1, (now - phaseAt) / QUICK_MS) : 0;
+      if (u >= 0.15 && !down) { down = true; ev.push([now, 'widgets']); }
+      if (u >= 1) { phase = 'done'; ev.push([now, 'done']); }
+    } else if (phase === 'in') {
+      if (now - phaseAt >= IN_MS) { phase = 'hold'; phaseAt = now; ev.push([now, 'hold']); }
+    } else if (phase === 'hold') {
+      if (now - phaseAt >= HOLD_MS && (rule === 'pre' ? true : open('down', now))) { phase = 'down'; phaseAt = now; ev.push([now, 'down']); ev.push([now, 'widgets']); }
+    } else if (phase === 'down') {
+      if (now - phaseAt >= DOWN_MS) { phase = 'done'; ev.push([now, 'done']); break; }
     }
   }
-  return true;
+  return ev;
 }
-// Selectors (comments stripped, groups split) of every chrome.css rule whose declarations match declRe.
-function cssRules(declRe) {
-  const css = fs.readFileSync(path.join(root, 'chrome.css'), 'utf8').replace(/\/\*[^*]*\*+(?:[^/*][^*]*\*+)*/g, ' ');
-  const out = [];
-  for (const m of css.matchAll(/([^{}]+)\{([^}]+)\}/g)) {
-    if (!declRe.test(m[2])) continue;
-    for (const sel of m[1].split(',')) out.push(sel.trim());
+async function runScenario(name, opts, expect) {
+  const ev = timeline(opts);
+  const w = await harnessWorld();
+  const firstIn = ev.find((e) => e[1] === 'in'), firstDown = ev.find((e) => e[1] === 'down' || e[1] === 'widgets'), done = ev.find((e) => e[1] === 'done');
+  const tileViolations = [];
+  for (const e of ev) {
+    w.timers.advance(Math.max(0, e[0] - w.timers.now()));
+    const before = w.on();
+    w.emit(e[1] === 'widgets' ? 'widgets' : e[1]);
+    if (!before && w.on() && !(e[1] === 'down' || e[1] === 'widgets' || e[1] === 'done')) tileViolations.push(e[1] + '@' + e[0]);
+    if ((e[1] === 'in' || e[1] === 'hold') && w.on()) tileViolations.push('visible-at-' + e[1] + '@' + e[0]);
   }
-  return out;
+  w.timers.advance(5000);
+  const firstOn = w.log.on[0];
+  const readyOrFail = Math.min(opts.readyAt, FAILSAFE);
+  const tag = `S ${name}`;
+  report(!!firstIn && !!firstDown && !!done, `${tag}: the intro runs to the end (in@${firstIn && firstIn[0]} down@${firstDown && firstDown[0]} done@${done && done[0]} ms)`);
+  report(!!firstIn && firstOn !== undefined && firstIn[0] < firstOn, `${tag}: the word ('in' @${firstIn && firstIn[0]}) comes BEFORE the tiles (tiles up @${firstOn}) ms`);
+  report(tileViolations.length === 0 && firstOn >= (firstDown ? firstDown[0] : Infinity), `${tag}: tiles only at down|widgets|done, never during in/hold (violations: ${tileViolations.join(',') || 'none'})`);
+  report(firstDown && firstDown[0] >= readyOrFail, `${tag}: the guitar + tiles step ('down'/'widgets' @${firstDown && firstDown[0]}) is not before BOOT.ready or the failsafe (${readyOrFail})`);
+  report(w.log.off.length === 0 && w.on() && w.log.on.length === 1, `${tag}: once up, the tiles never disappear or blink (on events ${w.log.on.length}, off events ${w.log.off.length}, up at the end ${w.on()})`);
+  if (expect) expect(ev, firstIn, firstDown, done);
+  return ev;
 }
-function exploreHiddenByCss(bodyClasses) {
-  return cssRules(/visibility\s*:\s*hidden/)
-    .filter((sel) => /#zg-explore\b/.test(sel) && !/\[hidden\]/.test(sel))
-    .some((sel) => bodyMatches(sel.replace(/\s+#zg-explore[\s\S]*$/, ''), bodyClasses));
-}
-// True if a chrome.css rule makes `target` (e.g. ".zg-tile", ".zg-icon") get a declaration matching declRe on a body with these classes.
-function cssAppliesTo(target, bodyClasses, declRe) {
-  return cssRules(declRe).some((sel) => {
-    const m = sel.match(/^([\s\S]*?)\s+(\.[a-z-]+(?:::after)?)$/);
-    return m && m[2] === target && bodyMatches(m[1], bodyClasses);
-  });
-}
+const wait = (a, b) => a === b;
+await runScenario('slow phone (geometry built 4.3 s, ready 20 s)', { readyAt: 20000, mainAt: 4300 }, (ev, fi, fd) => {
+  report(fi[0] === 8000 && fi[2] === true, `S slow: word 'in' starts at T = 8 s with the guitar NOT ready (in@${fi[0]}, early=${fi[2]})`);
+  report(fd[0] === 20000, `S slow: hold waits for BOOT.ready, then 'down' (down@${fd[0]})`);
+  const holdAt = ev.find((e) => e[1] === 'hold')[0];
+  report(holdAt === 8000 + IN_MS, `S slow: the word fade-in is the approved ${IN_MS} ms (hold@${holdAt})`);
+});
+await runScenario('slow phone, geometry late (main 30 s, ready 40 s)', { readyAt: 40000, mainAt: 30000 }, (ev, fi) => {
+  report(fi[0] >= 30000 && fi[0] < 30100, `S slow/late main: 'in' waits for the guitar geometry, not just the clock (in@${fi[0]})`);
+});
+await runScenario('stall (ready never, geometry built 5 s)', { readyAt: Infinity, mainAt: 5000 }, (ev, fi, fd) => {
+  report(fi[0] === 8000 && fd[0] === 60000, `S stall: word at 8 s, failsafe lets 'down' + tiles come at 60 s (in@${fi[0]} down@${fd[0]})`);
+});
+await runScenario('stall, geometry never built', { readyAt: Infinity, mainAt: Infinity }, (ev, fi, fd) => {
+  report(fi[0] === 60000 && fd[0] >= 60000 + IN_MS + HOLD_MS, `S no-main stall: nothing is faked before the failsafe; word at 60 s then tiles (in@${fi[0]} down@${fd[0]})`);
+});
+await runScenario('reduced motion, slow phone', { readyAt: 20000, mainAt: 4300, reduced: true }, (ev, fi, fd) => {
+  report(fi[0] === 8000 && fd[1] === 'widgets' && fd[0] >= 20000, `S reduced slow: the word shows first (in@${fi[0]}), widgets only after BOOT.ready (widgets@${fd[0]})`);
+});
+await runScenario('reduced motion, fast phone', { readyAt: 3000, mainAt: 2000, reduced: true }, (ev, fi, fd) => {
+  report(fi[0] === 3000 && fi[2] === false && fd[0] === 3000 + Math.ceil(0.15 * QUICK_MS / 50) * 50, `S reduced fast: unchanged quick path (in@${fi[0]}, widgets@${fd[0]})`);
+});
 
-// (a) slow phone: word still pending at 8 s
+// F: fast phones (ready before T): identical to the pre-v3 rule
 {
-  const timers = makeTimers();
-  const dom = makeDom();
-  const win = installGlobals(timers, dom);
-  win.__zgWordPending = true;
-  buildPage(dom);
-  await bootHarness();
-  timers.advance(8000);
-  const ring = dom.doc.querySelector('.zg-ring') || [...(dom.doc.getElementById('zg-root')?.children || [])].find((c) => c.classList.contains('zg-ring'));
-  const tilesOn = !!(ring && ring.classList.contains('zg-on'));
-  const early = dom.body.classList.contains('zg-tiles-early');
-  const done = dom.body.classList.contains('zg-reveal-done');
-  const reveal = dom.body.dataset.reveal || '';
-  report(!!ring, `harness built a .zg-ring under #zg-root (got ${ring ? 'yes' : 'no'})`);
-  report(tilesOn, `after 8 s with word still pending, tile row is visible (.zg-on) (got ${tilesOn})`);
-  report(early && !done && reveal === '', `body has zg-tiles-early, not zg-reveal-done, and no data-reveal (early=${early} done=${done} reveal='${reveal}')`);
-  const hidden = exploreHiddenByCss(dom.body.className);
-  report(!hidden, `chrome.css does not hide #zg-explore when body has class "${dom.body.className}" (hidden=${hidden})`);
-}
-
-// (b) Explore CSS contract on representative class lists (no harness)
-{
-  report(exploreHiddenByCss('touch'), 'Explore hidden on a plain body (neither reveal-done nor tiles-early)');
-  report(!exploreHiddenByCss('touch zg-tiles-early'), 'Explore visible with zg-tiles-early alone');
-  report(!exploreHiddenByCss('touch zg-reveal-done'), 'Explore visible with zg-reveal-done alone');
-  report(exploreHiddenByCss('touch zg-tiles-early zg-intro'), 'Explore hidden during zg-intro even with zg-tiles-early');
-}
-
-// (c) word already started ('in') before 8 s: tiles stay hidden
-{
-  const timers = makeTimers();
-  const dom = makeDom();
-  const win = installGlobals(timers, dom);
-  win.__zgWordPending = true;
-  buildPage(dom);
-  await bootHarness();
-  timers.advance(1000);
-  dom.doc.dispatchEvent({ type: 'zg:reveal', detail: { phase: 'in' } });
-  timers.advance(8000);
-  const ring = [...(dom.doc.getElementById('zg-root')?.children || [])].find((c) => c.classList.contains('zg-ring'));
-  const tilesOn = !!(ring && ring.classList.contains('zg-on'));
-  const early = dom.body.classList.contains('zg-tiles-early');
-  report(!tilesOn && !early, `word started at 1 s: tiles still hidden at 9 s (tilesOn=${tilesOn} early=${early})`);
-  // then 'down' should show them the normal way
-  dom.doc.dispatchEvent({ type: 'zg:reveal', detail: { phase: 'down' } });
-  const tilesAfter = !!(ring && ring.classList.contains('zg-on'));
-  report(tilesAfter, `word 'down' shows the tile row the normal way (got ${tilesAfter})`);
-}
-
-// (d) hand-off: tiles show early, then the real intro starts -> the approved intro runs unchanged (tiles step aside, come up at 'down')
-{
-  const timers = makeTimers();
-  const dom = makeDom();
-  const win = installGlobals(timers, dom);
-  win.__zgWordPending = true;
-  buildPage(dom);
-  await bootHarness();
-  timers.advance(8000);
-  const ring = [...(dom.doc.getElementById('zg-root')?.children || [])].find((c) => c.classList.contains('zg-ring'));
-  report(!!ring && ring.classList.contains('zg-on') && dom.body.classList.contains('zg-tiles-early'), 'early tiles are up before the intro starts');
-  dom.doc.dispatchEvent({ type: 'zg:reveal', detail: { phase: 'in' } });
-  report(!!ring && !ring.classList.contains('zg-on') && !dom.body.classList.contains('zg-tiles-early'), `real intro starts ('in'): early tiles step aside (ring.zg-on=${ring && ring.classList.contains('zg-on')}, zg-tiles-early=${dom.body.classList.contains('zg-tiles-early')})`);
-  report(exploreHiddenByCss(dom.body.className + ' zg-intro'), "Explore stays hidden during the intro (as approved)");
-  timers.advance(3000);
-  report(!!ring && !ring.classList.contains('zg-on'), "tiles stay hidden through 'hold' (as approved)");
-  dom.doc.dispatchEvent({ type: 'zg:reveal', detail: { phase: 'down' } });
-  report(!!ring && ring.classList.contains('zg-on'), "tiles come up at 'down', the approved way");
-  dom.doc.dispatchEvent({ type: 'zg:reveal', detail: { phase: 'done' } });
-  report(!!ring && ring.classList.contains('zg-on'), "tiles stay up at 'done'");
-  report(!dom.body.classList.contains('zg-tiles-early'), 'zg-tiles-early is gone after the hand-off');
-}
-
-// (e) the stand-in tiles are cheap to composite while the guitar boots (no backdrop blur, no will-change, no glimmer/shake), and the normal tiles are unchanged
-{
-  const early = 'touch zg-tiles-early', normal = 'touch zg-reveal-done';
-  report(cssAppliesTo('.zg-tile', early, /backdrop-filter\s*:\s*none/), 'early tiles: no backdrop-filter');
-  report(cssAppliesTo('.zg-tile', early, /will-change\s*:\s*auto/), 'early tiles: no will-change');
-  for (const t of ['.zg-tile::after', '.zg-icon', '.zg-label']) report(cssAppliesTo(t, early, /animation\s*:\s*none/), `early tiles: no animation on ${t}`);
-  report(!cssAppliesTo('.zg-tile', normal, /backdrop-filter\s*:\s*none/) && !cssAppliesTo('.zg-icon', normal, /animation\s*:\s*none/), 'normal (post-intro) tiles keep their blur and shake/glimmer');
-  report(!cssAppliesTo('.zg-tile', 'touch zg-tiles-early zg-reveal-done', /backdrop-filter\s*:\s*none/), 'lite look ends at zg-reveal-done');
+  let diffs = [];
+  for (const reduced of [false, true]) for (const readyAt of [500, 2000, 3000, 5000, 7900]) for (const mainAt of [100, 1000, readyAt]) {
+    const a = JSON.stringify(timeline({ readyAt, mainAt: Math.min(mainAt, readyAt), reduced, endMs: 20000 }).map((e) => e.slice(0, 2)));
+    const b = JSON.stringify(timeline({ readyAt, mainAt: Math.min(mainAt, readyAt), reduced, endMs: 20000, rule: 'pre' }).map((e) => e.slice(0, 2)));
+    if (a !== b) diffs.push(`ready ${readyAt} reduced ${reduced}`);
+  }
+  report(diffs.length === 0, `F fast phones (ready < 8 s, 30 cases): phase sequence and timing identical to the pre-v3 rule (differences: ${diffs.join('; ') || 'none'})`);
+  const ev = timeline({ readyAt: 3000, mainAt: 2000 });
+  report(ev[0][0] === 3000 && ev[1][0] === 3000 + IN_MS && ev[2][0] === 3000 + IN_MS + HOLD_MS, `F fast phone: in at ready (${ev[0][0]}), hold ${HOLD_MS} ms after the fade (${ev[2][0]}), then down`);
 }
 
 console.log(fail ? 'FAIL t845u-slow-phone-first-content' : 'ok   t845u-slow-phone-first-content');

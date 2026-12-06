@@ -1,0 +1,14 @@
+FAIL W index.html has exactly one [zg-intro-gate] block (begin=0 end=0)
+FAIL W gate extracted and runs in vm (T=NaN ms, failsafe=NaN ms)
+FAIL W the patience time and the failsafe are each defined once (patience defs=0, failsafe defs=1)
+FAIL W the gate uses both constants (the failsafe is no longer declared-but-unused)
+FAIL W 'wait' -> 'in' is decided by the gate (not by BOOT.ready alone)
+FAIL W 'hold' -> 'down' (G.visible, emit down + widgets) is behind the gate
+FAIL W reduced motion: veil / guitar / widgets wait for the gate, the word fades in on its own clock
+FAIL W the early start is recorded only when BOOT.ready was not there (normal phones: flag stays false)
+FAIL W harness.js and chrome.css carry no early-tiles path (no tiles before the intro)
+ok   W harness.js keeps the 180 s last-resort cap (only for a word that never starts)
+ok   W phase durations parsed from index.html (in 700 hold 450 down 1200 quick 350 ms)
+ok   P harness built the tile row (.zg-ring)
+FAIL P word pending (ready not there, no 'in' yet): the tile row stays hidden, no black-screen shortcut (8 s:true 60 s:true 170 s:true)
+FAIL t845u-slow-phone-first-content (no gate: this tree has no v3 intro gate)
