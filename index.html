@@ -75,6 +75,7 @@
 <link rel="modulepreload" href="./vendor/three/examples/jsm/utils/BufferGeometryUtils.js">
 <link rel="modulepreload" href="./vendor/three/examples/jsm/loaders/FontLoader.js">
 <link rel="modulepreload" href="./vendor/three/examples/jsm/geometries/TextGeometry.js">
+<link rel="preload" href="assets/top-2048-v2.jpg" as="image" crossorigin>   <!-- t857u: the 539 KB guitar-top photo (files.top below) starts with the page, not when the main module has been evaluated -->
 <link rel="preload" href="assets/fonts/zuniga-mission-v3.typeface.json" as="fetch" crossorigin>
 <link rel="stylesheet" href="harness.css">
 <link rel="stylesheet" href="chrome.css">
@@ -1787,10 +1788,12 @@ const loader = new THREE.TextureLoader();
 const files = { top: 'top-2048-v2.jpg', wood: MOBILE ? 'phone/wood-768.webp' : 'wood-1024.jpg', maple: 'maple.jpg', headFace: MOBILE ? 'phone/headstock-face-sym.webp' : 'headstock-face-sym.jpg', knobVol: 'knob-volume.jpg', knobTone: 'knob-tone.jpg', knobSkirt: 'knob-skirt.jpg', label1225: 'label-1225.jpg', labelBPZ: 'label-bpz.jpg' };
 let nLoaded = 0;
 // amp10 (Blake t196u) 10e: the loads start now (network + decode off the critical path) but are awaited only when the guitar is built
-const TXP = Promise.all(Object.entries(files).map(([k, f]) => new Promise((res, rej) => loader.load('assets/' + f, t => {
-  t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = Q.aniso;
-  TX[k] = t; nLoaded++; lbar.style.width = (100 * nLoaded / Object.keys(files).length) + '%'; res(t);
-}, undefined, e => rej(new Error('texture ' + f))))));
+// t857u: TextureLoader.load returns the Texture at once (its image arrives later), so TX[k] exists now and the guitar's geometry + materials are built
+// while the images download (the build no longer waits for the 539 KB top photo); bootFinish awaits TXP before it reads any image.
+const TXP = Promise.all(Object.entries(files).map(([k, f]) => new Promise((res, rej) => {
+  const tx = loader.load('assets/' + f, t => { nLoaded++; lbar.style.width = (100 * nLoaded / Object.keys(files).length) + '%'; res(t); }, undefined, e => rej(new Error('texture ' + f)));
+  tx.colorSpace = THREE.SRGBColorSpace; tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.anisotropy = Q.aniso; TX[k] = tx;
+})));
 TXP.catch(() => { });   // amp10 (Blake t196u) 10e: no unhandled-rejection noise before the build awaits it
 
 /* ---------- scene, model ---------- */
@@ -2760,6 +2763,7 @@ function bootTick(now) {   // before the guitar exists: the home camera, the wor
   camera.position.set(cx + Math.sin(BOOT_HOME.yaw) * Math.cos(BOOT_HOME.pitch) * R, bc.y + Math.sin(BOOT_HOME.pitch) * R, cz + Math.cos(BOOT_HOME.yaw) * Math.cos(BOOT_HOME.pitch) * R);
   camera.lookAt(cx, bc.y, cz); camera.updateProjectionMatrix();
   if (zgWordTick && zgWordFail < 3) { try { zgWordTick(dt, camera, 'show'); } catch (e) { if (++zgWordFail === 3) console.warn('[zg] ZUNIGA word stopped:', e); } }
+  if (idleSkipRender(now)) return;   // t857u
   STAGE.render();
   introCanvasTail(now);
 }
@@ -2777,19 +2781,35 @@ G.visible = false;   // the word hides it anyway; no-word fallback: nothing half
 // amp10 (Blake t196u) 10f: GATE B. The four builders are generators (yield between their sections); this runs them a few
 // sections per task (until a task has used ~10 ms of the main thread: a task is never longer than one section + 10 ms) and
 // waits for a frame between tasks. BOOT.build = [name, task ms], BOOT.maxTaskMs = the longest task.
+/* t857u: while the intro has not started (no data-reveal, canvas not shown) nothing visible moves: the canvas is opacity 0 over the black page, so the boot's
+   frame pacing (8 ms of CPU per frame, one texture upload / compile / warm draw per frame, a full render of the invisible scene every frame) only
+   delays BOOT.ready. In that phase (bootIdle) a boot step keeps going in the same frame until IDLE_SLICE_MS of CPU is used, and the invisible
+   scene is re-rendered at most every IDLE_RENDER_MS. The moment the intro starts (word 'in', failure, or the 30 s net) every limit is the old one. */
+const IDLE_SLICE_MS = 40, IDLE_RENDER_MS = 400;
+const bootIdle = () => !document.body.dataset.reveal && !document.body.classList.contains('zg-ready');
+let sliceT0 = 0;
+const sliceMs = (o) => (bootIdle() ? IDLE_SLICE_MS : o);   // o = the old per-frame CPU budget
+async function bootYield(upl) {   // the old `await bootFrame(); [await uplSlot();]`: skipped while idle and this frame's slice is not used up
+  if (bootIdle() && performance.now() - sliceT0 < IDLE_SLICE_MS) return;
+  await bootFrame(); if (upl) await uplSlot(); sliceT0 = performance.now();
+}
+let lastIdleRender = -1e9;
+function idleSkipRender(now) {   // true: skip this frame's render + tail (invisible canvas, rendered < IDLE_RENDER_MS ago)
+  if (bootIdle() && lastIdleRender > 0 && now - lastIdleRender < IDLE_RENDER_MS) return true;
+  lastIdleRender = now; return false;
+}
 const BB_MS = +(new URLSearchParams(location.search).get('bb') ?? 8);   /* amp10 (Blake t196u) 10h: 8 ms of measured CPU per frame (was 10) */   // amp10 (Blake t196u) 10f: test hook ?bb=0 = one section per task (per-section timings in __zgBoot.build)
 const bootStep = async (name, g) => {
   if (!g) return null;
   let r, n = 0;
   for (;;) {
     const t0 = performance.now();
-    do { r = g.next(); } while (!r.done && performance.now() - t0 < BB_MS);
+    do { r = g.next(); } while (!r.done && performance.now() - t0 < sliceMs(BB_MS));
     const d = performance.now() - t0; BOOT.build.push([name + '.' + (n++), Math.round(d)]); if (d > BOOT.maxTaskMs) BOOT.maxTaskMs = Math.round(d);
     if (r.done) return r.value;
-    await bootFrame();
+    await bootYield(false);
   }
 };
-await TXP; BOOT.t.texturesLoaded = Math.round(performance.now());
 const BODY = await bootStep('body', buildBody()), NECK = await bootStep('neck', buildNeck());   // amp10 (Blake t196u) 10f: generators
 const TUN = await bootStep('tuners', (typeof buildTuners === 'function') ? buildTuners() : null), HW = await bootStep('hardware', (typeof buildHardware === 'function') ? buildHardware() : null);
 G.add(BODY.group, NECK.group); if (TUN) G.add(TUN.group); if (HW) G.add(HW.group);
@@ -3262,9 +3282,10 @@ function tick(now) {   // amp10 (Blake t196u) 10e: driven by loop() below (rAF i
   if (zgWordTick && zgWordFail < 3) { try { zgWordTick(dt, camera, mode); } catch (e) { if (++zgWordFail === 3) console.warn('[zg] ZUNIGA word stopped:', e); } }
   try { amp6PopTick(); } catch (e) { if (!POP.warned) { POP.warned = true; console.warn('[amp] explore pop disabled:', e); } }
   if (window.__ampTick && window.__ampFail < 3) { try { window.__ampTick(dt, camera); } catch (e) { window.__ampFail = (window.__ampFail||0)+1; if (window.__ampFail === 3) console.warn('[amp] tick stopped:', e); } }
-  STAGE.render();
+  const skipR = idleSkipRender(now);   // t857u
+  if (!skipR) STAGE.render();
   dbg.ready = true;
-  introCanvasTail(now);   // amp10 (Blake t196u) 10e: shared with the boot loop
+  if (!skipR) introCanvasTail(now);   // amp10 (Blake t196u) 10e: shared with the boot loop
 }
 /* ---------- debug API (used by the render/edge tests) ---------- */
 const A = GT.anchors;
@@ -3362,6 +3383,7 @@ const UPL = window.__zgUpl = { n: 0, total: 0, frame: 0, dups: [], deferred: 0 }
 // resolves in a frame in which no upload has happened yet (the caller then does its ONE upload)
 async function uplSlot() { while (UPL.n > 0) { UPL.deferred++; await bootFrame(); } }
 async function bootFinish() {
+  await TXP; BOOT.t.texturesLoaded = Math.round(performance.now());   // t857u: was awaited before the geometry build
   const tb0 = performance.now(); let warmRT = null;
   const logm = (k) => { BOOT.t[k] = Math.round(performance.now()); };
   try {
@@ -3383,7 +3405,7 @@ async function bootFinish() {
     const stripTex = async (t) => {
       const img = t.image, w = img.width, h = img.height, gl = renderer.getContext(), flip = !!t.flipY, SR = 256;
       const dr = t.source.dataReady; let ok = false;
-      await bootFrame(); await uplSlot();   // amp10 (Blake t196u) 10h3
+      await bootYield(true);   // amp10 (Blake t196u) 10h3
       t.source.dataReady = false; gl.generateMipmap = () => { };   // allocate only (three calls _gl.generateMipmap right after the empty upload)
       try { const t0 = performance.now(); renderer.initTexture(t); BOOT.texInit++; const d = performance.now() - t0; if (d > BOOT.maxTaskMs) BOOT.maxTaskMs = Math.round(d); ok = true; }
       finally { delete gl.generateMipmap; t.source.dataReady = dr; }
@@ -3393,7 +3415,7 @@ async function bootFinish() {
       const sc = document.createElement('canvas'); sc.width = w; sc.height = SR; const sg = sc.getContext('2d', { alpha: false });   // amp10 10h2: one reused strip canvas
       for (let y = 0; y < h; y += SR) {
         const sh = Math.min(SR, h - y);
-        await bootFrame(); await uplSlot();   // amp10 (Blake t196u) 10h3
+        await bootYield(true);   // amp10 (Blake t196u) 10h3
         const t0 = performance.now();
         // amp10 (Blake t196u) 10h2 GATE B: createImageBitmap(img, crop) re-decoded the whole JPEG for EVERY strip (~100 ms each at 4x, 17 long tasks).
         // The image is decoded ONCE (img.decode(), off the main thread, before the first strip) and every strip is a drawImage crop of that
@@ -3406,7 +3428,7 @@ async function bootFinish() {
         BOOT.stripUploads = (BOOT.stripUploads || 0) + 1;
         const d = performance.now() - t0; if (d > BOOT.maxTaskMs) BOOT.maxTaskMs = Math.round(d);
       }
-      await bootFrame();
+      await bootYield(false);
       const t1 = performance.now(); renderer.state.bindTexture(gl.TEXTURE_2D, tex); gl.generateMipmap(gl.TEXTURE_2D);
       const d = performance.now() - t1; BOOT.stripMipMs = Math.round(d); if (d > BOOT.maxTaskMs) BOOT.maxTaskMs = Math.round(d);
     };
@@ -3415,7 +3437,7 @@ async function bootFinish() {
         try { await stripTex(t); BOOT.stripped = (BOOT.stripped || 0) + 1; continue; }
         catch (e) { console.warn('[zg] strip upload fell back to one upload:', e); try { t.needsUpdate = true; } catch (_) { } }
       }
-      await bootFrame(); await uplSlot(); const t0 = performance.now(); renderer.initTexture(t); BOOT.texInit++;   /* amp10 (Blake t196u) 10h3 */ const d = performance.now() - t0; if (d > BOOT.maxTaskMs) BOOT.maxTaskMs = Math.round(d);
+      await bootYield(true); const t0 = performance.now(); renderer.initTexture(t); BOOT.texInit++;   /* amp10 (Blake t196u) 10h3 */ const d = performance.now() - t0; if (d > BOOT.maxTaskMs) BOOT.maxTaskMs = Math.round(d);
     }
     logm('uploaded');
     // 3. compile slices (the word, its blob shadow and the veil were drawn in the first frames: not repeated)
@@ -3430,9 +3452,9 @@ async function bootFinish() {
     warmRT = new rt.constructor(4, 4, { type: rt.texture.type, format: rt.texture.format, samples: rt.samples, depthBuffer: rt.depthBuffer, stencilBuffer: rt.stencilBuffer, colorSpace: rt.texture.colorSpace });
     const prevRT = renderer.getRenderTarget();
     for (let i = 0; i < entries.length;) {
-      await bootFrame();
+      await bootYield(false);
       const t0 = performance.now(); renderer.setRenderTarget(warmRT);
-      try { let np; do { np = renderer.info.programs.length; renderer.compile(entries[i++], camera, scene); BOOT.compiled++; } while (i < entries.length && (BOOT.parallel || renderer.info.programs.length === np) && performance.now() - t0 < 8);   /* amp10 (Blake t196u) 10h adaptive: steps that made no new program (cache hit) keep going inside the ~8 ms budget */ /* amp10 (Blake t196u) 10f: WITHOUT KHR_parallel_shader_compile every compile is synchronous in the GPU process: ONE program per frame (a small hitch each, not a wall); with it, links run in parallel and several are submitted per slice */ } finally { renderer.setRenderTarget(prevRT); }
+      try { let np; do { np = renderer.info.programs.length; renderer.compile(entries[i++], camera, scene); BOOT.compiled++; } while (i < entries.length && (BOOT.parallel || renderer.info.programs.length === np) && performance.now() - t0 < sliceMs(8));   /* amp10 (Blake t196u) 10h adaptive: steps that made no new program (cache hit) keep going inside the ~8 ms budget */ /* amp10 (Blake t196u) 10f: WITHOUT KHR_parallel_shader_compile every compile is synchronous in the GPU process: ONE program per frame (a small hitch each, not a wall); with it, links run in parallel and several are submitted per slice */ } finally { renderer.setRenderTarget(prevRT); }
       const d = performance.now() - t0; if (d > BOOT.maxTaskMs) BOOT.maxTaskMs = Math.round(d);
     }
     logm('compiled');
@@ -3461,9 +3483,9 @@ async function bootFinish() {
       }
     };
     for (let i = 0; i < entries.length;) {
-      await bootFrame();
+      await bootYield(false);
       const t0 = performance.now();
-      let np2; do { np2 = renderer.info.programs.length; const s0 = performance.now(); try { draw(entries[i]); } catch (e) { console.warn('[zg] boot warm draw skipped:', e); } i++; BOOT.warmed++; wc = performance.now() - s0; } while (i < entries.length && (BOOT.parallel || wc < 2) && performance.now() - t0 < 8);   /* amp10 (Blake t196u) 10h adaptive: a warm draw that cost < 2 ms (program + pipeline already built) lets the next one run in the same frame */   // amp10 (Blake t196u) 10f: one warm draw per frame without the extension (the pipeline builds at first draw there)
+      let np2; do { np2 = renderer.info.programs.length; const s0 = performance.now(); try { draw(entries[i]); } catch (e) { console.warn('[zg] boot warm draw skipped:', e); } i++; BOOT.warmed++; wc = performance.now() - s0; } while (i < entries.length && (BOOT.parallel || wc < 2) && performance.now() - t0 < sliceMs(8));   /* amp10 (Blake t196u) 10h adaptive: a warm draw that cost < 2 ms (program + pipeline already built) lets the next one run in the same frame */   // amp10 (Blake t196u) 10f: one warm draw per frame without the extension (the pipeline builds at first draw there)
       const d = performance.now() - t0; if (d > BOOT.maxTaskMs) BOOT.maxTaskMs = Math.round(d);
     }
     logm('warmed');
