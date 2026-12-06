@@ -2121,7 +2121,7 @@ const zgW = {
     // starts the word anyway once the guitar geometry exists (BOOT.main), so the word shows over the black veil instead of a black screen;
     // 'hold' then lasts until BOOT.ready. WAIT_FAILSAFE_MS (page time) opens both steps without BOOT.ready (and without BOOT.main) so a stalled boot still ends intro -> tiles.
     // [zg-intro-gate:begin] pure (no DOM, no closure state): checks/t845u-slow-phone-first-content.mjs extracts this block by marker and runs it
-    const WAIT_PATIENCE_MS = 12000;
+    const WAIT_PATIENCE_MS = 8000;
     const WAIT_FAILSAFE_MS = 60000;
     function zgIntroGate(step, s) {   // step 'in' | 'down'; s = { now: ms since page start, ready: BOOT.ready, main: BOOT.main }
       if (s.ready || s.now >= WAIT_FAILSAFE_MS) return true;

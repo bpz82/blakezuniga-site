@@ -224,9 +224,10 @@ if (nBegin === 1 && nEnd === 1) {
     gate = out.zgIntroGate; T = out.WAIT_PATIENCE_MS; FAILSAFE = out.WAIT_FAILSAFE_MS;
   } catch (e) { console.log('gate block did not run in vm: ' + e.message); }
 }
-report(typeof gate === 'function' && T === 12000 && FAILSAFE === 60000, `W gate extracted and runs in vm (T=${T} ms, failsafe=${FAILSAFE} ms)`);
+const BUDGET_MS = 8000;   // Blake's goal (t857u): everything up within 8 s; the gate patience (the ONE copy lives in index.html WAIT_PATIENCE_MS) must never exceed it
+report(typeof gate === 'function' && T > 0 && T <= BUDGET_MS && FAILSAFE === 60000, `W gate extracted and runs in vm (T=${T} ms <= the 8 s budget, failsafe=${FAILSAFE} ms)`);
 const count = (re) => (indexSrc.match(re) || []).length;
-report(count(/const WAIT_PATIENCE_MS\s*=/g) === 1 && count(/const WAIT_FAILSAFE_MS\s*=/g) === 1 && count(/\b12000\b/g) >= 1,
+report(count(/const WAIT_PATIENCE_MS\s*=/g) === 1 && count(/const WAIT_FAILSAFE_MS\s*=/g) === 1,
   `W the patience time and the failsafe are each defined once (patience defs=${count(/const WAIT_PATIENCE_MS\s*=/g)}, failsafe defs=${count(/const WAIT_FAILSAFE_MS\s*=/g)})`);
 report(/function zgIntroGate\([\s\S]{0,300}WAIT_FAILSAFE_MS[\s\S]{0,300}WAIT_PATIENCE_MS/.test(indexSrc), 'W the gate uses both constants (the failsafe is no longer declared-but-unused)');
 report(/phase === 'wait'[\s\S]{0,900}?if \(introGate\('in'\)\) \{[\s\S]{0,600}?enterPhase\('in'\);\s*emit\('in'\)/.test(indexSrc) &&
@@ -247,13 +248,13 @@ report([IN_MS, HOLD_MS, DOWN_MS, QUICK_MS].every(Number.isFinite), `W phase dura
 if (typeof gate === 'function') {
   const g = (step, now, ready, main) => gate(step, { now, ready, main });
   let bad = [];
-  for (const now of [0, 1000, 11999, 12000, 20000, 59999, 60000, 100000]) for (const main of [false, true]) for (const step of ['in', 'down']) {
-    const want = now >= 60000 ? true : step === 'in' ? (main && now >= 12000) : false;
+  for (const now of [0, 1000, T - 1, T, T + 8000, 59999, 60000, 100000]) for (const main of [false, true]) for (const step of ['in', 'down']) {
+    const want = now >= 60000 ? true : step === 'in' ? (main && now >= T) : false;
     if (g(step, now, false, main) !== want) bad.push(`not-ready ${step} now=${now} main=${main}`);
     if (g(step, now, true, main) !== true) bad.push(`ready ${step} now=${now} main=${main}`);
   }
   report(bad.length === 0, `G gate truth table over now x main x step x ready (mismatches: ${bad.join('; ') || 'none'})`);
-  report(g('in', 11999, false, true) === false && g('in', 12000, false, true) === true, "G slow phone: 'in' starts exactly at T=12 s once the guitar geometry exists");
+  report(g('in', T - 1, false, true) === false && g('in', T, false, true) === true, `G slow phone: 'in' starts exactly at T=${T / 1000} s once the guitar geometry exists`);
   report(g('in', 30000, false, false) === false, "G BOOT.main false (geometry not built) before the failsafe: still waits");
   report(g('down', 30000, false, true) === false && g('down', 59999, false, true) === false, "G 'down' (guitar + tiles) never opens before BOOT.ready or the failsafe");
   report(g('in', 60000, false, false) === true && g('down', 60000, false, false) === true, "G failsafe at 60 s opens both steps even with no BOOT.main / BOOT.ready");
@@ -346,22 +347,22 @@ async function runScenario(name, opts, expect) {
 }
 const wait = (a, b) => a === b;
 await runScenario('slow phone (geometry built 4.3 s, ready 20 s)', { readyAt: 20000, mainAt: 4300 }, (ev, fi, fd) => {
-  report(fi[0] === 12000 && fi[2] === true, `S slow: word 'in' starts at T = 12 s with the guitar NOT ready (in@${fi[0]}, early=${fi[2]})`);
+  report(fi[0] === T && fi[2] === true, `S slow: word 'in' starts at T = ${T / 1000} s with the guitar NOT ready (in@${fi[0]}, early=${fi[2]})`);
   report(fd[0] === 20000, `S slow: hold waits for BOOT.ready, then 'down' (down@${fd[0]})`);
   const holdAt = ev.find((e) => e[1] === 'hold')[0];
-  report(holdAt === 12000 + IN_MS, `S slow: the word fade-in is the approved ${IN_MS} ms (hold@${holdAt})`);
+  report(holdAt === T + IN_MS, `S slow: the word fade-in is the approved ${IN_MS} ms (hold@${holdAt})`);
 });
 await runScenario('slow phone, geometry late (main 30 s, ready 40 s)', { readyAt: 40000, mainAt: 30000 }, (ev, fi) => {
   report(fi[0] >= 30000 && fi[0] < 30100, `S slow/late main: 'in' waits for the guitar geometry, not just the clock (in@${fi[0]})`);
 });
 await runScenario('stall (ready never, geometry built 5 s)', { readyAt: Infinity, mainAt: 5000 }, (ev, fi, fd) => {
-  report(fi[0] === 12000 && fd[0] === 60000, `S stall: word at 12 s, failsafe lets 'down' + tiles come at 60 s (in@${fi[0]} down@${fd[0]})`);
+  report(fi[0] === T && fd[0] === 60000, `S stall: word at ${T / 1000} s, failsafe lets 'down' + tiles come at 60 s (in@${fi[0]} down@${fd[0]})`);
 });
 await runScenario('stall, geometry never built', { readyAt: Infinity, mainAt: Infinity }, (ev, fi, fd) => {
   report(fi[0] === 60000 && fd[0] >= 60000 + IN_MS + HOLD_MS, `S no-main stall: nothing is faked before the failsafe; word at 60 s then tiles (in@${fi[0]} down@${fd[0]})`);
 });
 await runScenario('reduced motion, slow phone', { readyAt: 20000, mainAt: 4300, reduced: true }, (ev, fi, fd) => {
-  report(fi[0] === 12000 && fd[1] === 'widgets' && fd[0] >= 20000, `S reduced slow: the word shows first (in@${fi[0]}), widgets only after BOOT.ready (widgets@${fd[0]})`);
+  report(fi[0] === T && fd[1] === 'widgets' && fd[0] >= 20000, `S reduced slow: the word shows first (in@${fi[0]}), widgets only after BOOT.ready (widgets@${fd[0]})`);
 });
 await runScenario('reduced motion, fast phone', { readyAt: 3000, mainAt: 2000, reduced: true }, (ev, fi, fd) => {
   report(fi[0] === 3000 && fi[2] === false && fd[0] === 3000 + Math.ceil(0.15 * QUICK_MS / 50) * 50, `S reduced fast: unchanged quick path (in@${fi[0]}, widgets@${fd[0]})`);

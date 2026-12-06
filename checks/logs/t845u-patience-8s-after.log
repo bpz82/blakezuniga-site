@@ -1,0 +1,61 @@
+ok   W index.html has exactly one [zg-intro-gate] block (begin=1 end=1)
+ok   W gate extracted and runs in vm (T=8000 ms <= the 8 s budget, failsafe=60000 ms)
+ok   W the patience time and the failsafe are each defined once (patience defs=1, failsafe defs=1)
+ok   W the gate uses both constants (the failsafe is no longer declared-but-unused)
+ok   W 'wait' -> 'in' is decided by the gate (not by BOOT.ready alone)
+ok   W 'hold' -> 'down' (G.visible, emit down + widgets) is behind the gate
+ok   W reduced motion: veil / guitar / widgets wait for the gate, the word fades in on its own clock
+ok   W early start settles the rest scale before the fit lock is measured (browser probe: unsettled sc at 8 s gave a 5% larger, higher name than the approved intro)
+ok   W the early start is recorded only when BOOT.ready was not there (normal phones: flag stays false)
+ok   W harness.js and chrome.css carry no early-tiles path (no tiles before the intro)
+ok   W harness.js keeps the 180 s last-resort cap (only for a word that never starts)
+ok   W phase durations parsed from index.html (in 700 hold 450 down 1200 quick 350 ms)
+ok   G gate truth table over now x main x step x ready (mismatches: none)
+ok   G slow phone: 'in' starts exactly at T=8 s once the guitar geometry exists
+ok   G BOOT.main false (geometry not built) before the failsafe: still waits
+ok   G 'down' (guitar + tiles) never opens before BOOT.ready or the failsafe
+ok   G failsafe at 60 s opens both steps even with no BOOT.main / BOOT.ready
+ok   G normal phone: BOOT.ready opens both steps at once (as before)
+ok   P harness built the tile row (.zg-ring)
+ok   P word pending (ready not there, no 'in' yet): the tile row stays hidden, no black-screen shortcut (8 s:false 60 s:false 170 s:false)
+ok   S slow phone (geometry built 4.3 s, ready 20 s): the intro runs to the end (in@8000 down@20000 done@21200 ms)
+ok   S slow phone (geometry built 4.3 s, ready 20 s): the word ('in' @8000) comes BEFORE the tiles (tiles up @20000) ms
+ok   S slow phone (geometry built 4.3 s, ready 20 s): tiles only at down|widgets|done, never during in/hold (violations: none)
+ok   S slow phone (geometry built 4.3 s, ready 20 s): the guitar + tiles step ('down'/'widgets' @20000) is not before BOOT.ready or the failsafe (20000)
+ok   S slow phone (geometry built 4.3 s, ready 20 s): once up, the tiles never disappear or blink (on events 1, off events 0, up at the end true)
+ok   S slow: word 'in' starts at T = 8 s with the guitar NOT ready (in@8000, early=true)
+ok   S slow: hold waits for BOOT.ready, then 'down' (down@20000)
+ok   S slow: the word fade-in is the approved 700 ms (hold@8700)
+ok   S slow phone, geometry late (main 30 s, ready 40 s): the intro runs to the end (in@30000 down@40000 done@41200 ms)
+ok   S slow phone, geometry late (main 30 s, ready 40 s): the word ('in' @30000) comes BEFORE the tiles (tiles up @40000) ms
+ok   S slow phone, geometry late (main 30 s, ready 40 s): tiles only at down|widgets|done, never during in/hold (violations: none)
+ok   S slow phone, geometry late (main 30 s, ready 40 s): the guitar + tiles step ('down'/'widgets' @40000) is not before BOOT.ready or the failsafe (40000)
+ok   S slow phone, geometry late (main 30 s, ready 40 s): once up, the tiles never disappear or blink (on events 1, off events 0, up at the end true)
+ok   S slow/late main: 'in' waits for the guitar geometry, not just the clock (in@30000)
+ok   S stall (ready never, geometry built 5 s): the intro runs to the end (in@8000 down@60000 done@61200 ms)
+ok   S stall (ready never, geometry built 5 s): the word ('in' @8000) comes BEFORE the tiles (tiles up @60000) ms
+ok   S stall (ready never, geometry built 5 s): tiles only at down|widgets|done, never during in/hold (violations: none)
+ok   S stall (ready never, geometry built 5 s): the guitar + tiles step ('down'/'widgets' @60000) is not before BOOT.ready or the failsafe (60000)
+ok   S stall (ready never, geometry built 5 s): once up, the tiles never disappear or blink (on events 1, off events 0, up at the end true)
+ok   S stall: word at 8 s, failsafe lets 'down' + tiles come at 60 s (in@8000 down@60000)
+ok   S stall, geometry never built: the intro runs to the end (in@60000 down@61150 done@62350 ms)
+ok   S stall, geometry never built: the word ('in' @60000) comes BEFORE the tiles (tiles up @61150) ms
+ok   S stall, geometry never built: tiles only at down|widgets|done, never during in/hold (violations: none)
+ok   S stall, geometry never built: the guitar + tiles step ('down'/'widgets' @61150) is not before BOOT.ready or the failsafe (60000)
+ok   S stall, geometry never built: once up, the tiles never disappear or blink (on events 1, off events 0, up at the end true)
+ok   S no-main stall: nothing is faked before the failsafe; word at 60 s then tiles (in@60000 down@61150)
+ok   S reduced motion, slow phone: the intro runs to the end (in@8000 down@20100 done@20350 ms)
+ok   S reduced motion, slow phone: the word ('in' @8000) comes BEFORE the tiles (tiles up @20100) ms
+ok   S reduced motion, slow phone: tiles only at down|widgets|done, never during in/hold (violations: none)
+ok   S reduced motion, slow phone: the guitar + tiles step ('down'/'widgets' @20100) is not before BOOT.ready or the failsafe (20000)
+ok   S reduced motion, slow phone: once up, the tiles never disappear or blink (on events 1, off events 0, up at the end true)
+ok   S reduced slow: the word shows first (in@8000), widgets only after BOOT.ready (widgets@20100)
+ok   S reduced motion, fast phone: the intro runs to the end (in@3000 down@3100 done@3350 ms)
+ok   S reduced motion, fast phone: the word ('in' @3000) comes BEFORE the tiles (tiles up @3100) ms
+ok   S reduced motion, fast phone: tiles only at down|widgets|done, never during in/hold (violations: none)
+ok   S reduced motion, fast phone: the guitar + tiles step ('down'/'widgets' @3100) is not before BOOT.ready or the failsafe (3000)
+ok   S reduced motion, fast phone: once up, the tiles never disappear or blink (on events 1, off events 0, up at the end true)
+ok   S reduced fast: unchanged quick path (in@3000, widgets@3100)
+ok   F fast phones (ready < T, 30 cases): phase sequence and timing identical to the pre-v3 rule (differences: none)
+ok   F fast phone: in at ready (3000), hold 450 ms after the fade (4150), then down
+ok   t845u-slow-phone-first-content
