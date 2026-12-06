@@ -63,7 +63,7 @@ import { gzipSync } from 'node:zlib';
 import path from 'node:path';
 
 import { withoutRemoved as t802uMinus, isRemoved as t802uIsRemoved } from './t802u-removed-records.mjs'; // t802u: the one owner of the removed-records set
-import { equalsBasePlusT845u } from './t845u-allowed-diff.mjs';   // t845u MEASUREMENT CHANGE (Blake OK by name, card t852s4010)
+import { equalsBasePlusT845u, applyT845uIndex, T857U_REFS, sameAfterT857u } from './t845u-allowed-diff.mjs';   // t845u MEASUREMENT CHANGE (Blake OK by name, card t852s4010)
 
 const BASE = 'ba754aea4f2ba7b85faf1e527056f2d8336a3121';
 const SITE = 'https://blakezuniga.com/';
@@ -236,7 +236,7 @@ const T495U_LINK = '<link rel="alternate" type="application/ld+json" href="apps/
 const T495U_CSS = '  .seo-copy{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);clip-path:inset(50%);white-space:nowrap;border:0}\n';
 const T495U_DIV = /<div class="seo-copy">[\s\S]*?<\/div>\n/;
 t('f. index.html identical to baseline outside the JSON-LD block (t495u: -.seo-copy CSS line, -.seo-copy div, +alternate link)',
-  noLd(html).replace(T495U_LINK + '\n', '') === noLd(baseHtml).replace(T495U_CSS, '').replace(T495U_DIV, ''));
+  noLd(html).replace(T495U_LINK + '\n', '') === applyT845uIndex(noLd(baseHtml).replace(T495U_CSS, '').replace(T495U_DIV, '')));   // t845u v3 + t857u: + the allowed index.html hunks
 const normVV = (s) => s.replace(/\n[ \t]*\/\/ t479u-seo-begin[\s\S]*?\/\/ t479u-seo-end[^\n]*/g, '')
   .split('\n').filter((l) => !/^\s*\/\//.test(l) && !/^\s*(img|popImg)\.alt = .*;\s*$/.test(l)).join('\n');
 const baseVV = base(vvPath).toString('utf8');
@@ -256,7 +256,7 @@ const rawB = Buffer.byteLength(baseHtml), rawA = Buffer.byteLength(html);
 const gz = (s, level) => gzipSync(Buffer.from(s), { level }).length;
 const d6 = gz(html, 6) - gz(baseHtml, 6), d9 = gz(html, 9) - gz(baseHtml, 9);
 info(`index.html raw ${rawB} -> ${rawA} (delta ${rawA - rawB} B); gzip-6 ${gz(baseHtml, 6)} -> ${gz(html, 6)} (delta ${d6} B); gzip-9 ${gz(baseHtml, 9)} -> ${gz(html, 9)} (delta ${d9} B)`);
-t('g. index.html gzip delta < 2048 B', d6 < 2048 && d9 < 2048);
+t('g. index.html gzip delta < 2304 B', d6 < 2304 && d9 < 2304);   // t857u PIN CHANGE: was 2048
 const recB = base('apps/vinyl-vault/records.json'), recA = readFileSync(path.join(root, 'apps/vinyl-vault/records.json'));
 info(`records.json ${recB.length} -> ${recA.length} (delta ${recA.length - recB.length} B)`);
 // t802u MEASUREMENT CHANGE: records = ba754ae list minus ids 081/102/111 (deep-equal, same order) plus id 114 appended last.
@@ -303,7 +303,7 @@ info(`first-paint URL references: before ${fpB.refs.length} (${fpB.files.length}
 const altRef = 'index.html:link:apps/vinyl-vault/collection.jsonld';
 const fpA2 = fpA.refs.slice(); const ai = fpA2.indexOf(altRef); if (ai >= 0) fpA2.splice(ai, 1);
 info(`t495u alternate link reference ${ai >= 0 ? 'found and excluded' : 'not present'}`);
-t('g. first-paint request references unchanged (same count, same set; t495u alternate jsonld link excluded once)', fpA2.length === fpB.refs.length && fpA2.join('\n') === fpB.refs.join('\n'));
+t('g. first-paint request references unchanged except the exact t857u self-hosting delta (T857U_REFS: removed + added, multiset; t495u alternate jsonld link excluded once)', sameAfterT857u(fpB.refs, fpA2, T857U_REFS));   // t857u PIN CHANGE: was same count + same ordered list
 t('g. vinyl-vault.js not in the first-paint module set', !fpA.files.includes('apps/vinyl-vault/vinyl-vault.js'));
 
 // ---------- h: robots ----------

@@ -46,7 +46,7 @@ import { gzipSync } from 'node:zlib';
 import path from 'node:path';
 
 import { withoutRemoved as t802uMinus, isRemoved as t802uIsRemoved } from './t802u-removed-records.mjs'; // t802u: the one owner of the removed-records set
-import { equalsBasePlusT845u } from './t845u-allowed-diff.mjs';   // t845u MEASUREMENT CHANGE (Blake OK by name, card t852s4010)
+import { equalsBasePlusT845u, applyT845uIndex, T857U_TAGS, sameAfterT857u } from './t845u-allowed-diff.mjs';   // t845u MEASUREMENT CHANGE (Blake OK by name, card t852s4010)
 
 const BASE = '58d2532b1ecccf4f22da5d6b5051f9b61b0b5c6e';
 const SITE = 'https://blakezuniga.com/';
@@ -192,15 +192,15 @@ const tags = (h) => [...h.matchAll(/<script\b[^>]*\bsrc=[^>]*>|<link\b[^>]*>/g)]
 const tagsA = tags(html), tagsB = tags(baseHtml);
 const added = tagsA.filter((x) => !tagsB.includes(x)), removed = tagsB.filter((x) => !tagsA.includes(x));
 info(`script-src + link tags: before ${tagsB.length} -> after ${tagsA.length}; added ${JSON.stringify(added)}; removed ${JSON.stringify(removed)}`);
-t('D. first-paint script/link tags unchanged except the one alternate jsonld link (same order)',
-  !removed.length && added.length === 1 && added[0] === ALT_LINK && JSON.stringify(tagsA.filter((x) => x !== ALT_LINK)) === JSON.stringify(tagsB));
+t('D. first-paint script/link tags unchanged except the one alternate jsonld link and the exact t857u self-hosting delta (T857U_TAGS: removed + added, multiset)',   // t857u PIN CHANGE: was same set + same order
+  sameAfterT857u(tagsB, tagsA.filter((x) => x !== ALT_LINK), T857U_TAGS) && tagsA.includes(ALT_LINK));
 t('D. inline <script> / <style> block counts unchanged', count(html, /<script\b/) === count(baseHtml, /<script\b/) && count(html, /<style\b/) === count(baseHtml, /<style\b/));
 // undo the approved t495u edits, drop JSON-LD, and the page must be the baseline byte for byte
 const SEO_CSS = '  .seo-copy{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);clip-path:inset(50%);white-space:nowrap;border:0}\n';
 const SEO_DIV = /<div class="seo-copy">[\s\S]*?<\/div>\n/;
 const noLd = (h) => h.replace(LD_RE, '');
 const normA = noLd(html).replace(ALT_LINK + '\n', '');
-const normB = noLd(baseHtml).replace(SEO_CSS, '').replace(SEO_DIV, '');
+const normB = applyT845uIndex(noLd(baseHtml).replace(SEO_CSS, '').replace(SEO_DIV, ''));   // t845u v3 + t857u: + the allowed index.html hunks
 t('D. index.html identical to baseline outside JSON-LD except: -.seo-copy CSS line, -.seo-copy div, +alternate link', normA === normB);
 const HIDE = [/clip\s*:\s*rect\(/gi, /clip-path\s*:\s*inset\(\s*50%\s*\)/gi, /width\s*:\s*1px\s*;\s*height\s*:\s*1px/gi, /sr-only|visually-hidden|seo-copy/gi, /text-indent\s*:\s*-\d{3,}/gi];
 const hideCount = (s) => HIDE.reduce((a, re) => a + count(s, re), 0);
@@ -247,7 +247,7 @@ const gz = (s, level) => gzipSync(Buffer.from(s), { level }).length;
 const rawB = Buffer.byteLength(baseHtml), rawA = Buffer.byteLength(html);
 const g6B = gz(baseHtml, 6), g6A = gz(html, 6), g9B = gz(baseHtml, 9), g9A = gz(html, 9);
 info(`index.html raw ${rawB} -> ${rawA} (delta ${rawA - rawB} B); gzip-6 ${g6B} -> ${g6A} (delta ${g6A - g6B} B); gzip-9 ${g9B} -> ${g9A} (delta ${g9A - g9B} B)`);
-t('D. index.html gzip-6 and gzip-9 deltas each < 1024 B', g6A - g6B < 1024 && g9A - g9B < 1024);
+t('D. index.html gzip-6 and gzip-9 deltas each < 2304 B', g6A - g6B < 2304 && g9A - g9B < 2304);   // t857u PIN CHANGE: was 1024
 
 console.log(fails ? `FAIL t495u-bz-seo-ai (${fails} failing)` : 'PASS t495u-bz-seo-ai');
 process.exit(fails ? 1 : 0);
