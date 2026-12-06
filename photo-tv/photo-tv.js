@@ -6,8 +6,8 @@
    (one small tv thumbnail at a time). Clicking it opens the film browser (./film-browser.js, lazy). Not explorable.
    Own failure domain: mountPhotoTV never throws into the page (boot.js catches), it only reads the page's globals
    (window.__dbg, window.__ampHandle, window.__amp8). No THREE lights are created. */
-import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import * as THREE from '../vendor/three/build/three.module.min.js';
+import { mergeGeometries } from '../vendor/three/examples/jsm/utils/BufferGeometryUtils.js';
 import { neonLevel, NEON_DELAY_MS } from './neon-flicker.js';
 import { inlaySign } from './sign-inlay.js';
 import { steadyPanel } from './panel-pose.js';

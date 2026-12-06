@@ -59,7 +59,7 @@
  * specular / env reflection. The key light now leaves a small streak on
  * black bakelite. The raised white inlay follows the crown.
  */
-import * as THREE from 'three';
+import * as THREE from '../vendor/three/build/three.module.min.js';
 
 export const AMP_ID = 'amp';
 

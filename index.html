@@ -9,7 +9,6 @@
 <link rel="canonical" href="https://blakezuniga.com/">
 <link rel="alternate" type="application/ld+json" href="apps/vinyl-vault/collection.jsonld">
 <meta name="robots" content="index,follow,max-image-preview:large">
-<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Blake Zuniga">
 <meta property="og:title" content="Blake Z (Blake Zuniga) — Music | Blues Folk Guitarist">
@@ -53,15 +52,24 @@
   #mode{position:fixed;top:calc(10px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));z-index:3;font:600 11px/1 "Helvetica Neue",Arial,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#ddd;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.22);border-radius:16px;padding:9px 14px;cursor:pointer}
   @media (max-height:420px){#joy{width:112px;height:112px}}
 </style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <link rel="preload" href="assets/fonts/ZunigaMission-Regular-v3.woff2" as="font" type="font/woff2" crossorigin>
-<!-- round 2 load: three from the CDN + the addons' own imports, fetched up front (they were a 2nd round trip after the addons) -->
-<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js">
-<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/Pass.js">
-<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/MaskPass.js">
-<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/shaders/CopyShader.js">
-<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/shaders/LuminosityHighPassShader.js">
-<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/shaders/OutputShader.js">
+<!-- t857u: three + every addon the main module imports are self-hosted under vendor/three/ (relative URLs: no import map, no third-party CDN); fetched up front -->
+<link rel="modulepreload" href="./vendor/three/build/three.module.min.js">
+<link rel="modulepreload" href="./vendor/three/examples/jsm/postprocessing/Pass.js">
+<link rel="modulepreload" href="./vendor/three/examples/jsm/postprocessing/MaskPass.js">
+<link rel="modulepreload" href="./vendor/three/examples/jsm/shaders/CopyShader.js">
+<link rel="modulepreload" href="./vendor/three/examples/jsm/shaders/LuminosityHighPassShader.js">
+<link rel="modulepreload" href="./vendor/three/examples/jsm/shaders/OutputShader.js">
+<link rel="modulepreload" href="./vendor/three/examples/jsm/environments/RoomEnvironment.js">
+<link rel="modulepreload" href="./vendor/three/examples/jsm/postprocessing/EffectComposer.js">
+<link rel="modulepreload" href="./vendor/three/examples/jsm/postprocessing/RenderPass.js">
+<link rel="modulepreload" href="./vendor/three/examples/jsm/postprocessing/UnrealBloomPass.js">
+<link rel="modulepreload" href="./vendor/three/examples/jsm/postprocessing/ShaderPass.js">
+<link rel="modulepreload" href="./vendor/three/examples/jsm/postprocessing/OutputPass.js">
+<link rel="modulepreload" href="./vendor/three/examples/jsm/shaders/FXAAShader.js">
+<link rel="modulepreload" href="./vendor/three/examples/jsm/utils/BufferGeometryUtils.js">
+<link rel="modulepreload" href="./vendor/three/examples/jsm/loaders/FontLoader.js">
+<link rel="modulepreload" href="./vendor/three/examples/jsm/geometries/TextGeometry.js">
 <link rel="preload" href="assets/fonts/zuniga-mission-v3.typeface.json" as="fetch" crossorigin>
 <link rel="stylesheet" href="harness.css">
 <link rel="stylesheet" href="chrome.css">
@@ -103,17 +111,17 @@
   <div class="b" id="jump"><svg viewBox="0 0 24 24"><path d="M12 3l9 9-9 9-9-9z"/></svg></div>
 </div>
 <script type="module">
-import * as THREE from 'three';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';   // head4 (Grok Nov 14 9:46): post AA for thin chrome/tuner edges at distance
-import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { FontLoader } from 'three/addons/loaders/FontLoader.js';
-import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
+import * as THREE from './vendor/three/build/three.module.min.js';
+import { RoomEnvironment } from './vendor/three/examples/jsm/environments/RoomEnvironment.js';
+import { EffectComposer } from './vendor/three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from './vendor/three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from './vendor/three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from './vendor/three/examples/jsm/postprocessing/ShaderPass.js';
+import { OutputPass } from './vendor/three/examples/jsm/postprocessing/OutputPass.js';
+import { FXAAShader } from './vendor/three/examples/jsm/shaders/FXAAShader.js';   // head4 (Grok Nov 14 9:46): post AA for thin chrome/tuner edges at distance
+import { mergeVertices } from './vendor/three/examples/jsm/utils/BufferGeometryUtils.js';
+import { FontLoader } from './vendor/three/examples/jsm/loaders/FontLoader.js';
+import { TextGeometry } from './vendor/three/examples/jsm/geometries/TextGeometry.js';
 let TX = {}, Q = {};
 
 /* stage5 (Grok Nov 14 9:46, Blake 'this is messy'): floor falls off to black (radial albedo falloff, matte, walk fill lights excluded),
@@ -4566,7 +4574,7 @@ async function amp8Prepare(h, lights) {
   try {
     const cab = h.cabinet || root; root.updateMatrixWorld(true);
     const fe = cab.matrixWorld.elements, fx = fe[8], fy = fe[9], fz = fe[10], fl = Math.hypot(fx, fy, fz) || 1;
-    const T3 = await import('three'), bb = new T3.Box3(), c3 = new T3.Vector3(); let hi = -1e9, lo = 1e9; const val = new Map();
+    const T3 = await import('./vendor/three/build/three.module.min.js'), bb = new T3.Box3(), c3 = new T3.Vector3(); let hi = -1e9, lo = 1e9; const val = new Map();
     for (const [m, list] of entries) { let mx = -1e9; for (const o of list) { const g = o.geometry; if (!g || o.isInstancedMesh) continue; if (!g.boundingBox) g.computeBoundingBox(); bb.copy(g.boundingBox).applyMatrix4(o.matrixWorld); bb.getCenter(c3); mx = Math.max(mx, (c3.x * fx + c3.y * fy + c3.z * fz) / fl); } val.set(m, mx); if (mx > -1e8) { hi = Math.max(hi, mx); lo = Math.min(lo, mx); } }
     for (const [m] of entries) front.set(m, val.get(m) > hi - 0.22 * (hi - lo) ? 1 : 0);   // centre in the front fifth of the amp's depth
   } catch (e) { console.warn('[amp] front-first warm order skipped:', e); }
@@ -4749,7 +4757,7 @@ async function bootAmp() {   // amp8 (Blake t174u): staged boot, see the amp8 bl
   let texP = null, hookP = null;
   const startAmpPrefetch = async () => {
     try {
-      THREE = await import('three');
+      THREE = await import('./vendor/three/build/three.module.min.js');
       am = await import('./amp13/amp.js');
       if (qs.get('ampFail') !== '1' && typeof am.prefetchAmpTextures === 'function') texP = am.prefetchAmpTextures(assetBase);
       AMP8.prefetchT = amp8Now();

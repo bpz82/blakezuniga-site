@@ -1,0 +1,91 @@
+{
+ "three": "0.170.0",
+ "source": "https://cdn.jsdelivr.net/npm/three@0.170.0/",
+ "license": "MIT",
+ "files": {
+  "build/three.module.min.js": {
+   "bytes": 691648,
+   "sha256": "08fd7545d13d2c7fb65ab691530a802dafefd638596501854f267d0fb13c39e7",
+   "downloadedSha256": "08fd7545d13d2c7fb65ab691530a802dafefd638596501854f267d0fb13c39e7"
+  },
+  "examples/jsm/environments/RoomEnvironment.js": {
+   "bytes": 3635,
+   "sha256": "6d4ca89ac144d379c7e24db52515f074d04f62f6d6e4382a2fd0c16b28134160",
+   "downloadedSha256": "85869bdd22f7cf0b22e68dcefe6cb710480af0f5c901a76f7a7764fd07fc8014"
+  },
+  "examples/jsm/postprocessing/EffectComposer.js": {
+   "bytes": 4680,
+   "sha256": "fa91986d75cf418cfcfa1760a863f3174ec2711d6a0a8daa4e9e32f4f62a7454",
+   "downloadedSha256": "d234e578618fa816955ebdc059c049c577e203e650e33cf22bde3f232c29e669"
+  },
+  "examples/jsm/shaders/CopyShader.js": {
+   "bytes": 571,
+   "sha256": "4e3346db194db56a596cd074e9bdb39fb5eb52040c333e0d29dc4eb1324d3b1d",
+   "downloadedSha256": "4e3346db194db56a596cd074e9bdb39fb5eb52040c333e0d29dc4eb1324d3b1d"
+  },
+  "examples/jsm/postprocessing/ShaderPass.js": {
+   "bytes": 1605,
+   "sha256": "98756965bdc17275b439f666fa9cf94028f77560ec2dc1c564bb23f4e2f9fe28",
+   "downloadedSha256": "3b28a1ee27e0eb96c0eab137a1f442ccf127a926904eced2d51e125ec44af781"
+  },
+  "examples/jsm/postprocessing/Pass.js": {
+   "bytes": 1735,
+   "sha256": "917e0ef213e1a0230c868928f15bf60b5a82675a24424af7486de3933d18bb92",
+   "downloadedSha256": "b3c6128340eaa37e40a6a2f1b738e894c855239417d50959759b34a2b5e89f92"
+  },
+  "examples/jsm/postprocessing/MaskPass.js": {
+   "bytes": 2231,
+   "sha256": "328cf7db0da5d9be83ffe39d54b01d5ac1fddf108cc98182ddbb056f5c8b537f",
+   "downloadedSha256": "328cf7db0da5d9be83ffe39d54b01d5ac1fddf108cc98182ddbb056f5c8b537f"
+  },
+  "examples/jsm/postprocessing/RenderPass.js": {
+   "bytes": 1970,
+   "sha256": "d5d85b05b19ddc7aef886ae43de436592515d06af40af9ba650dccc28cdede4d",
+   "downloadedSha256": "6c9b8a539ea16e898f65e4760f14937ef9ea94043bd9842c141e0301f41903e8"
+  },
+  "examples/jsm/postprocessing/UnrealBloomPass.js": {
+   "bytes": 12439,
+   "sha256": "4ccb6f1010f5b47b8829e154b4c8b68d3244a04a1ef4b4b08e7f092ca1c506f3",
+   "downloadedSha256": "3bd23a1097af75c7002d0ffc21a6c14f45c4dd701dbaf737030dfc61fb7c64d9"
+  },
+  "examples/jsm/shaders/LuminosityHighPassShader.js": {
+   "bytes": 1176,
+   "sha256": "82b669cf9fb8e1adb78db8d41491feb9a28baf92151f7c8c64fdb471c51627b1",
+   "downloadedSha256": "9f4866f9abb2d96fd83eec46ba4bf2165b22155a7a37ff425c0f60eba18007cb"
+  },
+  "examples/jsm/postprocessing/OutputPass.js": {
+   "bytes": 2553,
+   "sha256": "12845f7d367bef93ba864bef860bfd4a10ea5af9166b9b714d358307b05d88fb",
+   "downloadedSha256": "32f879d2179087676631c799857a885586b3cdd13b9731bd3b13f06428bd58b7"
+  },
+  "examples/jsm/shaders/OutputShader.js": {
+   "bytes": 1490,
+   "sha256": "4944cecd49c0d4d1520a4d927bde8a590fd43f041ee913252b9451855a01d0f0",
+   "downloadedSha256": "4944cecd49c0d4d1520a4d927bde8a590fd43f041ee913252b9451855a01d0f0"
+  },
+  "examples/jsm/shaders/FXAAShader.js": {
+   "bytes": 6650,
+   "sha256": "f939661c228b37e6c17f935b6660f0896d8452d21d9e8a09fa85a0f68340d7b7",
+   "downloadedSha256": "b2c45ad02565a8e6b6fe8e11de18a4f25294fb845777d20651592864614ae310"
+  },
+  "examples/jsm/utils/BufferGeometryUtils.js": {
+   "bytes": 31797,
+   "sha256": "88cd6d094e1c6bb02ea22540da4b88492b2948d9b6a41421a7a0bf196f1e03c3",
+   "downloadedSha256": "c25b7930e570e9ec56173cd3b866ec8d2e10016630db3937efb439daf1cedbf6"
+  },
+  "examples/jsm/loaders/FontLoader.js": {
+   "bytes": 3233,
+   "sha256": "03dad89adc2357b2b42421cc0d0d65d9a3144f8eeadb6fa477603dda08a558bc",
+   "downloadedSha256": "1f0da5a44cf7051a4a3b348dc483315e48fb90fb9b85898d0dd3cb077afe30d8"
+  },
+  "examples/jsm/geometries/TextGeometry.js": {
+   "bytes": 1601,
+   "sha256": "8f47d31dffc4c5ea949b9a488dc700328b25d700cabf51a253ee06008da315a8",
+   "downloadedSha256": "8d521febde27408b8b4bce887936445bfd801521147e63dc3b1f7ac1d066857c"
+  },
+  "LICENSE": {
+   "bytes": 1081,
+   "sha256": "4c40a1ef62450b857c3b2aaf294936304cd552d965fbcd9d32d4c5bcf4ba4454"
+  }
+ }
+}

@@ -3,7 +3,7 @@
  * amp6: after mounting, the walk driver (amp-walk.js) replaces the orbit when
  * it loads; if it fails to import or create, the built-in orbit stays.
  */
-import * as THREE from 'three';
+import * as THREE from '../vendor/three/build/three.module.min.js';
 import * as AMP from './amp.js';
 import { mountAmp, ampTick } from './amp.js';
 
