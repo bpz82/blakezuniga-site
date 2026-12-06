@@ -9,8 +9,8 @@
 //   from a third-party host (cdn.jsdelivr.net, unpkg, cdnjs...), no import map, every vendored addon imports only relative specifiers that resolve to files
 //   in vendor/three/, vendor/three/MANIFEST.json matches the bytes (version 0.170.0, MIT LICENSE). a2 head guard: a classic script before the module sets
 //   __zgWordPending early and releases it on a script error / after 30 s unless the word module is running (BOOT.wordLoad). a3 boot chain: the guitar's
-//   geometry build is not gated on the textures (TXP awaited in bootFinish, not at top level), the 539 KB top photo is preloaded from the head with the
-//   crossorigin mode the loader uses, every upload / compile / warm yield goes through bootYield and every relaxed limit is gated on bootIdle() (the
+//   geometry build is not gated on the textures (TXP awaited in bootFinish, not at top level), the top photo is preloaded from the head (t861u: a head script picks the phone 1024 px or the desktop 2048 px file by the MOBILE rule and preloads
+//   it with the crossorigin mode the loader uses; run in vm for both platforms), every upload / compile / warm yield goes through bootYield and every relaxed limit is gated on bootIdle() (the
 //   relaxation can only apply while no zg:reveal phase exists and the canvas is not shown).
 //
 // PART B (T857U_PROBE=1, needs /usr/bin/google-chrome + playwright-core): Chrome, mobile viewport 360x640 DPR 2, 6x CPU throttle, DevTools "Slow 4G"
@@ -111,9 +111,51 @@ const isRel = (s) => /^\.{1,2}\//.test(s);
   const idx = rd('index.html');
   report(!/^await TXP/m.test(idx) && /async function bootFinish\(\) \{\n\s*await TXP;/.test(idx), 'a3 the guitar geometry build is not gated on the textures: no top-level `await TXP`, bootFinish awaits it before it reads any image');
   report(/const tx = loader\.load\([\s\S]{0,400}?TX\[k\] = tx;/.test(idx), 'a3 TX[k] is the Texture object returned at once by the loader (materials can be built before the images arrive)');
-  const files = idx.match(/const files = \{ top: '([^']+)'/);
-  const pl = idx.match(/<link rel="preload" href="(assets\/[^"]+)" as="image" crossorigin>/);
-  report(!!files && !!pl && pl[1] === 'assets/' + files[1], `a3 the top photo (files.top = ${files && files[1]}) is preloaded from the head with the loader's crossorigin mode (${pl && pl[1]})`);
+  // t861u (replaces the t857u static-regex a3 "preload href === files.top" with a stricter, behavioral equivalent): run the REAL head script and the REAL module lines in vm
+  // for a phone and a desktop and compare what they pick. (Why not a static link any more: phones must fetch phone/top-1024-v2.jpg only; a static preload of the 2048 file would download both.)
+  {
+    const vm = await import('node:vm');
+    const hs = [...idx.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]).find((t) => t.includes("'ztop'") || t.includes('"ztop"'));
+    const lnTouch = (idx.match(/^const TOUCH = .*$/m) || [''])[0], lnMobile = (idx.match(/^const MOBILE = .*$/m) || [''])[0], lnFiles = (idx.match(/^const files = \{.*$/m) || [''])[0];
+    report(!!hs && !!lnTouch && !!lnMobile && !!lnFiles, 'a3 t861u the head picker script, `const TOUCH`, `const MOBILE` and `const files` are all found in index.html');
+    report(!/<link rel="preload"[^>]*as="image"/.test(idx), 'a3 t861u no static image preload in the HTML (a static preload of one file would make the other platform download both)');
+    report((lnFiles.match(/top-?\d+[^'"]*\.jpg|phone\/top/g) || []).length === 0 && !/(top-2048-v2|top-1024-v2)/.test(idx.replace(hs || '', '').replace(/\/\/.*|\/\*[\s\S]*?\*\//g, '')), 'a3 t861u one value one place: the two top-photo file names appear only in the head picker script (files.top reads the link back)');
+    const run = (touch, w, h) => {   // returns the link the head script created, files.top, and the module's MOBILE
+      const links = [];
+      const mk = () => ({ attrs: {}, set href(v) { this.attrs.href = v; }, get href() { return this.attrs.href; }, getAttribute(k) { return this.attrs[k]; } });
+      const doc = { head: { appendChild: (l) => { links.push(l); } }, createElement: (t) => { const e = mk(); e.tag = t; return e; }, getElementById: (i) => links.find((l) => l.id === i) || null };
+      const win = { document: doc, matchMedia: (q) => ({ matches: touch.coarse && /pointer: coarse/.test(q) }), screen: { width: w, height: h } };
+      if (touch.ontouch) win.ontouchstart = null;
+      win.window = win; const ctx = vm.createContext(win);
+      vm.runInContext(hs, ctx);
+      const out = vm.runInContext(lnTouch.replace(/^const /, 'var ') + '\n' + lnMobile.replace(/^const /, 'var ') + '\nvar THREE = { SRGBColorSpace: 0 };\n' + lnFiles.replace(/^const files = /, 'var files = ') + ';\n[MOBILE, files.top, files.wood];', ctx);
+      return { link: links[0], nLinks: links.length, mobile: out[0], top: out[1], wood: out[2] };
+    };
+    const PHONE = 'phone/top-1024-v2.jpg', DESK = 'top-2048-v2.jpg';
+    const cases = [  // [name, touch features, screen w, h, expect mobile]
+      ['phone 360x640 coarse+ontouchstart', { coarse: true, ontouch: true }, 360, 640, true],
+      ['phone coarse only', { coarse: true }, 412, 915, true],
+      ['phone ontouchstart only', { ontouch: true }, 390, 844, true],
+      ['small non-touch screen (<600)', {}, 500, 900, true],
+      ['desktop 1280x800', {}, 1280, 800, false],
+      ['desktop 1920x1080', {}, 1920, 1080, false],
+      ['touch laptop 1440x900 (MOBILE true by the existing rule)', { coarse: true, ontouch: true }, 1440, 900, true],
+    ];
+    for (const [name, t, w, h, exp] of cases) {
+      let r; try { r = run(t, w, h); } catch (e) { r = { err: String(e) }; }
+      const want = exp ? PHONE : DESK;
+      report(r && !r.err && r.mobile === exp && r.nLinks === 1 && r.top === want && r.link.attrs.href === 'assets/' + want && r.link.rel === 'preload' && r.link.as === 'image' && r.link.crossOrigin === 'anonymous',
+        `a3 t861u ${name}: module MOBILE=${r.mobile}, files.top=${r.top}, head preload=${r.link && r.link.attrs.href} (crossOrigin ${r.link && r.link.crossOrigin}, ${r.nLinks} link) ${r.err || ''} -> expect ${want}; head rule agrees with MOBILE and the loader URL equals the preload URL`);
+    }
+    const imgLoader = rd('vendor/three/build/three.module.min.js');
+    report(/crossOrigin\s*=\s*["']anonymous["']/.test(imgLoader) || /["']anonymous["']/.test(imgLoader), 'a3 t861u the TextureLoader default crossOrigin is "anonymous" (the preload link uses the same mode, so the browser reuses the fetch)');
+    const jpg = (f) => { const b = fs.existsSync(path.join(root, f)) ? fs.readFileSync(path.join(root, f)) : null; if (!b) return null; let i = 2; while (i < b.length) { if (b[i] !== 0xFF) { i++; continue; } const m = b[i + 1]; if (m >= 0xC0 && m <= 0xCF && m !== 0xC4 && m !== 0xC8 && m !== 0xCC) return { h: b.readUInt16BE(i + 5), w: b.readUInt16BE(i + 7), size: b.length, md5: crypto.createHash('md5').update(b).digest('hex') }; i += 2 + b.readUInt16BE(i + 2); } return null; };
+    const ph = jpg('assets/' + PHONE), dk = jpg('assets/' + DESK);
+    report(!!ph && ph.w === 1024 && ph.h === 1268 && ph.size < 150 * 1024, `a3 t861u assets/${PHONE} exists, is 1024x1268 and < 150 KB (${ph && ph.w}x${ph && ph.h}, ${ph && ph.size} B)`);
+    report(!!ph && !!dk && Math.abs(ph.w / ph.h - dk.w / dk.h) < 0.001, `a3 t861u phone and desktop top photos have the same aspect (${ph && ph.w}/${ph && ph.h} = ${ph && (ph.w / ph.h).toFixed(5)} vs ${dk && dk.w}/${dk && dk.h} = ${dk && (dk.w / dk.h).toFixed(5)}), so UVs and the look are unchanged`);
+    report(!!dk && dk.size === 550555 && dk.md5 === '3cb59f271faec2a0ea0a320a001dccd7', `a3 t861u the desktop photo assets/${DESK} is byte-for-byte unchanged (${dk && dk.size} B, md5 ${dk && dk.md5})`);
+    report(!!ph && ph.md5 === '246652bdcd2fb1629e2f6c286f2695ce', `a3 t861u the phone photo is the approved file (md5 ${ph && ph.md5})`);
+  }
   const boot = idx.slice(idx.indexOf('const IDLE_SLICE_MS'));
   const fin = boot.slice(boot.indexOf('async function bootFinish'));
   const loops = fin.slice(0, fin.indexOf('// call 7 (SM1)'));
