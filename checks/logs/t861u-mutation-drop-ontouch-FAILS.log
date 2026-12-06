@@ -1,0 +1,46 @@
+ok   a1 no bare module specifier in any served module (54 modules scanned; node: builtins of Node-only tools are not browser specifiers; bare: none)
+ok   a1 no served module imports from a URL / CDN (none)
+ok   a1 no import map in any served page (none): module resolution never depends on import-map support
+ok   a1 no served page / script / stylesheet references a third-party script CDN (none)
+ok   a1 no preconnect to a third-party host in index.html
+ok   a1 vendor/three has the build + 15 addon files
+ok   a1 every vendored addon imports only relative specifiers that resolve inside vendor/three (none)
+ok   a1 the three build itself imports nothing
+ok   a1 vendor/three/MANIFEST.json (three 0.170.0, MIT) matches every file byte for byte and lists every file; LICENSE kept
+ok   a1 tools/vendor-three.mjs (reproduces the vendoring) is present
+ok   a1 index.html modulepreloads the self-hosted three first, then its addons (16 links, all present, same-origin)
+ok   a1 index.html's main module imports one three URL everywhere (static + dynamic): ./vendor/three/build/three.module.min.js
+ok   a2 a classic head script (t857u guard) runs before the main module
+ok   a2 the guard holds the apps for the intro (__zgWordPending), releases on a script error (capture) or after 30 s, and stops once the word module runs (BOOT.wordLoad)
+ok   a2 zgWordLoad sets BOOT.wordLoad right where it sets __zgWordPending
+ok   a3 the guitar geometry build is not gated on the textures: no top-level `await TXP`, bootFinish awaits it before it reads any image
+ok   a3 TX[k] is the Texture object returned at once by the loader (materials can be built before the images arrive)
+ok   a3 t861u the head picker script, `const TOUCH`, `const MOBILE` and `const files` are all found in index.html
+ok   a3 t861u no static image preload in the HTML (a static preload of one file would make the other platform download both)
+ok   a3 t861u one value one place: the two top-photo file names appear only in the head picker script (files.top reads the link back)
+ok   a3 t861u phone 360x640 coarse+ontouchstart: module MOBILE=true, files.top=phone/top-1024-v2.jpg, head preload=assets/phone/top-1024-v2.jpg (crossOrigin anonymous, 1 link)  -> expect phone/top-1024-v2.jpg; head rule agrees with MOBILE and the loader URL equals the preload URL
+ok   a3 t861u phone coarse only: module MOBILE=true, files.top=phone/top-1024-v2.jpg, head preload=assets/phone/top-1024-v2.jpg (crossOrigin anonymous, 1 link)  -> expect phone/top-1024-v2.jpg; head rule agrees with MOBILE and the loader URL equals the preload URL
+ok   a3 t861u phone ontouchstart only: module MOBILE=true, files.top=phone/top-1024-v2.jpg, head preload=assets/phone/top-1024-v2.jpg (crossOrigin anonymous, 1 link)  -> expect phone/top-1024-v2.jpg; head rule agrees with MOBILE and the loader URL equals the preload URL
+ok   a3 t861u tablet coarse only 820x1180 (only the pointer:coarse term can make it MOBILE): module MOBILE=true, files.top=phone/top-1024-v2.jpg, head preload=assets/phone/top-1024-v2.jpg (crossOrigin anonymous, 1 link)  -> expect phone/top-1024-v2.jpg; head rule agrees with MOBILE and the loader URL equals the preload URL
+FAIL a3 t861u tablet ontouchstart only 820x1180 (only the ontouchstart term can make it MOBILE): module MOBILE=false, files.top=top-2048-v2.jpg, head preload=assets/top-2048-v2.jpg (crossOrigin anonymous, 1 link)  -> expect phone/top-1024-v2.jpg; head rule agrees with MOBILE and the loader URL equals the preload URL
+ok   a3 t861u small non-touch screen (<600): module MOBILE=true, files.top=phone/top-1024-v2.jpg, head preload=assets/phone/top-1024-v2.jpg (crossOrigin anonymous, 1 link)  -> expect phone/top-1024-v2.jpg; head rule agrees with MOBILE and the loader URL equals the preload URL
+ok   a3 t861u narrow-ish non-touch 650x900 (not MOBILE): module MOBILE=false, files.top=top-2048-v2.jpg, head preload=assets/top-2048-v2.jpg (crossOrigin anonymous, 1 link)  -> expect top-2048-v2.jpg; head rule agrees with MOBILE and the loader URL equals the preload URL
+ok   a3 t861u non-touch min(screen) 599 (MOBILE: < 600): module MOBILE=true, files.top=phone/top-1024-v2.jpg, head preload=assets/phone/top-1024-v2.jpg (crossOrigin anonymous, 1 link)  -> expect phone/top-1024-v2.jpg; head rule agrees with MOBILE and the loader URL equals the preload URL
+ok   a3 t861u non-touch min(screen) 600 (not MOBILE): module MOBILE=false, files.top=top-2048-v2.jpg, head preload=assets/top-2048-v2.jpg (crossOrigin anonymous, 1 link)  -> expect top-2048-v2.jpg; head rule agrees with MOBILE and the loader URL equals the preload URL
+ok   a3 t861u desktop 1280x800: module MOBILE=false, files.top=top-2048-v2.jpg, head preload=assets/top-2048-v2.jpg (crossOrigin anonymous, 1 link)  -> expect top-2048-v2.jpg; head rule agrees with MOBILE and the loader URL equals the preload URL
+ok   a3 t861u desktop 1920x1080: module MOBILE=false, files.top=top-2048-v2.jpg, head preload=assets/top-2048-v2.jpg (crossOrigin anonymous, 1 link)  -> expect top-2048-v2.jpg; head rule agrees with MOBILE and the loader URL equals the preload URL
+ok   a3 t861u touch laptop 1440x900 (MOBILE true by the existing rule): module MOBILE=true, files.top=phone/top-1024-v2.jpg, head preload=assets/phone/top-1024-v2.jpg (crossOrigin anonymous, 1 link)  -> expect phone/top-1024-v2.jpg; head rule agrees with MOBILE and the loader URL equals the preload URL
+ok   a3 t861u the TextureLoader default crossOrigin is "anonymous" (the preload link uses the same mode, so the browser reuses the fetch)
+ok   a3 t861u assets/phone/top-1024-v2.jpg exists, is 1024x1268 and < 150 KB (1024x1268, 119954 B)
+ok   a3 t861u phone and desktop top photos have the same aspect (1024/1268 = 0.80757 vs 2048/2537 = 0.80725), so UVs and the look are unchanged
+ok   a3 t861u the desktop photo assets/top-2048-v2.jpg is byte-for-byte unchanged (550555 B, md5 3cb59f271faec2a0ea0a320a001dccd7)
+ok   a3 t861u the phone photo is the approved file (md5 246652bdcd2fb1629e2f6c286f2695ce)
+ok   a3 one definition of the idle limits (40 ms slice, 400 ms invisible-scene render)
+ok   a3 upload / strip / compile / warm steps yield through bootYield (bare await bootFrame left in the finish loops: 1, only the link poll)
+ok   a3 every relaxed limit is gated on bootIdle(): no data-reveal phase yet and the canvas not shown (nothing visible is animating)
+ok   a3 the idle helpers (IDLE_SLICE_MS, bootIdle, sliceMs, lastIdleRender) are initialised before the first rAF callback can run (lines 2777/2778/2780/2785 < requestAnimationFrame(loop) at 2790; idleSkipRender is a hoisted function at 2786)
+ok   a3 the invisible scene render is skipped in both loops (boot loop, main tick) only through idleSkipRender
+ok   a3 the per-frame CPU budgets (8 ms) all read through sliceMs (3 uses; no raw 8 ms test left)
+info A model: first-needed bytes ~836 KB (html + self-hosted three/addons + top photo + word font + chrome), 4.3 s of Slow 4G (1.6 Mbit/s) transfer
+ok   a3 first-needed bytes stay under 1400 KB (836 KB; guards the 8 s budget against asset growth)
+FAIL t857u-load-budget
