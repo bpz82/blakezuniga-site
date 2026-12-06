@@ -22,6 +22,7 @@ ok   a3 t861u phone 360x640 coarse+ontouchstart: module MOBILE=true, files.top=p
 ok   a3 t861u phone coarse only: module MOBILE=true, files.top=phone/top-1024-v2.jpg, head preload=assets/phone/top-1024-v2.jpg (crossOrigin anonymous, 1 link)  -> expect phone/top-1024-v2.jpg; head rule agrees with MOBILE and the loader URL equals the preload URL
 ok   a3 t861u phone ontouchstart only: module MOBILE=true, files.top=phone/top-1024-v2.jpg, head preload=assets/phone/top-1024-v2.jpg (crossOrigin anonymous, 1 link)  -> expect phone/top-1024-v2.jpg; head rule agrees with MOBILE and the loader URL equals the preload URL
 ok   a3 t861u small non-touch screen (<600): module MOBILE=true, files.top=phone/top-1024-v2.jpg, head preload=assets/phone/top-1024-v2.jpg (crossOrigin anonymous, 1 link)  -> expect phone/top-1024-v2.jpg; head rule agrees with MOBILE and the loader URL equals the preload URL
+ok   a3 t861u narrow-ish non-touch 650x900 (not MOBILE): module MOBILE=false, files.top=top-2048-v2.jpg, head preload=assets/top-2048-v2.jpg (crossOrigin anonymous, 1 link)  -> expect top-2048-v2.jpg; head rule agrees with MOBILE and the loader URL equals the preload URL
 ok   a3 t861u desktop 1280x800: module MOBILE=false, files.top=top-2048-v2.jpg, head preload=assets/top-2048-v2.jpg (crossOrigin anonymous, 1 link)  -> expect top-2048-v2.jpg; head rule agrees with MOBILE and the loader URL equals the preload URL
 ok   a3 t861u desktop 1920x1080: module MOBILE=false, files.top=top-2048-v2.jpg, head preload=assets/top-2048-v2.jpg (crossOrigin anonymous, 1 link)  -> expect top-2048-v2.jpg; head rule agrees with MOBILE and the loader URL equals the preload URL
 ok   a3 t861u touch laptop 1440x900 (MOBILE true by the existing rule): module MOBILE=true, files.top=phone/top-1024-v2.jpg, head preload=assets/phone/top-1024-v2.jpg (crossOrigin anonymous, 1 link)  -> expect phone/top-1024-v2.jpg; head rule agrees with MOBILE and the loader URL equals the preload URL
@@ -33,7 +34,7 @@ ok   a3 t861u the phone photo is the approved file (md5 246652bdcd2fb1629e2f6c28
 ok   a3 one definition of the idle limits (40 ms slice, 400 ms invisible-scene render)
 ok   a3 upload / strip / compile / warm steps yield through bootYield (bare await bootFrame left in the finish loops: 1, only the link poll)
 ok   a3 every relaxed limit is gated on bootIdle(): no data-reveal phase yet and the canvas not shown (nothing visible is animating)
-ok   a3 the idle helpers (IDLE_SLICE_MS, bootIdle, sliceMs, lastIdleRender) are initialised before the first rAF callback can run (lines 2782/2783/2785/2790 < requestAnimationFrame(loop) at 2795; idleSkipRender is a hoisted function at 2791)
+ok   a3 the idle helpers (IDLE_SLICE_MS, bootIdle, sliceMs, lastIdleRender) are initialised before the first rAF callback can run (lines 2780/2781/2783/2788 < requestAnimationFrame(loop) at 2793; idleSkipRender is a hoisted function at 2789)
 ok   a3 the invisible scene render is skipped in both loops (boot loop, main tick) only through idleSkipRender
 ok   a3 the per-frame CPU budgets (8 ms) all read through sliceMs (3 uses; no raw 8 ms test left)
 info A model: first-needed bytes ~836 KB (html + self-hosted three/addons + top photo + word font + chrome), 4.3 s of Slow 4G (1.6 Mbit/s) transfer

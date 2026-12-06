@@ -75,10 +75,8 @@
 <link rel="modulepreload" href="./vendor/three/examples/jsm/utils/BufferGeometryUtils.js">
 <link rel="modulepreload" href="./vendor/three/examples/jsm/loaders/FontLoader.js">
 <link rel="modulepreload" href="./vendor/three/examples/jsm/geometries/TextGeometry.js">
-<script>/* t861u: the guitar-top photo starts with the page (t857u); phones get the 1024 px copy. The module's files.top reads this link's href back (one choice, one string). The rule is MOBILE's, repeated only because MOBILE does not exist until the module runs; t857u-load-budget.mjs asserts the two agree. */
-(function () { var L = document.createElement('link'), M = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window || Math.min(screen.width, screen.height) < 600;
-  L.rel = 'preload'; L.as = 'image'; L.crossOrigin = 'anonymous'; L.id = 'ztop'; L.href = 'assets/' + (M ? 'phone/top-1024-v2.jpg' : 'top-2048-v2.jpg'); document.head.appendChild(L); })();
-</script>
+<script>/* t861u: phones get the 1024 px top photo. MOBILE's rule, here because MOBILE does not exist yet (checked equal to it); files.top reads the link back */
+document.head.insertAdjacentHTML('beforeend', '<link rel=preload as=image crossorigin id=ztop href=assets/' + (matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window || Math.min(screen.width, screen.height) < 600 ? 'phone/top-1024-v2.jpg' : 'top-2048-v2.jpg') + '>');</script>
 <link rel="preload" href="assets/fonts/zuniga-mission-v3.typeface.json" as="fetch" crossorigin>
 <link rel="stylesheet" href="harness.css">
 <link rel="stylesheet" href="chrome.css">
