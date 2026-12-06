@@ -2771,16 +2771,7 @@ function loop(now) {   // the one rAF loop (boot loop first, the main tick once 
   requestAnimationFrame(loop);
   if (BOOT.main) tick(now); else bootTick(now);
 }
-requestAnimationFrame(loop);
-// intro-polish: build and warm the guitar BEFORE the word fade (under the black veil / loading overlay),
-// so the visible reveal is not fighting shader compiles or texture uploads. The word stays in phase 'wait'
-// (no zg:reveal 'in', canvas stays black) until BOOT.ready. Falls back to 'go now' if the word failed.
-await bootFrame();
-BOOT.t.buildStart = Math.round(performance.now());
-G.visible = false;   // the word hides it anyway; no-word fallback: nothing half-built shows
-// amp10 (Blake t196u) 10f: GATE B. The four builders are generators (yield between their sections); this runs them a few
-// sections per task (until a task has used ~10 ms of the main thread: a task is never longer than one section + 10 ms) and
-// waits for a frame between tasks. BOOT.build = [name, task ms], BOOT.maxTaskMs = the longest task.
+// t857u: declared BEFORE the first rAF callback (bootTick calls idleSkipRender -> bootIdle in the first frame; a later const was a TDZ ReferenceError there)
 /* t857u: while the intro has not started (no data-reveal, canvas not shown) nothing visible moves: the canvas is opacity 0 over the black page, so the boot's
    frame pacing (8 ms of CPU per frame, one texture upload / compile / warm draw per frame, a full render of the invisible scene every frame) only
    delays BOOT.ready. In that phase (bootIdle) a boot step keeps going in the same frame until IDLE_SLICE_MS of CPU is used, and the invisible
@@ -2798,6 +2789,16 @@ function idleSkipRender(now) {   // true: skip this frame's render + tail (invis
   if (bootIdle() && lastIdleRender > 0 && now - lastIdleRender < IDLE_RENDER_MS) return true;
   lastIdleRender = now; return false;
 }
+requestAnimationFrame(loop);
+// intro-polish: build and warm the guitar BEFORE the word fade (under the black veil / loading overlay),
+// so the visible reveal is not fighting shader compiles or texture uploads. The word stays in phase 'wait'
+// (no zg:reveal 'in', canvas stays black) until BOOT.ready. Falls back to 'go now' if the word failed.
+await bootFrame();
+BOOT.t.buildStart = Math.round(performance.now());
+G.visible = false;   // the word hides it anyway; no-word fallback: nothing half-built shows
+// amp10 (Blake t196u) 10f: GATE B. The four builders are generators (yield between their sections); this runs them a few
+// sections per task (until a task has used ~10 ms of the main thread: a task is never longer than one section + 10 ms) and
+// waits for a frame between tasks. BOOT.build = [name, task ms], BOOT.maxTaskMs = the longest task.
 const BB_MS = +(new URLSearchParams(location.search).get('bb') ?? 8);   /* amp10 (Blake t196u) 10h: 8 ms of measured CPU per frame (was 10) */   // amp10 (Blake t196u) 10f: test hook ?bb=0 = one section per task (per-section timings in __zgBoot.build)
 const bootStep = async (name, g) => {
   if (!g) return null;

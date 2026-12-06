@@ -125,6 +125,11 @@ const isRel = (s) => /^\.{1,2}\//.test(s);
     && /if \(bootIdle\(\) && performance\.now\(\) - sliceT0 < IDLE_SLICE_MS\) return;/.test(idx)
     && /if \(bootIdle\(\) && lastIdleRender > 0 && now - lastIdleRender < IDLE_RENDER_MS\) return true;/.test(idx),
     'a3 every relaxed limit is gated on bootIdle(): no data-reveal phase yet and the canvas not shown (nothing visible is animating)');
+  { // the idle helpers are consts: the first rAF callback (bootTick -> idleSkipRender -> bootIdle) runs while the module is suspended at its first await, so they must be initialised BEFORE the top-level requestAnimationFrame(loop) call (a later const = TDZ ReferenceError "Cannot access 'bootIdle' before initialization" in the first frames; seen on the perf-t845u alias at 30cc77f)
+    const lines = idx.split('\n'); const iIdle = lines.findIndex((l) => /^const bootIdle = /.test(l)), iLast = lines.findIndex((l) => /^requestAnimationFrame\(loop\);/.test(l));
+    const iSlice = lines.findIndex((l) => /^const sliceMs = /.test(l)), iSkip = lines.findIndex((l) => /^function idleSkipRender\(/.test(l)), iLR = lines.findIndex((l) => /^let lastIdleRender = /.test(l)), iIL = lines.findIndex((l) => /^const IDLE_SLICE_MS/.test(l));
+    report(iLast > 0 && iIdle > 0 && iSlice > 0 && iLR > 0 && iIL > 0 && Math.max(iIdle, iSlice, iLR, iIL) < iLast, `a3 the idle helpers (IDLE_SLICE_MS, bootIdle, sliceMs, lastIdleRender) are initialised before the first rAF callback can run (lines ${iIL + 1}/${iIdle + 1}/${iSlice + 1}/${iLR + 1} < requestAnimationFrame(loop) at ${iLast + 1}; idleSkipRender is a hoisted function at ${iSkip + 1})`);
+  }
   report(/\n  if \(idleSkipRender\(now\)\) return;/.test(idx) && /const skipR = idleSkipRender\(now\);/.test(idx) && /if \(!skipR\) introCanvasTail\(now\);/.test(idx), 'a3 the invisible scene render is skipped in both loops (boot loop, main tick) only through idleSkipRender');
   const cs = (idx.match(/sliceMs\(/g) || []).length;
   report(cs >= 3 && !/performance\.now\(\) - t0 < 8\)/.test(idx) && !/performance\.now\(\) - t0 < BB_MS\)/.test(idx), `a3 the per-frame CPU budgets (8 ms) all read through sliceMs (${cs} uses; no raw 8 ms test left)`);
