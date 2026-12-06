@@ -1,0 +1,8 @@
+ok   b. no KHR_parallel_shader_compile: returns 0, compile() and setRenderTarget() never called, no RT created
+ok   a. extension: compile() called once per distinct entry  n=2
+ok   a. early RT has the same type/format/samples/depth/stencil/colorSpace as composer.renderTarget1 (cache-hit precondition)
+ok   a. render target restored to previous (null) and temp RT disposed
+ok   c. throwing compile(): propagates (caller must catch) but setRenderTarget(prev) still ran
+FAIL index.html has the isolated two-line `let BW = null; try { BW = await BWP; } catch ...` boot step
+
+1 FAILING

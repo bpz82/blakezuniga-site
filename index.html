@@ -2817,7 +2817,8 @@ G.add(BODY.group, NECK.group); if (TUN) G.add(TUN.group); if (HW) G.add(HW.group
 // so the neck/headstock were missing from the floor shadow). Skip only transparent/polygon-offset decals.
 G.traverse(o => { if (o.isMesh && o.visible) { const m = o.material; if (!(m && (m.transparent || m.polygonOffset))) o.castShadow = true; o.receiveShadow = true; } });
 scene.updateMatrixWorld(true);
-const BW = await BWP; try { BOOT.early = BW.earlyCompile(renderer, scene, camera, G, STAGE, BOOT); BOOT.t.earlyCompile = Math.round(performance.now()); } catch (e) { console.warn('[zg] early compile skipped:', e); }   // t857u: parallel-compile phones start their links now
+let BW = null; try { BW = await BWP; } catch (e) { console.warn('[zg] boot-warm import failed:', e); }
+try { if (!BW) throw new Error('no boot-warm'); BOOT.early = BW.earlyCompile(renderer, scene, camera, G, STAGE, BOOT); BOOT.t.earlyCompile = Math.round(performance.now()); } catch (e) { console.warn('[zg] early compile skipped:', e); }   // t857u: parallel-compile phones start their links now
 const GT = {
   colliders: [...BODY.colliders, ...NECK.colliders, ...(TUN ? TUN.colliders : []), ...(HW ? HW.colliders : [])],
   footprint: [...BODY.footprint, ...NECK.footprint],
