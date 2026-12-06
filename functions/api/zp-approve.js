@@ -19,7 +19,7 @@ const HEADERS = Object.freeze({
   'Cache-Control': 'no-store',
   'X-Content-Type-Options': 'nosniff',
   'X-Frame-Options': 'DENY',
-  'Referrer-Policy': 'no-referrer',
+  'Referrer-Policy': 'same-origin',   // NOT no-referrer: that makes browsers send `Origin: null` on the form POST and sameOrigin() refuses the owner's own tap (live bug Dec 6 2026). same-origin never sends the ?t= URL cross-site.
   'X-Robots-Tag': 'noindex',
   'Content-Security-Policy': PAGE.csp,
 });

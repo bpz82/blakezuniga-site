@@ -256,7 +256,7 @@ if (!allLoaded) {
     t('exactly ONE <form method="post"> with a hidden t and the button "Approve and send Email 2"', (g.text.match(/<form\b/g) || []).length === 1 && /<form method="post">/.test(g.text) && new RegExp('<input type="hidden" name="t" value="' + token.replace(/[.]/g, '\\.') + '">').test(g.text) && g.text.includes('>Approve and send Email 2</button>'));
     t('NO provider call, NO store write, status still pending', g.newCalls.length === 0 && env.ZP_MEMBERS.writes.length === writesBefore && env.ZP_MEMBERS._m.get(key).v === before && JSON.parse(before).status === 'pending');
     const hd = g.h;
-    t('headers: no-store, nosniff, X-Frame-Options DENY, Referrer-Policy no-referrer, CSP default-src none + style-src unsafe-inline + form-action self', /no-store/.test(hd.get('cache-control')) && hd.get('x-content-type-options') === 'nosniff' && hd.get('x-frame-options') === 'DENY' && hd.get('referrer-policy') === 'no-referrer' && /default-src 'none'/.test(hd.get('content-security-policy')) && /style-src 'unsafe-inline'/.test(hd.get('content-security-policy')) && /form-action 'self'/.test(hd.get('content-security-policy')));
+    t('headers: no-store, nosniff, X-Frame-Options DENY, Referrer-Policy same-origin, CSP default-src none + style-src unsafe-inline + form-action self', /no-store/.test(hd.get('cache-control')) && hd.get('x-content-type-options') === 'nosniff' && hd.get('x-frame-options') === 'DENY' && hd.get('referrer-policy') === 'same-origin' && /default-src 'none'/.test(hd.get('content-security-policy')) && /style-src 'unsafe-inline'/.test(hd.get('content-security-policy')) && /form-action 'self'/.test(hd.get('content-security-policy')));
     t('the page is plain: no <script>, no external asset (no src= / href= / url( / @import / link), no site look', !/<script|\ssrc=|\shref=|url\(|@import|<link/i.test(g.text));
     // hostile fields on the page
     const hostile = mkEnv();
@@ -285,6 +285,14 @@ if (!allLoaded) {
     const { env, token, key } = shared;
     const ev = await postApprove(token, env, { headers: { Origin: 'https://evil.example' } });
     t('POST with a foreign Origin -> 403, no provider call, still pending', ev.status === 403 && ev.newCalls.length === 0 && JSON.parse(env.ZP_MEMBERS._m.get(key).v).status === 'pending');
+    // LIVE BUG Dec 6 2026 3:01 PM ET: Referrer-Policy no-referrer makes browsers send `Origin: null` on the form POST, so the strict check refused the owner's own tap.
+    const gp = await getApprove(token, env);
+    const rp = (gp.h.get('referrer-policy') || '').toLowerCase();
+    t('the approve GET page Referrer-Policy is same-origin (not no-referrer), so the browser sends the real Origin on the same-origin form POST', gp.status === 200 && rp !== 'no-referrer' && rp === 'same-origin', rp);
+    resetCalls();
+    const nul = await postApprove(token, env, { headers: { Origin: 'null' } });
+    t('POST with Origin: null is STILL 403: no provider call, still pending (the strict check is unchanged)', nul.status === 403 && nul.newCalls.length === 0 && JSON.parse(env.ZP_MEMBERS._m.get(key).v).status === 'pending', String(nul.status));
+    t('the 403 answer page also carries Referrer-Policy same-origin', (nul.h.get('referrer-policy') || '').toLowerCase() === 'same-origin', nul.h.get('referrer-policy') || '');
     const none = await postApprove(token, env, { headers: {} });
     t('POST with NO Origin and no Sec-Fetch-Site -> 403', none.status === 403 && none.newCalls.length === 0);
     const cross = await postApprove(token, env, { headers: { 'Sec-Fetch-Site': 'cross-site' } });
