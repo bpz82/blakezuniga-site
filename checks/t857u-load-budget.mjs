@@ -24,7 +24,7 @@
 //   faithfully: BOOT.t.mainStart (the guitar's geometry is built, i.e. network + 6x JavaScript), plus order / third-party / no-early-tiles.
 //   Real-phone test to run (BrowserStack Moto G71 5G + Galaxy S20, Chrome, default network, cold): open the preview alias, watch for the word, the guitar and the
 //   tiles; with ?test appended read window.__zgBoot.t in the console (mainStart, uploaded, compiled, warmed, ready) and report them.
-// Run: node checks/t857u-load-budget.mjs   (CHECK_ROOT=<tree> to test another tree, T857U_PROBE=1 for part B). Exits nonzero on fail.
+// Run: node checks/t857u-load-budget.mjs   (CHECK_ROOT=<tree> to test another tree, --probe or T857U_PROBE=1 for part B). Exits nonzero on fail.
 // Fail-before: live c68a30e and v3 fe7715c (checks/logs/t857u-before-*.log); pass-after: this build (checks/logs/t857u-after.log).
 import fs from 'node:fs';
 import path from 'node:path';
@@ -143,7 +143,7 @@ const isRel = (s) => /^\.{1,2}\//.test(s);
 }
 
 // ---- PART B: the browser pass ----
-if (process.env.T857U_PROBE === '1') {
+if (process.env.T857U_PROBE === '1' || process.argv.includes('--probe')) {
   const { chromium } = await import(process.env.PW || '/workspace/website/node-checks/node_modules/playwright-core/index.mjs');
   const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.jsonld': 'application/ld+json' };
   const TEXT = new Set(['.html', '.js', '.mjs', '.css', '.json', '.svg', '.jsonld']);
@@ -176,12 +176,12 @@ if (process.env.T857U_PROBE === '1') {
   c.on('Network.requestWillBeSent', (e) => { if (t0 === null) t0 = e.timestamp; reqs.set(e.requestId, { url: e.request.url, start: e.timestamp }); });
   c.on('Network.loadingFinished', (e) => { const r = reqs.get(e.requestId); if (r) { r.end = e.timestamp; r.bytes = e.encodedDataLength; } });
   await p.goto(url, { waitUntil: 'commit', timeout: 120000 });
-  const SECS = +(process.env.T857U_SECS || 45);
+  const SECS = +(process.env.T857U_SECS || 30);
   for (let s = 0; s < SECS; s += 2) { await p.waitForTimeout(2000); const done = await p.evaluate(() => (window.__ev || []).some((e) => e[1] === 'reveal-done')); if (done) break; }
   const page = await p.evaluate(() => ({ ev: window.__ev, lt: window.__lt, t: window.__zgBoot && window.__zgBoot.t, ready: !!(window.__zgBoot && window.__zgBoot.ready), programs: window.__zgBoot && window.__zgBoot.programsAtReady }));
   await b.close(); srv.close();
   const ev = {}; for (const [t, n] of page.ev) if (!(n in ev)) ev[n] = t;
-  const rl = [...reqs.values()].map((r) => ({ host: new URL(r.url).host, bytes: r.bytes || 0, end: r.end ? Math.round((r.end - t0) * 1000) : null }));
+  const rl = [...reqs.values()].filter((r) => /^https?:/.test(r.url)).map((r) => ({ host: new URL(r.url).host, bytes: r.bytes || 0, end: r.end ? Math.round((r.end - t0) * 1000) : null }));
   const hosts = [...new Set(rl.map((r) => r.host))], third = hosts.filter((h) => !/^localhost/.test(h));
   const word = ev['reveal-in'], tiles = ev['TILES-ON'], main = page.t && page.t.mainStart, ready = page.t && page.t.ready;
   const before = word ? rl.filter((r) => r.end !== null && r.end <= word).reduce((a, r) => a + r.bytes, 0) : null;

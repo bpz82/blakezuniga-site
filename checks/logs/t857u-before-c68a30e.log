@@ -1,0 +1,33 @@
+FAIL a1 no bare module specifier in any served module (38 modules scanned; node: builtins of Node-only tools are not browser specifiers; bare: amp10/amp-hook.js: three | amp10/amp.js: three | amp10/index.html#module0: three | amp10/index.html#module0: three/addons/environments/RoomEnvironment.js (+19))
+ok   a1 no served module imports from a URL / CDN (none)
+FAIL a1 no import map in any served page (amp10/index.html, amp13/index.html, index.html): module resolution never depends on import-map support
+FAIL a1 no served page / script / stylesheet references a third-party script CDN (amp10/index.html, amp13/index.html, index.html)
+FAIL a1 no preconnect to a third-party host in index.html
+FAIL a1 vendor/three has the build + -1 addon files
+FAIL a1 every vendored addon imports only relative specifiers that resolve inside vendor/three (none)
+ok   a1 the three build itself imports nothing
+FAIL a1 vendor/three/MANIFEST.json (three 0.170.0, MIT) matches every file byte for byte and lists every file; LICENSE kept
+FAIL a1 tools/vendor-three.mjs (reproduces the vendoring) is present
+FAIL a1 index.html modulepreloads the self-hosted three first, then its addons (6 links, all present, same-origin)
+FAIL a1 index.html's main module imports one three URL everywhere (static + dynamic): none
+FAIL a2 a classic head script (t857u guard) runs before the main module
+FAIL a2 the guard holds the apps for the intro (__zgWordPending), releases on a script error (capture) or after 30 s, and stops once the word module runs (BOOT.wordLoad)
+FAIL a2 zgWordLoad sets BOOT.wordLoad right where it sets __zgWordPending
+FAIL a3 the guitar geometry build is not gated on the textures: no top-level `await TXP`, bootFinish awaits it before it reads any image
+FAIL a3 TX[k] is the Texture object returned at once by the loader (materials can be built before the images arrive)
+FAIL a3 the top photo (files.top = top-2048-v2.jpg) is preloaded from the head with the loader's crossorigin mode (null)
+FAIL a3 one definition of the idle limits (40 ms slice, 400 ms invisible-scene render)
+FAIL a3 upload / strip / compile / warm steps yield through bootYield (bare await bootFrame left in the finish loops: 0, only the link poll)
+FAIL a3 every relaxed limit is gated on bootIdle(): no data-reveal phase yet and the canvas not shown (nothing visible is animating)
+FAIL a3 the invisible scene render is skipped in both loops (boot loop, main tick) only through idleSkipRender
+FAIL a3 the per-frame CPU budgets (8 ms) all read through sliceMs (0 uses; no raw 8 ms test left)
+info A model: first-needed bytes ~661 KB (html + self-hosted three/addons + top photo + word font + chrome), 3.4 s of Slow 4G (1.6 Mbit/s) transfer
+ok   a3 first-needed bytes stay under 1400 KB (661 KB; guards the 8 s budget against asset growth)
+info B profile Chrome 360x640 DPR2, 6x CPU, Slow 4G, cold, SwiftShader (proxy): word undefined ms, geometry built (BOOT.t.mainStart) 10818 ms, BOOT.ready undefined ms, tiles 8001 ms, reveal {"TILES-ON":8001}
+info B bytes finished before the word: n/a; main-thread long tasks before the word: n/a; requests 54; hosts localhost:46217, cdn.jsdelivr.net
+FAIL B no third-party host is contacted at any time (hosts: localhost:46217, cdn.jsdelivr.net)
+FAIL B the tiles never come before the intro (word undefined ms, tiles 8001 ms)
+FAIL B the guitar's geometry is built within the 8 s budget: BOOT.t.mainStart = 10818 ms <= 8000 (network + 6x JavaScript, faithful on this proxy)
+FAIL B the intro runs first and the tiles follow (word undefined, down undefined, tiles 8001)
+info B 8 s all-up target on THIS proxy (SwiftShader-inflated GPU-bound tail): NOT MET (word undefined, ready undefined, tiles 8001); reported, not asserted: see the file header
+FAIL t857u-load-budget
