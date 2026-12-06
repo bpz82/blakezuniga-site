@@ -123,7 +123,7 @@ const isRel = (s) => /^\.{1,2}\//.test(s);
     const run = (touch, w, h) => {   // returns the link the head script created, files.top, and the module's MOBILE
       const links = [];
       const doc = { head: { insertAdjacentHTML: (pos, h) => { const m = /^<link ([^>]*)>$/.exec(h); if (!m || pos !== 'beforeend') throw new Error('unexpected head markup ' + h); const at = {}; for (const kv of m[1].split(' ')) { const [k, v] = kv.split('='); at[k] = v === undefined ? '' : v; } links.push({ attrs: at, rel: at.rel, as: at.as, crossOrigin: 'crossorigin' in at ? 'anonymous' : null, id: at.id, getAttribute(k) { return this.attrs[k]; } }); } }, getElementById: (i) => links.find((l) => l.id === i) || null };
-      const win = { document: doc, matchMedia: (q) => ({ matches: touch.coarse && /pointer: coarse/.test(q) }), screen: { width: w, height: h } };
+      const win = { addEventListener() {}, setTimeout() {}, document: doc, matchMedia: (q) => ({ matches: touch.coarse && /pointer: coarse/.test(q) }), screen: { width: w, height: h } };
       if (touch.ontouch) win.ontouchstart = null;
       win.window = win; const ctx = vm.createContext(win);
       vm.runInContext(hs, ctx);

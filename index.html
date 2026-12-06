@@ -56,6 +56,8 @@
    downloading; if the main module cannot start (syntax / import / WebGL error before the word loads) or has not started after 30 s, release them: the old 8 s fallback behaviour. */
 (function () { var W = window; W.__zgWordPending = true; var off = function () { var B = W.__zgBoot; if (!(B && B.wordLoad)) W.__zgWordPending = false; };
   W.addEventListener('error', function (e) { var T = e.target; if (T === W || (T && T.tagName === 'SCRIPT')) off(); }, true); setTimeout(off, 30000); })();
+/* t861u: phones get the 1024 px top photo. MOBILE's rule, here because MOBILE does not exist yet (checked equal to it); files.top reads the link back */
+document.head.insertAdjacentHTML('beforeend', '<link rel=preload as=image crossorigin id=ztop href=assets/' + (matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window || Math.min(screen.width, screen.height) < 600 ? 'phone/top-1024-v2.jpg' : 'top-2048-v2.jpg') + '>');
 </script>
 <link rel="preload" href="assets/fonts/ZunigaMission-Regular-v3.woff2" as="font" type="font/woff2" crossorigin>
 <!-- t857u: three + every addon the main module imports are self-hosted under vendor/three/ (relative URLs: no import map, no third-party CDN); fetched up front -->
@@ -75,8 +77,6 @@
 <link rel="modulepreload" href="./vendor/three/examples/jsm/utils/BufferGeometryUtils.js">
 <link rel="modulepreload" href="./vendor/three/examples/jsm/loaders/FontLoader.js">
 <link rel="modulepreload" href="./vendor/three/examples/jsm/geometries/TextGeometry.js">
-<script>/* t861u: phones get the 1024 px top photo. MOBILE's rule, here because MOBILE does not exist yet (checked equal to it); files.top reads the link back */
-document.head.insertAdjacentHTML('beforeend', '<link rel=preload as=image crossorigin id=ztop href=assets/' + (matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window || Math.min(screen.width, screen.height) < 600 ? 'phone/top-1024-v2.jpg' : 'top-2048-v2.jpg') + '>');</script>
 <link rel="preload" href="assets/fonts/zuniga-mission-v3.typeface.json" as="fetch" crossorigin>
 <link rel="stylesheet" href="harness.css">
 <link rel="stylesheet" href="chrome.css">
