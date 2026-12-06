@@ -229,11 +229,12 @@ const count = (re) => (indexSrc.match(re) || []).length;
 report(count(/const WAIT_PATIENCE_MS\s*=/g) === 1 && count(/const WAIT_FAILSAFE_MS\s*=/g) === 1 && count(/\b8000\b/g) >= 1,
   `W the patience time and the failsafe are each defined once (patience defs=${count(/const WAIT_PATIENCE_MS\s*=/g)}, failsafe defs=${count(/const WAIT_FAILSAFE_MS\s*=/g)})`);
 report(/function zgIntroGate\([\s\S]{0,300}WAIT_FAILSAFE_MS[\s\S]{0,300}WAIT_PATIENCE_MS/.test(indexSrc), 'W the gate uses both constants (the failsafe is no longer declared-but-unused)');
-report(/phase === 'wait'[\s\S]{0,900}?if \(introGate\('in'\)\) \{[\s\S]{0,200}?enterPhase\('in'\);\s*emit\('in'\)/.test(indexSrc) &&
+report(/phase === 'wait'[\s\S]{0,900}?if \(introGate\('in'\)\) \{[\s\S]{0,600}?enterPhase\('in'\);\s*emit\('in'\)/.test(indexSrc) &&
   !/if \(bootReady\(\)\) \{\s*enterPhase\('in'\)/.test(indexSrc), "W 'wait' -> 'in' is decided by the gate (not by BOOT.ready alone)");
 report(/phaseU\(HOLD_S\) >= 1 && introGate\('down'\)/.test(indexSrc), "W 'hold' -> 'down' (G.visible, emit down + widgets) is behind the gate");
 report(/const open = introGate\('down'\);[\s\S]{0,300}const u = open \? phaseU\(QUICK_S\) : 0;/.test(indexSrc) && !/bootReady\(\) \? phaseU\(QUICK_S\)/.test(indexSrc),
   'W reduced motion: veil / guitar / widgets wait for the gate, the word fades in on its own clock');
+report(/if \(earlyIn\) sc = restOf\(camera\)\.want;/.test(indexSrc), "W early start settles the rest scale before the fit lock is measured (browser probe: unsettled sc at 8 s gave a 5% larger, higher name than the approved intro)");
 report(/earlyIn = !bootReady\(\)/.test(indexSrc), "W the early start is recorded only when BOOT.ready was not there (normal phones: flag stays false)");
 report(!/zg-tiles-early|hideEarlyTiles|lite tile/.test(harnessSrc + chromeCss), 'W harness.js and chrome.css carry no early-tiles path (no tiles before the intro)');
 report(!/REVEAL_PENDING_MAX_MS\s*=\s*0\b/.test(harnessSrc) && /REVEAL_PENDING_MAX_MS\s*=\s*180000/.test(harnessSrc), 'W harness.js keeps the 180 s last-resort cap (only for a word that never starts)');

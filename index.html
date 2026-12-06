@@ -2508,6 +2508,8 @@ const zgW = {
         if (introGate('in')) {
           earlyIn = !bootReady();
           earlyInAt = performance.now();
+          // the rest scale eases with frame dt, so on a slow phone it is not settled yet at T; the fit lock below is measured at 'in', so settle it first (the ready path has had seconds to)
+          if (earlyIn) sc = restOf(camera).want;
           enterPhase('in');
           emit('in');
         }
