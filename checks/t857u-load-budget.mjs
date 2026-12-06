@@ -137,6 +137,8 @@ const isRel = (s) => /^\.{1,2}\//.test(s);
       ['phone ontouchstart only', { ontouch: true }, 390, 844, true],
       ['small non-touch screen (<600)', {}, 500, 900, true],
       ['narrow-ish non-touch 650x900 (not MOBILE)', {}, 650, 900, false],
+      ['non-touch min(screen) 599 (MOBILE: < 600)', {}, 599, 1200, true],
+      ['non-touch min(screen) 600 (not MOBILE)', {}, 1200, 600, false],
       ['desktop 1280x800', {}, 1280, 800, false],
       ['desktop 1920x1080', {}, 1920, 1080, false],
       ['touch laptop 1440x900 (MOBILE true by the existing rule)', { coarse: true, ontouch: true }, 1440, 900, true],
