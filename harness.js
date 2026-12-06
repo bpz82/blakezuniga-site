@@ -621,35 +621,18 @@ function startIntro() {
   sync();
 }
 
-function showRing() {
-  if (ringShown || !ring) return;
-  ring.classList.add('zg-on');
-  ringShown = true;
-  startIntro();
-}
-
 function maybeShowRing() {
-  if (revealPhase === 'down' || revealPhase === 'widgets' || revealPhase === 'done') showRing();
-}
-
-// t845u hand-off: the real ZUNIGA intro has started, so the stand-in tile row steps aside and the approved intro runs unchanged
-// (tiles come up at 'down' exactly as before).
-function hideEarlyTiles() {
-  try {
-    document.body.classList.remove('zg-tiles-early');
-  } catch (_) {
-    /* ignore */
-  }
-  if (ring) {
-    ring.classList.remove('zg-on');
-    ringShown = false;
+  if (ringShown || !ring) return;
+  if (revealPhase === 'down' || revealPhase === 'widgets' || revealPhase === 'done') {
+    ring.classList.add('zg-on');
+    ringShown = true;
+    startIntro();
   }
 }
 
 function onReveal(e) {
   const d = (e && e.detail) || {};
   const phase = d.phase || '';
-  if (phase && phase !== 'down' && phase !== 'widgets' && phase !== 'done' && document.body && document.body.classList.contains('zg-tiles-early')) hideEarlyTiles();
   if (phase) revealPhase = phase === 'widgets' ? 'down' : phase;
   maybeShowRing();
 }
@@ -876,15 +859,6 @@ function boot() {
       // intro-polish: a live word still waiting for BOOT.ready (phase 'wait', no zg:reveal yet) is not a failed word.
       // Keep waiting (hard cap) so the tiles never come up before the real 'down'; a failed word emits 'done' itself.
       if (!revealPhase && window.__zgWordPending && Date.now() - tFallback < REVEAL_PENDING_MAX_MS) {
-        // t845u (Blake: slow Android showed only a black screen): the word has not even started, so show the tile row and
-        // Explore now (body.zg-tiles-early, read only by chrome.css). zg-reveal-done stays for the real reveal, because the
-        // amp prefetch, walk help, photo TV and pixel-ratio code wait on it and must not compete with the guitar boot.
-        showRing();
-        try {
-          document.body.classList.add('zg-tiles-early');
-        } catch (_) {
-          /* ignore */
-        }
         setTimeout(fallback, 1000);
         return;
       }
@@ -898,8 +872,7 @@ function boot() {
         }
       }
     };
-    // t845u: counted from page start (performance.now()), not from this check, so a slow phone's late module start doesn't add to the black screen
-    setTimeout(fallback, Math.max(0, REVEAL_FALLBACK_MS - ((window.performance && performance.now()) || 0)));
+    setTimeout(fallback, REVEAL_FALLBACK_MS);
     return true;
   };
   if (!check()) timer = setInterval(check, LOAD_POLL_MS);
