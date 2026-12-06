@@ -75,7 +75,10 @@
 <link rel="modulepreload" href="./vendor/three/examples/jsm/utils/BufferGeometryUtils.js">
 <link rel="modulepreload" href="./vendor/three/examples/jsm/loaders/FontLoader.js">
 <link rel="modulepreload" href="./vendor/three/examples/jsm/geometries/TextGeometry.js">
-<link rel="preload" href="assets/top-2048-v2.jpg" as="image" crossorigin>   <!-- t857u: the 539 KB guitar-top photo (files.top below) starts with the page, not when the main module has been evaluated -->
+<script>/* t861u: the guitar-top photo starts with the page (t857u); phones get the 1024 px copy. The module's files.top reads this link's href back (one choice, one string). The rule is MOBILE's, repeated only because MOBILE does not exist until the module runs; t857u-load-budget.mjs asserts the two agree. */
+(function () { var L = document.createElement('link'), M = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window || Math.min(screen.width, screen.height) < 600;
+  L.rel = 'preload'; L.as = 'image'; L.crossOrigin = 'anonymous'; L.id = 'ztop'; L.href = 'assets/' + (M ? 'phone/top-1024-v2.jpg' : 'top-2048-v2.jpg'); document.head.appendChild(L); })();
+</script>
 <link rel="preload" href="assets/fonts/zuniga-mission-v3.typeface.json" as="fetch" crossorigin>
 <link rel="stylesheet" href="harness.css">
 <link rel="stylesheet" href="chrome.css">
@@ -1785,7 +1788,7 @@ const loader = new THREE.TextureLoader();
 // full 2048 on phones too so the guard near the knobs and switch is sharp up close (was top-1024 on mobile).
 // amp10 (Blake t196u) 10d: phone-sized webp (same aspect, chosen by device class) for the two big guitar textures: headstock face
 // 820x2000 -> 512x1250 (6.3 -> 2.4 MB level-0), body wood 1024x1268 -> 768x951 (5.0 -> 2.8 MB). Desktop and the 2048 top photo are unchanged.
-const files = { top: 'top-2048-v2.jpg', wood: MOBILE ? 'phone/wood-768.webp' : 'wood-1024.jpg', maple: 'maple.jpg', headFace: MOBILE ? 'phone/headstock-face-sym.webp' : 'headstock-face-sym.jpg', knobVol: 'knob-volume.jpg', knobTone: 'knob-tone.jpg', knobSkirt: 'knob-skirt.jpg', label1225: 'label-1225.jpg', labelBPZ: 'label-bpz.jpg' };
+const files = { top: document.getElementById('ztop').getAttribute('href').slice(7), wood: MOBILE ? 'phone/wood-768.webp' : 'wood-1024.jpg', maple: 'maple.jpg', headFace: MOBILE ? 'phone/headstock-face-sym.webp' : 'headstock-face-sym.jpg', knobVol: 'knob-volume.jpg', knobTone: 'knob-tone.jpg', knobSkirt: 'knob-skirt.jpg', label1225: 'label-1225.jpg', labelBPZ: 'label-bpz.jpg' };
 let nLoaded = 0;
 // amp10 (Blake t196u) 10e: the loads start now (network + decode off the critical path) but are awaited only when the guitar is built
 // t857u: TextureLoader.load returns the Texture at once (its image arrives later), so TX[k] exists now and the guitar's geometry + materials are built
