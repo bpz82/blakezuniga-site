@@ -52,6 +52,11 @@
   #mode{position:fixed;top:calc(10px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));z-index:3;font:600 11px/1 "Helvetica Neue",Arial,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#ddd;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.22);border-radius:16px;padding:9px 14px;cursor:pointer}
   @media (max-height:420px){#joy{width:112px;height:112px}}
 </style>
+<script>/* t857u guard (classic script: runs even where the module below cannot). The apps wait for the intro (harness.js reads __zgWordPending) while the main module is still
+   downloading; if the main module cannot start (syntax / import / WebGL error before the word loads) or has not started after 30 s, release them: the old 8 s fallback behaviour. */
+(function () { var W = window; W.__zgWordPending = true; var off = function () { var B = W.__zgBoot; if (!(B && B.wordLoad)) W.__zgWordPending = false; };
+  W.addEventListener('error', function (e) { var T = e.target; if (T === W || (T && T.tagName === 'SCRIPT')) off(); }, true); setTimeout(off, 30000); })();
+</script>
 <link rel="preload" href="assets/fonts/ZunigaMission-Regular-v3.woff2" as="font" type="font/woff2" crossorigin>
 <!-- t857u: three + every addon the main module imports are self-hosted under vendor/three/ (relative URLs: no import map, no third-party CDN); fetched up front -->
 <link rel="modulepreload" href="./vendor/three/build/three.module.min.js">
@@ -1847,6 +1852,7 @@ const zgW = {
 (function zgWordLoad() {
   // intro-polish: the word is alive (loading / waiting for BOOT.ready) until it emits a phase or fails; harness.js and the amp start guards read this
   window.__zgWordPending = true;
+  BOOT.wordLoad = true;   // t857u: the head guard stops watching once the word module is running
   const warn = (e) => {
     if (zgW.warned) return;
     zgW.warned = true;
