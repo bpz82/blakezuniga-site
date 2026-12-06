@@ -2,7 +2,7 @@
 // MEASUREMENT CHANGE for t479u-vv-seo, t495u-bz-seo-ai and t802u-vv-remove-three: harness.js and chrome.css were pinned
 // byte-identical to old baselines. They now must equal the baseline plus EXACTLY the t845u hunks below and nothing else.
 // Every OLD string must occur exactly once in the baseline; any other byte difference still fails.
-// The same hunks are the only copy of these values; the three checks import expectedT845u().
+// The same hunks are the only copy of these values; the three checks import equalsBasePlusT845u().
 export const T845U = {
   'harness.js': [
     ["function maybeShowRing() {\n  if (ringShown || !ring) return;\n  if (revealPhase === 'down' || revealPhase === 'widgets' || revealPhase === 'done') {\n    ring.classList.add('zg-on');\n    ringShown = true;\n    startIntro();\n  }\n}",
