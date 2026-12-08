@@ -72,7 +72,7 @@ if (baseText && newText) {
   const plus = H.reduce((s, h) => s + h.add.length, 0), minus = H.reduce((s, h) => s + h.del.length, 0);
   console.log(`DIFF vs 58fa965: ${H.length} hunks, +${plus} / -${minus} lines (module ${newText.split('\n').length} lines vs 842)`);
   // pt880u RE-PIN (Blake Dec 8 2026: oxblood tokens (--zp-accent -> var(--zp-oxblood), .zp-buy), the trial Join pill (trialLeftLabel / data-trial / tickTrial), the /api/zp-access trial-expiry option). Old pin 55 hunks, +68 / -183.
-  t('the module differs from 58fa965 by exactly the pinned diff summary: 59 hunks, +91 / -186 lines (pt880u re-pin; any other edit changes these numbers: review it)', H.length === 59 && plus === 91 && minus === 186, `${H.length} hunks +${plus} -${minus}`);
+  t('the module differs from 58fa965 by exactly the pinned diff summary: 61 hunks, +131 / -187 lines (pt880u re-pin, then t884u: the book-page headings code; any other edit changes these numbers: review it)', H.length === 61 && plus === 131 && minus === 187, `${H.length} hunks +${plus} -${minus}`);
   // the CSS block: only removals for search / saved / sample, plus the quiet Join button rule and the three .zp-bq lines that lost their .zp-q partner
   const cssA = baseText.slice(baseText.indexOf('export const CSS = `'), baseText.indexOf('/* ---------- pure helpers'));
   const cssB = newText.slice(newText.indexOf('export const CSS = `'), newText.indexOf('/* ---------- pure helpers'));

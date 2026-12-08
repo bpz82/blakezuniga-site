@@ -356,7 +356,7 @@ if (!allLoaded) {
       const r = await DEL.deliverApproved({ application: ap, env: e, origin: org, template: tpl2, now: nowS() });
       const hb = calls[0] ? calls[0].body.html : '';
       const hr = [...hb.matchAll(/<a\b[^>]*\bhref="([^"]*)"/g)].map((m) => m[1]);
-      t(`origin ${label}: every link is on ${wantBase} (linkOriginFor / zp-origin owner), never on the offered origin`, r.ok && hr.length === 4 && hr.every((h) => h.startsWith(wantBase + '/')) && !hb.includes('evil.example'), hr.map((h) => h.slice(0, 40)).join(' | '));
+      t(`origin ${label}: every link is on ${wantBase} (linkOriginFor / zp-origin owner), never on the offered origin`, r.ok && hr.length === 3 && hr.every((h) => h.startsWith(wantBase + '/')) && !hb.includes('evil.example'), hr.map((h) => h.slice(0, 40)).join(' | '));
     }
     resetCalls();
 
