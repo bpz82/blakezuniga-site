@@ -5,9 +5,9 @@
       "file": "amp-chrome.js",
       "pattern": "pointer:\\s*coarse|on[t]ouchstart",
       "count": 2,
-      "reason": "F4 device rule copy in the root amp-chrome.js (F14 duplicate of amp13/amp-chrome.js; step 2 deletion candidate, else step 6).",
+      "reason": "F4 device rule copy in the root amp-chrome.js (F14 duplicate of amp13/amp-chrome.js; step 2 deletion candidate, else step 6). Re-dated Dec 7 2026 per Blake; retire after ZP launch.",
       "ask": "t640u/t646u/t667u",
-      "deleteBy": "2026-12-12",
+      "deleteBy": "2027-03-12",
       "status": "approved Decision 6 (WEBSITE, Blake t667u 1:17 PM ET Dec 1; Claude PASS review-step3-out.md)"
     },
     {
