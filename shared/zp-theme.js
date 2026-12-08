@@ -16,6 +16,9 @@
  *   - font.title (Zuniga Mission, Times fallback) ONLY on titles / headings (h1-h6, or an element marked data-zp-title such as the
  *     ZUNIGA PHILOSOPHY kicker). EVERYTHING else is font.body = exactly 'Times New Roman', Times, serif.
  *   - gold FILLS, thin rules and the 3D title use goldFill; gold TEXT uses goldInk.
+ *   - pt880u (Blake Dec 8): ONE button colour per surface: GOLD on the dark surfaces (landing, apply, the cover sign-in sheet), OXBLOOD on the cream
+ *     surfaces (the notes app, set-password, the pay success page, the Join pop-in, the standalone sign-in page) and in emails. Oxblood has ONE owner:
+ *     OXBLOOD / OXBLOOD_DEEP / ON_OXBLOOD below. onButton = the text colour of the surface's primary button.
  * Readers never re-type a value:
  *   CSS:   var(--zp-<name>) from the ONE <style id="zp-theme-tokens"> installTheme(doc, {surface}) injects (themeCss() is its text),
  *          or themeBlock(selector, surface) for a scoped set (the apply modal);
@@ -39,6 +42,14 @@ export const ZP_FONT = Object.freeze({
 // THE brand gold (= GOLD_TITLE.color in gold-title.js, = ZP_OFFER.brandGold at 425fad4). Every translucent gold is gold(a): built from
 // this one hex, never re-typed (t729u: the 193 typo in t728u came from a re-typed channel). Same string form as 425fad4's hexToRgba.
 const GOLD = '#ffc04d';
+// THE brand oxblood (pt880u, Blake Dec 8 2026: "oxblood on cream, gold on dark"). These three hexes are the values the members notes app already
+// used (zp-member/notes/app/zuniga-philosophy.js --zp-accent, its hover, its on-accent text; zp-app.css): moved here, no new colour. Every solid
+// oxblood in the repo reads them as --zp-oxblood / --zp-oxblood-deep / --zp-on-oxblood (or {{oxblood}} in emails); translucent oxblood is ox(a).
+const OXBLOOD = '#b83a28';
+const OXBLOOD_DEEP = '#9c2f20';
+const ON_OXBLOOD = '#fffaf0';
+const ON_GOLD_DARK = '#1a1205';   // text on the gold submit button of the dark sheet (425fad4 THEME.ink)
+const ox = (a) => { const n = hexToInt(OXBLOOD); return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`; };
 const gold = (a) => { const n = hexToInt(GOLD); return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`; };
 
 // ----- DARK: the black cover and the Apply sheet (425fad4 values; the mix strings are the 425fad4 rgba() / gradient strings) -----
@@ -57,7 +68,11 @@ const DARK = Object.freeze({
     goldInk: GOLD,             // gold TEXT on black (the kicker, the labels, the success heading)
     error: '#ffb3a3',          // error text (425fad4 error)
     hint: GOLD,                // the typo note (425fad4 .zpa-typo colour)
-    onGold: '#1a1205',         // text on the gold submit button (425fad4 THEME.ink)
+    onGold: ON_GOLD_DARK,      // text on the gold submit button (425fad4 THEME.ink)
+    oxblood: OXBLOOD,          // pt880u: the brand oxblood (same value in every set; buttons on CREAM surfaces use it, dark surfaces keep gold)
+    oxbloodDeep: OXBLOOD_DEEP, // its hover / pressed value
+    onOxblood: ON_OXBLOOD,     // text on an oxblood button
+    onButton: ON_GOLD_DARK,    // text on THIS surface's primary button (dark surface: the gold button)
     shadow: '#000000',         // warm/black shadow ink (used translucent in the mix tokens)
   }),
   mix: Object.freeze({
@@ -71,6 +86,7 @@ const DARK = Object.freeze({
     inputBorder: gold(0.3),
     focusRing: gold(0.2),                                                           // 425fad4 `0 0 0 3px ga(.2)`
     chipBg: gold(0.12),
+    submitBorder: GOLD,        // pt880u: the border of a submit-style button (the chat Send): gold on dark, oxblood on cream
     submitBg: `linear-gradient(135deg,#fff1bd 0%,${GOLD} 45%,#9c6d1c 100%)`,
     submitShadow: `0 10px 26px ${gold(0.22)}`,
     submitSheen: 'rgba(255,255,255,.6)',
@@ -107,6 +123,10 @@ const LIGHT = Object.freeze({
     error: '#a3281b',          // error text
     hint: '#3f3930',           // the typo note
     onGold: '#1d1a16',         // text on the gold button
+    oxblood: OXBLOOD,          // pt880u: the brand oxblood (primary buttons on cream surfaces)
+    oxbloodDeep: OXBLOOD_DEEP, // its hover / pressed value
+    onOxblood: ON_OXBLOOD,     // text on an oxblood button
+    onButton: ON_OXBLOOD,      // text on THIS surface's primary button (light surface: the oxblood button)
     shadow: '#3b2a17',         // warm shadow ink (translucent in the mix tokens)
   }),
   mix: Object.freeze({
@@ -120,13 +140,14 @@ const LIGHT = Object.freeze({
     inputBorder: '#e3dccb',
     focusRing: gold(0.28),
     chipBg: gold(0.16),
-    submitBg: GOLD,
-    submitShadow: `0 8px 22px ${gold(0.3)}, inset 0 -2px 0 rgba(59,42,23,.14)`,
+    submitBorder: OXBLOOD,
+    submitBg: OXBLOOD,         // pt880u: primary buttons on cream are oxblood (were gold)
+    submitShadow: `0 8px 22px ${ox(0.3)}, inset 0 -2px 0 rgba(59,42,23,.14)`,
     submitSheen: 'rgba(255,255,255,.55)',
-    pillBg: GOLD,
-    pillBorder: GOLD,
-    pillHoverBg: GOLD,
-    pillHoverBorder: '#7a5810',
+    pillBg: OXBLOOD,           // pt880u: the Join pop-in pills on cream (were gold)
+    pillBorder: OXBLOOD,
+    pillHoverBg: OXBLOOD_DEEP,
+    pillHoverBorder: OXBLOOD_DEEP,
     pillShadow: '0 6px 18px rgba(59,42,23,.16)',
     vignette: 'radial-gradient(ellipse farthest-corner at 50% 50%, transparent 55%, rgba(59,42,23,.16) 100%)',
     grainOpacity: '0.18',

@@ -21,6 +21,7 @@
 import { validateSubmission, VALIDATION_MESSAGES, ZP_APPLY_LIMITS } from '../../shared/zp-apply-validate.js';
 import { checkEmail } from '../../shared/zp-email-check.js';
 import { ZP_MAIL } from '../../shared/zp-mail.js';
+import { highlightQuote } from '../_lib/zp-highlight-alt.js';
 import { sendReady, loadTemplateFromAssets, deliverApplicationReceived, deliverOwnerNotice } from '../../shared/zp-deliver.js';
 import { saveApplication } from '../../shared/zp-applications.js';
 import { TEMPLATE_PATH } from '../../emails/zp-application-received.render.mjs';
@@ -124,6 +125,7 @@ async function handlePost(request, env) {
     applicant: { email: v.email, name: v.name || '' },
     env,
     template,
+    highlightText: await highlightQuote(),   // pt880u: the quote for the img alt, from the PRIVATE library (never in a site file)
   });
   if (!out.ok) return reply(503, { ok: false, error: COPY.tryAgain });
   const application = { id: saved.id, name: v.name, email: v.email, phone: v.phone, paragraph: v.paragraph, createdAt: new Date(now * 1000).toISOString() };

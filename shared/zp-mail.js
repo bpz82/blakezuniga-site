@@ -26,9 +26,12 @@
  *   sending false, live true     -> refused.
  *
  * sendMail(msg, env, { fetchImpl? }) -> { ok:true, status, id? } | { ok:false, status?, error }
- *   msg   { to: [one address], subject, html, text?, idempotencyKey }
+ *   msg   { to: [one address], subject, html, text?, idempotencyKey, replyTo?, scheduledAt? }
+ *         replyTo (pt880u)     ONE address (a string), checkEmail + CRLF guard, sent as the provider's "reply_to". Absent = no reply_to key.
+ *         scheduledAt (pt880u) ISO-8601 time (a string or a Date) at most ZP_MAIL.maxScheduleDays ahead; sent as "scheduled_at" (Resend scheduled send,
+ *                              free plan). The returned id can be cancelled with cancelScheduled() below.
  *   error is a short generic code, never the key, the body or an address: not_sending, live_not_ready, key_missing, recipients,
- *         address, recipient_not_allowed, header, subject, body, sandbox_recipient, domain_unverified, rate_limited,
+ *         address, recipient_not_allowed, header, subject, body, schedule, sandbox_recipient, domain_unverified, rate_limited,
  *         provider_error, timeout, network_error.
  *   The key is read from env at call time. It is never stored in a module variable and never logged. No retries.
  */
@@ -60,6 +63,7 @@ export const ZP_MAIL = Object.freeze({
   maxSubjectChars: 200,
   maxHtmlBytes: 100 * 1024,
   maxTextBytes: 20 * 1024,
+  maxScheduleDays: 30,                         // pt880u: a scheduled send is refused beyond this (the free plan's scheduling window)
   maxErrorReadChars: 2048,                     // the provider's error body is read to classify it, never echoed
 });
 
@@ -110,8 +114,23 @@ export async function sendMail(msg, env, opts = {}) {
   if (typeof text !== 'string' || new TextEncoder().encode(text).length > ZP_MAIL.maxTextBytes) return fail('body');
   if (typeof msg.idempotencyKey !== 'string' || !IDEM_RE.test(msg.idempotencyKey)) return fail('header');
 
+  // pt880u: an optional Reply-To (ONE checked address) and an optional scheduled send. Both are checked BEFORE the fetch like everything above.
+  let replyTo;
+  if (msg.replyTo !== undefined) {
+    if (typeof msg.replyTo !== 'string' || CRLF_RE.test(msg.replyTo)) return fail('header');
+    const rc = checkEmail(msg.replyTo);
+    if (!rc.ok) return fail('address');
+    replyTo = rc.email;
+  }
+  let scheduledAt;
+  if (msg.scheduledAt !== undefined) {
+    const d = msg.scheduledAt instanceof Date ? msg.scheduledAt : typeof msg.scheduledAt === 'string' && !CRLF_RE.test(msg.scheduledAt) ? new Date(msg.scheduledAt) : null;
+    const ms = d ? d.getTime() : NaN;
+    if (!Number.isFinite(ms) || ms <= Date.now() || ms > Date.now() + ZP_MAIL.maxScheduleDays * 86400 * 1000) return fail('schedule');
+    scheduledAt = d.toISOString();
+  }
   const from = ZP_MAIL.live ? ZP_MAIL.fromLive : ZP_MAIL.fromSandbox;
-  const body = JSON.stringify({ from, to: [c.email], subject, html, ...(text ? { text } : {}) });
+  const body = JSON.stringify({ from, to: [c.email], subject, html, ...(text ? { text } : {}), ...(replyTo ? { reply_to: replyTo } : {}), ...(scheduledAt ? { scheduled_at: scheduledAt } : {}) });
   const doFetch = opts.fetchImpl || ((u, i) => fetch(u, i));   // the ONE fetch in the repo for mail
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), ZP_MAIL.timeoutMs);
@@ -138,6 +157,27 @@ export async function sendMail(msg, env, opts = {}) {
     if (status === 403) return fail(/own email|testing emails/i.test(errText) ? 'sandbox_recipient' : 'domain_unverified', status);
     if (status === 429) return fail('rate_limited', status);
     return fail('provider_error', status);
+  } catch (e) {
+    return fail(e && e.name === 'AbortError' ? 'timeout' : 'network_error');
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// pt880u: cancel ONE scheduled send (POST <apiUrl>/<id>/cancel). Same guards as sendMail (the switch, live readiness, key shape); the id must be a
+// plain provider id. Best effort by design: never throws, returns { ok:true, status } | { ok:false, status?, error } with a short generic code.
+export async function cancelScheduled(id, env, opts = {}) {
+  if (!ZP_MAIL.sending) return fail('not_sending');
+  if (ZP_MAIL.live && typeof ZP_MAIL.fromLive !== 'string') return fail('live_not_ready');
+  const key = env && typeof env === 'object' ? env[ZP_MAIL.envKeyName] : undefined;
+  if (!keyLooksOk(key)) return fail('key_missing');
+  if (typeof id !== 'string' || !/^[A-Za-z0-9_-]{1,100}$/.test(id)) return fail('header');
+  const doFetch = opts.fetchImpl || ((u, i) => fetch(u, i));   // the same ONE fetch path as sendMail
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), ZP_MAIL.timeoutMs);
+  try {
+    const res = await doFetch(ZP_MAIL.apiUrl + '/' + id + '/cancel', { method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }, body: '{}', signal: ctrl.signal });
+    return res.status >= 200 && res.status < 300 ? { ok: true, status: res.status } : fail(res.status === 429 ? 'rate_limited' : 'provider_error', res.status);
   } catch (e) {
     return fail(e && e.name === 'AbortError' ? 'timeout' : 'network_error');
   } finally {

@@ -1,0 +1,29 @@
+PASS password box (hidden dots) computes Times New Roman: #zpn-pw-new  ["Times New Roman", Times, serif]
+PASS password box (hidden dots) computes Times New Roman: #zpn-pw-confirm  ["Times New Roman", Times, serif]
+PASS password boxes stay 16px
+PASS the show/hide eye is on both password boxes  [eyes 2]
+PASS after the eye: both boxes are type=text (shown)  [["text","text"]]
+PASS password SHOWN via the eye computes Times New Roman: #zpn-pw-new  ["Times New Roman", Times, serif 16px]
+PASS password SHOWN via the eye computes Times New Roman: #zpn-pw-confirm  ["Times New Roman", Times, serif 16px]
+PASS Ask tab opened, bar NOT tapped: data-bar is open  [data-bar=open]
+PASS Ask tab opened, bar NOT tapped: the suggestion chips are visible  [chips 10, visible 10]
+PASS Ask tab opened, bar NOT tapped: the chip row is rolling (scrollLeft increases over ~1 s)  [scrollLeft 10.0 -> 25.0 -> 40.0, data-marquee=on]
+PASS Ask tab opened: the input is NOT focused (no phone keyboard)
+PASS suggestion chips compute Times New Roman  ["Times New Roman", Times, serif]
+PASS chips keep 13px, uppercase, letter-spacing .08em
+PASS leave the Ask tab and come back before asking: still open, chips visible and rolling  [data-bar=open scrollLeft 10.0 -> 37.0]
+PASS after the first question: data-bar is talk  [talk]
+PASS after the first question: the bar computes position fixed  [fixed]
+PASS after the first question: the bar bottom edge is at the viewport bottom (<= 4 px)  [bottom 844.0 of 844]
+PASS after the first question: the bar is centred in the page column and inside the viewport  [18.0..372.0]
+PASS after the first question: the suggested chips are hidden and not rolling  [hidden true, data-marquee off]
+PASS the answer makes the page taller than the viewport (the scroll test is real)  [scrollHeight 2604]
+PASS page scrolled down: scrollY really changed  [scrollY 0 -> 500 -> 1760]
+PASS scrolling down: the bar is still fixed with its bottom edge at the viewport bottom (top, middle and end of the page)  [844.0 / 844.0 / 844.0]
+PASS end of the page: the last answer, the privacy line and the Beta mark are all above the bar (nothing hidden behind it)  [bar top 782.0, last answer 625.0, privacy 663.8, beta 686.3]
+PASS no sideways scroll in talk  [scrollWidth 390]
+PASS no page errors on the notes page
+PASS standalone /zp-chat/ default layout untouched: no data-bar, no chip row
+PASS no request left the local server
+
+PASS proof-zp-ask-tweaks-t868u: 27 passed, 0 failed

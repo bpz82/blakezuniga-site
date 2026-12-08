@@ -534,9 +534,9 @@ body.zpc-page > main {
   font-family: var(--zpc-ui);
   font-size: 17px;
   letter-spacing: 0.06em;
-  color: var(--zp-on-gold);
+  color: var(--zp-on-button);
   background: var(--zp-submit-bg);
-  border: 1px solid var(--zpc-gold);
+  border: 1px solid var(--zp-submit-border);
   border-radius: 999px;
   cursor: pointer;
   touch-action: manipulation;

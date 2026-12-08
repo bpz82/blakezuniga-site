@@ -92,11 +92,22 @@ async function passwordState() {
 // ---- t803u: the notebook (three tabs) ----
 async function startNotebook() {
   let paid = false;
+  let trialEndsAt = null;                                              // pt880u: ms, the SERVER's trial expiry (never computed here)
   try {
     const r = await fetch('/api/zp-session', { cache: 'no-store', credentials: 'same-origin' });
     const j = r.status === 200 ? await r.json() : null;
     paid = !!(j && j.member === true && j.kind === 'member');
+    if (j && j.member === true && j.kind === 'trial' && Number.isFinite(j.expiresAt)) trialEndsAt = j.expiresAt;
   } catch (_) { paid = false; }                                        // cannot tell: keep Join (the 24 h visitor's view)
+  if (!paid && trialEndsAt === null) {
+    // the 24 h trial lives in the acceptance cookie, which /api/zp-session does not read; /api/zp-access verifies it and returns its real expiry (the token's exp)
+    try {
+      const r = await fetch('/api/zp-access', { cache: 'no-store', credentials: 'same-origin' });
+      const j = r.status === 200 ? await r.json() : null;
+      const t = j && j.ok === true && typeof j.expiresAt === 'string' ? Date.parse(j.expiresAt) : NaN;
+      if (Number.isFinite(t)) trialEndsAt = t;
+    } catch (_) { trialEndsAt = null; }                                // unknown: the plain Join, never a made-up countdown
+  }
   const app = $('zp-app');
   app.hidden = false;
   const opts = {
@@ -104,7 +115,7 @@ async function startNotebook() {
     hash: true,
     mountAsk: (host) => import('../../shared/zp-chat-ui.js').then(({ mount }) => mount(host, { header: false, layout: 'bar' })).catch(() => { /* the notebook still works without the chat */ }),
   };
-  if (!paid) opts.onJoin = openJoin;
+  if (!paid) { opts.onJoin = openJoin; if (trialEndsAt !== null) opts.trialEndsAt = trialEndsAt; }
   try {
     const { mountZunigaPhilosophy } = await import('./app/zuniga-philosophy.js');
     mountZunigaPhilosophy(app, opts);

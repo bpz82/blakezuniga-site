@@ -56,7 +56,8 @@ p { margin: 0 0 14px; }
   cursor: pointer;
   touch-action: manipulation;
 }
-.zpm-btn.zpm-primary { border-color: var(--zp-gold-ink); color: var(--zp-gold-ink); }
+.zpm-btn.zpm-primary { border-color: var(--zp-oxblood); background: var(--zp-oxblood); color: var(--zp-on-oxblood); }
+.zpm-btn.zpm-primary:hover { background: var(--zp-oxblood-deep); border-color: var(--zp-oxblood-deep); }
 .zpm-btn:disabled { opacity: 0.5; cursor: default; }
 .zpm-btn:focus-visible, a:focus-visible { outline: 2px solid var(--zp-ink); outline-offset: 3px; }
 a { color: var(--zp-gold-ink); }
@@ -126,6 +127,6 @@ body[data-page="notes"] main.zpn { max-width: 1180px; padding: 20px 16px 32px; }
 .zpn-pw h2 { margin: 0 0 14px; font-weight: 400; font-size: 26px; line-height: 1.15; color: var(--zp-ink-strong); text-align: center; }   /* body face (Times): the Mission face stays on the one page title */
 .zpn-pw-step[hidden] { display: none; }
 .zpn-pw-step label { display: block; margin: 12px 0 6px; font-size: 15px; color: var(--zp-gold-ink); }
-.zpn-pw-go { display: block; width: 100%; min-height: 50px; margin: 16px 0 0; border: 0; border-radius: 999px; background: var(--zp-submit-bg); color: var(--zp-on-gold); font: 18px var(--zp-font-body); cursor: pointer; box-shadow: var(--zp-submit-shadow); }
+.zpn-pw-go { display: block; width: 100%; min-height: 50px; margin: 16px 0 0; border: 0; border-radius: 999px; background: var(--zp-submit-bg); color: var(--zp-on-button); font: 18px var(--zp-font-body); cursor: pointer; box-shadow: var(--zp-submit-shadow); }
 .zpn-pw-go:disabled { opacity: .8; cursor: default; }
 .zpn-pw-msg { margin: 10px 2px 0; min-height: 1.4em; font-size: 15px; line-height: 1.4; text-align: center; color: var(--zp-error); }

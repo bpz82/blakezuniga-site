@@ -1,0 +1,253 @@
+
+== G8 facts: the highlight count is still 2346 and equals the library
+PASS library data readable: /workspace/zp-chat-private/zp-test-site-stage-c/zp-chat-data/notes-library.json  [34 books]
+PASS library total = 2346 highlights (34 books)  [2346 notes, 34 books]
+PASS landing copy owner zp-fit.js COPY_LINES[2] is "2346 highlights from almost 40 books." (one owner, equals the library total)  [2346 highlights from almost 40 books.]
+PASS static first paint zuniga-philosophy/index.html carries the same line
+
+== G2 Email 1: reply sentence, subject, Reply-To, highlight picture
+FAIL Email 1: the reply sentence comes immediately after "...you may get a call, text or email."  ["If he has any questions regarding your submission, you may get a call, text or email."]
+FAIL Email 1: the reply sentence has the same paragraph styling (it sits inside the same <p>)
+FAIL Email 1 subject is exactly "We received your Zuniga Philosophy application" (one owner: the render module)  [Zuniga Philosophy]
+FAIL Email 1: an <img> of the highlight with an absolute https src ending in the PNG path
+FAIL Email 1: highlight alt carries the quote and Rockefeller  [undefined]
+FAIL Email 1: highlight img width attribute 560, max-width:100%, height:auto, display:block
+FAIL Email 1: the picture sits under the body text and above the signature  [-1 < -1 < 3343]
+FAIL Email 1: the plain-text part carries the reply sentence too
+FAIL emails/zp-highlight.mjs HIGHLIGHT: text equals Blake's quote verbatim  [missing]
+FAIL HIGHLIGHT text/title/author equal the library data (book 38-letters-from-rockefeller-to-his-son, note ...-n0005)  [A fundamental truth: as long as you work hard enough, you will succeed.]
+FAIL the PNG exists at the static path and is a PNG
+FAIL the PNG is 2x: natural width >= 2 x the displayed 560 (>= 1120 px)
+FAIL the PNG is small: under 250 KB
+FAIL the PNG sits under emails/img/ (served by Pages; not functions/ or zp-chat-data/)
+FAIL the reproducible tool exists: tools/build-zp-email-highlight.mjs exports cardHtml()
+FAIL zp-apply (default owner, preview link origin): Email 1 went to the applicant with the exact subject  [status 200 mails Zuniga Philosophy | New Zuniga Philosophy application: Alex]
+FAIL zp-apply (default owner, preview link origin): reply_to = the owner address (bpz82bear@gmail.com) from shared/zp-owner.js
+FAIL zp-apply (default owner, preview link origin): the highlight img src is on the link origin https://zp.bz-zp-preview.pages.dev
+FAIL zp-apply (owner override var, live link origin): Email 1 went to the applicant with the exact subject  [status 200 mails Zuniga Philosophy | New Zuniga Philosophy application: Alex]
+FAIL zp-apply (owner override var, live link origin): reply_to = the owner address (delivered@resend.dev) from shared/zp-owner.js
+FAIL zp-apply (owner override var, live link origin): the highlight img src is on the link origin https://zp.blakezuniga.com
+FAIL sendMail(replyTo) sends Resend reply_to with the one checked address
+FAIL sendMail(replyTo): CRLF / bad address / two addresses are refused BEFORE any fetch  [[null,null,null]]
+PASS sendMail without replyTo sends no reply_to key (other emails unchanged)
+
+== G3 Email 2: the trial is the one big button, pay options underneath
+FAIL Email 2: the FIRST button is "Start your 24-hour trial" (the 24 comes from the offer owner)  [Join Monthly - $100 | Join Lifetime - $500]
+FAIL Email 2: the trial button links to the existing trial link
+FAIL Email 2: the two pay buttons are still there, AFTER it, with their existing labels and links  [Join Monthly - $100 | Join Lifetime - $500]
+FAIL Email 2: all three buttons are oxblood (the theme owner value, not black)  [#1d1a16,#1d1a16]
+PASS Email 2: the paragraph copy is unchanged ("24 hour link", "The buttons below let you pay in just a few clicks.")
+FAIL Email 2: the button table is full width (width="100%") and table-based (email-client safe)
+
+== G4 / G1 sources (no retyped numbers)
+FAIL COPY.count renders "${n} / ${min} minimum": 12 -> "12 / 50 minimum"  [12 / 50]
+FAIL apply form builds the price line from the owners (ZP_PRICE.monthlyUsd / lifetimeUsd, ZP_OFFER.trialHours): no 100 / 500 / 24 literal  [no priceLine]
+
+== G5 colour owner
+FAIL THE oxblood: #b83a28 / #9c2f20 are typed ONLY in shared/zp-theme.js (and the generated static token nodes the splice tool writes)  [zp-member/notes/app/zp-app.css:b83a28, zp-member/notes/app/zp-app.css:9c2f20, zp-member/notes/app/zuniga-philosophy.js:b83a28, zp-member/notes/app/zuniga-philosophy.js:9c2f20]
+FAIL theme owner has oxblood #b83a28, deep #9c2f20, on-oxblood #fffaf0 in every surface (existing values, no new colour)
+FAIL button text on oxblood is readable: contrast >= 4.5:1  [ratio 0.00]
+INFO contrast on-gold/gold 11.39, on-oxblood/oxblood 0.00
+
+== G7 hour-20 trial-ending email + schedule / cancel
+FAIL trial-ending subject is exactly "Your Zuniga Philosophy trial ends tonight"
+FAIL trial-ending: two buttons "$100 monthly" and "$500 lifetime" with the same signed pay links as Email 2
+FAIL trial-ending: both buttons are oxblood
+FAIL trial-ending says monthly can be cancelled anytime
+FAIL trial-ending says the trial ends in about 4 hours
+FAIL trial-ending uses the same hero + signature + paper/ink header as Email 2 (same structure)
+PASS approve: Email 2 still goes out  [status 200]
+FAIL approve: exactly ONE trial-ending send is made (a scheduled send through the one mail fetch)  [n=0]
+FAIL scheduled_at = trial expiry minus 4 hours (approve time + 24h - 4h = +20h), ISO 8601  [got undefined want 2026-12-09T14:33:41.000Z]
+FAIL the trial-ending send has the owner as reply_to and the applicant as recipient
+FAIL stable Idempotency-Key "zp-trial-ending:" + the application id  [undefined]
+PASS the 24-hour token itself is unchanged: the Email 2 link token has iat = approve time and exp = iat + 24h  [{"v":1,"k":"invite","h":"c53649baf0e86070","n":"Alex","iat":1796754821,"exp":1796841221}]
+FAIL the returned email id is stored (KV key trialrem:<email>, field id)  [null]
+FAIL a second approve does NOT schedule another trial-ending email (the first one did)  [n=0]
+FAIL webhook: a payment for that email cancels the scheduled send (POST /emails/<stored id>/cancel), webhook still 200  [status 200 cancels ]
+FAIL webhook: a cancel that throws is swallowed (best effort): the cancel WAS attempted and the webhook still answers 200  [tried 0 status 200]
+FAIL a person who has already paid at approve time gets NO trial-ending email (while an unpaid one does)
+FAIL test clock ZP_TRIAL_REMIND_TEST_S="90" -> scheduled_at = approve + 90 s
+FAIL test clock ZP_TRIAL_REMIND_TEST_S="5" -> scheduled_at = approve + 5 s
+FAIL test clock ZP_TRIAL_REMIND_TEST_S="0" -> ignored (exp - 4h)
+FAIL test clock ZP_TRIAL_REMIND_TEST_S="-5" -> ignored (exp - 4h)
+FAIL test clock ZP_TRIAL_REMIND_TEST_S="abc" -> ignored (exp - 4h)
+FAIL test clock ZP_TRIAL_REMIND_TEST_S="1.5" -> ignored (exp - 4h)
+FAIL test clock ZP_TRIAL_REMIND_TEST_S="999999" -> ignored (exp - 4h)
+FAIL test clock ZP_TRIAL_REMIND_TEST_S="" -> ignored (exp - 4h)
+PASS production stage script does not set ZP_TRIAL_REMIND_TEST_S
+FAIL the NAME ZP_TRIAL_REMIND_TEST_S is typed in ONE file outside checks/ (shared/zp-trial-reminder.js)
+FAIL ZP_TRIAL_REMIND_TEST_S appears in exactly one source file outside checks/
+
+== G1 + G4 + G5(dark) apply form, 390x844 and 375x667
+PASS [390] the consent line is still there, unchanged
+FAIL [390] the price line sits DIRECTLY after the consent line, text exactly "$100 a month or $500 for life. Approved applicants get 24 hours free first."  [null]
+FAIL [390] price line computes the SAME font, size, line-height, colour and alignment as the consent line  [null]
+FAIL [390] counter after typing 12 characters reads "12 / 50 minimum"  [12 / 50]
+FAIL [390] counter keeps live progress: 60 characters -> "60 / 50 minimum"
+FAIL [390] counter empty -> "0 / 50 minimum"
+PASS [390] field order unchanged: Phone, Email, Name, paragraph
+PASS [390] the apply sheet has no sideways overflow and stays inside the viewport  [{"sh":656,"ch":656,"sw":366,"cw":366,"top":107.65814208984375,"bottom":756.5392456054688,"vh":844}]
+PASS [390] 390x844: the whole sheet (price line included) fits without inner scrolling  [scrollHeight 656 clientHeight 656]
+PASS [390] the Submit button is reachable inside the viewport  [{"top":621.6255493164062,"bottom":673.0624389648438,"vh":844}]
+PASS dark apply sheet: the submit button is gold (the gold owner value is in its background)  [linear-gradient(135deg, rgb(255, 241, 189) 0%, rgb(255, 192, 77) 45%, rgb(156, 109, 28) 100%)|rgba(0, 0, 0, 0)]
+PASS [390] no page errors
+PASS [375] the consent line is still there, unchanged
+FAIL [375] the price line sits DIRECTLY after the consent line, text exactly "$100 a month or $500 for life. Approved applicants get 24 hours free first."  [null]
+FAIL [375] price line computes the SAME font, size, line-height, colour and alignment as the consent line  [null]
+FAIL [375] counter after typing 12 characters reads "12 / 50 minimum"  [12 / 50]
+FAIL [375] counter keeps live progress: 60 characters -> "60 / 50 minimum"
+FAIL [375] counter empty -> "0 / 50 minimum"
+PASS [375] field order unchanged: Phone, Email, Name, paragraph
+PASS [375] the apply sheet has no sideways overflow and stays inside the viewport  [{"sh":656,"ch":643,"sw":351,"cw":351,"top":27.254150390625,"bottom":662.4376220703125,"vh":667}]
+INFO 375x667 sheet: scrollHeight 656 clientHeight 643 (inner scroll yes)
+PASS [375] the Submit button is reachable inside the viewport  [{"top":526.7014770507812,"bottom":578.1380004882812,"vh":667}]
+PASS [375] no page errors
+PASS dark sign-in sheet (landing cover): the submit button is gold  [linear-gradient(135deg, rgb(255, 241, 189) 0%, rgb(255, 192, 77) 45%, rgb(156, 109, 28) 100%)|rgba(0, 0, 0, 0)]
+INFO landing "Apply for Access" pill computes rgba(14, 14, 18, 0.58) / rgb(255, 255, 255) (dark glass, NOT gold; left unchanged, see report)
+
+== G5 oxblood on cream surfaces
+FAIL set-password button is the oxblood owner value  [rgb(184, 58, 40)]
+FAIL pay success page: "Open the notes" button is filled with the oxblood owner value  [{"backgroundColor":"rgba(0, 0, 0, 0)","color":"rgb(122, 88, 16)"}]
+FAIL pay success button text is the on-oxblood colour (readable)  [rgb(122, 88, 16)]
+FAIL standalone cream sign-in page: the Sign in button is oxblood  [{"backgroundColor":"rgb(255, 192, 77)","color":"rgb(29, 26, 22)"}]
+FAIL Join pop-in: BOTH buttons (monthly, lifetime) are oxblood, not gold  [["rgb(255, 192, 77)","rgb(255, 192, 77)"]]
+FAIL Join pop-in: button text is the on-oxblood colour and the labels are unchanged  [["Join Monthly - $100","Join Lifetime - $500"]]
+PASS Join pop-in: buttons keep their size (>= 44px tall)  [[44,44]]
+
+== G6 Join pill with trial hours left
+FAIL trial user (canned expiresAt 19.5 h ahead): the Join control reads "JOIN · 19 HRS LEFT"  [JOIN]
+FAIL the pill is filled oxblood, text readable  [{"backgroundColor":"rgba(0, 0, 0, 0)","color":"rgb(42, 34, 29)","borderRadius":"999px","minHeight":"32px"}]
+FAIL the tap target is at least 44px tall  [{"h":32,"w":52.390625}]
+PASS the pill fits the 390px screen (no horizontal overflow of the header)
+FAIL the pill is live: after the clock advances 2 hours it reads "JOIN · 17 HRS LEFT"  [JOIN]
+FAIL under one hour it shows minutes (about 30 min left -> "JOIN · 30 MIN LEFT")  [JOIN]
+FAIL minutes update with the clock (+20 min -> about 10 min left)  [JOIN]
+PASS never negative: after the trial end the label has no minus sign and no "LEFT" count  [JOIN]
+PASS tapping the pill still opens the existing Join pop-in
+PASS no page errors on the trial pill page
+FAIL a different server expiresAt (3.4 h) -> "JOIN · 3 HRS LEFT" (nothing assumes 24 h client-side)  [JOIN]
+FAIL 42 minutes left -> "JOIN · 42 MIN LEFT" (or 41 if a second ticked)  [JOIN]
+FAIL a session of kind trial (expiresAt from /api/zp-session) also shows the countdown  [JOIN]
+PASS paid member: no countdown anywhere (and no Join, as today)  [{"join":false,"left":false}]
+PASS no server expiry known: the control stays the plain Join (never a made-up countdown)  [JOIN]
+
+== G2/G3/G7 email renders in a browser (390 phone and 1440 desktop) + the highlight card
+PASS email1 renders at 390px (served, no unfilled tokens)  [200]
+PASS email1 390: no sideways scroll
+FAIL email1 390: the highlight picture loads and is shown crisp (natural width >= 2x displayed width)  [null]
+PASS email1 renders at 1440px (served, no unfilled tokens)  [200]
+PASS email1 1440: no sideways scroll
+FAIL email1 1440: the highlight picture loads and is shown crisp (natural width >= 2x displayed width)  [null]
+PASS email2 renders at 390px (served, no unfilled tokens)  [200]
+PASS email2 390: no sideways scroll
+FAIL email2 390: the trial button is full width of the content column (>= 95%)  [{"text":"Join Monthly - $100","w":342,"h":52,"fs":18,"cw":390,"bg":"rgb(29, 26, 22)"}]
+FAIL email2 390: the pay buttons are smaller than the trial button (font and height)  [[[18,52],[18,52]]]
+FAIL email2 390: all button fills compute to the oxblood owner value  [["rgb(29, 26, 22)","rgb(29, 26, 22)"]]
+PASS email2 renders at 1440px (served, no unfilled tokens)  [200]
+PASS email2 1440: no sideways scroll
+FAIL email2 1440: the trial button is full width of the content column (>= 95%)  [{"text":"Join Monthly - $100","w":234.515625,"h":52,"fs":18,"cw":600,"bg":"rgb(29, 26, 22)"}]
+FAIL email2 1440: the pay buttons are smaller than the trial button (font and height)  [[[18,52],[18,52]]]
+FAIL email2 1440: all button fills compute to the oxblood owner value  [["rgb(29, 26, 22)","rgb(29, 26, 22)"]]
+FAIL email3 390 (ran without throwing)  [page.goto: net::ERR_HTTP_RESPONSE_CODE_FAILURE at http://127.0.0.1:43109/__t880u/email3.html]
+FAIL email3 1440 (ran without throwing)  [page.goto: net::ERR_HTTP_RESPONSE_CODE_FAILURE at http://127.0.0.1:43109/__t880u/email3.html]
+FAIL highlight card (ran without throwing)  [page.goto: net::ERR_HTTP_RESPONSE_CODE_FAILURE at http://127.0.0.1:43109/__t880u/card.html]
+FAIL no request left the machine (only 127.0.0.1 was contacted)  [https://cdn.jsdelivr.net]
+
+FAIL proof-zp-prelaunch-t880u: 37 passed, 95 failed
+FAILED ROWS:
+ - Email 1: the reply sentence comes immediately after "...you may get a call, text or email."
+ - Email 1: the reply sentence has the same paragraph styling (it sits inside the same <p>)
+ - Email 1 subject is exactly "We received your Zuniga Philosophy application" (one owner: the render module)
+ - Email 1: an <img> of the highlight with an absolute https src ending in the PNG path
+ - Email 1: highlight alt carries the quote and Rockefeller
+ - Email 1: highlight img width attribute 560, max-width:100%, height:auto, display:block
+ - Email 1: the picture sits under the body text and above the signature
+ - Email 1: the plain-text part carries the reply sentence too
+ - emails/zp-highlight.mjs HIGHLIGHT: text equals Blake's quote verbatim
+ - HIGHLIGHT text/title/author equal the library data (book 38-letters-from-rockefeller-to-his-son, note ...-n0005)
+ - the PNG exists at the static path and is a PNG
+ - the PNG is 2x: natural width >= 2 x the displayed 560 (>= 1120 px)
+ - the PNG is small: under 250 KB
+ - the PNG sits under emails/img/ (served by Pages; not functions/ or zp-chat-data/)
+ - the reproducible tool exists: tools/build-zp-email-highlight.mjs exports cardHtml()
+ - zp-apply (default owner, preview link origin): Email 1 went to the applicant with the exact subject
+ - zp-apply (default owner, preview link origin): reply_to = the owner address (bpz82bear@gmail.com) from shared/zp-owner.js
+ - zp-apply (default owner, preview link origin): the highlight img src is on the link origin https://zp.bz-zp-preview.pages.dev
+ - zp-apply (owner override var, live link origin): Email 1 went to the applicant with the exact subject
+ - zp-apply (owner override var, live link origin): reply_to = the owner address (delivered@resend.dev) from shared/zp-owner.js
+ - zp-apply (owner override var, live link origin): the highlight img src is on the link origin https://zp.blakezuniga.com
+ - sendMail(replyTo) sends Resend reply_to with the one checked address
+ - sendMail(replyTo): CRLF / bad address / two addresses are refused BEFORE any fetch
+ - Email 2: the FIRST button is "Start your 24-hour trial" (the 24 comes from the offer owner)
+ - Email 2: the trial button links to the existing trial link
+ - Email 2: the two pay buttons are still there, AFTER it, with their existing labels and links
+ - Email 2: all three buttons are oxblood (the theme owner value, not black)
+ - Email 2: the button table is full width (width="100%") and table-based (email-client safe)
+ - COPY.count renders "${n} / ${min} minimum": 12 -> "12 / 50 minimum"
+ - apply form builds the price line from the owners (ZP_PRICE.monthlyUsd / lifetimeUsd, ZP_OFFER.trialHours): no 100 / 500 / 24 literal
+ - THE oxblood: #b83a28 / #9c2f20 are typed ONLY in shared/zp-theme.js (and the generated static token nodes the splice tool writes)
+ - theme owner has oxblood #b83a28, deep #9c2f20, on-oxblood #fffaf0 in every surface (existing values, no new colour)
+ - button text on oxblood is readable: contrast >= 4.5:1
+ - trial-ending subject is exactly "Your Zuniga Philosophy trial ends tonight"
+ - trial-ending: two buttons "$100 monthly" and "$500 lifetime" with the same signed pay links as Email 2
+ - trial-ending: both buttons are oxblood
+ - trial-ending says monthly can be cancelled anytime
+ - trial-ending says the trial ends in about 4 hours
+ - trial-ending uses the same hero + signature + paper/ink header as Email 2 (same structure)
+ - approve: exactly ONE trial-ending send is made (a scheduled send through the one mail fetch)
+ - scheduled_at = trial expiry minus 4 hours (approve time + 24h - 4h = +20h), ISO 8601
+ - the trial-ending send has the owner as reply_to and the applicant as recipient
+ - stable Idempotency-Key "zp-trial-ending:" + the application id
+ - the returned email id is stored (KV key trialrem:<email>, field id)
+ - a second approve does NOT schedule another trial-ending email (the first one did)
+ - webhook: a payment for that email cancels the scheduled send (POST /emails/<stored id>/cancel), webhook still 200
+ - webhook: a cancel that throws is swallowed (best effort): the cancel WAS attempted and the webhook still answers 200
+ - a person who has already paid at approve time gets NO trial-ending email (while an unpaid one does)
+ - test clock ZP_TRIAL_REMIND_TEST_S="90" -> scheduled_at = approve + 90 s
+ - test clock ZP_TRIAL_REMIND_TEST_S="5" -> scheduled_at = approve + 5 s
+ - test clock ZP_TRIAL_REMIND_TEST_S="0" -> ignored (exp - 4h)
+ - test clock ZP_TRIAL_REMIND_TEST_S="-5" -> ignored (exp - 4h)
+ - test clock ZP_TRIAL_REMIND_TEST_S="abc" -> ignored (exp - 4h)
+ - test clock ZP_TRIAL_REMIND_TEST_S="1.5" -> ignored (exp - 4h)
+ - test clock ZP_TRIAL_REMIND_TEST_S="999999" -> ignored (exp - 4h)
+ - test clock ZP_TRIAL_REMIND_TEST_S="" -> ignored (exp - 4h)
+ - the NAME ZP_TRIAL_REMIND_TEST_S is typed in ONE file outside checks/ (shared/zp-trial-reminder.js)
+ - ZP_TRIAL_REMIND_TEST_S appears in exactly one source file outside checks/
+ - [390] the price line sits DIRECTLY after the consent line, text exactly "$100 a month or $500 for life. Approved applicants get 24 hours free first."
+ - [390] price line computes the SAME font, size, line-height, colour and alignment as the consent line
+ - [390] counter after typing 12 characters reads "12 / 50 minimum"
+ - [390] counter keeps live progress: 60 characters -> "60 / 50 minimum"
+ - [390] counter empty -> "0 / 50 minimum"
+ - [375] the price line sits DIRECTLY after the consent line, text exactly "$100 a month or $500 for life. Approved applicants get 24 hours free first."
+ - [375] price line computes the SAME font, size, line-height, colour and alignment as the consent line
+ - [375] counter after typing 12 characters reads "12 / 50 minimum"
+ - [375] counter keeps live progress: 60 characters -> "60 / 50 minimum"
+ - [375] counter empty -> "0 / 50 minimum"
+ - set-password button is the oxblood owner value
+ - pay success page: "Open the notes" button is filled with the oxblood owner value
+ - pay success button text is the on-oxblood colour (readable)
+ - standalone cream sign-in page: the Sign in button is oxblood
+ - Join pop-in: BOTH buttons (monthly, lifetime) are oxblood, not gold
+ - Join pop-in: button text is the on-oxblood colour and the labels are unchanged
+ - trial user (canned expiresAt 19.5 h ahead): the Join control reads "JOIN · 19 HRS LEFT"
+ - the pill is filled oxblood, text readable
+ - the tap target is at least 44px tall
+ - the pill is live: after the clock advances 2 hours it reads "JOIN · 17 HRS LEFT"
+ - under one hour it shows minutes (about 30 min left -> "JOIN · 30 MIN LEFT")
+ - minutes update with the clock (+20 min -> about 10 min left)
+ - a different server expiresAt (3.4 h) -> "JOIN · 3 HRS LEFT" (nothing assumes 24 h client-side)
+ - 42 minutes left -> "JOIN · 42 MIN LEFT" (or 41 if a second ticked)
+ - a session of kind trial (expiresAt from /api/zp-session) also shows the countdown
+ - email1 390: the highlight picture loads and is shown crisp (natural width >= 2x displayed width)
+ - email1 1440: the highlight picture loads and is shown crisp (natural width >= 2x displayed width)
+ - email2 390: the trial button is full width of the content column (>= 95%)
+ - email2 390: the pay buttons are smaller than the trial button (font and height)
+ - email2 390: all button fills compute to the oxblood owner value
+ - email2 1440: the trial button is full width of the content column (>= 95%)
+ - email2 1440: the pay buttons are smaller than the trial button (font and height)
+ - email2 1440: all button fills compute to the oxblood owner value
+ - email3 390 (ran without throwing)
+ - email3 1440 (ran without throwing)
+ - highlight card (ran without throwing)
+ - no request left the machine (only 127.0.0.1 was contacted)

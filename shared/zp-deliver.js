@@ -23,6 +23,7 @@ import { originAllowed, resolveMode } from './zp-pay-config.js';
 import { APPROVE, approveSecretOk, signApprove } from './zp-approve-token.js';
 import * as OWNER from './zp-owner.js';
 import { renderApplicationReceived, subject as receivedSubject, HERO as RECEIVED_HERO, SIGNATURE as RECEIVED_SIGNATURE } from '../emails/zp-application-received.render.mjs';
+import { HIGHLIGHT } from '../emails/zp-highlight.mjs';
 
 import { renderApproved, buildApprovedText, subject as approvedSubject } from '../emails/zp-approved.render.mjs';
 
@@ -111,7 +112,7 @@ async function receivedKey(email, now) {
   for (let i = 0; i < 8; i++) hex += d[i].toString(16).padStart(2, '0');
   return 'zp-received-' + hex;
 }
-export async function deliverApplicationReceived({ applicant, env, template, fetchImpl, now } = {}) {
+export async function deliverApplicationReceived({ applicant, env, template, fetchImpl, now, highlightText } = {}) {
   if (!ZP_MAIL.sending) return fail('not_sending');
   if (typeof template !== 'string' || !template) return fail('template');
   const a = applicant && typeof applicant === 'object' ? applicant : {};
@@ -120,27 +121,28 @@ export async function deliverApplicationReceived({ applicant, env, template, fet
   let html, text;
   try {
     const origin = linkOriginFor(env);   // the email loads its images from outside: absolute URLs on the link origin
-    html = renderApplicationReceived(template, { name: a.name }, { heroUrl: origin + '/' + RECEIVED_HERO.path, signatureUrl: origin + '/' + RECEIVED_SIGNATURE.path });
+    html = renderApplicationReceived(template, { name: a.name }, { heroUrl: origin + '/' + RECEIVED_HERO.path, signatureUrl: origin + '/' + RECEIVED_SIGNATURE.path, highlightUrl: origin + '/' + HIGHLIGHT.path, highlightText });
     text = textFromHtml(html);
   } catch (_) {
     return fail('render');
   }
   const planned = planMessage(addr.email, receivedSubject());
-  const out = await sendMail({ to: planned.to, subject: planned.subject, html, text, idempotencyKey: await receivedKey(addr.email, now) }, env, { fetchImpl });
+  // pt880u (Blake Dec 8): the applicant may just REPLY to Email 1; the reply goes to the owner (shared/zp-owner.js ownerAddress: OWNER.email or its env override)
+  const out = await sendMail({ to: planned.to, subject: planned.subject, html, text, idempotencyKey: await receivedKey(addr.email, now), replyTo: OWNER.ownerAddress(env) }, env, { fetchImpl });
   return out.ok ? { ok: true, status: out.status } : { ok: false, status: out.status, error: out.error };
 }
 
 // ---- Blake Dec 6 2026 (finish and launch ZP): EMAIL 2 ('approved') and the OWNER notice. Both build their links on the REQUEST origin when
 // shared/zp-pay-config.js originAllowed says so (an allowed test or production deployment gets links on its own origin), else on linkOriginFor(env).
-const linkBase = (env, origin) => (typeof origin === 'string' && originAllowed(origin, resolveMode(env)) ? origin : linkOriginFor(env));
+export const linkBase = (env, origin) => (typeof origin === 'string' && originAllowed(origin, resolveMode(env)) ? origin : linkOriginFor(env));
 // 'zp-<kind>-' + 16 hex of SHA-256(application id): one provider key per application and kind (the same application never mails twice)
-async function appKey(kind, id) {
+export async function appKey(kind, id) {
   const d = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(id))));
   let hex = '';
   for (let i = 0; i < 8; i++) hex += d[i].toString(16).padStart(2, '0');
   return 'zp-' + kind + '-' + hex;
 }
-const nowOf = (now) => (Number.isInteger(now) ? now : Math.floor(Date.now() / 1000));
+export const nowOf = (now) => (Number.isInteger(now) ? now : Math.floor(Date.now() / 1000));
 
 // deliverApproved: the approved template, EXACT (emails/zp-approved.render.mjs). Links: the 24-hour invite accept link (the notes page asks for the email, then the
 // password) and the two signed pay links. application = the stored record (shared/zp-applications.js).

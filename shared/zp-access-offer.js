@@ -11,6 +11,7 @@
 
 export const ZP_OFFER = Object.freeze({
   trialHours: 24,        // the 24-hour trial (the one owner of this number)
+  reminderHoursBefore: 4, // pt880u: the trial-ending email goes this many hours before the trial ends (hour 20 of 24); the email says "about N hours" from this
 });
 
 // The offer sentence shown in the apply modal, before the email (Blake t728u: keep only the non-price part).

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="x-apple-disable-message-reformatting">
+<meta name="color-scheme" content="light">
+<meta name="supported-color-schemes" content="light">
+<meta name="robots" content="noindex">
+<title>Zuniga Philosophy</title>
+<!-- pt880u: the HOUR-20 trial-ending email. Same look and top as Email 2 (gold title GIF, name in the title font, short paragraphs, Blake's signature,
+     oxblood buttons). Every colour, font, price, label and number is filled in by emails/zp-trial-ending.render.mjs from its one owner. -->
+<style>
+@font-face { font-family: '{{font_title_family}}'; src: url('{{font_url}}') format('woff2'); font-weight: 400; font-style: normal; }
+body, table, td { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
+table, td { mso-table-lspace: 0pt; mso-table-rspace: 0pt; border-collapse: collapse; }
+img { -ms-interpolation-mode: bicubic; border: 0; outline: none; text-decoration: none; }
+@media only screen and (max-width: 620px) {
+  .zp-wrap { width: 100% !important; max-width: 100% !important; }
+  .zp-pad { padding-left: 24px !important; padding-right: 24px !important; }
+  .zp-btn { display: block !important; width: 100% !important; box-sizing: border-box !important; text-align: center !important; }
+  .zp-btn-cell { width: 100% !important; }
+}
+</style>
+</head>
+<body style="margin: 0; padding: 0; background-color: {{paper}}; color: {{ink}}; font-family: {{font_body}};">
+
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: {{paper}};">
+<tr>
+<td align="center" style="padding: 48px 0 56px 0;">
+
+  <table role="presentation" class="zp-wrap" width="600" cellpadding="0" cellspacing="0" border="0" style="width: 600px; max-width: 600px;">
+
+    <!-- the gold title GIF (Email 1's own file, same size). No link. -->
+    <tr>
+      <td class="zp-pad" align="center" style="padding: 0 48px 44px 48px; background-color: {{paper}};">
+        <img src="{{img_hero}}" width="{{hero_width}}" height="{{hero_height}}" alt="ZUNIGA PHILOSOPHY in gold" style="display: block; width: {{hero_width}}px; max-width: 100%; height: auto; border: 0;">
+      </td>
+    </tr>
+
+    <!-- the heading (the whole line, same size as the name in Email 1), the four paragraphs, the signature -->
+    <tr>
+      <td class="zp-pad" align="left" style="padding: 0 48px 40px 48px; background-color: {{paper}};">
+        <h1 style="margin: 0 0 28px 0; font-family: {{font_title}}; font-weight: 400; font-size: 34px; line-height: 40px; color: {{ink}};">{{first_name}}, your trial is almost up.</h1>
+        <p style="margin: 0 0 27px 0; font-family: {{font_body}}; font-size: 18px; line-height: 27px; color: {{ink}};">Your {{trial_hours}} hour trial ends in about {{trial_lead_hours}} hours.</p>
+        <p style="margin: 0 0 27px 0; font-family: {{font_body}}; font-size: 18px; line-height: 27px; color: {{ink}};">To keep your access, you can join at {{price_monthly}} a month or {{price_lifetime}} for a lifetime membership. Monthly can be cancelled anytime.</p>
+        <p style="margin: 0 0 36px 0; font-family: {{font_body}}; font-size: 18px; line-height: 27px; color: {{ink}};">Thanks again,</p>
+        <img src="{{img_signature}}" width="{{signature_width}}" height="{{signature_height}}" alt="Blake Zuniga" style="display: block; width: {{signature_width}}px; max-width: 100%; height: auto; border: 0;">
+      </td>
+    </tr>
+
+    <!-- two oxblood pay buttons, the same signed pay links as Email 2 -->
+    <tr>
+      <td class="zp-pad" align="left" style="padding: 0 48px 0 48px; background-color: {{paper}};">
+        <table role="presentation" class="zp-btn-cell" cellpadding="0" cellspacing="0" border="0">
+          <tr>
+            <td align="center" bgcolor="{{oxblood}}" style="background-color: {{oxblood}}; border-radius: 999px;">
+              <a class="zp-btn" href="{{pay_monthly_url}}" target="_blank" style="display: inline-block; padding: 16px 40px; font-family: {{font_body}}; font-size: 18px; line-height: 20px; font-weight: bold; color: {{on_oxblood}}; text-decoration: none; border-radius: 999px;">{{trial_monthly_label}}</a>
+            </td>
+          </tr>
+        </table>
+        <table role="presentation" class="zp-btn-cell" cellpadding="0" cellspacing="0" border="0" style="margin-top: 16px;">
+          <tr>
+            <td align="center" bgcolor="{{oxblood}}" style="background-color: {{oxblood}}; border-radius: 999px;">
+              <a class="zp-btn" href="{{pay_lifetime_url}}" target="_blank" style="display: inline-block; padding: 16px 40px; font-family: {{font_body}}; font-size: 18px; line-height: 20px; font-weight: bold; color: {{on_oxblood}}; text-decoration: none; border-radius: 999px;">{{trial_lifetime_label}}</a>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+
+  </table>
+
+</td>
+</tr>
+</table>
+
+</body>
+</html>

@@ -46,5 +46,7 @@ export async function onRequestPost({ request, env }) {
   } catch (_) {
     return fail(env, 500); // Stripe retries non-2xx deliveries
   }
+  // pt880u: the person paid, so the hour-20 "trial ends" email (scheduled at approve) is cancelled. Best effort: never changes the answer.
+  try { if (m.record && typeof m.record.email === 'string') await (await import('../../shared/zp-trial-reminder.js')).cancelTrialReminder(env, m.record.email); } catch (_) { /* never fail the webhook */ }
   return json(env, 200, { received: true });
 }

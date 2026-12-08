@@ -14,6 +14,7 @@
 import { ZP_THEME, themeFor } from '../shared/zp-theme.js';
 import { firstName } from '../shared/zp-email-personalize.js';
 import { renderAccessEmail } from './zp-24h-access.render.mjs';
+import { HIGHLIGHT, highlightAlt } from './zp-highlight.mjs';
 
 const EMAIL = themeFor('email');
 
@@ -36,12 +37,13 @@ export const SIGNATURE = Object.freeze({
 export const SIGNATURE_HEIGHT = Math.round((SIGNATURE.natural.height * SIGNATURE.width) / SIGNATURE.natural.width);   // 54
 
 // The sender's subject line (t760u, Blake): THE ONE COPY. Email 1 has one subject, no variants. Future sends import these.
-export const SUBJECT = 'Zuniga Philosophy';
+// pt880u (Blake Dec 8, critique item 3): was 'Zuniga Philosophy'.
+export const SUBJECT = 'We received your Zuniga Philosophy application';
 export function subject() { return SUBJECT; }
 // The clean URL of emails/zp-application-received.html on the site (the Pages ASSETS binding serves it without '.html'): the ONE copy; the sender reads it.
 export const TEMPLATE_PATH = '/emails/zp-application-received';
 
-// The token values for one applicant. applicant: { name }. opts: { heroUrl?, signatureUrl? } (the sender passes absolute https
+// The token values for one applicant. applicant: { name }. opts: { heroUrl?, signatureUrl?, highlightUrl? } (the sender passes absolute https
 // URLs; the preview uses the relative paths below, from emails/).
 export function applicationReceivedValues(applicant, opts = {}) {
   const a = applicant && typeof applicant === 'object' ? applicant : {};
@@ -59,6 +61,10 @@ export function applicationReceivedValues(applicant, opts = {}) {
     img_signature: opts.signatureUrl || '../' + SIGNATURE.path,
     signature_width: String(SIGNATURE.width),
     signature_height: String(SIGNATURE_HEIGHT),
+    // pt880u: the highlight picture (emails/zp-highlight.mjs): a static PNG, shown at HIGHLIGHT.width, alt = the quote and its author
+    img_highlight: opts.highlightUrl || '../' + HIGHLIGHT.path,
+    highlight_width: String(HIGHLIGHT.width),
+    highlight_alt: highlightAlt(opts.highlightText),
   };
 }
 

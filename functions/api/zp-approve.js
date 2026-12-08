@@ -10,6 +10,8 @@ import { APPROVE, approveSecretOk, verifyApprove } from '../../shared/zp-approve
 import { getApplication, markApproved, takeApproveLock, freeApproveLock, APPLICATIONS } from '../../shared/zp-applications.js';
 import { sendReady, loadTemplateFromAssets, deliverApproved } from '../../shared/zp-deliver.js';
 import { TEMPLATE_PATH } from '../../emails/zp-approved.render.mjs';
+import { TEMPLATE_PATH as TRIAL_ENDING_PATH } from '../../emails/zp-trial-ending.render.mjs';
+import { scheduleTrialReminder } from '../../shared/zp-trial-reminder.js';
 import { PAGE, messagePage, approvePage } from '../../shared/zp-owner.js';
 import { readCapped } from './zp-apply.js';
 
@@ -54,7 +56,7 @@ function sameOrigin(request) {
   return request.headers.get('Sec-Fetch-Site') === 'same-origin';
 }
 
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost({ request, env, waitUntil }) {
   try {
     if (!sameOrigin(request)) return say(403, PAGE.badRequest);
     if (!/^application\/x-www-form-urlencoded(\s*;|$)/i.test(request.headers.get('Content-Type') || '')) return say(415, PAGE.badRequest);
@@ -75,6 +77,16 @@ export async function onRequestPost({ request, env }) {
     }
     const marked = await markApproved(env, o.id, nowS());
     if (!marked.ok) console.warn('zp-approve: Email 2 sent, status not updated (1)');
+    // pt880u: the hour-20 trial-ending email, scheduled with the provider AFTER the approval is recorded (best effort: a slow or failing provider never
+    // changes the answer; with a Pages waitUntil it also never delays it; a re-approve or a paid person is skipped inside)
+    const schedule = (async () => {
+      try {
+        const trialTpl = await loadTemplateFromAssets(env, url.origin, TRIAL_ENDING_PATH);
+        const rem = trialTpl ? await scheduleTrialReminder({ application: o.app, env, origin: url.origin, template: trialTpl, now: nowS() }) : { ok: false };
+        if (!rem.ok) console.warn('zp-approve: trial-ending email not scheduled (1)');
+      } catch (_) { console.warn('zp-approve: trial-ending email not scheduled (2)'); }
+    })();
+    if (waitUntil) waitUntil(schedule); else await schedule;
     return say(200, PAGE.approved(o.app.email));
   } catch (_) {
     return say(500, PAGE.badRequest);

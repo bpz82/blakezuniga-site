@@ -39,7 +39,7 @@ const LOG = '[zuniga-philosophy]';
 
 export const CSS = `
 @font-face{font-family:'Zuniga Mission';src:url("${FONT_URL}") format('woff2');font-weight:400;font-style:normal;font-display:swap}
-.zp{--zp-accent:#b83a28;--zp-bg:#f7f1e6;--zp-paper:#fffaf0;--zp-ink:#2a221d;--zp-ink-hi:#1a1512;--zp-dim:rgba(42,34,29,.66);--zp-line:rgba(42,34,29,.16);
+.zp{--zp-accent:var(--zp-oxblood);--zp-bg:#f7f1e6;--zp-paper:#fffaf0;--zp-ink:#2a221d;--zp-ink-hi:#1a1512;--zp-dim:rgba(42,34,29,.66);--zp-line:rgba(42,34,29,.16);
   box-sizing:border-box;min-height:100%;color:var(--zp-ink);background:var(--zp-bg);font-family:${UI_FONT};font-size:15px;line-height:1.4;
   letter-spacing:.02em;-webkit-font-smoothing:antialiased}
 .zp *{box-sizing:border-box}
@@ -57,6 +57,8 @@ export const CSS = `
 .zp-nav button:focus-visible,.zp-btn:focus-visible,.zp-card:focus-visible,.zp-credit:focus-visible{outline:2px solid var(--zp-accent);outline-offset:2px}
 .zp-close{margin-left:auto}
 .zp-joinbtn{margin-left:auto;min-height:32px;padding:3px 12px;background:none;font-size:12px;letter-spacing:.1em;color:var(--zp-dim)}
+.zp-joinbtn[data-trial]{min-height:44px;padding:8px 18px;white-space:nowrap;border-radius:999px;background:var(--zp-oxblood);border-color:var(--zp-oxblood);color:var(--zp-on-oxblood)}
+.zp-joinbtn[data-trial]:hover{background:var(--zp-oxblood-deep);border-color:var(--zp-oxblood-deep)}
 .zp-main{max-width:1180px;margin:0 auto;padding:18px 18px 64px}
 .zp-msg{margin:28px 0;font-family:${UI_FONT};color:var(--zp-dim);text-align:center}
 .zp-empty{margin:28px 0;font-family:${UI_FONT};color:var(--zp-dim);text-align:center;letter-spacing:.04em}
@@ -131,9 +133,9 @@ export const CSS = `
 @media (max-width:520px){.zp-book-head{flex-direction:column;align-items:flex-start}.zp-book-head .zp-cover{width:120px;flex-basis:auto}.zp-title{font-size:18px}}
 .zp-blurb{margin:0 0 22px;padding:18px 20px;border-radius:12px;background:rgba(184,58,40,.06);border:1px solid rgba(184,58,40,.25)}
 .zp-blurb-text{margin:0;font-family:${BODY_FONT};font-size:19px;line-height:1.55;letter-spacing:0;font-style:italic;color:var(--zp-ink-hi)}
-.zp-buy{display:inline-block;margin:14px 0 0;padding:10px 20px;min-height:40px;background:var(--zp-accent);color:#fffaf0;border:1px solid var(--zp-accent);border-radius:999px;
+.zp-buy{display:inline-block;margin:14px 0 0;padding:10px 20px;min-height:40px;background:var(--zp-accent);color:var(--zp-on-oxblood);border:1px solid var(--zp-accent);border-radius:999px;
   font-family:${UI_FONT};font-size:13px;letter-spacing:.1em;text-transform:uppercase;text-decoration:none}
-.zp-buy:hover{background:#9c2f20;border-color:#9c2f20}
+.zp-buy:hover{background:var(--zp-oxblood-deep);border-color:var(--zp-oxblood-deep)}
 .zp-buy:focus-visible{outline:2px solid var(--zp-accent);outline-offset:2px}
 .zp-pager{display:flex;justify-content:space-between;gap:10px;margin:30px 0 0}
 .zp-pager .zp-btn{max-width:48%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -407,12 +409,20 @@ export function renderItem(book, note, opts = {}) {
   return h + '</li>';
 }
 
-export function renderHeader(state, hasBack, hasJoin) {
+// pt880u (Blake Dec 8): the Join pill of a TRIAL user shows the hours left. msLeft = server expiry minus now. Hours floor ("19 HRS"), under one hour minutes
+// ("42 MIN", at least 1), never negative: at or past the end it is the plain "JOIN" (still the filled pill).
+export function trialLeftLabel(msLeft) {
+  if (!(msLeft > 0)) return 'JOIN';
+  if (msLeft >= 3600000) { const h = Math.floor(msLeft / 3600000); return `JOIN \u00B7 ${h} ${h === 1 ? 'HR' : 'HRS'} LEFT`; }
+  return `JOIN \u00B7 ${Math.min(59, Math.max(1, Math.ceil(msLeft / 60000)))} MIN LEFT`;   // never "60 MIN": 59.5 min shows 59
+}
+
+export function renderHeader(state, hasBack, hasJoin, trialLabel) {
   const v = state.view === 'book' ? 'books' : state.view;
   const nav = [['feed', 'Feed'], ['ask', 'Ask'], ['books', 'Books']]
     .map(([id, label]) => `<button type="button" data-act="view" data-view="${id}"${v === id ? ' aria-current="page"' : ''}>${label}</button>`).join('');
   return `<header class="zp-head"><div class="zp-brand"><h1 class="zp-title">Zuniga Philosophy</h1>` +
-    `${hasJoin ? '<button type="button" class="zp-btn zp-joinbtn" data-act="join">Join</button>' : ''}</div>` +
+    `${hasJoin ? (trialLabel ? `<button type="button" class="zp-btn zp-joinbtn" data-act="join" data-trial>${trialLabel}</button>` : '<button type="button" class="zp-btn zp-joinbtn" data-act="join">Join</button>') : ''}</div>` +
     `<nav class="zp-nav" aria-label="Zuniga Philosophy">${nav}</nav>` +
     `${hasBack ? '<button type="button" class="zp-btn zp-close" data-act="close">Close</button>' : ''}</header>`;
 }
@@ -539,6 +549,8 @@ export function mountZunigaPhilosophy(el, opts = {}) {
   const useHash = opts.hash === true && typeof window !== 'undefined' && typeof location !== 'undefined';
   const hasBack = typeof opts.onBack === 'function';
   const hasJoin = typeof opts.onJoin === 'function';
+  const trialEnds = Number.isFinite(opts.trialEndsAt) ? opts.trialEndsAt : null;   // pt880u: the SERVER's trial expiry (ms), trial users only
+  const trialLabel = () => (hasJoin && trialEnds !== null ? trialLeftLabel(trialEnds - Date.now()) : null);
   const state = { view: 'feed', bookId: null, noteId: null, bq: '', sort: 'toc', layout: 'grid' };
   if (useHash) { const r0 = parseRoute(location.hash); if (r0) { state.view = r0.view; state.bookId = r0.bookId || null; state.noteId = r0.noteId || null; } }
   let lib = null;
@@ -559,8 +571,16 @@ export function mountZunigaPhilosophy(el, opts = {}) {
     } catch { /* ignore */ }
   };
 
+  // pt880u: keep the pill live (every 30 s, and when the tab comes back); only the label text changes
+  const tickTrial = () => { const b = q('.zp-joinbtn[data-trial]'); const t = trialLabel(); if (b && t && b.textContent !== t) b.textContent = t; };
+  if (trialEnds !== null && hasJoin && typeof setInterval === 'function') {
+    const iv = setInterval(tickTrial, 30000);
+    offs.push(() => clearInterval(iv));
+    if (typeof document !== 'undefined') on(document, 'visibilitychange', tickTrial);
+  }
+
   function frame(inner) {
-    el.innerHTML = `<div class="zp">${renderHeader(state, hasBack, hasJoin)}<main class="zp-main">${inner}</main></div>`;
+    el.innerHTML = `<div class="zp">${renderHeader(state, hasBack, hasJoin, trialLabel())}<main class="zp-main">${inner}</main></div>`;
     try {
       const root = q('.zp');
       const g = grainUrl.cached ?? (grainUrl.cached = grainUrl());

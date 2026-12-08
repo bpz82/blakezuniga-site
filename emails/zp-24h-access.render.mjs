@@ -82,6 +82,17 @@ export const TOKEN_TYPES = Object.freeze({
   price_lifetime: 'text',
   join_monthly_label: 'text',
   join_lifetime_label: 'text',
+  // pt880u (Blake Dec 8): oxblood buttons in the emails (the one owner of the colour is shared/zp-theme.js), Email 1's highlight picture, Email 2's trial
+  // button label and the hour-20 trial-ending email (emails/zp-trial-ending.html) labels. The 24h template does not use them.
+  oxblood: 'color',
+  on_oxblood: 'color',
+  img_highlight: 'url',
+  highlight_width: 'text',
+  highlight_alt: 'text',
+  trial_button_label: 'text',
+  trial_monthly_label: 'text',
+  trial_lifetime_label: 'text',
+  trial_lead_hours: 'text',
 });
 
 // The blocks a template may use. Inner blocks come first (attrib sits inside personal).
@@ -327,4 +338,24 @@ export const SAMPLE = Object.freeze({
 // the token names a template uses (for the proof and the preview)
 export function tokensIn(template) {
   return [...new Set([...String(template).matchAll(TOKEN_RE)].map((m) => m[1]))].sort();
+}
+
+// pt880u: the plain-text alternative of a RENDERED approved-style email (Email 2, the trial-ending email): the heading and paragraphs, the signature's alt text,
+// then each link as "label: url". One walker for both (moved here from emails/zp-approved.render.mjs, behaviour unchanged). Throws if a token is left.
+const decodeEntities = (s) => s.replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+const wordsOf = (s) => decodeEntities(s.replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim();
+export function plainTextFromHtml(html) {
+  const body = html.slice(html.indexOf('<body')).replace(/<!--[\s\S]*?-->/g, '');
+  const lines = [];
+  for (const m of body.matchAll(/<(h1|p)\b[^>]*>([\s\S]*?)<\/\1>/g)) lines.push(wordsOf(m[2]), '');
+  const sig = /<img\b[^>]*\balt="([^"]*)"[^>]*blake-signature/.exec(body) || /<img\b[^>]*blake-signature[^>]*\balt="([^"]*)"/.exec(body);
+  if (sig) lines.push(decodeEntities(sig[1]), '');
+  for (const m of body.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)) {
+    const href = /\bhref="([^"]*)"/.exec(m[1]);
+    if (href) lines.push(wordsOf(m[2]) + ': ' + decodeEntities(href[1]));
+  }
+  lines.push('');
+  const text = lines.join('\n');
+  if (/\{\{|\}\}/.test(text)) throw new Error('email: unfilled token left in the text');
+  return text;
 }

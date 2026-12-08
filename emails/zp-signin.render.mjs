@@ -35,6 +35,8 @@ export function signinValues(purpose, opts = {}) {
     access_url: opts.link,
     paper: EMAIL.color.paper,
     ink: EMAIL.color.ink,
+    oxblood: EMAIL.color.oxblood,         // pt880u: the button (shared/zp-theme.js)
+    on_oxblood: EMAIL.color.onOxblood,
     font_title: ZP_THEME.font.title,
     font_body: ZP_THEME.font.body,
     font_title_family: ZP_THEME.font.titleFamily,
