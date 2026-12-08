@@ -1,0 +1,92 @@
+# zp-og-app-browser root=/workspace/website/preview-zp-funnel mode=NEW page viewport=390x844
+PASS three tabs in this order: Feed, Ask, Books  [Feed,Ask,Books]
+PASS Feed is the default view (no hash): it is the current tab and the feed is showing
+PASS no "Sample preview" anywhere, no Search / Saved tab, no star button
+PASS (empty hash) opens Feed
+PASS #zp opens Feed
+PASS #zp/search opens Feed
+PASS #zp/saved opens Feed
+PASS #zp/ask opens Ask: the current tab is Ask and the central bar layout is mounted
+FAIL Ask idle: one bar (one form, one input), no greeting or message bubble, and NO suggestion chip visible  [{"s":"open","f":1,"i":1,"m":0,"c":20}]
+PASS Ask idle: the bar is centred horizontally and spans most of the width (prominent)  [centre x 195, width 354]
+PASS Ask idle: the bar sits vertically in the middle band of the area below the tabs (30% to 70%)  [at 36%]
+PASS Ask idle: the bar keeps the existing placeholder copy from its owner (ZP_CHAT_UI.placeholder)  [Ask a question about the notes]
+PASS Ask idle: the privacy line (owner copy) and the Beta label stay, small and BELOW the bar  [Chat questions are reviewed during the beta. | Beta]
+PASS Ask idle: no sideways scroll (scrollWidth 390)  [390]
+PASS Ask: tapping the bar opens it (state idle -> open) and focuses the input  [open focused=true]
+FAIL Ask open: the bar pops with a transform animation (scale ~0.95 at idle -> 1 open, ~260 ms transition)  [idle matrix(1, 0, 0, 1, 0, 0) -> open matrix(1, 0, 0, 1, 0, 0), transition 0.26s, 0.2s]
+PASS Ask open: ONE row of 10 chips (== the owner list length), all visible, same order and text as shared/zp-ask-suggestions.js  [10 chips]
+PASS Ask open: every chip has the same offsetTop (one row, no wrapping)  [296]
+PASS Ask open: the chip row is wider than its box (scrollWidth > clientWidth) and sideways-scrollable (overflow-x auto), the page is not  [scrollWidth 5353 vs clientWidth 354, overflow-x auto]
+PASS Ask open: the page never scrolls sideways (document scrollWidth 390, body scrollWidth 390, window.scrollX 0) and the row is contained in the viewport  [doc 390 body 390 scrollX 0 row 354]
+PASS Ask open: no visible scrollbar on the chip row (scrollbar-width none, ::-webkit-scrollbar display none)  [none | none]
+FAIL Ask open: chips are the 58fa965 pill: fully rounded, Zuniga Mission, >= 44px tall; chips pop in with a staggered animation  [999px "Times New Roman", T 44px zpc-chip-pop 0.28s]
+PASS Ask open: a horizontal finger swipe on the chip row scrolls it (scrollLeft grows) while document scrollWidth stays 390 and window.scrollX stays 0  [scrollLeft 71 -> 291 of 4999]
+PASS Ask open: the row stops partway (not at either end) so the next chips peek in  [291/4999]
+PASS Ask open (marquee): with no input the chip row advances by itself (scrollLeft increases >= 15px over ~1.7 s), the loop flag is on, the page does not scroll sideways  [scrollLeft 36 -> 88, flag on, doc 390, x 0]
+PASS Ask open (marquee): the chip set is duplicated ONCE for the loop: N originals + N duplicates, the duplicates aria-hidden and not tab-focusable  [10+10, period 2678]
+PASS Ask open (marquee): the loop wraps seamlessly (one wrap by exactly one set width, scrollLeft always inside [0, one set width]) and the page stays 390 wide with scrollX 0  [period 2678, wraps 1 (exact 1), range 0..2677]
+PASS Ask open (marquee): the row was moving, and while a finger is held on it (no movement) scrollLeft does not change (paused)  [moving 0..8, held 9..9]
+PASS Ask open (marquee): manual swipe still works (the drag moved the row), and after the finger is released the auto-scroll resumes (scrollLeft advances again)  [dragged to 42, then 60 -> 120]
+PASS Ask open (marquee): the row was moving, and while a mouse pointer hovers it scrollLeft does not change (paused)  [moving 52..72, held 72..72]
+PASS Ask open (marquee): after the mouse leaves the row the auto-scroll resumes  [87 -> 141]
+PASS prefers-reduced-motion (marquee): scrollLeft does not change over ~1.8 s (no auto-scroll), the loop flag is off, only the N original chips show (a static swipeable row)  [2..2, flag off, visible 10]
+PASS Ask open (marquee): tapping an original chip while the row is moving POSTs exactly that question (one request) and the loop stops with the row hidden  [1 request(s): How do I build self discipline?; flag off; tapped {"x":107.5078125,"y":444.875,"text":"How do I build self discipline?"}]
+PASS Ask open (marquee): tapping an duplicate chip while the row is moving POSTs exactly that question (one request) and the loop stops with the row hidden  [1 request(s): How do I build self discipline?; flag off; tapped {"x":121.8203125,"y":444.875,"text":"How do I build self discipline?"}]
+PASS Ask -> Feed (marquee): the loop stops (flag off, scrollLeft frozen) while the Ask view is not shown: no leaked frame loop  [flag on -> off, scrollLeft 0 -> 0]
+PASS Feed -> Ask (marquee): the loop starts again when the open row is shown again (scrollLeft advances)  [28 -> 72]
+PASS Ask: tapping a chip POSTs exactly that question to CHAT_API (one request, the contract path and method, {message, history: []})  [1 request(s): What is virtue?]
+PASS Ask: the conversation appears under the bar in the existing answer style (question bubble, librarian answer with Copy / Retry / Report)  [{"state":"talk","chipsHidden":true,"user":["What is virtue?"],"lib":1,"inputDisabled":false,"sendDisabled":false,"formPos":"fixed","formY":782,"firstMsgY":155,"listOverflow":"visible","report":1,"copy":1}]
+FAIL Ask: after the answer the bar is still enabled and DOCKED AT THE TOP of the conversation (above the first message, not fixed or sticky)  [form 782 < first message 155, position fixed]
+PASS Ask: a follow-up typed in the same bar is accepted (second request: the new message with the first turn in history)  [2 requests, history 2]
+PASS Ask tab (after a canned long answer): document taller than the viewport + 500  [scrollHeight 4485 vs innerHeight 844]
+PASS Ask tab (after a canned long answer): html / body / main are not overflow hidden  [html visible, body visible, main visible]
+PASS Ask tab (after a canned long answer): scrollWidth is 390 (no sideways scroll)  [scrollWidth 390]
+PASS Ask tab (after a canned long answer): mouse wheel moves window.scrollY  [scrollY 600]
+PASS Ask tab (after a canned long answer): touch swipe moves window.scrollY  [scrollY 374]
+PASS Ask: the chat message list does not scroll on its own (a finger on the list scrolls the page)  [visible]
+PASS Ask: no overflow-hidden / clip on any container inside the Ask view (only the chip row's own sideways scroller, the text input and the visually-hidden label are exempt)
+PASS Ask: the conversation survives a tab switch (the chat is moved, not rebuilt)
+PASS no page error and no request to another origin on the Ask tab
+PASS Ask (bar layout): the generated suggestions endpoint (SUGGEST_API) is not requested on this page  [0]
+PASS Ask: typing the same question and pressing Enter sends the identical request body as tapping its chip  [1 request(s)]
+PASS prefers-reduced-motion: the bar pop and the chip pop-in are off (animation none, transition 0s) and the chips are fully shown at once  [{"chip":"none","form":"0s","chips":10,"n":10}]
+PASS t820u grain: Ask (layout bar), idle: the paper grain overlay is present and visible (not display none, opacity > 0, svg background, multiply, pointer-events none, animated)  [{"display":"block","opacity":0.18,"bg":"url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfil]
+PASS t820u grain: Ask (layout bar), after an answer: the grain overlay is still present and visible  [{"display":"block","opacity":0.18,"bg":"url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfil]
+PASS t820u grain: the default chat (zp-chat/) still has the same grain
+PASS t820u grain: prefers-reduced-motion keeps the grain but stops its motion (visible, animation none)  [{"display":"block","opacity":0.18,"bg":"url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfil]
+PASS the default chat (zp-chat/) is unchanged: list, form, privacy in that order; the greeting; the two canned suggestions from SUGGEST_API; the list scrolls itself; no bar classes  [{"bar":false,"kids":["zpc-list","zpc-form","zpc-privacy"],"greeting":1,"sugg":["What do the notes say about patience?","What about discipline?"],"listOverflow":"auto","hasData":false,"beta":true}]
+PASS t821u the default chat (zp-chat/) STILL shows the Beta mark with "Help make it better." next to it (owner ZP_CHAT_UI.betaLabel / betaLine)  [{"tag":"Beta","line":"Help make it better."}]
+PASS t821u Ask: the Beta mark is present at the bottom (last child of the bar, below the panel) and reads only the owner label  [{"n":1,"t":"Beta","last":true,"below":true}]
+PASS t821u Ask: no .zpc-beta-line and no "help make it better" (any case) in the page text  [lines 0]
+PASS #zp/feed opens Feed with the thumb on each card
+PASS Feed: quote body is Times New Roman, the credit line is Zuniga Mission  ["Times New Roman", Times, seri | "Zuniga Mission", system-ui, -]
+PASS the sticky header leaves room: shorter than a quarter of the viewport (so it does not eat the scroll)  [sticky 109px]
+PASS Feed tab: document taller than the viewport + 500  [scrollHeight 3370 vs innerHeight 844]
+PASS Feed tab: html / body / main are not overflow hidden  [html visible, body visible, main visible]
+PASS Feed tab: scrollWidth is 390 (no sideways scroll)  [scrollWidth 390]
+PASS Feed tab: mouse wheel moves window.scrollY  [scrollY 600]
+PASS Feed tab: touch swipe moves window.scrollY  [scrollY 371]
+PASS #zp/books opens Books: jackets, sorts, Grid/List and the book search
+PASS Books: the count under a title comes from the payload (20 notes)
+PASS Books tab: document taller than the viewport + 500  [scrollHeight 5348 vs innerHeight 844]
+PASS Books tab: html / body / main are not overflow hidden  [html visible, body visible, main visible]
+PASS Books tab: scrollWidth is 390 (no sideways scroll)  [scrollWidth 390]
+PASS Books tab: mouse wheel moves window.scrollY  [scrollY 600]
+PASS Books tab: touch swipe moves window.scrollY  [scrollY 378]
+FAIL a book page: cover, Buy on Amazon, "Blake · on this book", the notes, previous / next
+PASS book page: document taller than the viewport + 500  [scrollHeight 5494 vs innerHeight 844]
+PASS book page: html / body / main are not overflow hidden  [html visible, body visible, main visible]
+PASS book page: scrollWidth is 390 (no sideways scroll)  [scrollWidth 390]
+PASS book page: mouse wheel moves window.scrollY  [scrollY 600]
+PASS book page: touch swipe moves window.scrollY  [scrollY 377]
+PASS hostile text (<img onerror>, <script>, <svg onload>) renders as plain text: nothing ran, no element was made  [title ran: false]
+PASS a hostile title (Tom & "Jerry" <i>x</i>) shows literally in the grid
+PASS a 24 h visitor (not paid) sees one small "Join" header button
+PASS Join opens the pop-in: the price line and the Join buttons (shared/zp-join.js) are inside it, not on the page
+PASS the pop-in closes
+PASS a paid member (kind member) sees no Join button
+PASS first visit: "Enter your email" shows BEFORE the tabs; no tabs, no notebook, no chat until the password exists  [{"title":"Enter your email","email":true,"tabs":0,"app":true,"chat":0,"sh":844}]
+PASS a fresh sign-in link: "Set your password" with Password + Confirm password
+
+FAIL zp-og-app-browser: 84 passed, 5 failed (Ask idle: one bar (one form, one input), no greeting or message bubble, and NO suggestion chip visible | Ask open: the bar pops with a transform animation (scale ~0.95 at idle -> 1 open, ~260 ms transition) | Ask open: chips are the 58fa965 pill: fully rounded, Zuniga Mission, >= 44px tall; chips pop in with a staggered animation | Ask: after the answer the bar is still enabled and DOCKED AT THE TOP of the conversation (above the first message, not fixed or sticky) | a book page: cover, Buy on Amazon, "Blake · on this book", the notes, previous / next)

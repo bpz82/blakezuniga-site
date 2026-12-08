@@ -1,0 +1,27 @@
+root: /workspace/website/preview-zp-funnel
+PASS A. bake loop `for (const [m, ro, z] of neonParts)` found in photo-tv.js
+PASS A. bake loop sets m.renderOrder = ro (the desktop order) on every viewport
+PASS A. bake loop sets m.material.transparent = false on every viewport
+PASS A. no phone on-top bump `50 + ro` in the bake loop
+PASS A. no `transparent = ph` in the bake loop
+PASS A. no renderOrder >= 50 / Infinity assigned to a plaque part anywhere in photo-tv.js
+PASS B. Playwright available
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+browserType.launch: Executable doesn't exist at /tmp/xdg-cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell
+╔════════════════════════════════════════════════════════════╗
+║ Looks like Playwright was just installed or updated.       ║
+║ Please run the following command to download new browsers: ║
+║                                                            ║
+║     npx playwright install                                 ║
+║                                                            ║
+║ <3 Playwright Team                                         ║
+╚════════════════════════════════════════════════════════════╝
+    at /workspace/website/preview-zp-funnel/checks/t649u-sign-amp-occluded.mjs:196:37 {
+  log: [],
+  name: 'Error'
+}
+
+Node.js v24.22.1

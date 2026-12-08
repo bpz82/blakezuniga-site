@@ -49,6 +49,10 @@ const READY = NEEDED.every((k) => !M[k].__err);
 
 const EM = 'Alex.Doe@example.com';
 const EM_KEY = 'alex.doe@example.com';
+// pt880u: an approve makes TWO provider calls: Email 2 (now) and ONE scheduled trial-ending send, both to the approved person. Split a call list by subject.
+const E2_SUBJ = 'You’re Approved for Zuniga Philosophy', TE_SUBJ = 'Your Zuniga Philosophy trial ends in about 4 hours';   // pt880u r4: was 'ends tonight'
+const e2Of = (cs) => cs.filter((c) => c.body && c.body.subject === E2_SUBJ);
+const teOf = (cs) => cs.filter((c) => c.body && c.body.subject === TE_SUBJ && typeof c.body.scheduled_at === 'string');
 const OWNER = 'bpz82bear@gmail.com';
 const ORIGIN = 'https://bz-zp-test.pages.dev';
 const GOOD = { phone: '(555) 123-4567', email: 'Alex.Doe@Example.com', name: 'Alex Doe', paragraph: 'I have read every note twice and want the whole library. xxxxxxxxxx' };
@@ -467,7 +471,7 @@ async function scenario(mode) {
     const m2 = mark();
     const pb = await aPost(tokB);
     const sent = since(m2).filter((c) => c.kind === 'resend');
-    t(`${L} f3 a token for ANOTHER application (Bob's) approves only Bob: one Email 2, to bob.other@example.com; the applicant's record stays pending, no mail to the applicant`, pb.status === 200 && sent.length === 1 && JSON.stringify(sent[0].body.to) === '["bob.other@example.com"]' && JSON.parse(env.ZP_MEMBERS._m.get(key).v).status === 'pending' && !sent.some((c) => JSON.stringify(c.body.to).includes(EM_KEY)));
+    t(`${L} f3 a token for ANOTHER application (Bob's) approves only Bob: one Email 2 and one scheduled trial-ending send (pt880u), both to bob.other@example.com; the applicant's record stays pending, no mail to the applicant`, pb.status === 200 && sent.length === 2 && e2Of(sent).length === 1 && teOf(sent).length === 1 && sent.every((c) => JSON.stringify(c.body.to) === '["bob.other@example.com"]') && JSON.parse(env.ZP_MEMBERS._m.get(key).v).status === 'pending' && !sent.some((c) => JSON.stringify(c.body.to).includes(EM_KEY)));
     const unknownId = await M.TOKA.signApprove({ id: 'Z'.repeat(22), now: nowS() }, APPROVE_SECRET);
     const m3 = mark();
     const pu = await aPost(unknownId);
@@ -487,7 +491,7 @@ async function scenario(mode) {
   section(`${L} z) before approval: nothing at all happened for the applicant beyond Email 1 and the owner notice`);
   const toApplicant = since(base).filter((c) => c.kind === 'resend' && JSON.stringify(c.body.to).toLowerCase().includes(EM_KEY));
   t(`${L} z1 across the whole negative battery the applicant received EXACTLY ONE mail (Email 1) and no provider call created a checkout (no stripe-create)`, toApplicant.length === 1 && !since(base).some((c) => c.kind === 'stripe-create'), `mails to applicant=${toApplicant.length}`);
-  t(`${L} z2 the store holds only app:<id> (plus rate-limit counters): no account, no member, no used / evt / cus / cs / em / ph key`, kvKeys(env).every((k) => k.startsWith('app:') || k.startsWith('rl:') || k.startsWith('approving:')) && accountKeys(env).length === 0, kvKeys(env).filter((k) => !k.startsWith('app:') && !k.startsWith('rl:')).join());
+  t(`${L} z2 the store holds only app:<id> (plus rate-limit counters, and pt880u: the approved Bob's trialrem:<his email> trial-ending record; NEVER one for the pending applicant): no account, no member, no used / evt / cus / cs / em / ph key`, kvKeys(env).every((k) => k.startsWith('app:') || k.startsWith('rl:') || k.startsWith('approving:') || k === 'trialrem:bob.other@example.com') && !kvKeys(env).some((k) => k.includes(EM_KEY)) && accountKeys(env).length === 0, kvKeys(env).filter((k) => !k.startsWith('app:') && !k.startsWith('rl:')).join());
 
   // ============================================================== THE POSITIVE ROW
   section(`${L} +) ONLY the Approve link makes entry possible: approve -> Email 2 -> 24 h link -> password -> sign-in -> gate / chat; Email 2's pay token -> checkout`);
@@ -497,8 +501,8 @@ async function scenario(mode) {
     const mA = mark();
     const ok = await call(M.APPROVE.onRequestPost, 'POST', '/api/zp-approve', env, { form: 't=' + encodeURIComponent(approveTok) });
     const sent = since(mA).filter((c) => c.kind === 'resend');
-    t(`${L} +1 POST the valid approve token (same Origin) -> 200 and EXACTLY ONE Email 2, to the applicant only`, ok.status === 200 && since(mA).length === 1 && sent.length === 1 && JSON.stringify(sent[0].body.to) === JSON.stringify([EM]) && sent[0].body.subject === 'You’re Approved for Zuniga Philosophy', `${ok.status} calls=${since(mA).length}`);
-    const e2 = sent[0].body;
+    t(`${L} +1 POST the valid approve token (same Origin) -> 200 and EXACTLY ONE Email 2, to the applicant only (pt880u: plus the ONE scheduled trial-ending send to the same person, nothing else)`, ok.status === 200 && since(mA).length === 2 && sent.length === 2 && e2Of(sent).length === 1 && teOf(sent).length === 1 && sent.every((c) => JSON.stringify(c.body.to) === JSON.stringify([EM])), `${ok.status} calls=${since(mA).length}`);
+    const e2 = (e2Of(sent)[0] || sent[0]).body;
     const hr = hrefsOf(e2.html);
     const acc = hr.find((h) => h.includes('/zp-member/notes/'));
     const pays = hr.filter((h) => h.includes('/api/zp-pay'));

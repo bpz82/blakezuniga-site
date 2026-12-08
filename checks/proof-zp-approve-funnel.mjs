@@ -34,11 +34,13 @@ const CFG = await imp('shared/zp-pay-config.js');
 const ZO = await imp('shared/zp-origin.js');
 const R1 = await imp('emails/zp-application-received.render.mjs');
 const R2 = await imp('emails/zp-approved.render.mjs');
+const TE = await imp('emails/zp-trial-ending.render.mjs');   // pt880u: approve also schedules ONE trial-ending send
+const HLT = await imp('emails/zp-highlight.mjs');            // pt880u: Email 1's highlight picture
 const FORM = await imp('shared/zp-apply-form.js');
 const GATE = await imp('functions/zp-member/_middleware.js');
 const PWF = await imp('functions/api/zp-password.js');
 const STORE = await imp('shared/zp-member-store.js');
-const mods = { APPLY, APPROVE_FN, APPS, TOKA, OWN, DEL, MAIL, ACC, CFG, ZO, R1, R2, FORM, GATE, PWF, STORE };
+const mods = { APPLY, APPROVE_FN, APPS, TOKA, OWN, DEL, MAIL, ACC, CFG, ZO, R1, R2, TE, HLT, FORM, GATE, PWF, STORE };
 for (const [k, m] of Object.entries(mods)) if (m.__err) t(`module ${k} imports`, false, String(m.__err.message).split('\n')[0]);
 const allLoaded = Object.values(mods).every((m) => !m.__err);
 
@@ -51,6 +53,13 @@ const OTHER_SECRET = 'proof-some-other-secret-0123456789abcdef-X';
 const OWNER_DEFAULT = 'bpz82bear@gmail.com';
 const tpl2 = rd('emails/zp-approved.html');
 const tpl1 = rd('emails/zp-application-received.html');
+const tplTE = rd('emails/zp-trial-ending.html');
+// pt880u: an approve now makes TWO provider calls: Email 2 (now) and the ONE scheduled trial-ending send. These split a list of provider calls by subject.
+const e2Of = (cs) => cs.filter((c) => c.body.subject === 'You’re Approved for Zuniga Philosophy');
+// the trial-ending render rebuilt from the html's own signed pay links (they are signed with the fixed clock; the BYTE-IDENTICAL check proves the rest of the html)
+const teOpts = (h) => { const pays = [...h.matchAll(/href="([^"]*\/api\/zp-pay\?p=[^"]*)"/g)].map((m) => m[1].replace(/&amp;/g, '&')); return { payUrls: { monthly: pays[0], lifetime: pays[1] }, heroUrl: TEST_ORIGIN + '/' + R1.HERO.path, signatureUrl: TEST_ORIGIN + '/' + R1.SIGNATURE.path }; };
+const TE_SUBJECT_R4 = 'Your Zuniga Philosophy trial ends in about 4 hours';   // pt880u r4 (Blake): was 'ends tonight'; the 4 is ZP_OFFER.reminderHoursBefore (a row below pins TE.SUBJECT to this exact line)
+const teOf = (cs) => cs.filter((c) => c.body.subject === TE_SUBJECT_R4);
 const GOOD = { phone: '(555) 123-4567', email: 'Alex.Doe@Example.com', name: 'Alex Doe', paragraph: 'I have read every note twice and want the whole library. ' + 'x'.repeat(10) };
 
 // a fixed clock (seconds) so every signed token is reproducible; the expiry rows move it on purpose
@@ -155,8 +164,8 @@ if (!allLoaded) {
     t('exactly TWO fetches, both to api.resend.com', r.calls.length === 2 && r.calls.every((c) => c.url === 'https://api.resend.com/emails'), String(r.calls.length));
     const [c1, c2] = r.calls;
     const originPrev = MAIL.linkOriginFor(env);
-    const expect1 = R1.renderApplicationReceived(tpl1, { name: 'Alex Doe' }, { heroUrl: originPrev + '/' + R1.HERO.path, signatureUrl: originPrev + '/' + R1.SIGNATURE.path });
-    t('call 1 is Email 1 to the applicant (live mode), subject "Zuniga Philosophy", html BYTE-IDENTICAL to renderApplicationReceived (the approved render)', MAIL.ZP_MAIL.live === true && JSON.stringify(c1.body.to) === '["Alex.Doe@example.com"]' && c1.body.subject === 'Zuniga Philosophy' && c1.body.html === expect1);
+    const expect1 = R1.renderApplicationReceived(tpl1, { name: 'Alex Doe' }, { heroUrl: originPrev + '/' + R1.HERO.path, signatureUrl: originPrev + '/' + R1.SIGNATURE.path, highlightUrl: originPrev + '/' + HLT.HIGHLIGHT.path });
+    t('call 1 is Email 1 to the applicant (live mode), subject "We received your Zuniga Philosophy application" (pt880u), reply_to the owner, html BYTE-IDENTICAL to renderApplicationReceived with the highlightUrl opt (the approved render)', MAIL.ZP_MAIL.live === true && JSON.stringify(c1.body.to) === '["Alex.Doe@example.com"]' && c1.body.subject === 'We received your Zuniga Philosophy application' && c1.body.subject === R1.SUBJECT && c1.body.reply_to === OWNER_DEFAULT && c1.body.html === expect1 && c1.body.html.includes(`src="${originPrev}/emails/img/zp-highlight-rockefeller@2x.png"`));
     t('call 2 is the owner notice to bpz82bear@gmail.com (the address zp-mail.js names as Blake\'s)', JSON.stringify(c2.body.to) === JSON.stringify([OWNER_DEFAULT]) && MAIL.ZP_MAIL.testRecipients[0] === OWNER_DEFAULT && OWN.OWNER.email === OWNER_DEFAULT);
     t('the owner subject is "New Zuniga Philosophy application: Alex"', c2.body.subject === 'New Zuniga Philosophy application: Alex', c2.body.subject);
     t('the apply read the Email 1 template only (not the 24-hour one, not Email 2)', served.includes('/emails/zp-application-received') && !served.includes('/emails/zp-24h-access') && !served.includes('/emails/zp-approved'), served.join());
@@ -307,8 +316,10 @@ if (!allLoaded) {
     env.ASSETS = assets(served);
     const ok = await postApprove(token, env);
     t('POST valid -> 200 "Approved. Email 2 was sent to Alex.Doe@example.com."', ok.status === 200 && ok.text.includes('Approved. Email 2 was sent to Alex.Doe@example.com.'), ok.text.slice(-160));
-    t('EXACTLY ONE provider call, the Email 2 template was read at /emails/zp-approved', ok.newCalls.length === 1 && ok.newCalls[0].url === 'https://api.resend.com/emails' && served.join() === '/emails/zp-approved', served.join());
-    const b = ok.newCalls[0] ? ok.newCalls[0].body : { html: '', text: '', to: [], subject: '' };
+    t('EXACTLY ONE Email 2 provider call (the first call), the Email 2 template was read at /emails/zp-approved (pt880u: and the trial-ending template at /emails/zp-trial-ending)', e2Of(ok.newCalls).length === 1 && ok.newCalls[0] === e2Of(ok.newCalls)[0] && ok.newCalls.every((c) => c.url === 'https://api.resend.com/emails') && served.join() === '/emails/zp-approved,/emails/zp-trial-ending', served.join());
+    const te1 = teOf(ok.newCalls);
+    t('pt880u: the only other provider call is ONE trial-ending send to the applicant, with scheduled_at in the future and reply_to the owner (nothing else, no second Email 2)', ok.newCalls.length === 2 && te1.length === 1 && ok.newCalls[1] === te1[0] && JSON.stringify(te1[0].body.to) === '["Alex.Doe@example.com"]' && te1[0].body.subject === TE.SUBJECT && typeof te1[0].body.scheduled_at === 'string' && Date.parse(te1[0].body.scheduled_at) > clockMs && te1[0].body.reply_to === OWNER_DEFAULT && te1[0].body.html === TE.renderTrialEnding(tplTE, { name: 'Alex Doe' }, teOpts(te1[0].body.html)));
+    const b = e2Of(ok.newCalls)[0] ? e2Of(ok.newCalls)[0].body : { html: '', text: '', to: [], subject: '' };
     t('to is the applicant; subject is exactly "You’re Approved for Zuniga Philosophy" (the owner module SUBJECT)', JSON.stringify(b.to) === '["Alex.Doe@example.com"]' && b.subject === 'You’re Approved for Zuniga Philosophy' && b.subject === R2.SUBJECT);
     // rebuild the expected render with independently signed tokens (the clock is fixed, so tokens are reproducible)
     const base = TEST_ORIGIN;
@@ -336,7 +347,7 @@ if (!allLoaded) {
     t('status becomes approved with approvedAt (ISO); the record keeps its 30-day expiry (re-put with the time LEFT, not a fresh 30 days)', app.status === 'approved' && app.approvedAt === new Date(nowS() * 1000).toISOString());
     const lastApp = env.ZP_MEMBERS.writes.filter((x) => x.k === key).pop();
     t('the approve re-put ttl = 30 days from createdAt minus elapsed (clock fixed: exactly 2592000)', lastApp.ttl === 30 * 86400);
-    t('the idempotency key is zp-approved-<16 hex of sha256(application id)>', ok.newCalls[0].init.headers['Idempotency-Key'] === 'zp-approved-' + crypto.createHash('sha256').update(key.slice(4)).digest('hex').slice(0, 16));
+    t('the idempotency key is zp-approved-<16 hex of sha256(application id)>', e2Of(ok.newCalls)[0].init.headers['Idempotency-Key'] === 'zp-approved-' + crypto.createHash('sha256').update(key.slice(4)).digest('hex').slice(0, 16));
     // origin fallback
     const prodEnv = mkEnv({ ZP_LINK_LIVE: '1' });
     const ap = { id: 'C'.repeat(22), name: 'Sam Roe', email: 'sam@example.com', phone: '5551234567', paragraph: 'p'.repeat(60), createdAt: new Date(clockMs).toISOString(), status: 'pending' };
@@ -345,7 +356,7 @@ if (!allLoaded) {
       const r = await DEL.deliverApproved({ application: ap, env: e, origin: org, template: tpl2, now: nowS() });
       const hb = calls[0] ? calls[0].body.html : '';
       const hr = [...hb.matchAll(/<a\b[^>]*\bhref="([^"]*)"/g)].map((m) => m[1]);
-      t(`origin ${label}: every link is on ${wantBase} (linkOriginFor / zp-origin owner), never on the offered origin`, r.ok && hr.length === 3 && hr.every((h) => h.startsWith(wantBase + '/')) && !hb.includes('evil.example'), hr.map((h) => h.slice(0, 40)).join(' | '));
+      t(`origin ${label}: every link is on ${wantBase} (linkOriginFor / zp-origin owner), never on the offered origin`, r.ok && hr.length === 4 && hr.every((h) => h.startsWith(wantBase + '/')) && !hb.includes('evil.example'), hr.map((h) => h.slice(0, 40)).join(' | '));
     }
     resetCalls();
 
@@ -366,7 +377,7 @@ if (!allLoaded) {
     resetCalls();
     const [x, y] = await Promise.all([postApprove(token, env), postApprove(token, env)]);
     const sends = calls.length;
-    t('two taps at once: EXACTLY ONE Email 2 (one 200 approved, the other the busy or already line)', sends === 1 && [x.status, y.status].filter((s) => s === 200).length >= 1, `calls=${sends} ${x.status}/${y.status}`);
+    t('two taps at once: EXACTLY ONE Email 2 and ONE scheduled trial-ending send (one 200 approved, the other the busy or already line)', e2Of(calls).length === 1 && teOf(calls).length === 1 && sends === 2 && [x.status, y.status].filter((s) => s === 200).length >= 1, `calls=${sends} ${x.status}/${y.status}`);
     t('the lock key approving:<id> was written with a 60 s ttl', env.ZP_MEMBERS.writes.some((w) => w.k === 'approving:' + key.slice(4) && w.ttl === 60));
 
     // failure: a fresh application
@@ -379,7 +390,7 @@ if (!allLoaded) {
     t('Email 2 provider failure -> "Email 2 could not be sent. Try again." and the status is UNCHANGED (pending)', f.status === 502 && f.text.includes('Email 2 could not be sent. Try again.') && JSON.parse(env2.ZP_MEMBERS._m.get(key2).v).status === 'pending' && f.newCalls.length === 1);
     resetCalls();
     const retry = await postApprove(tok2, env2);
-    t('the owner can tap again at once after a failed send (the lock is freed): one Email 2, then approved', retry.status === 200 && retry.newCalls.length === 1 && JSON.parse(env2.ZP_MEMBERS._m.get(key2).v).status === 'approved');
+    t('the owner can tap again at once after a failed send (the lock is freed): one Email 2, then approved', retry.status === 200 && e2Of(retry.newCalls).length === 1 && teOf(retry.newCalls).length === 1 && retry.newCalls.length === 2 && JSON.parse(env2.ZP_MEMBERS._m.get(key2).v).status === 'approved');
     // template missing
     const env3 = mkEnv({ ASSETS: { fetch: async () => new Response('no', { status: 404 }) } });
     const a3 = await applyPost(GOOD, mkEnv({ ZP_MEMBERS: env3.ZP_MEMBERS }));

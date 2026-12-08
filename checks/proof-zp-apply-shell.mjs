@@ -147,6 +147,20 @@ if (!OF.__err && typeof OF.offerLine === 'function') {
       if (/\$\s*(500|100)\b|\b24 hours\b|Test it out for|see if it's useful|lifetime membership|monthly is/i.test(rest)) hits.push(f);
       continue;
     }
+    // pt880u RETARGET (Blake Dec 8, the hour-20 trial-ending email, same as t774u-2 for Email 2): the FULL old pattern still runs on emails/zp-trial-ending.html after removing ONLY its one exact
+    // price sentence (token form, exactly once); a second one, a literal price, "24 hours" or a reworded sentence still fails. emails/zp-trial-ending.render.mjs is scanned with its trailing // comments removed
+    // too (its only hit was the comment `// "$100 monthly"` that documents the label shape); a price literal in its CODE still fails.
+    if (f === 'emails/zp-trial-ending.html') {
+      const SENT = 'To keep your access, you can join at {{price_monthly}} a month or {{price_lifetime}} for a lifetime membership.';
+      const rest = s.split(SENT).join('');
+      t('pt880u: emails/zp-trial-ending.html holds its one exact price sentence exactly once (tokens only)', s.split(SENT).length === 2, String(s.split(SENT).length - 1));
+      if (/\$\s*(500|100)\b|\b24 hours\b|Test it out for|see if it's useful|lifetime membership|monthly is/i.test(rest)) hits.push(f);
+      continue;
+    }
+    if (f === 'emails/zp-trial-ending.render.mjs') {
+      if (/\$\s*(500|100)\b|\b24 hours\b|Test it out for|see if it's useful|lifetime membership|monthly is/i.test(s.replace(/(^|[^:'"\\])\/\/[^\n]*/g, '$1'))) hits.push(f);
+      continue;
+    }
     if (/\$\s*(500|100)\b|\b24 hours\b|Test it out for|see if it's useful|lifetime membership|monthly is/i.test(s)) hits.push(f);
   }
   t('no offer sentence / offer numbers in any other shared / function / email / ZP file (t728u: the trial hours live in shared/zp-access-offer.js, the prices only in shared/zp-access-prices.js)', hits.length === 0, hits.join(', '));
@@ -246,6 +260,8 @@ if (!FNM.__err && typeof FNM.onRequestPost === 'function') {
   fs.mkdirSync(path.join(tmp, 'shared'), { recursive: true });
   // t717u: the function imports the whole send path (shared/ and emails/), so the temp copy takes both folders.
   for (const d of ['shared', 'emails']) fs.cpSync(rel(d), path.join(tmp, d), { recursive: true });
+  // pt880u: functions/api/zp-apply.js now imports functions/_lib/zp-highlight-alt.js (the Email 1 quote, read from the private library at send time); the temp copy takes that folder too (without it the run crashed with ERR_MODULE_NOT_FOUND)
+  fs.cpSync(rel('functions/_lib'), path.join(tmp, 'functions/_lib'), { recursive: true });
   const fnSrc = rd(FN);
   const flipped = fnSrc.replace('export const ZP_APPLY_API = Object.freeze({ stub: true });', 'export const ZP_APPLY_API = Object.freeze({ stub: false });');
   t('stub flag line found exactly once in the function', countOf(fnSrc, 'Object.freeze({ stub: true })') === 1);
@@ -310,7 +326,7 @@ if (!SHARED_NEW.every(exists)) {
 } else {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'zp-apply-popout-'));
   fs.mkdirSync(path.join(tmp, 'shared'), { recursive: true });
-  for (const f of [...SHARED_NEW, 'shared/zp-theme.js', 'shared/zp-email-personalize.js'].filter(exists)) fs.copyFileSync(rel(f), path.join(tmp, f));   // t727u MC: + the theme the form imports (when present); pt836u (Blake OK 11:14 AM ET Dec 5 2026): + the personalization module the form imports
+  for (const f of [...SHARED_NEW, 'shared/zp-theme.js', 'shared/zp-email-personalize.js', 'shared/zp-access-prices.js', 'shared/zp-access-offer.js', 'shared/zp-pay-config.js', 'shared/zp-mail.js', 'shared/zp-origin.js'].filter(exists)) fs.copyFileSync(rel(f), path.join(tmp, f));   // t727u MC: + the theme the form imports (when present); pt836u (Blake OK 11:14 AM ET Dec 5 2026): + the personalization module the form import; pt880u: + the price owner chain the form's price line imports (zp-access-prices -> zp-access-offer, zp-pay-config -> zp-mail -> zp-origin)s
   const flipped = formSrc.replace('  enabled: true,', '  enabled: false,');
   t('enabled flag line found exactly once', countOf(formSrc, '  enabled: true,') === 1);
   fs.writeFileSync(path.join(tmp, 'shared/zp-apply-form.js'), flipped);
@@ -438,8 +454,10 @@ section('8. t733u: Blake 6:51-6:54 AM ET');
     return consentPx === 12 && labelPx >= 15 && consentPx < labelPx && countPx < labelPx && !/zpa-consent\{[^}]*font-title/.test(css);
   })());
   t('t733u: COPY.nameLabel is exactly \'Name\' (not optional); name input is required', C8.nameLabel === 'Name' && /id: 'zpa-name'[^;]*required: true/.test(formSrc));
-  t('t733u: no offer line in the apply form (no offerLine import, no .zpa-offer, no zp-access-offer import, no trial / 24 hours text)', !/offerLine|zpa-offer|zp-access-offer/.test(formSrc) && !/Test it out|24 hours/i.test(formSrc) && Object.values(C8).every((x) => typeof x !== 'string' || !/24 hours|test it out|trial/i.test(x)));
-  t('t733u: the paragraph counter reads the minimum from ZP_APPLY_LIMITS (not a hard-coded 50 in the form)', /ZP_APPLY_LIMITS\.paragraphMin/.test(formSrc) && !/(?<![\d.])50(?![\d%])/.test(strip(formSrc)) && C8.count && C8.count(12, 50) === '12 / 50');
+  // pt880u RETARGET (Blake Dec 8: ONE price line under the consent line, "Approved applicants get 24 hours free first"): the form now imports ZP_OFFER (the trial hours) from zp-access-offer.js, exactly ONE import line and only
+  // for that line; still no offer LINE (no offerLine, no .zpa-offer, no "Test it out", no "24 hours" literal) and no trial word in any APPLY_COPY string except priceLine.
+  t('t733u / pt880u: no offer line in the apply form (no offerLine import, no .zpa-offer, no "Test it out" / "24 hours" text); zp-access-offer is imported once, for ZP_OFFER.trialHours in COPY.priceLine only; no trial / 24 hours text in any other APPLY_COPY string', !/offerLine|zpa-offer/.test(formSrc) && (strip(formSrc).match(/zp-access-offer/g) || []).length === 1 && /import \{ ZP_OFFER \} from '\.\/zp-access-offer\.js'/.test(formSrc) && (strip(formSrc).match(/ZP_OFFER\./g) || []).join() === 'ZP_OFFER.' && /ZP_OFFER\.trialHours/.test(formSrc.split('\n').find((l) => /^\s*priceLine:/.test(l)) || '') && !/Test it out|24 hours/i.test(formSrc) && Object.entries(C8).every(([k, x]) => k === 'priceLine' || typeof x !== 'string' || !/24 hours|test it out|trial/i.test(x)));
+  t('t733u: the paragraph counter reads the minimum from ZP_APPLY_LIMITS (not a hard-coded 50 in the form)', /ZP_APPLY_LIMITS\.paragraphMin/.test(formSrc) && !/(?<![\d.])50(?![\d%])/.test(strip(formSrc)) && C8.count && C8.count(12, 50) === '12 / 50 minimum');   // pt880u (Blake): the counter now ends "minimum"
   t('t733u: the submit button starts disabled and is gated by validateSubmission (the same module as the server)', /text: COPY\.submit, disabled: true/.test(formSrc) && /submit\.disabled = !validateSubmission\(currentBody\(\)\)\.ok/.test(formSrc));
   t('t733u: the cover copy order lives in zp-fit.js COPY_LINES and index.html matches it, in order (no third copy)', await (async () => {
     const Z = await imp('zuniga-philosophy/zp-fit.js'); if (Z.__err) return false;

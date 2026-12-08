@@ -1,0 +1,122 @@
+
+--- 1. the files exist
+ok   the template exists (emails/zp-approved.html)
+ok   the renderer exists (emails/zp-approved.render.mjs)
+ok   the preview exists at the clean path (emails/zp-approved-preview.html -> /emails/zp-approved-preview)
+ok   the assets it reuses exist (signature PNG, Email 1 title GIF)
+ok   Email 1 and the 24h email are kept (template, renderer, preview each)
+
+--- 2. the owners: pay config PLANS, ZP_OFFER.trialHours, VARIANTS.access.subject
+ok   PLANS monthly = 10000 usd recurring month (subscription)
+ok   PLANS lifetime = 50000 usd one-time (payment)
+ok   the pay config exports the bare-amount helper priceAmount(id) next to priceLabel / joinLabel ("$100", "$500")
+ok   the existing exports are unchanged: priceLabel / joinLabel values
+ok   ZP_OFFER.trialHours is 24 (the one owner)
+
+--- 3. the renderer fills every token and fails closed
+ok   the renderer imports in Node
+ok   the rendered email has no unfilled {{token}}
+ok   every token the template uses is in the shared token list (TOKEN_TYPES)  [access_url, first_name, font_body, font_title, font_title_family, font_url, hero_height, hero_width, img_hero, img_signature, ink, join_lifetime_label, join_monthly_label, on_oxblood, oxblood, paper, pay_lifetime_url, pay_monthly_url, price_lifetime, price_monthly, signature_height, signature_width, trial_button_label, trial_hours]
+ok   the renderer reuses the one substitution engine (renderAccessEmail; no second copy of the fill code)
+ok   an unknown token in the template throws
+ok   a template token with no value throws (missing value)
+ok   a refused URL throws (javascript: access url)
+ok   a URL with a quote in it throws (no attribute breakout)
+ok   a refused image URL throws (javascript: hero, data: signature)
+ok   the new tokens are added to TOKEN_TYPES additively as text (price_monthly, price_lifetime, join_monthly_label, join_lifetime_label)
+
+--- 4. the copy: h1, four paragraphs, nothing else visible
+ok   exactly five text blocks: one h1, then four paragraphs  [h1,p,p,p,p]
+ok   the h1 is the whole line "Alex, Blake approved you!" (one h1)  [Alex, Blake approved you!]
+ok   paragraph 1 is exact (plain text, link tags removed)  [Here’s a 24 hour link to test it out, just enter your email after it launches you to the login page.]
+ok   paragraph 2 is exact (prices and hours from the owners)  [After the 24 hours is up, you can gain full access at $100 a month or $500 for a lifetime membership.]
+ok   paragraph 3 is exact  [The buttons below let you pay in just a few clicks.]
+ok   paragraph 4 is exact ("Thanks again,")  [Thanks again,]
+ok   the apostrophe in "Here’s" is the typographic U+2019 (not U+0027)
+ok   a blank line between paragraph 1 and 2 (bottom margin >= 18 px)  [27px]
+ok   a blank line between paragraph 2 and 3 (bottom margin >= 18 px)  [27px]
+ok   a blank line between paragraph 3 and 4 (bottom margin >= 18 px)  [27px]
+FAIL the visible text is exactly: the h1, the four paragraphs, the two button labels (nothing else)  [Alex, Blake approved you! Here’s a 24 hour link to test it out, just enter your email after it launches you to the login page. After the 24 hours is up, you can gain full access at $100 a month or $50]
+ok   the name is the first name from the form: "MARIA SANTOS" -> "Maria, Blake approved you!"  [Maria, Blake approved you!]
+ok   a lower-case name is capitalised: "sam"
+ok   no name falls back like Email 1 does (PERSONALIZE.firstNameFallback), not an empty greeting  [there, Blake approved you!]
+ok   escaping: a name with <b> never becomes markup (no <b> in the output)
+ok   escaping: a name with an apostrophe is attribute/HTML-escaped (O&#39;Brien in the markup, O'Brien as text)
+
+--- 5. the "24 hour link" anchor and the two pay buttons
+ok   exactly three links in the email: the "24 hour link" and the two buttons  [3]
+FAIL the "24 hour link" anchor is inside paragraph 1 and its text is "24 hour link"
+ok   the "24 hour link" anchor points to the access url  [https://zp.example.test/zp-member/notes/?t=PLACEHOLDER-TOKEN-NOT-VALID]
+ok   Join Monthly links to pay_monthly_url and Join Lifetime to pay_lifetime_url (not the access url)  [https://zp.example.test/api/zp-pay?p=PLACEHOLDER-PAY-MONTHLY-NOT-VALID.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA | https://zp.example.test/api/zp-pay?p=PLACEHOLDER-PAY-LIFETIME-NOT-VALID.BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB]
+ok   the two buttons differ from each other and from the access url; the access url is used by the "24 hour link" only (once)
+ok   the pay buttons do not carry the 24 h access token (no ?t= on a button, no welcome path on a button)
+ok   with no payUrls the preview defaults are PLACEHOLDER pay links with the real path shape (two different, not the access url, clearly not valid)  [https://zp.bz-zp-preview.pages.dev/api/zp-pay?p=PLACEHOLDER-PAY-TOKEN-NOT-VALID-MONTHLY.NOT-VALID-NOT-VALID-NOT-VALID-NOT-VALID-NOT | https://zp.bz-zp-preview.pages.dev/api/zp-pay?p=PLACEHOLDER-PAY-TOKEN-NOT-VALID-LIFETIME.NOT-VALID-NOT-VALID-NOT-VALID-NOT-VALID-NOT]
+ok   button 1 text equals joinLabel("monthly") ("Join Monthly - $100")  [Join Monthly - $100]
+ok   button 2 text equals joinLabel("lifetime") ("Join Lifetime - $500")  [Join Lifetime - $500]
+FAIL buttons are pills (border-radius 999px), paper text on an ink fill (bgcolor + background-color), Times bold
+ok   the buttons are table-based (each in its own role=presentation table) and share the .zp-btn class of the old 24h template
+ok   the buttons come after the signature (pay buttons below)
+ok   no javascript:/data: link, no script, no form, no JS event attributes, no flex / grid
+
+--- 6. prices and hours: tokens only in the template; the render follows PLANS (scratch copy in /tmp)
+ok   the template has no digit-dollar literal ($ followed by a digit) and no price number (100 / 500)
+FAIL the template has no 24 literal (the hours come from {{trial_hours}})
+ok   the template uses the tokens: price_monthly, price_lifetime, join_monthly_label, join_lifetime_label, trial_hours, access_url, pay_monthly_url, pay_lifetime_url
+ok   the renderer has no price literal, no 24 literal and no typed button label (all imported from the owners)
+ok   the price tokens come from the pay config helper (priceAmount / joinLabel imports; no second money formatter)
+ok   PLANS changed to 12300 / 77700 -> the sentence says $123 and $777 and the buttons say Join Monthly - $123 / Join Lifetime - $777  [Zuniga Philosophy Alex, Blake approved you! Here’s a 36 hour link to test it out, just enter your email after it launches you to the login page. After the 36 hours is up, you can gain full access at $123 a month or $777 ]
+ok   ZP_OFFER.trialHours changed to 36 -> "36 hour link" and "After the 36 hours"
+ok   trialHours 36 does NOT change Email 2 subject() (still the t786u string)  [You’re Approved for Zuniga Philosophy]
+ok   trialHours 36: VARIANTS.access / subjectFor("access") on the scratch copy still becomes "Your 36-hour access is ready"
+
+--- 7. the look: Email 1 top (GIF), h1 style equal to Email 1, fonts, signature markup equal to Email 1
+ok   the h1 style equals Email 1's h1 style, byte for byte (34px / 40px, title stack)  [margin: 0 0 28px 0; font-family: 'Zuniga Mission', 'Times New Roman', Times, serif; font-weight: 400; font-size: 34px; line-height: 40px; color: #1d1a16;]
+ok   the signature img markup equals Email 1's (same src, size 220 x 54, alt "Blake Zuniga", style)
+ok   the gold title GIF at the top is Email 1's (same img markup, shown at 300 px, not a link)
+ok   the hero comes from Email 1's renderer (HERO imported, not copied)
+ok   the two images are the GIF then the signature (two images in all)
+ok   every font-family is one of the two theme stacks; Mission only on the h1; Times everywhere else  ['Times New Roman', Times, serif | 'Zuniga Mission', 'Times New Roman', Times, serif]
+ok   the @font-face is the Mission family from the theme woff2
+ok   body text is 18px / 27px Times in ink, same as Email 1
+ok   the template has no colour or font literal (every colour and font is a token)
+ok   light paper, dark ink from shared/zp-theme.js (surface email): #f8f5ee / #1d1a16, contrast >= 4.5
+ok   no dark surface colour in the email (no #000000, #0a0a0d, #0b0b0e, #121217)
+ok   no footer, no unsubscribe, no view-in-browser, no hero tagline in the output
+
+--- 8. the subject (t786u): Email 2 owns "You’re Approved for Zuniga Philosophy"; the 24h subject is unchanged
+ok   Email 2 SUBJECT is exactly "You’re Approved for Zuniga Philosophy" (U+2019)  [You’re Approved for Zuniga Philosophy]
+ok   subject() is a zero-arg function that returns SUBJECT
+ok   VARIANTS.access.subject is "Your 24-hour access is ready" (UNCHANGED) and subjectFor("access") returns it
+ok   Email 2 subject() is NOT the access subject (no longer subjectFor("access"))
+ok   the string is typed once, in the owner (the renderer); not in the template, the preview or the 24h renderer
+ok   the renderer code no longer calls subjectFor (the 24h subject is not Email 2's owner)
+ok   the template has no subject line and no "subject" word (comments included)
+ok   the preview chrome shows the subject via the imported subject(): imports it, assigns textContent, once, no literal, no window global
+
+--- 9. the plain-text alternative: built from the same values, the same sentences
+ok   the plain text has the h1 and the four paragraphs, exact, in order  [Alex, Blake approved you! |  | Here’s a 24 hour link to test it out, just enter your email after it launches you to the login page. |  | After the 24 hours is up, you can gain full access at $100 a month or $500 for a lifetime membership. |  | The buttons below let you pay in just a few clicks. | ]
+FAIL the plain text carries the three links as "label: url": the 24 hour link -> access url, Join Monthly -> pay_monthly_url, Join Lifetime -> pay_lifetime_url
+ok   the plain text has no HTML, no entities and no unfilled token
+ok   the plain-text builder fails closed (a refused url throws)
+
+--- 10. the preview: the theme installed, Alex placeholder, one fetch, sandboxed iframe
+ok   the preview fetches the approved template and renders it through renderApproved
+ok   the preview installs the light email theme (installTheme(document, { surface: 'email' }))
+ok   the static token node in the preview equals themeCss({ surface: 'email' }) (one value, one owner)
+ok   the preview greets the placeholder Alex and is marked "PREVIEW - placeholders, not sent"
+ok   the preview shows the email in a sandboxed iframe (sandbox="allow-same-origin", no scripts)
+ok   the preview makes one fetch only (its own template; no outside request)
+ok   the preview (a page) has no colour literal in its own script or chrome (only the generated token node)
+
+--- 11. sending is ON (t640u); renderer is pure; no window.__ globals
+ok   ZP_MAIL.sending is true and live is true and fromLive is the updates.blakezuniga.com sender (t640u shipped state)
+ok   ZP_MAIL.linkOrigin === the zp preview origin exactly (t776u), and no t640u-look host remains in shared/zp-mail.js  [https://zp.bz-zp-preview.pages.dev]
+FAIL shared/zp-mail.js matches its sha256 pin (t640u re-pin: sending/live/fromLive flipped ON plus comments; t787u: welcomePath -> memberHomePath; t776u: linkOrigin; go-live b: linkOriginLive / linkOriginEnvFlag / linkOriginFor added)  [d565f779b4c6ce5cd13b1b6794ad514b3b20f25b63a96ec20cb6c6fea7ccec79]
+ok   the renderer sends nothing and imports no node:fs / DOM / network (no node: import, document, window, fetch, XMLHttpRequest, sendMail, deliverEmail, process)
+ok   the preview and the template send nothing (no sendMail / deliverEmail / provider URL / Authorization)
+ok   no new window.__ global in the renderer, the template or the preview
+ok   the preview assigns no window property (no global of any name)
+ok   the shared engine file emails/zp-24h-access.render.mjs defines no approved-email copy (the sentences live in the template only)
+ok   each approved-email sentence is typed once (the template): "Blake approved you!", "test it out, just enter", "lifetime membership.", "just a few clicks.", "Thanks again,"
+
+FAIL proof-zp-email2: 92/98 checks passed

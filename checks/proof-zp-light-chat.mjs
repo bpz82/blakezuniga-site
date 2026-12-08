@@ -13,7 +13,9 @@ const ROOT = path.resolve(process.argv[2] || path.resolve(HERE, '..'));
 const LANDING = '/workspace/website/preview-zp-landing-t640u';   // the landing worktree (read-only), when present
 // the pinned owners (landing commit 1a33dc6): the theme, the audit tool, the token generator
 const PIN = Object.freeze({
-  'shared/zp-theme.js': '78ac70fcf52a088cd5a862705e6ad6875c4976032e2c0e3333e3f093e434ed21',
+  // pt880u RE-PIN (Blake Dec 8 2026: the brand oxblood tokens move into shared/zp-theme.js). Old pin (the landing owner 1a33dc6) 78ac70fcf52a088cd5a862705e6ad6875c4976032e2c0e3333e3f093e434ed21.
+  // pt880u r4 RE-PIN 2cae607f -> 298cd8cf: shared/zp-theme.js gained the submitBorder token (--zp-submit-border; dark = GOLD, cream = OXBLOOD) for the send button border.
+  'shared/zp-theme.js': '298cd8cf551c6d6d270894af94e2bbc2657f6b84bf2f5da7d3f9afd9cb7938ac',
   // COMBINED MC (old pin 3b4b9311..., the chat copy = the landing copy minus the t733u --fill option): the combined tree carries the landing's
   // copy byte for byte (0a50763, with --fill); the pin moves to that file's sha256. Same owner, same file, no looser rule.
   'tools/zp-theme-audit.mjs': 'd5ed58a43c89a44b7b06074e2dc4ccdd55b4ce80e5ea9e8b6991fb25937645cb',
@@ -45,7 +47,8 @@ for (const rel of Object.keys(PIN)) {
   const f = path.join(ROOT, rel);
   expect(`1 ${rel} present and sha256 is the pinned landing owner (${PIN[rel].slice(0, 12)})`, fs.existsSync(f) && sha(f) === PIN[rel], fs.existsSync(f) ? sha(f) : 'missing');
   const lf = path.join(LANDING, rel);
-  if (fs.existsSync(lf)) expect(`1 ${rel} equals the landing worktree file (read-only compare)`, fs.existsSync(f) && sha(f) === sha(lf), fs.existsSync(lf) ? sha(lf) : '');
+  // pt880u: the landing worktree still holds the OLD theme (78ac70fcf52a088cd5a862705e6ad6875c4976032e2c0e3333e3f093e434ed21) until this change is merged there. So for shared/zp-theme.js ONLY the landing copy must be exactly the old pin or the new pin (no third content); once merged it equals ours.
+  if (fs.existsSync(lf)) expect(`1 ${rel} equals the landing worktree file (read-only compare)${rel === 'shared/zp-theme.js' ? ' (pt880u: or the landing copy is still exactly the pre-oxblood owner, to be updated at merge)' : ''}`, fs.existsSync(f) && (sha(f) === sha(lf) || (rel === 'shared/zp-theme.js' && sha(lf) === '78ac70fcf52a088cd5a862705e6ad6875c4976032e2c0e3333e3f093e434ed21' && sha(f) === PIN[rel])), fs.existsSync(lf) ? sha(lf) : '');
 }
 
 // ---------------------------------------------------------------- 2. the theme: light for the chat, colours that read on paper

@@ -34,7 +34,10 @@ const imp = async (rel) => { try { return await import(pathToFileURL(path.join(r
 
 // ---------------- 1. one owner, byte-identical to the landing branch ----------------
 const PINNED = {
-  'shared/zp-theme.js': '78ac70fcf52a088cd5a862705e6ad6875c4976032e2c0e3333e3f093e434ed21',
+  // pt880u RE-PIN (Blake Dec 8 2026: the brand oxblood tokens oxblood / oxbloodDeep / onOxblood / onButton move into shared/zp-theme.js, the one colour owner). Old pin 78ac70fcf52a088cd5a862705e6ad6875c4976032e2c0e3333e3f093e434ed21 = the landing copy 52003ab.
+  // The landing worktree's copy must receive the same file at merge (proof-zp-light-chat compares it read-only).
+  // pt880u r4 RE-PIN 2cae607f -> 298cd8cf: shared/zp-theme.js gained the submitBorder token (--zp-submit-border; dark = GOLD, cream = OXBLOOD) for the send button border.
+  'shared/zp-theme.js': '298cd8cf551c6d6d270894af94e2bbc2657f6b84bf2f5da7d3f9afd9cb7938ac',
   'tools/zp-theme-audit.mjs': 'd5ed58a43c89a44b7b06074e2dc4ccdd55b4ce80e5ea9e8b6991fb25937645cb',
   'tools/zp-theme-css.mjs': '61852cd0f89acc5623b885f70fa14378f29a1851625e2d8f0511bdeae7ff3d8b',
 };

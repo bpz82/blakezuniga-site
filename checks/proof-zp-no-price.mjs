@@ -42,6 +42,11 @@ const PRICE = [
   ['a price identifier (lifetimeUsd / monthlyUsd)', /\blifetimeUsd\b|\bmonthlyUsd\b/],
 ];
 const priceHits = (s) => PRICE.filter(([, re]) => re.test(s)).map(([n]) => n);
+// pt880u RETARGET (Blake Dec 8 2026, REVERSES t728u for the apply form: "ONE small price line under the consent line"). The apply form now imports the price owner
+// chain, so those modules are in the cover closure. Price text and trial words are allowed ONLY in this exact set (the form and the owners it reads its numbers from);
+// every OTHER file of the closure (landing html / css / js, theme, validate, email-check, personalize, signin form + paths, origin ...) stays price-free and trial-free.
+const OWNERS = new Set(['shared/zp-apply-form.js', 'shared/zp-access-prices.js', 'shared/zp-access-offer.js', 'shared/zp-pay-config.js', 'shared/zp-mail.js']);
+const PRICE_LINE = '$100 a month or $500 for life. Approved applicants get 24 hours free first.';
 
 // ---------------------------------------------------------------- 1. the static import closure of the landing page
 section('1. static import closure of zuniga-philosophy/index.html: no price text anywhere in it');
@@ -72,15 +77,19 @@ const inline = [...html.matchAll(/<script type="module">([\s\S]*?)<\/script>/g)]
 for (const m of inline.matchAll(SPEC_RE)) if (m[1].startsWith('.')) visit(path.posix.normalize(path.posix.join('zuniga-philosophy', m[1])));
 t('the closure holds the landing page, its CSS and zp-landing.js', closure.has('zuniga-philosophy/zp-landing.css') && closure.has('zuniga-philosophy/zp-landing.js'), [...closure].length + ' files');
 // t733u MC (was: the closure holds shared/zp-access-offer.js): the apply form no longer imports the offer, so the trial sentence is not even in reach of the landing
-t('the closure holds the apply form and what it imports (shared/zp-apply-form.js, zp-theme.js) and NOT the offer module (t733u)', ['shared/zp-apply-form.js', 'shared/zp-theme.js'].every((f) => closure.has(f)) && !closure.has('shared/zp-access-offer.js'));
+// pt880u: the closure now holds the apply form and what it imports, INCLUDING the price owner chain (form -> zp-access-prices -> zp-access-offer + zp-pay-config -> zp-mail -> zp-origin); no zp-join, no pay route file
+t('the closure holds the apply form and what it imports (shared/zp-apply-form.js, zp-theme.js) and the price owner chain (zp-access-prices.js, zp-access-offer.js, zp-pay-config.js; pt880u)', ['shared/zp-apply-form.js', 'shared/zp-theme.js', 'shared/zp-access-prices.js', 'shared/zp-access-offer.js', 'shared/zp-pay-config.js'].every((f) => closure.has(f)));
+t('pt880u: the price owners enter the closure ONLY through the apply form (the form imports zp-access-prices.js and zp-access-offer.js; nothing else in the closure imports either)', /from\s+'\.\/zp-access-prices\.js'/.test(scanText('shared/zp-apply-form.js')) && /from\s+'\.\/zp-access-offer\.js'/.test(scanText('shared/zp-apply-form.js')) && [...closure].filter((f) => f !== 'shared/zp-apply-form.js' && /\.m?js$/.test(f) && /zp-access-prices\.js|zp-access-offer\.js/.test(scanText(f).replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, ''))).every((f) => OWNERS.has(f)));
 for (const f of [...closure].sort()) {
   const hits = priceHits(scanText(f));
-  t(`${f}: no price text`, hits.length === 0, hits.join('; '));
+  if (OWNERS.has(f)) t(`${f}: price text is allowed here (pt880u: the apply form or a price owner it reads); everything else in the closure is checked price-free`, true);
+  else t(`${f}: no price text`, hits.length === 0, hits.join('; '));
 }
-t('t791u (NEW): shared/zp-signin-form.js is in the cover closure and imports only zp-signin-paths.js + zp-theme.js (no zp-join, no pay config)', closure.has('shared/zp-signin-form.js') && closure.has('shared/zp-signin-paths.js') && !closure.has('shared/zp-join.js') && !closure.has('shared/zp-pay-config.js'));
+// pt880u RETARGET: zp-pay-config.js is now in the closure via the price owners (zp-access-prices.js imports it), NOT via the sign-in form: the sign-in form itself still imports only zp-signin-paths.js + zp-theme.js, and zp-join.js is still absent
+t('t791u (NEW): shared/zp-signin-form.js is in the cover closure and imports only zp-signin-paths.js + zp-theme.js (no zp-join, no pay config); pt880u: zp-join.js is still not in the closure, and zp-pay-config.js is reached only through zp-access-prices.js', closure.has('shared/zp-signin-form.js') && closure.has('shared/zp-signin-paths.js') && !closure.has('shared/zp-join.js') && !/zp-pay-config|zp-join/.test(scanText('shared/zp-signin-form.js')) && [...closure].filter((f) => f !== 'shared/zp-access-prices.js' && /\.m?js$/.test(f) && /zp-pay-config\.js/.test(scanText(f).replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, ''))).every((f) => f === 'shared/zp-access-offer.js' || f === 'shared/zp-pay-config.js' || f === 'shared/zp-mail.js'));
 // t733u: nothing before the email hints at a trial either (raw text, comments included)
 const TRIAL = /\b24[- ]hours?\b|test it out|\btrial\b|see if it'?s useful/i;
-for (const f of [...closure].sort()) if (/\.(m?js|css)$/.test(f)) { const m = TRIAL.exec(scanText(f)); t(`${f}: no trial hint (24 hours / test it out / trial)`, !m, m ? m[0] : ''); }
+for (const f of [...closure].sort()) if (/\.(m?js|css)$/.test(f)) { const m = TRIAL.exec(scanText(f)); if (OWNERS.has(f)) t(`${f}: a trial word is allowed here (pt880u: the form's price line says "24 hours free first"; the owners hold the hours); every other closure file has no trial hint`, true); else t(`${f}: no trial hint (24 hours / test it out / trial)`, !m, m ? m[0] : ''); }
 { const m = TRIAL.exec(html); t(`${page}: no trial hint`, !m, m ? m[0] : ''); }
 {
   const hits = priceHits(html);
@@ -107,10 +116,15 @@ else {
     if (typeof v === 'string') samples.push([k, v]);
     else if (typeof v === 'function') samples.push([k, v('x@gmail.com')]);
   }
-  const hits = samples.filter(([, s]) => priceHits(s).length);
-  t('every APPLY_COPY string (labels, consent, errors, success title + body) is price-free', samples.length >= 10 && hits.length === 0, hits.map(([k]) => k).join(', ') || samples.length + ' strings');
-  const trialHits = samples.filter(([, s]) => /\b24[- ]hours?\b|test it out|\btrial\b/i.test(s));
-  t('t733u: no APPLY_COPY string (labels, consent, counter, errors, success, failure) hints at a trial', trialHits.length === 0, trialHits.map(([k]) => k).join(', '));
+  // pt880u: the ONE price line (COPY.priceLine) is the only string allowed to carry a price or the trial hours; every other string is as strict as before
+  const others = samples.filter(([k]) => k !== 'priceLine');
+  const hits = others.filter(([, s]) => priceHits(s).length);
+  t('every APPLY_COPY string except priceLine (labels, consent, errors, success title + body) is price-free', others.length >= 10 && hits.length === 0 && samples.length === others.length + 1, hits.map(([k]) => k).join(', ') || others.length + ' strings');
+  const trialHits = others.filter(([, s]) => /\b24[- ]hours?\b|test it out|\btrial\b/i.test(s));
+  t('t733u: no APPLY_COPY string except priceLine (labels, consent, counter, errors, success, failure) hints at a trial', trialHits.length === 0, trialHits.map(([k]) => k).join(', '));
+  t('pt880u: COPY.priceLine is exactly "' + PRICE_LINE + '" (the only price / trial string in the form)', C.priceLine === PRICE_LINE, String(C.priceLine));
+  { const src = rd('shared/zp-apply-form.js'); const line = src.split('\n').filter((l) => /^\s*priceLine:/.test(l));
+    t('pt880u: priceLine is built from the owners (ZP_PRICE.monthlyUsd, ZP_PRICE.lifetimeUsd, ZP_OFFER.trialHours) with no 100 / 500 / 24 literal', line.length === 1 && /ZP_PRICE\.monthlyUsd/.test(line[0]) && /ZP_PRICE\.lifetimeUsd/.test(line[0]) && /ZP_OFFER\.trialHours/.test(line[0]) && !/\b(100|500|24)\b/.test(line[0]), line.join(' | ')); }
   t('the success message (successBody) is price-free', !!C.successBody && priceHits(C.successBody).length === 0, C.successBody);
 }
 if (OFF.__err || typeof OFF.offerLine !== 'function') t('shared/zp-access-offer.js offerLine() imports in Node', false, OFF.__err ? String(OFF.__err.message) : 'no offerLine');
@@ -121,7 +135,10 @@ else {
 }
 {
   const formSrc = rd('shared/zp-apply-form.js');
-  t('the apply form source is price-free (raw text)', priceHits(formSrc).length === 0, priceHits(formSrc).join('; '));
+  // pt880u: the form's CODE (comments removed, they name the price line) holds no price text at all outside the one priceLine statement
+  const noLine = formSrc.replace(/\/\*[\s\S]*?\*\//g, '').split('\n').filter((l) => !/^\s*priceLine:/.test(l)).map((l) => l.replace(/(^|\s)\/\/.*$/, '$1')).join('\n');
+  const hardHits = priceHits(noLine);
+  t('the apply form code (comments removed) holds no price text outside its one priceLine statement (no $ + digit, no cadence word, no 100 / 500 usd, no lifetimeUsd / monthlyUsd)', hardHits.length === 0 && /^\s*priceLine:/m.test(formSrc), hardHits.join('; '));
 }
 
 // ---------------------------------------------------------------- 4. prices kept after the email
