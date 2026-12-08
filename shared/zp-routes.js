@@ -40,6 +40,7 @@ export const ZP_ROUTES = Object.freeze({
     '/assets/fonts/',         // Zuniga Mission woff2 (landing preload) and typeface json (gold-title.js)
     '/assets/email/',         // email hero GIFs, poster, signature: mail clients load them from the link origin (zp-hero.js, render modules)
     '/emails/zp-',            // ZP email templates (clean URLs read via ASSETS: ZP_MAIL.templatePath, SIGNIN.templatePath) and previews
+    '/emails/img/zp-',        // Blake Dec 8 2026: Email 1 highlight image (emails/img/zp-highlight-*.png); exact prefix, not all of /emails/img/
   ]),
 });
 
