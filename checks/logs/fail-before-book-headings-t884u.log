@@ -1,0 +1,21 @@
+PASS HEADINGS-LIST.md: 95 Group A entries and 46 Group B entries, every "first note" id exists in the data  [A 95, B 46]
+PASS HEADINGS-LIST.md matches the data: each entry's text is exactly the session.label of its first note
+PASS the old page printed 141 headings in the data = the 95 + 46 of the list, nothing else  [141]
+PASS Feed: no .zp-session heading (consistent with the books)  [0]
+FAIL Group A: none of the 95 places/dates labels is a .zp-session heading, and none is shown as a note line (all 34 books opened)  [meditations: "Meditations 2022" still a heading | meditations: "3/13/2022 -20:39-" still a heading | meditations: "Aspen,CO" still a heading | meditations: "Wiscasset, ME" still a heading]
+FAIL no .zp-session element is printed in any of the 34 books (0 headings left)  [141]
+FAIL Group B: every one of the 46 lines appears as a note line (.zp-item, not .zp-session), verbatim, right before the first note that carries it  [how-to-win-friends-and-influence-people: "Forever dwells in that moment" not right before how-to-win-friends-and-influence-people-n0029 (prev: zp-session "Forever dwells in that moment") | how-to-win-friends-and-influence-people: "Sun+Wind" not right before how-to-win-friends-and-influence-people-n0047 (prev: zp-session "Sun+Wind") | think-and-grow-rich: "He Gives you what you ask," not right before think-and-grow-rich-n0031 (prev: zp-session "He Gives you what you ask,") | think-and-grow-rich: "Only to learn, dismayed," not right before think-and-grow-rich-n0033 (prev: zp-session "Only to learn, dismayed,")]
+FAIL Group B lines use the app's normal note card (same classes as the neighbouring note, no thumb)
+FAIL rendered note lines = notes in the data + the B lines inserted  [2346 lines = 2346 notes + 46 inserted]
+FAIL no other text changes: in every book the rendered rows equal the data notes in order with the B lines in their places (same words, same order, same note ids)  [how-to-win-friends-and-influence-people: 77 rows vs 79 expected; first difference at 28: "Hope is what remains to be seen." vs "Forever dwells in that moment" | think-and-grow-rich: 387 rows vs 404 expected; first difference at 30: "But once you have set the wages," vs "He Gives you what you ask," | far-and-away: 33 rows vs 34 expected; first difference at 9: "When I hear that lovely autumn serenade." vs "That time cannot fade"]
+PASS no page error while opening the 34 books
+INFO numbers: notes in the data 2346; B lines inserted 46; rendered note lines 2346; headings printed 141 (before: 141)
+PASS no request left the machine (only 127.0.0.1 was contacted)
+
+FAIL proof-zp-book-headings-t884u: 6 passed, 6 failed
+  - Group A: none of the 95 places/dates labels is a .zp-session heading, and none is shown as a note line (all 34 books opened)
+  - no .zp-session element is printed in any of the 34 books (0 headings left)
+  - Group B: every one of the 46 lines appears as a note line (.zp-item, not .zp-session), verbatim, right before the first note that carries it
+  - Group B lines use the app's normal note card (same classes as the neighbouring note, no thumb)
+  - rendered note lines = notes in the data + the B lines inserted
+  - no other text changes: in every book the rendered rows equal the data notes in order with the B lines in their places (same words, same order, same note ids)

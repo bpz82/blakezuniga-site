@@ -367,6 +367,45 @@ export function sessionLabel(s) {
   return [s.label, s.date, s.time, s.place].filter((x) => typeof x === 'string' && x.trim()).join(' · ');
 }
 
+/* pt883u (Blake t884u, Dec 8 2026, option b): the data's session.label is two different things. THE ONE LIST below is the first kind: where / when he read
+   (places, dates, trips, the book's own name repeated), 95 occurrences / 73 (book, label) pairs in 26 books. Those are no longer printed as headings; no
+   note is lost (they were never notes). Every OTHER session label in a book (46 of them: his own note lines that the import mistook for headings, e.g. a
+   poem line or "Plan:") is printed as an ordinary note line (renderItem, the same card as his other notes) right where the heading used to be.
+   The list holds places and dates only, never note text, so no private note words live in this file. Keyed by book id + exact label, so the same
+   text in another book is not touched. Render-only: the data files are not changed. Feed / Ask / search never printed headings and are unchanged. */
+const HIDDEN_SESSION_LABELS = {
+  "meditations": ["Meditations 2022", "3/13/2022 -20:39-", "Aspen,CO", "Wiscasset, ME"],
+  "cant-hurt-me": ["Goggins Book"],
+  "the-lean-startup": ["Foco,CO", "Foco, CO"],
+  "think-and-grow-rich": ["6/21/2023 …", "Aspen,CO", "Aspen, CO", "Foco", "Foco, CO", "Ride to CO from TX", "New Mexico"],
+  "chronicles-volume-1": ["Bob Dylan book", "Bob Dylan Book"],
+  "the-fountainhead": ["Florida"],
+  "far-and-away": ["Foco, CO", "Neil Peart Book", "Far and Away, Neil Peart"],
+  "brothers-karamasov": ["Brothers Karamazov", "The Brothers Karamazov"],
+  "purple-cow": ["Foco, CO"],
+  "38-letters-from-rockefeller-to-his-son": ["Foco, CO", "Ride to Texas (NM)", "Rockefeller book", "Rockefeller Letters"],
+  "its-a-long-story": ["Willie Nelson Book"],
+  "take-me-home": ["John Denver Book"],
+  "freddie-mercury-a-life-in-his-own-words": ["Freddy Mercury book", "Freddy Mercury Book", "Freddie Mercury Book"],
+  "atlas-shrugged": ["Augusta, ME", "Winter House", "Parents House", "Lisbon, ME", "Colorado Springs, CO", "Brunswick, ME", "Plane back to ME from CO", "Brunswick,ME", "Orrs Island,ME", "Orrs Island, ME", "Piano House", "Airplane to CO"],
+  "gary-moore-the-official-biography": ["Gary Moore Book"],
+  "greenlights": ["Green Lights", "Winter House", "Airplane back to CO", "Parents house", "Parents House"],
+  "poetics": ["Winter House"],
+  "millionaire-real-estate-investor": ["Parents House, CO", "Brunswick, ME"],
+  "the-art-of-loving": ["Brunswick, ME", "Sam’s House", "Brunswick,ME", "Colorado Springs, CO"],
+  "moonwalking-with-einstein": ["Brunswick, ME"],
+  "jj-cale-guitar-player-magazine-interview": ["@jj-cale-guitar-player-magazine-interview-n0001"],   // "@<note id>" = the label that note carries (a 31-char label is kept out of this file)
+  "peter-green": ["Peter Green Book"],
+  "the-wealthy-gardener": ["Brunswick, ME", "Topsham, ME", "Brunswick,ME", "Orrs Island,ME", "Topsham,ME", "Piano House, Orrs Island"],
+  "how-to-outwit-the-devil": ["Outwit the Devil"],
+  "how-to-make-a-few-billion-dollars": ["Few Billion"],
+  "extras": '*',   // all 5 labels of Extras are the titles of the videos / sources the notes came from: none is a note line
+};
+export function isHiddenSessionLabel(bookId, label, noteId) {
+  const L = Object.prototype.hasOwnProperty.call(HIDDEN_SESSION_LABELS, bookId) ? HIDDEN_SESSION_LABELS[bookId] : null;
+  return L === '*' || (!!L && (L.includes(label) || (!!noteId && L.includes('@' + noteId))));
+}
+
 /* ---------- render (pure: data -> HTML string) ---------- */
 
 export function renderCover(book, base) {
@@ -472,7 +511,7 @@ export function renderBook(lib, book) {
   let lastSession = null;
   for (const n of notes) {
     const s = sessionLabel(n.session);
-    if (s && s !== lastSession) h += `<li class="zp-session">${esc(s)}</li>`;
+    if (s && s !== lastSession && !isHiddenSessionLabel(book.id, n.session && n.session.label, n.id)) h += renderItem(book, { id: n.id + '-line', text: s });   // pt883u: his own line, the normal note card, before the note that carried it
     if (s) lastSession = s;
     h += renderItem(book, n);
   }

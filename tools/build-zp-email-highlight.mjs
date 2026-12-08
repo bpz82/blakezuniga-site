@@ -17,7 +17,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { HIGHLIGHT } from '../emails/zp-highlight.mjs';
-import { CSS, renderItem } from '../zp-member/notes/app/zuniga-philosophy.js';
+import { CSS, renderItem, mergeMeta } from '../zp-member/notes/app/zuniga-philosophy.js';
 import { themeFor, ZP_FONT } from '../shared/zp-theme.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -26,17 +26,23 @@ const DEFAULT_DATA = '/workspace/zp-chat-private/zp-test-site-stage-c/zp-chat-da
 
 // The card page. fontUrl replaces the app's own file:// font url (a served page passes '/assets/fonts/...'). The wrapper background is the EMAIL paper
 // (shared/zp-theme.js) so the picture melts into the email; everything inside is the app's card untouched.
-export function cardHtml(h = HIGHLIGHT, { fontUrl, text } = {}) {
+// pt883u (Blake Dec 8: "Add the book cover to the highlight"): the card is the app's FEED highlight card, renderItem(.., { credit: true, thumb: true }), which
+// carries the small 2:3 book jacket bottom-right (renderFeedThumb + the .zp-feed-thumb CSS, nothing copied). The jacket path comes from the app's own
+// books-meta.json (mergeMeta). coverUrl replaces the app's file:// jacket url for a served page (the proof); the build uses the file:// one.
+export function cardHtml(h = HIGHLIGHT, { fontUrl, text, coverUrl } = {}) {
   const css = CSS.replace(/url\("[^"]*ZunigaMission[^"]*"\)/, `url("${fontUrl}")`);
   const paper = themeFor('email').color.paper;
   const book = { id: h.bookId, title: h.title, author: h.author };
+  mergeMeta({ books: [book] }, JSON.parse(fs.readFileSync(path.join(ROOT, 'zp-member/notes/app/data/books-meta.json'), 'utf8')));
   const note = { id: h.noteId, text, kind: 'quote', starred: false };
+  let card = renderItem(book, note, { credit: true, thumb: true });
+  if (coverUrl) card = card.replace(/(<img class="zp-feed-thumb-img" src=")[^"]*(")/, `$1${coverUrl}$2`);
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>highlight</title><style>${css}
 html,body{margin:0;padding:0;background:${paper}}
 .zp{background:transparent;min-height:0;width:${h.width}px}
 .zp-list{list-style:none;margin:0;padding:0}
-.zp-text{text-wrap:balance}
-</style></head><body><div class="zp" id="zp-card"><ul class="zp-list">${renderItem(book, note, { credit: true })}</ul></div></body></html>`;
+.zp-text{text-wrap:pretty}
+</style></head><body><div class="zp" id="zp-card"><ul class="zp-list">${card}</ul></div></body></html>`;
 }
 
 export function verifyAgainstData(dataPath) {
@@ -73,6 +79,7 @@ async function main() {
     const page = await ctx.newPage();
     await page.goto(pathToFileURL(tmp).href, { waitUntil: 'load' });
     await page.evaluate(() => document.fonts.ready);
+    await page.waitForFunction(() => [...document.images].every((i) => i.complete && i.naturalWidth > 0));
     const box = await page.$eval('#zp-card', (e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; });
     fs.mkdirSync(path.dirname(out), { recursive: true });
     await page.screenshot({ path: out, clip: { x: 0, y: 0, width: HIGHLIGHT.width, height: Math.ceil(box.height) }, omitBackground: false });

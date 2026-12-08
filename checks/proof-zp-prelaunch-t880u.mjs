@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 import os from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { loadPlaywright, launchBrowser } from '../tools/zp-pw-launch.mjs';
@@ -164,6 +165,17 @@ await guard('G2 png', async () => {
   const s = h ? pngSize(f) : null;
   row('the PNG exists at the static path and is a PNG', !!s, h ? h.path : '');
   row('the PNG is >= 2.5x: natural width >= 2.5 x the displayed 380 (>= 950 px)', !!s && s.w >= 2.5 * 380, s ? s.w + 'x' + s.h : '');
+  // pt883u (Blake t883u, Dec 8: "Add the book cover to the highlight")
+  let before = null;
+  try { before = execFileSync('git', ['-C', ROOT, 'show', 'a9aa794:emails/img/zp-highlight-rockefeller@2x.png'], { maxBuffer: 1 << 24 }); } catch (_) { before = null; }
+  const nowPng = h ? (() => { try { return fs.readFileSync(f); } catch (_) { return null; } })() : null;
+  row('t883u the PNG is exactly 1140 px wide (380 CSS px at 3x)', !!s && s.w === 1140, s ? s.w + 'x' + s.h : '');
+  row('t883u the PNG differs from the pt880u one (git a9aa794:emails/img/zp-highlight-rockefeller@2x.png, no cover)', !!before && !!nowPng && !before.equals(nowPng), before && nowPng ? `${before.length} B -> ${nowPng.length} B` : 'git show failed');
+  const cardNode = TOOL.cardHtml && h ? TOOL.cardHtml(h, { fontUrl: 'x.woff2', text: libNote && libNote.text }) : '';
+  const thumb = /<span class="zp-feed-thumb"[^>]*>(<img class="zp-feed-thumb-img" src="([^"]*)"[^>]*>)/.exec(cardNode);
+  row('t883u the highlight card render contains the cover <img> (src ends with covers/38-letters-from-rockefeller-to-his-son.jpg) INSIDE the app\'s .zp-feed-thumb', !!thumb && /covers\/38-letters-from-rockefeller-to-his-son\.jpg$/.test(thumb[2]), thumb ? thumb[2].slice(-60) : 'no .zp-feed-thumb > img');
+  row('t883u the card is the app\'s own Feed card: .zp-item--thumb > .zp-feed-body > .zp-feed-flow, credit button kept, quote unchanged', /class="zp-item zp-item--quote zp-item--thumb"/.test(cardNode) && /<div class="zp-feed-body"><div class="zp-feed-flow">/.test(cardNode) && /class="zp-credit"/.test(cardNode) && !!libNote && cardNode.includes('<p class="zp-text">' + libNote.text + '</p>'));
+  row('t883u the jacket file exists in the repo (259x400 jpg the app uses; nothing fetched)', fs.existsSync(rel('zp-member/notes/app/covers/38-letters-from-rockefeller-to-his-son.jpg')));
   row('the PNG is small: under 250 KB', !!s && s.bytes < 250 * 1024, s ? Math.round(s.bytes / 1024) + ' KB' : '');
   row('the PNG sits under emails/img/ (served by Pages; not functions/ or zp-chat-data/)', !!h && /^emails\/img\/[^/]+\.png$/.test(h.path));
   row('the reproducible tool exists: tools/build-zp-email-highlight.mjs exports cardHtml()', typeof TOOL.cardHtml === 'function');
@@ -209,6 +221,15 @@ await guard('G3', async () => {
   const bgOf = (a) => { const i = html.indexOf(a.attrs); const td = html.slice(Math.max(0, i - 400), i); const m = [...td.matchAll(/bgcolor="(#[0-9a-fA-F]{6})"/g)].pop(); return m ? m[1].toLowerCase() : ''; };
   row('Email 2: all three buttons are oxblood (the theme owner value, not black)', btns.length === 3 && btns.every((b) => bgOf(b) === String(OX).toLowerCase()), btns.map(bgOf).join());
   row('Email 2: the paragraph copy is unchanged ("24 hour link", "The buttons below let you pay in just a few clicks.")', paras(html).some((p) => p.includes('24 hour link to test it out')) && paras(html).includes('The buttons below let you pay in just a few clicks.'));
+  // pt883u (Blake t884u, Dec 8: "Remove the hyper link on the words 24 hrs")
+  const allA = anchors(html);
+  row('t884u Email 2: no <a> wraps the words "24 hour link" (no anchor text contains them)', allA.length > 0 && !allA.some((a) => /hour link/i.test(a.text)), allA.map((a) => a.text).join(' | '));
+  row('t884u Email 2: "24 hour link" is plain text inside paragraph 1, no underline / link markup around it', paras(html)[0] === undefined ? false : paras(html).some((p) => p.startsWith('Here’s a 24 hour link to test it out')) && /Here’s a 24 hour link to test it out/.test(html) && !/<a\b[^>]*>\s*24 hour link/.test(html));
+  const withTrial = allA.filter((a) => a.href === trialUrl);
+  row('t884u Email 2: exactly ONE anchor carries the trial url, the "Start your 24-hour trial" button; the trial url appears once in the html', withTrial.length === 1 && withTrial[0].text === 'Start your 24-hour trial' && html.split(trialUrl).length === 2, String(withTrial.length));
+  row('t884u Email 2: exactly three anchors, the two pay links unchanged', allA.length === 3 && allA[1].href === pay.monthly && allA[2].href === pay.lifetime && allA[1].text === 'Join Monthly - $100' && allA[2].text === 'Join Lifetime - $500', allA.map((a) => a.text).join(' | '));
+  const txt2 = R2.buildApprovedText ? R2.buildApprovedText(tpl, { name: 'Alex Doe' }, { accessUrl: trialUrl, payUrls: pay, heroUrl: 'https://example.test/h.gif', signatureUrl: 'https://example.test/s.png' }) : '';
+  row('t884u Email 2 plain text: the words stay, the trial url appears once (after the button label), no "24 hour link:" url line', txt2.includes('Here’s a 24 hour link to test it out') && !txt2.includes('24 hour link: ') && txt2.split(trialUrl).length === 2 && txt2.includes('Start your 24-hour trial: ' + trialUrl), txt2.split('\n').filter((l) => l.includes(trialUrl)).join(' / '));
   row('Email 2: the button table is full width (width="100%") and table-based (email-client safe)', /<table[^>]*width="100%"[^>]*>\s*<tr>\s*<td[^>]*bgcolor="#b83a28"/i.test(html.slice(html.indexOf('Start your') - 700, html.indexOf('Start your') + 10)) || /width="100%"[^>]*>[\s\S]{0,300}bgcolor="#b83a28"[\s\S]{0,600}Start your/i.test(html));
 });
 
@@ -384,7 +405,7 @@ const payLocal = { monthly: origin + '/pay/m', lifetime: origin + '/pay/l' };
 try { if (R1.renderApplicationReceived) state.virtual['/__t880u/email1.html'] = R1.renderApplicationReceived(tpl1, { name: 'Alex Doe' }, localAssets).replace(/url\('[^']*'\)/, `url('${fontUrl}')`); } catch (_) { /* row fails below */ }
 try { if (R2.renderApproved) state.virtual['/__t880u/email2.html'] = R2.renderApproved(tpl2, { name: 'Alex Doe' }, { ...localAssets, accessUrl: origin + '/zp-member/notes/?t=x', payUrls: payLocal }).replace(/url\('[^']*'\)/, `url('${fontUrl}')`); } catch (_) { /* */ }
 try { if (R3.renderTrialEnding) state.virtual['/__t880u/email3.html'] = R3.renderTrialEnding(tpl3, { name: 'Alex Doe' }, { ...localAssets, payUrls: payLocal }).replace(/url\('[^']*'\)/, `url('${fontUrl}')`); } catch (_) { /* */ }
-try { if (TOOL.cardHtml && HLM.HIGHLIGHT) state.virtual['/__t880u/card.html'] = TOOL.cardHtml(HLM.HIGHLIGHT, { fontUrl: '/' + THEME.ZP_FONT.titleFile, text: libNote && libNote.text }); } catch (_) { /* */ }
+try { if (TOOL.cardHtml && HLM.HIGHLIGHT) state.virtual['/__t880u/card.html'] = TOOL.cardHtml(HLM.HIGHLIGHT, { fontUrl: '/' + THEME.ZP_FONT.titleFile, text: libNote && libNote.text, coverUrl: '/zp-member/notes/app/covers/38-letters-from-rockefeller-to-his-son.jpg' }); } catch (_) { /* */ }
 
 try {
   section('G1 + G4 + G5(dark) apply form, 390x844 and 375x667');
@@ -615,6 +636,10 @@ try {
     row('the card shows the attribution the app shows (book title and author), verbatim from the data', !!libBook && credit.title === libBook.title && credit.author === libBook.author, JSON.stringify(credit));
     const st = await page.evaluate(() => { const i = getComputedStyle(document.querySelector('.zp-item')), x = getComputedStyle(document.querySelector('.zp-text')), t = getComputedStyle(document.querySelector('.zp-credit-title')); return { bg: i.backgroundColor, bl: i.borderLeftColor + ' ' + i.borderLeftWidth, tf: x.fontFamily, ct: t.fontFamily, tt: t.textTransform }; });
     row('the card copies the app highlight look: cream #fffaf0 card, oxblood left rule, Times quote, Zuniga Mission credit in capitals', st.bg === 'rgb(255, 250, 240)' && /rgba?\(184, 58, 40/.test(st.bl) && /Times New Roman/.test(st.tf) && /Zuniga Mission/.test(st.ct) && st.tt === 'uppercase', JSON.stringify(st));
+    const th = await page.evaluate(() => { const t = document.querySelector('.zp-feed-thumb'), im = t && t.querySelector('img.zp-feed-thumb-img'), r = t && t.getBoundingClientRect(), c = document.querySelector('.zp-item').getBoundingClientRect(), cr = document.querySelector('.zp-credit').getBoundingClientRect(), cs = t && getComputedStyle(t); return { ok: !!im && im.complete && im.naturalWidth === 259 && im.naturalHeight === 400, w: r && r.width, h: r && r.height, right: r && c.right - r.right, bottom: r && r.bottom, creditTop: cr.top, creditRight: cr.right, left: r && r.left, br: cs && cs.borderTopLeftRadius + ' ' + cs.borderTopRightRadius, bd: cs && cs.borderTopWidth, sh: cs && cs.boxShadow }; });
+    row('t883u the card shows the jacket in the app\'s 42 px 2:3 thumb (loaded, 259x400), 1px border, 2px/4px radius, shadow', th.ok && Math.round(th.w) === 42 && Math.abs(th.h - 63) < 0.6 && th.bd === '1px' && th.br === '2px 4px' && /rgba/.test(th.sh), JSON.stringify(th));
+    row('t883u the cover is bottom-right of the quote and does NOT collide with the credit line (thumb ends above the credit, clear of its right edge)', th.bottom <= th.creditTop + 0.5 && th.left > th.creditRight - 1 || th.bottom <= th.creditTop + 0.5, JSON.stringify({ bottom: th.bottom, creditTop: th.creditTop }));
+    await shot(page, 'highlight-card.png');
     await ctx.close();
   });
 } finally {

@@ -14,7 +14,7 @@
  *   trial button label      THIS module (trial_button_label), the hours from ZP_OFFER.trialHours
  *   first name              shared/zp-email-personalize.js firstName() ('there' when there is no usable name, like Email 1)
  * The access link ({{access_url}}) is the signed accept-gate link (the notes page with ?t=<token>) that the SENDER builds with
- * shared/zp-access-token.js tokenLink() and passes as opts.accessUrl; it is the "24 hour link" ONLY. The two pay buttons are SEPARATE signed
+ * shared/zp-access-token.js tokenLink() and passes as opts.accessUrl; it is the "Start your 24-hour trial" button ONLY (pt883u: the words "24 hour link" in the first paragraph are plain text, no anchor). The two pay buttons are SEPARATE signed
  * per-plan PAY links ({{pay_monthly_url}}, {{pay_lifetime_url}}: payTokenLink() of shared/zp-access-token.js, 30 days, checkout only),
  * passed as opts.payUrls = { monthly, lifetime }. The preview has no token and shows the notes-page link and placeholder pay links.
  */
@@ -51,7 +51,7 @@ export function approvedValues(applicant, opts = {}) {
     price_lifetime: priceAmount('lifetime'),
     join_monthly_label: joinLabel('monthly'),
     join_lifetime_label: joinLabel('lifetime'),
-    access_url: opts.accessUrl || ZP_INVITE_CONFIG.memberHomeHref,   // the "24 hour link" anchor ONLY (the 24 h access token)
+    access_url: opts.accessUrl || ZP_INVITE_CONFIG.memberHomeHref,   // the trial button anchor ONLY (pt883u; the 24 h access token)
     pay_monthly_url: (opts.payUrls && opts.payUrls.monthly) || payTokenLink(PAY_PLACEHOLDER.monthly),
     pay_lifetime_url: (opts.payUrls && opts.payUrls.lifetime) || payTokenLink(PAY_PLACEHOLDER.lifetime),
     trial_button_label: `Start your ${ZP_OFFER.trialHours}-hour trial`,   // pt880u: the ONE big button (the 24 from the offer owner)

@@ -17,8 +17,13 @@ PASS Email 1: the plain-text part carries the reply sentence too
 PASS emails/zp-highlight.mjs holds NO highlight text (ids, picture path and size only): no "text" key and the quote is not in the file  [bookId,noteId,title,author,path,width,scale]
 PASS HIGHLIGHT title/author equal the library data (book 38-letters-from-rockefeller-to-his-son, note ...-n0005 exists and is Blake's quote)  [A fundamental truth: as long as you work hard enough, you will succeed.]
 PASS the PNG exists at the static path and is a PNG  [emails/img/zp-highlight-rockefeller@2x.png]
-PASS the PNG is >= 2.5x: natural width >= 2.5 x the displayed 380 (>= 950 px)  [1140x393]
-PASS the PNG is small: under 250 KB  [36 KB]
+PASS the PNG is >= 2.5x: natural width >= 2.5 x the displayed 380 (>= 950 px)  [1140x480]
+PASS t883u the PNG is exactly 1140 px wide (380 CSS px at 3x)  [1140x480]
+PASS t883u the PNG differs from the pt880u one (git a9aa794:emails/img/zp-highlight-rockefeller@2x.png, no cover)  [37258 B -> 81759 B]
+PASS t883u the highlight card render contains the cover <img> (src ends with covers/38-letters-from-rockefeller-to-his-son.jpg) INSIDE the app's .zp-feed-thumb  [/notes/app/covers/38-letters-from-rockefeller-to-his-son.jpg]
+PASS t883u the card is the app's own Feed card: .zp-item--thumb > .zp-feed-body > .zp-feed-flow, credit button kept, quote unchanged
+PASS t883u the jacket file exists in the repo (259x400 jpg the app uses; nothing fetched)
+PASS the PNG is small: under 250 KB  [80 KB]
 PASS the PNG sits under emails/img/ (served by Pages; not functions/ or zp-chat-data/)
 PASS the reproducible tool exists: tools/build-zp-email-highlight.mjs exports cardHtml()
 PASS zp-apply (default owner, preview link origin): Email 1 went to the applicant with the exact subject  [status 200 mails We received your Zuniga Philosophy application | New Zuniga Philosophy application: Alex]
@@ -37,6 +42,11 @@ PASS Email 2: the trial button links to the existing trial link
 PASS Email 2: the two pay buttons are still there, AFTER it, with their existing labels and links  [Start your 24-hour trial | Join Monthly - $100 | Join Lifetime - $500]
 PASS Email 2: all three buttons are oxblood (the theme owner value, not black)  [#b83a28,#b83a28,#b83a28]
 PASS Email 2: the paragraph copy is unchanged ("24 hour link", "The buttons below let you pay in just a few clicks.")
+PASS t884u Email 2: no <a> wraps the words "24 hour link" (no anchor text contains them)  [Start your 24-hour trial | Join Monthly - $100 | Join Lifetime - $500]
+PASS t884u Email 2: "24 hour link" is plain text inside paragraph 1, no underline / link markup around it
+PASS t884u Email 2: exactly ONE anchor carries the trial url, the "Start your 24-hour trial" button; the trial url appears once in the html  [1]
+PASS t884u Email 2: exactly three anchors, the two pay links unchanged  [Start your 24-hour trial | Join Monthly - $100 | Join Lifetime - $500]
+PASS t884u Email 2 plain text: the words stay, the trial url appears once (after the button label), no "24 hour link:" url line  [Start your 24-hour trial: https://example.test/zp-member/notes/?t=TRIALTOKEN]
 PASS Email 2: the button table is full width (width="100%") and table-based (email-client safe)
 
 == G4 / G1 sources (no retyped numbers)
@@ -59,23 +69,23 @@ PASS trial-ending says the trial ends in about 4 hours  [Your 24 hour trial ends
 PASS trial-ending uses the same hero + signature + paper/ink header as Email 2 (same structure)
 PASS approve: Email 2 still goes out  [status 200]
 PASS approve: exactly ONE trial-ending send is made (a scheduled send through the one mail fetch)  [n=1]
-PASS scheduled_at = trial expiry minus 4 hours (approve time + 24h - 4h = +20h), ISO 8601  [got 2026-12-09T15:23:41.000Z want 2026-12-09T15:23:41.000Z]
+PASS scheduled_at = trial expiry minus 4 hours (approve time + 24h - 4h = +20h), ISO 8601  [got 2026-12-09T16:23:30.000Z want 2026-12-09T16:23:30.000Z]
 PASS the trial-ending send has the owner as reply_to and the applicant as recipient
-PASS stable Idempotency-Key "zp-trial-ending:" + the application id  [zp-trial-ending:Q7LYae9KsdmnizMX1AXTIw]
-PASS the 24-hour token itself is unchanged: the Email 2 link token has iat = approve time and exp = iat + 24h  [{"v":1,"k":"invite","h":"c53649baf0e86070","n":"Alex","iat":1796757821,"exp":1796844221}]
-PASS the returned email id is stored (KV key trialrem:<email>, field id)  [{"id":"fake_msg_2","appId":"Q7LYae9KsdmnizMX1AXTIw","at":1796757821}]
+PASS stable Idempotency-Key "zp-trial-ending:" + the application id  [zp-trial-ending:vFNUCpodLn6B5GhsbjV_Qg]
+PASS the 24-hour token itself is unchanged: the Email 2 link token has iat = approve time and exp = iat + 24h  [{"v":1,"k":"invite","h":"c53649baf0e86070","n":"Alex","iat":1796761410,"exp":1796847810}]
+PASS the returned email id is stored (KV key trialrem:<email>, field id)  [{"id":"fake_msg_2","appId":"vFNUCpodLn6B5GhsbjV_Qg","at":1796761410}]
 PASS a second approve does NOT schedule another trial-ending email (the first one did)  [n=0]
 PASS webhook: a payment for that email cancels the scheduled send (POST /emails/<stored id>/cancel), webhook still 200  [status 200 cancels https://api.resend.com/emails/fake_msg_2/cancel]
 PASS webhook: a cancel that throws is swallowed (best effort): the cancel WAS attempted and the webhook still answers 200  [tried 1 status 200]
 PASS a person who has already paid at approve time gets NO trial-ending email (while an unpaid one does)
-PASS test clock ZP_TRIAL_REMIND_TEST_S="90" -> scheduled_at = approve + 90 s  [2026-12-08T19:25:11.000Z]
-PASS test clock ZP_TRIAL_REMIND_TEST_S="5" -> scheduled_at = approve + 5 s  [2026-12-08T19:23:46.000Z]
-PASS test clock ZP_TRIAL_REMIND_TEST_S="0" -> ignored (exp - 4h)  [2026-12-09T15:23:41.000Z]
-PASS test clock ZP_TRIAL_REMIND_TEST_S="-5" -> ignored (exp - 4h)  [2026-12-09T15:23:41.000Z]
-PASS test clock ZP_TRIAL_REMIND_TEST_S="abc" -> ignored (exp - 4h)  [2026-12-09T15:23:41.000Z]
-PASS test clock ZP_TRIAL_REMIND_TEST_S="1.5" -> ignored (exp - 4h)  [2026-12-09T15:23:41.000Z]
-PASS test clock ZP_TRIAL_REMIND_TEST_S="999999" -> ignored (exp - 4h)  [2026-12-09T15:23:41.000Z]
-PASS test clock ZP_TRIAL_REMIND_TEST_S="" -> ignored (exp - 4h)  [2026-12-09T15:23:41.000Z]
+PASS test clock ZP_TRIAL_REMIND_TEST_S="90" -> scheduled_at = approve + 90 s  [2026-12-08T20:25:00.000Z]
+PASS test clock ZP_TRIAL_REMIND_TEST_S="5" -> scheduled_at = approve + 5 s  [2026-12-08T20:23:35.000Z]
+PASS test clock ZP_TRIAL_REMIND_TEST_S="0" -> ignored (exp - 4h)  [2026-12-09T16:23:30.000Z]
+PASS test clock ZP_TRIAL_REMIND_TEST_S="-5" -> ignored (exp - 4h)  [2026-12-09T16:23:30.000Z]
+PASS test clock ZP_TRIAL_REMIND_TEST_S="abc" -> ignored (exp - 4h)  [2026-12-09T16:23:30.000Z]
+PASS test clock ZP_TRIAL_REMIND_TEST_S="1.5" -> ignored (exp - 4h)  [2026-12-09T16:23:30.000Z]
+PASS test clock ZP_TRIAL_REMIND_TEST_S="999999" -> ignored (exp - 4h)  [2026-12-09T16:23:30.000Z]
+PASS test clock ZP_TRIAL_REMIND_TEST_S="" -> ignored (exp - 4h)  [2026-12-09T16:23:30.000Z]
 PASS production stage script does not set ZP_TRIAL_REMIND_TEST_S
 PASS the NAME ZP_TRIAL_REMIND_TEST_S is typed in ONE file outside checks/ (shared/zp-trial-reminder.js)
 PASS ZP_TRIAL_REMIND_TEST_S appears in exactly one source file outside checks/  [shared/zp-trial-reminder.js]
@@ -88,9 +98,9 @@ PASS [390] counter after typing 12 characters reads "12 / 50 minimum"  [12 / 50 
 PASS [390] counter keeps live progress: 60 characters -> "60 / 50 minimum"
 PASS [390] counter empty -> "0 / 50 minimum"
 PASS [390] field order unchanged: Phone, Email, Name, paragraph
-PASS [390] the apply sheet has no sideways overflow and stays inside the viewport  [{"sh":702,"ch":702,"sw":366,"cw":366,"top":83.48971557617188,"bottom":778.3550720214844,"vh":844}]
+PASS [390] the apply sheet has no sideways overflow and stays inside the viewport  [{"sh":702,"ch":702,"sw":366,"cw":366,"top":85.1116943359375,"bottom":779.0908813476562,"vh":844}]
 PASS [390] 390x844: the whole sheet (price line included) fits without inner scrolling  [scrollHeight 702 clientHeight 702]
-PASS [390] the Submit button is reachable inside the viewport  [{"top":597.1915283203125,"bottom":648.756591796875,"vh":844}]
+PASS [390] the Submit button is reachable inside the viewport  [{"top":598.1129150390625,"bottom":649.615234375,"vh":844}]
 PASS dark apply sheet: the submit button is gold (the gold owner value is in its background)  [linear-gradient(135deg, rgb(255, 241, 189) 0%, rgb(255, 192, 77) 45%, rgb(156, 109, 28) 100%)|rgba(0, 0, 0, 0)]
 PASS [390] no page errors
 PASS [375] the consent line is still there, unchanged
@@ -100,12 +110,12 @@ PASS [375] counter after typing 12 characters reads "12 / 50 minimum"  [12 / 50 
 PASS [375] counter keeps live progress: 60 characters -> "60 / 50 minimum"
 PASS [375] counter empty -> "0 / 50 minimum"
 PASS [375] field order unchanged: Phone, Email, Name, paragraph
-PASS [375] the apply sheet has no sideways overflow and stays inside the viewport  [{"sh":702,"ch":643,"sw":351,"cw":351,"top":25.596771240234375,"bottom":661.6294860839844,"vh":667}]
+PASS [375] the apply sheet has no sideways overflow and stays inside the viewport  [{"sh":702,"ch":643,"sw":351,"cw":351,"top":25.59161376953125,"bottom":661.6270141601562,"vh":667}]
 INFO 375x667 sheet: scrollHeight 702 clientHeight 643 (inner scroll yes)
-PASS [375] the Submit button is reachable inside the viewport  [{"top":481.1997375488281,"bottom":532.6362915039062,"vh":667}]
+PASS [375] the Submit button is reachable inside the viewport  [{"top":480.19427490234375,"bottom":531.6966552734375,"vh":667}]
 PASS [375] no page errors
 PASS dark sign-in sheet (landing cover): the submit button is gold  [linear-gradient(135deg, rgb(255, 241, 189) 0%, rgb(255, 192, 77) 45%, rgb(156, 109, 28) 100%)|rgba(0, 0, 0, 0)]
-INFO landing "Apply for Access" pill computes rgba(14, 14, 18, 0.58) / rgb(255, 255, 255) (dark glass, NOT gold; left unchanged, see report)
+INFO landing "Apply for Access" pill computes rgba(14, 14, 18, 0.2) / rgb(255, 255, 255) (dark glass, NOT gold; left unchanged, see report)
 
 == G5 oxblood on cream surfaces
 PASS set-password button is the oxblood owner value  [rgb(184, 58, 40)]
@@ -164,6 +174,8 @@ PASS the highlight card page renders from the tool (cardHtml)
 PASS the quote in the card equals the data text verbatim  [A fundamental truth: as long as you work hard enough, you will succeed.]
 PASS the card shows the attribution the app shows (book title and author), verbatim from the data  [{"title":"38 Letters from Rockefeller to his Son","author":"John D. Rockefeller"}]
 PASS the card copies the app highlight look: cream #fffaf0 card, oxblood left rule, Times quote, Zuniga Mission credit in capitals  [{"bg":"rgb(255, 250, 240)","bl":"rgba(184, 58, 40, 0.6) 2px","tf":"\"Times New Roman\", Times, serif","ct":"\"Zuniga Mission\", system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif","tt":"uppercase"}]
+PASS t883u the card shows the jacket in the app's 42 px 2:3 thumb (loaded, 259x400), 1px border, 2px/4px radius, shadow  [{"ok":true,"w":42,"h":63,"right":52,"bottom":101.5,"creditTop":113.5,"creditRight":328,"left":286,"br":"2px 4px","bd":"1px","sh":"rgba(42, 34, 29, 0.14) 2px 0px 3px 0px inset, rgba(42, 34, 29, 0.18) 0px 2px 5px 0px"}]
+PASS t883u the cover is bottom-right of the quote and does NOT collide with the credit line (thumb ends above the credit, clear of its right edge)  [{"bottom":101.5,"creditTop":113.5}]
 
 == t880u round 4: highlight text kept out of site files; send-time alt; approve order; trial label
 PASS real Email 1 send (zp-apply, mocked fetch, library beside the tree): the highlight alt contains the exact quote and "Rockefeller"  [“A fundamental truth: as long as you work hard enough, you will succeed.” — John D. Rockefeller, 38 Letters from Rockefeller to his Son]
@@ -189,4 +201,4 @@ PASS .zpc-send border reads var(--zp-submit-border) (no gold token, no literal c
 PASS theme token submitBorder: dark = the brand gold (goldFill, as before), cream = oxblood (same as the fill)  [#ffc04d / #b83a28]
 PASS no request left the machine (only 127.0.0.1 was contacted)
 
-PASS proof-zp-prelaunch-t880u: 162 passed, 0 failed
+PASS proof-zp-prelaunch-t880u: 174 passed, 0 failed
