@@ -1,0 +1,76 @@
+FAIL (1) shared/zp-theme.js is byte-identical to the landing copy (52003ab, sha256 78ac70fcf52a...) — 298cd8cf551c6d6d270894af94e2bbc2657f6b84bf2f5da7d3f9afd9cb7938ac
+PASS (1) tools/zp-theme-audit.mjs is byte-identical to the landing copy (52003ab, sha256 d5ed58a43c89...) — d5ed58a43c89a44b7b06074e2dc4ccdd55b4ce80e5ea9e8b6991fb25937645cb
+PASS (1) tools/zp-theme-css.mjs is byte-identical to the landing copy (52003ab, sha256 61852cd0f89a...) — 61852cd0f89acc5623b885f70fa14378f29a1851625e2d8f0511bdeae7ff3d8b
+PASS (1) shared/zp-theme.js imports in Node
+PASS (1) surface map: landing -> dark (the black cover), pay -> light (the zp-member pages)
+PASS (1) font stacks: body exactly 'Times New Roman', Times, serif; title = 'Zuniga Mission' + the body stack
+PASS (1) pay is light: paper luminance >= 0.85, ink luminance <= 0.25, ink / inkMuted / goldInk / error >= 4.5:1 on the paper — ink 15.92, inkMuted 5.94, goldInk 5.97, error 6.70
+PASS (1) landing stays dark: paper #000000, ink luminance > 0.6
+PASS (2) zuniga-philosophy/index.html: exactly one <style id="zp-theme-tokens"> whose text === themeCss({surface:'landing'}) — 1 node(s)
+PASS (2) zuniga-philosophy/index.html: exactly one theme-color meta === the landing paper (#000000) — #000000
+PASS (2) zuniga-philosophy/index.html: the token node comes before the page stylesheet (first paint has the tokens)
+PASS (2) zp-member/mock-checkout/index.html: exactly one <style id="zp-theme-tokens"> whose text === themeCss({surface:'pay'}) — 1 node(s)
+PASS (2) zp-member/mock-checkout/index.html: exactly one theme-color meta === the pay paper (#f8f5ee) — #f8f5ee
+PASS (2) zp-member/mock-checkout/index.html: the token node comes before the page stylesheet (first paint has the tokens)
+PASS (2) zp-member/success/index.html: exactly one <style id="zp-theme-tokens"> whose text === themeCss({surface:'pay'}) — 1 node(s)
+PASS (2) zp-member/success/index.html: exactly one theme-color meta === the pay paper (#f8f5ee) — #f8f5ee
+PASS (2) zp-member/success/index.html: the token node comes before the page stylesheet (first paint has the tokens)
+PASS (2) zp-member/notes/index.html: exactly one <style id="zp-theme-tokens"> whose text === themeCss({surface:'pay'}) — 1 node(s)
+PASS (2) zp-member/notes/index.html: exactly one theme-color meta === the pay paper (#f8f5ee) — #f8f5ee
+PASS (2) zp-member/notes/index.html: the token node comes before the page stylesheet (first paint has the tokens)
+PASS (2) zp-landing.js: installTheme(document, { surface: 'landing' }) once, imported from ../shared/zp-theme.js
+PASS (2) zp-member.js: installTheme(document, { surface: 'pay' }) once, before the font load and the page logic
+PASS (2) installTheme(doc, {surface:"pay"}) on the static node: returns that node, 0 rewrites, theme-color stays the light paper
+PASS (3) zuniga-philosophy/index.html: no font literal (Zuniga Mission / Times / serif / system-ui / sans-serif / Georgia / ...) outside zp-theme.js
+PASS (3) zuniga-philosophy/index.html: no dark literal (#000, rgba(0,0,0,..), #0b0b0e, 0x000000, ...)
+PASS (3) zuniga-philosophy/index.html: no colour literal (hex / rgb / hsl / oklch / 0x / named) except the listed notebook model colours
+PASS (3) zuniga-philosophy/zp-landing.css: no font literal (Zuniga Mission / Times / serif / system-ui / sans-serif / Georgia / ...) outside zp-theme.js
+PASS (3) zuniga-philosophy/zp-landing.css: no dark literal (#000, rgba(0,0,0,..), #0b0b0e, 0x000000, ...)
+PASS (3) zuniga-philosophy/zp-landing.css: no colour literal (hex / rgb / hsl / oklch / 0x / named) except the listed notebook model colours
+PASS (3) zuniga-philosophy/zp-landing.js: no font literal (Zuniga Mission / Times / serif / system-ui / sans-serif / Georgia / ...) outside zp-theme.js
+PASS (3) zuniga-philosophy/zp-landing.js: no dark literal (#000, rgba(0,0,0,..), #0b0b0e, 0x000000, ...)
+PASS (3) zuniga-philosophy/zp-landing.js: no colour literal (hex / rgb / hsl / oklch / 0x / named) except the listed notebook model colours
+PASS (3) shared/zp-join.js: no font literal (Zuniga Mission / Times / serif / system-ui / sans-serif / Georgia / ...) outside zp-theme.js
+PASS (3) shared/zp-join.js: no dark literal (#000, rgba(0,0,0,..), #0b0b0e, 0x000000, ...)
+PASS (3) shared/zp-join.js: no colour literal (hex / rgb / hsl / oklch / 0x / named) except the listed notebook model colours
+PASS (3) shared/zp-pay-config.js: no font literal (Zuniga Mission / Times / serif / system-ui / sans-serif / Georgia / ...) outside zp-theme.js
+PASS (3) shared/zp-pay-config.js: no dark literal (#000, rgba(0,0,0,..), #0b0b0e, 0x000000, ...)
+PASS (3) shared/zp-pay-config.js: no colour literal (hex / rgb / hsl / oklch / 0x / named) except the listed notebook model colours
+PASS (3) zp-member/zp-member.css: no font literal (Zuniga Mission / Times / serif / system-ui / sans-serif / Georgia / ...) outside zp-theme.js
+PASS (3) zp-member/zp-member.css: no dark literal (#000, rgba(0,0,0,..), #0b0b0e, 0x000000, ...)
+PASS (3) zp-member/zp-member.css: no colour literal (hex / rgb / hsl / oklch / 0x / named) except the listed notebook model colours
+PASS (3) zp-member/zp-member.js: no font literal (Zuniga Mission / Times / serif / system-ui / sans-serif / Georgia / ...) outside zp-theme.js
+PASS (3) zp-member/zp-member.js: no dark literal (#000, rgba(0,0,0,..), #0b0b0e, 0x000000, ...)
+PASS (3) zp-member/zp-member.js: no colour literal (hex / rgb / hsl / oklch / 0x / named) except the listed notebook model colours
+PASS (3) zp-member/mock-checkout/index.html: no font literal (Zuniga Mission / Times / serif / system-ui / sans-serif / Georgia / ...) outside zp-theme.js
+PASS (3) zp-member/mock-checkout/index.html: no dark literal (#000, rgba(0,0,0,..), #0b0b0e, 0x000000, ...)
+PASS (3) zp-member/mock-checkout/index.html: no colour literal (hex / rgb / hsl / oklch / 0x / named) except the listed notebook model colours
+PASS (3) zp-member/success/index.html: no font literal (Zuniga Mission / Times / serif / system-ui / sans-serif / Georgia / ...) outside zp-theme.js
+PASS (3) zp-member/success/index.html: no dark literal (#000, rgba(0,0,0,..), #0b0b0e, 0x000000, ...)
+PASS (3) zp-member/success/index.html: no colour literal (hex / rgb / hsl / oklch / 0x / named) except the listed notebook model colours
+PASS (3) zp-member/notes/index.html: no font literal (Zuniga Mission / Times / serif / system-ui / sans-serif / Georgia / ...) outside zp-theme.js
+PASS (3) zp-member/notes/index.html: no dark literal (#000, rgba(0,0,0,..), #0b0b0e, 0x000000, ...)
+PASS (3) zp-member/notes/index.html: no colour literal (hex / rgb / hsl / oklch / 0x / named) except the listed notebook model colours
+PASS (3) zp-landing.css: every @font-face family === ZP_FONT.titleFamily (the one allowed literal is the theme's own name) — Zuniga Mission
+PASS (3) zp-member.css: no @font-face of its own (the face is loaded by zp-member.js loadFont with ZP_FONT.titleFamily)
+PASS (3) zp-member.css: no --zpm-* colour variables left (one value, one file: the theme)
+PASS (3) shared/zp-join.js joinCss() output: no colour literal (hex / rgb / hsl / named) and no font literal
+PASS (4) zuniga-philosophy/zp-landing.css: var(--zp-font-title) only on title selectors (h1-h6, [data-zp-title], .zp-*title*), never a button
+PASS (4) zuniga-philosophy/zp-landing.css: every font declaration is var(--zp-font-body) or var(--zp-font-title)
+PASS (4) zp-member/zp-member.css: var(--zp-font-title) only on title selectors (h1-h6, [data-zp-title], .zp-*title*), never a button
+PASS (4) zp-member/zp-member.css: every font declaration is var(--zp-font-body) or var(--zp-font-title)
+PASS (4) shared/zp-join.js joinCss(): var(--zp-font-title) only on title selectors (h1-h6, [data-zp-title], .zp-*title*), never a button
+PASS (4) shared/zp-join.js joinCss(): every font declaration is var(--zp-font-body) or var(--zp-font-title)
+PASS (4) zp-member.css: body, .zpm-btn, .zpm-banner, .zpm-book are var(--zp-font-body) (Times)
+PASS (4) zp-landing.css: body, .zp-copy-line, .zp-apply are var(--zp-font-body) (Times)
+PASS (4) shared/zp-join.js: .zp-join-btn and .zp-join-err are var(--zp-font-body) (Times); the Apply font is no longer copied (--zj-font gone)
+PASS (4) zp-member/mock-checkout/index.html: [data-zp-title] is only the ZUNIGA PHILOSOPHY kicker — ZUNIGA PHILOSOPHY
+PASS (4) zp-member/success/index.html: [data-zp-title] is only the ZUNIGA PHILOSOPHY kicker — ZUNIGA PHILOSOPHY
+PASS (4) zp-member/notes/index.html: [data-zp-title] is only the ZUNIGA PHILOSOPHY kicker — ZUNIGA PHILOSOPHY
+PASS (4) zp-member.js: the title face family comes from ZP_FONT.titleFamily (no 'Zuniga Mission' string)
+PASS (5) shared/stage.js byte-identical to 8daf673 (home stage default path / black 3D studio unchanged) — fd01376086e2
+PASS (5) zuniga-philosophy/zp-scene.js byte-identical to 8daf673 (home stage default path / black 3D studio unchanged) — 03d42895c966
+PASS (5) index.html byte-identical to 8daf673 (home stage default path / black 3D studio unchanged) — b0f6b0361a94
+PASS (5) shared/zp-theme.js is not imported by shared/stage.js or zp-scene.js (the scene takes no theme)
+PASS (5) no window.__ / globalThis.__ in the theme, Join, member or landing modules
+FAIL proof-zp-light-pay: 74 passed, 1 failed

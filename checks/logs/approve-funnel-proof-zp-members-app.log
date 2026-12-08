@@ -1,0 +1,247 @@
+
+--- 1. the port: the 58fa965 files, byte for byte except the listed hunks
+ok   zp-member/notes/app/zuniga-philosophy.js exists (the ONE notebook UI module, ported, not rewritten)
+ok   the baseline is 58fa965:apps/zuniga-philosophy/zuniga-philosophy.js (blob 0824495f67, 842 lines)
+DIFF vs 58fa965: 55 hunks, +68 / -183 lines (module 728 lines vs 842)
+ok   the module differs from 58fa965 by exactly the pinned diff summary: 55 hunks, +68 / -183 lines (any other edit changes these numbers: review it)  [55 hunks +68 -183]
+ok   the CSS block changed only by removals for search / saved / sample (16 lines out) and 5 replaced / added lines, every one on the allow list (the Join button rule, the .zp-bq lines, the focus ring line)  [removed not allowed: ; added not allowed: ]
+ok   colours, cards, cover thumbs, Books grid, book page, pager CSS lines are untouched (every CSS line that mentions them is identical)
+ok   all 32 jackets are byte-identical to the 58fa965 blobs
+ok   no other file in covers/ (32 jpgs)
+ok   data/books-meta.json is byte-identical to 58fa965 (covers + Amazon links)
+ok   books-meta.json carries no note text (no text / notes / blurb key anywhere)
+ok   zp-member/notes/app/ holds only the module, the page css, books-meta.json and the jackets
+ok   no sample.json (or sample*.json) anywhere in the site tree
+ok   the module never names a sample file or a booksUrl
+
+--- 2. three tabs: Ask (default), Feed, Books
+ok   the module imports in Node
+ok   VIEWS === ['feed','ask','books'] in that order (t807u re-target of ['ask','feed','books']: Feed first)  [["feed","ask","books"]]
+ok   routes (t807u re-target: Feed is the default when empty): #zp and #zp/feed -> Feed; #zp/ask -> Ask; #zp/books is a view; a hash that is not #zp is null; and the default state of a fresh mount is Feed
+ok   routes (t807u re-target: fall back to Feed, was Ask): #zp/search and #zp/saved (retired tabs) open Feed, never a book called "search"
+ok   routes: #zp/{bookId} and #zp/{bookId}/{noteId} are a book (and its note); round trip through routeHash
+ok   the header has exactly three tab buttons, in order Feed, Ask, Books (t807u re-target of Ask, Feed, Books); the current one has aria-current (Feed, Ask, Books and a book page -> Books)
+ok   the header has no Sample label; Join is ONE small header button, only when the page asks for it (hasJoin); Close only with onBack
+ok   no Search / Saved view, no localStorage / sessionStorage, no star button, no ☆, no highlight / search function left
+ok   the only places 'search' / 'saved' are named in code: the retired-route list that sends old links to Ask
+ok   no new window.* / globalThis.* global, no console.log, no third-party URL, no analytics
+
+--- 3. data: ONE gated source, no sample
+ok   PATHS.library === '/api/zp-library' (the one owner is shared/zp-pay-config.js)
+ok   the path '/api/zp-library' is typed in ONE code file (shared/zp-pay-config.js); the page and the tools derive it  [shared/zp-pay-config.js]
+ok   the page passes fullUrl: PATHS.library to the notebook (imported from shared/zp-pay-config.js) and no booksUrl
+ok   loadLibrary(fullUrl) reads the v2 payload as is (no adapter): 3 books in notebook (toc_page) order, the counts are the payload's (2 / 3 / 1 notes), blurb + aside + attribution + starred + session kept  [[2,3,1]]
+ok   exactly one request, to fullUrl (no sample fallback)  [/lib]
+ok   403 -> { forbidden: true }, still one request (the page shows the members-only line)
+ok   500 -> { error }, one request, no sample
+ok   an empty library -> { error }
+ok   the module's own messages: members-only line for 403, the existing short error line for every other failure
+
+--- 4. escaping: every data field is escaped; hostile text renders inert
+ok   mergeMeta drops a hostile cover path and a non-amazon / javascript: link (no cover, no Buy button)
+ok   feed: only the module's own tags are made (no script / svg / b / i / u / s from data), every '<' starts one of them (104), no tag has an on*= attribute, nothing breaks out of an attribute  [104 lt vs 104 tags, 0 on*, odd: ]
+ok   books: only the module's own tags are made (no script / svg / b / i / u / s from data), every '<' starts one of them (65), no tag has an on*= attribute, nothing breaks out of an attribute  [65 lt vs 65 tags, 0 on*, odd: ]
+ok   booksList: only the module's own tags are made (no script / svg / b / i / u / s from data), every '<' starts one of them (67), no tag has an on*= attribute, nothing breaks out of an attribute  [67 lt vs 67 tags, 0 on*, odd: ]
+ok   book: only the module's own tags are made (no script / svg / b / i / u / s from data), every '<' starts one of them (62), no tag has an on*= attribute, nothing breaks out of an attribute  [62 lt vs 62 tags, 0 on*, odd: ]
+ok   missing: only the module's own tags are made (no script / svg / b / i / u / s from data), every '<' starts one of them (6), no tag has an on*= attribute, nothing breaks out of an attribute  [6 lt vs 6 tags, 0 on*, odd: ]
+ok   header: only the module's own tags are made (no script / svg / b / i / u / s from data), every '<' starts one of them (18), no tag has an on*= attribute, nothing breaks out of an attribute  [18 lt vs 18 tags, 0 on*, odd: ]
+ok   the hostile text is present, escaped, as text (&lt;img src=x onerror=&quot;...)
+ok   no ${...} in the render functions (71 of them) is a bare data field: every bare one is a fixed fragment (img, cls, flow, id, label, nav, m, cardsHtml, inner)
+ok   no data field (text / title / author / blurb / aside / attribution / id / cover / amazon) is interpolated without esc() in the render functions
+
+--- 5. the page: the password step first, Join for 24 h visitors only
+ok   index.html: noindex shell, viewport, light token node, chat css THEN the page css (so html / body are put back to normal flow), one module script (zp-member.js), the app mount point, no note text
+ok   index.html: no gold hero (no poster, no canvas, no importmap), no Notes | Ask switcher, no search box, no price line
+ok   zp-app.css puts html / body back to normal flow (height auto, overflow visible) and has no hidden / fixed-height trap on any page container
+ok   the Ask chat flows with the page: .zp-ask .zpc has height auto, its panel and list are not flex-sized or scrollable (the chat css and js are not copied or edited)
+ok   the password step code (copy, steps, titles, POST, errors) is byte-identical to 0a543ab (moved nowhere, nothing changed)  [3855 vs 3856 chars]
+ok   run(): the password state is asked FIRST; only state none starts the notebook (no tabs, no library, no chat before the password exists)
+ok   the password step copy is intact: Enter your email, Create your password, Confirm password, Set / Reset your password; the form markup keeps its ids and new-password autocomplete
+ok   the notebook is the ONLY thing the page mounts after the password: mountZunigaPhilosophy from ./app/zuniga-philosophy.js with hash:true; the chat is shared/zp-chat-ui.js mount(host, { header: false, layout: 'bar' }) through mountAsk (t807u re-target: the layout option added; no chat copy)
+ok   Join: set as onJoin only `if (!paid)` (GET /api/zp-session {member:true, kind:member} = paid): the pop-in (shared/zp-join.js) is reachable only from the header button, never a tab
+ok   the price line (priceOfferLine) is inside the pop-in only: not in index.html, not in the module; the page types no price and no Join label
+ok   the page fetches exactly: GET /api/zp-session, SIGNIN_PATHS.password (GET + POST), and (through the notebook) PATHS.library; no /api/zp-access line, no localStorage, no location use
+ok   no window.__* / globalThis.__* global in the page glue
+
+--- 6. gate: a membership-only session loads every file the new page loads
+ok   5 files of the new page (page glue, notebook module, page css, books-meta.json, a jacket): 200 for a membership-only session, by-invitation 403 for no token and for a pay-kind cookie (covers are GATED, under /zp-member/)
+ok   every file the page imports statically or dynamically (from index.html on) is reachable: the app module is inside the gated /zp-member/ prefix, shared/ modules are open
+
+--- 7. ported from 58fa965: typography, light theme, feed thumb, no fragments
+ok   t459u: BODY_FONT is exactly 'Times New Roman', Times, serif; UI_FONT starts with Zuniga Mission with no serif / Times fallback
+ok   t459u: no Mulish / Charter / Iowan / Georgia / Founders fonts or Founders Notes / Readwise / Sage names in the module, the page, the page css
+ok   t459u: the module @font-face points at assets/fonts/ZunigaMission-Regular-v3.woff2 (resolves to an existing file from the module's new place)
+ok   t459u: .zp-text sets the Times New Roman stack
+ok   t459u: .zp-blurb-text sets the Times New Roman stack
+ok   t459u: .zp-aside-text sets the Times New Roman stack
+ok   t459u: .zp-attr sets the Times New Roman stack
+ok   t459u: .zp-title sets Zuniga Mission
+ok   t459u: .zp-cap-title sets Zuniga Mission
+ok   t459u: .zp-cap-author sets Zuniga Mission
+ok   t459u: .zp-book-title sets Zuniga Mission
+ok   t459u: .zp-book-author sets Zuniga Mission
+ok   t459u: .zp-credit-title sets Zuniga Mission
+ok   t459u: .zp-session sets Zuniga Mission
+ok   t459u: .zp-empty sets Zuniga Mission
+ok   t459u: .zp-tag sets Zuniga Mission
+ok   t459u: the book search placeholder uses Zuniga Mission
+ok   t459u: cascade: the module CSS parsed into font rules
+ok   t459u: feed: 66 quote / note body text nodes all Times New Roman; 202 chrome text nodes all Zuniga Mission; buttons / inputs Zuniga Mission
+ok   t459u: books grid A-Z: 0 quote / note body text nodes all Times New Roman; 222 chrome text nodes all Zuniga Mission; buttons / inputs Zuniga Mission
+ok   t459u: books list by author, no match: 0 quote / note body text nodes all Times New Roman; 216 chrome text nodes all Zuniga Mission; buttons / inputs Zuniga Mission
+ok   t459u: book page (blurb, aside, attribution, starred, session): 6 quote / note body text nodes all Times New Roman; 21 chrome text nodes all Zuniga Mission; buttons / inputs Zuniga Mission
+ok   t459u: book page (blurb, aside, attribution, starred, session): aside, attribution, starred, blurb bodies all found as Times (>= 6)  [6]
+ok   t459u: book page, first book: 5 quote / note body text nodes all Times New Roman; 19 chrome text nodes all Zuniga Mission; buttons / inputs Zuniga Mission
+ok   t459u: book missing: 0 quote / note body text nodes all Times New Roman; 8 chrome text nodes all Zuniga Mission; buttons / inputs Zuniga Mission
+ok   t463u: the notebook background is a light warm cream (#f7f1e6), the ink is dark (>= 10:1), the accent reads on cream (>= 4.5:1)
+ok   t463u: no old dark colours (#120c0e, #f1e9e6, their rgba forms) in the module, the page css, index.html
+ok   t463u: the page (html / body in zp-app.css) is cream with dark ink, and the static theme-color is the light pay paper (#f8f5ee, the one proof-zp-light-pay pins)
+ok   t463u: the sticky header is light; the book search field is light; the typographic cover fallback is light (every HSL lightness >= 60%) with a soft shadow
+ok   t469u: the feed has one card per item (102/102); blurbs are never cards
+ok   t469u: every Feed card has a thumb, bottom-right wrap markup (body > flow > [spacer, thumb, quote]; attribution / aside / credit after the flow), typographic cover under it
+ok   t469u: cards with a jacket: <img> src maps to an existing non-empty file under zp-member/notes/app/covers/; JJ Cale and Extras get the typographic thumb and NO <img>
+ok   t469u: the star .zp-fav is GONE from every card (re-targeted: was "still on every card"), the quote text is still .zp-text, no Buy button in the feed
+ok   t469u: thumbs are Feed-only: renderItem (with / without credit) and the book page notes have none; the Books grid and the book page keep the big jacket
+ok   t469u: .zp-feed-thumb 42px, 2:3, floats right and clears right, rounded, overflow hidden, not absolute; the spacer is a zero-width right float of height calc(100% - 63px); body is a grid, flow its stretched item
+ok   t469u: the card keeps its right padding >= 46px (the thumb stays clear of the old star gutter: look unchanged); jacket img object-fit cover; thumb text is Zuniga Mission, never Times; .zp-text stays BODY_FONT
+ok   t469u: no third-party URLs / affiliate tags in the thumb markup
+ok   t467u: no Feed card of the REAL library (2346 notes) is a bare parenthetical  [0]
+ok   t467u: no Feed card of the REAL library (2346 notes) is a location / page / loc / time-only marker  [0]
+ok   t467u: no Feed card of the REAL library (2346 notes) is a leading bullet  [0]
+ok   t467u: no Feed card of the REAL library (2346 notes) is a dangling dash  [0]
+ok   t467u: the real library has the 34 books and 2346 highlights (the landing count) and blurbs are never feed cards (every blurb is on the book, not in notes)
+ok   t467u: short legitimate quotes are still allowed by the rule set ("Stay Mindful", "Take Them!")
+
+--- 8. behaviour: headless Chrome at 390x844 (tools/zp-og-app-browser.mjs; an invented 30 books x 20 notes library, canned chat answer)
+  PASS three tabs in this order: Feed, Ask, Books  [Feed,Ask,Books]
+  PASS Feed is the default view (no hash): it is the current tab and the feed is showing
+  PASS no "Sample preview" anywhere, no Search / Saved tab, no star button
+  PASS (empty hash) opens Feed
+  PASS #zp opens Feed
+  PASS #zp/search opens Feed
+  PASS #zp/saved opens Feed
+  PASS #zp/ask opens Ask: the current tab is Ask and the central bar layout is mounted
+  PASS Ask idle: one bar (one form, one input), no greeting or message bubble, and NO suggestion chip visible  [{"s":"idle","f":1,"i":1,"m":0,"c":0}]
+  PASS Ask idle: the bar is centred horizontally and spans most of the width (prominent)  [centre x 195, width 336]
+  PASS Ask idle: the bar sits vertically in the middle band of the area below the tabs (30% to 70%)  [at 37%]
+  PASS Ask idle: the bar keeps the existing placeholder copy from its owner (ZP_CHAT_UI.placeholder)  [Ask a question about the notes]
+  PASS Ask idle: the privacy line (owner copy) and the Beta label stay, small and BELOW the bar  [Chat questions are reviewed during the beta. | Beta]
+  PASS Ask idle: no sideways scroll (scrollWidth 390)  [390]
+  PASS Ask: tapping the bar opens it (state idle -> open) and focuses the input  [open focused=true]
+  PASS Ask open: the bar pops with a transform animation (scale ~0.95 at idle -> 1 open, ~260 ms transition)  [idle matrix(0.95, 0, 0, 0.95, 0, 0) -> open matrix(1, 0, 0, 1, 0, 0), transition 0.26s, 0.2s]
+  PASS Ask open: ONE row of 10 chips (== the owner list length), all visible, same order and text as shared/zp-ask-suggestions.js  [10 chips]
+  PASS Ask open: every chip has the same offsetTop (one row, no wrapping)  [296]
+  PASS Ask open: the chip row is wider than its box (scrollWidth > clientWidth) and sideways-scrollable (overflow-x auto), the page is not  [scrollWidth 4224 vs clientWidth 354, overflow-x auto]
+  PASS Ask open: the page never scrolls sideways (document scrollWidth 390, body scrollWidth 390, window.scrollX 0) and the row is contained in the viewport  [doc 390 body 390 scrollX 0 row 354]
+  PASS Ask open: no visible scrollbar on the chip row (scrollbar-width none, ::-webkit-scrollbar display none)  [none | none]
+  PASS Ask open: chips are the 58fa965 pill: fully rounded, Zuniga Mission, >= 44px tall; chips pop in with a staggered animation  [999px "Zuniga Mission", sy 44px zpc-chip-pop 0.28s]
+  PASS Ask open: a horizontal finger swipe on the chip row scrolls it (scrollLeft grows) while document scrollWidth stays 390 and window.scrollX stays 0  [scrollLeft 38 -> 257 of 3870]
+  PASS Ask open: the row stops partway (not at either end) so the next chips peek in  [257/3870]
+  PASS Ask open (marquee): with no input the chip row advances by itself (scrollLeft increases >= 15px over ~1.7 s), the loop flag is on, the page does not scroll sideways  [scrollLeft 17 -> 69, flag on, doc 390, x 0]
+  PASS Ask open (marquee): the chip set is duplicated ONCE for the loop: N originals + N duplicates, the duplicates aria-hidden and not tab-focusable  [10+10, period 2114]
+  PASS Ask open (marquee): the loop wraps seamlessly (one wrap by exactly one set width, scrollLeft always inside [0, one set width]) and the page stays 390 wide with scrollX 0  [period 2114, wraps 1 (exact 1), range 1..2113]
+  PASS Ask open (marquee): the row was moving, and while a finger is held on it (no movement) scrollLeft does not change (paused)  [moving 33..54, held 54..54]
+  PASS Ask open (marquee): manual swipe still works (the drag moved the row), and after the finger is released the auto-scroll resumes (scrollLeft advances again)  [dragged to 87, then 105 -> 165]
+  PASS Ask open (marquee): the row was moving, and while a mouse pointer hovers it scrollLeft does not change (paused)  [moving 34..54, held 54..54]
+  PASS Ask open (marquee): after the mouse leaves the row the auto-scroll resumes  [69 -> 123]
+  PASS prefers-reduced-motion (marquee): scrollLeft does not change over ~1.8 s (no auto-scroll), the loop flag is off, only the N original chips show (a static swipeable row)  [2..2, flag off, visible 10]
+  PASS Ask open (marquee): tapping an original chip while the row is moving POSTs exactly that question (one request) and the loop stops with the row hidden  [1 request(s): How do I build self discipline?; flag off; tapped {"x":93.1875,"y":444.875,"text":"How do I build self discipline?"}]
+  PASS Ask open (marquee): tapping an duplicate chip while the row is moving POSTs exactly that question (one request) and the loop stops with the row hidden  [1 request(s): How do I build self discipline?; flag off; tapped {"x":93.421875,"y":444.875,"text":"How do I build self discipline?"}]
+  PASS Ask -> Feed (marquee): the loop stops (flag off, scrollLeft frozen) while the Ask view is not shown: no leaked frame loop  [flag on -> off, scrollLeft 0 -> 0]
+  PASS Feed -> Ask (marquee): the loop starts again when the open row is shown again (scrollLeft advances)  [26 -> 72]
+  PASS Ask: tapping a chip POSTs exactly that question to CHAT_API (one request, the contract path and method, {message, history: []})  [1 request(s): What is virtue?]
+  PASS Ask: the conversation appears under the bar in the existing answer style (question bubble, librarian answer with Copy / Retry / Report)  [{"state":"talk","chipsHidden":true,"user":["What is virtue?"],"lib":1,"inputDisabled":false,"sendDisabled":false,"formPos":"static","formY":141,"firstMsgY":217,"listOverflow":"visible","report":1,"copy":1}]
+  PASS Ask: after the answer the bar is still enabled and DOCKED AT THE TOP of the conversation (above the first message, not fixed or sticky)  [form 141 < first message 217, position static]
+  PASS Ask: a follow-up typed in the same bar is accepted (second request: the new message with the first turn in history)  [2 requests, history 2]
+  PASS Ask tab (after a canned long answer): document taller than the viewport + 500  [scrollHeight 4463 vs innerHeight 844]
+  PASS Ask tab (after a canned long answer): html / body / main are not overflow hidden  [html visible, body visible, main visible]
+  PASS Ask tab (after a canned long answer): scrollWidth is 390 (no sideways scroll)  [scrollWidth 390]
+  PASS Ask tab (after a canned long answer): mouse wheel moves window.scrollY  [scrollY 600]
+  PASS Ask tab (after a canned long answer): touch swipe moves window.scrollY  [scrollY 381]
+  PASS Ask: the chat message list does not scroll on its own (a finger on the list scrolls the page)  [visible]
+  PASS Ask: no overflow-hidden / clip on any container inside the Ask view (only the chip row's own sideways scroller, the text input and the visually-hidden label are exempt)
+  PASS Ask: the conversation survives a tab switch (the chat is moved, not rebuilt)
+  PASS no page error and no request to another origin on the Ask tab
+  PASS Ask (bar layout): the generated suggestions endpoint (SUGGEST_API) is not requested on this page  [0]
+  PASS Ask: typing the same question and pressing Enter sends the identical request body as tapping its chip  [1 request(s)]
+  PASS prefers-reduced-motion: the bar pop and the chip pop-in are off (animation none, transition 0s) and the chips are fully shown at once  [{"chip":"none","form":"0s","chips":10,"n":10}]
+  PASS t820u grain: Ask (layout bar), idle: the paper grain overlay is present and visible (not display none, opacity > 0, svg background, multiply, pointer-events none, animated)  [{"display":"block","opacity":0.18,"bg":"url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfil]
+  PASS t820u grain: Ask (layout bar), after an answer: the grain overlay is still present and visible  [{"display":"block","opacity":0.18,"bg":"url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfil]
+  PASS t820u grain: the default chat (zp-chat/) still has the same grain
+  PASS t820u grain: prefers-reduced-motion keeps the grain but stops its motion (visible, animation none)  [{"display":"block","opacity":0.18,"bg":"url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfil]
+  PASS the default chat (zp-chat/) is unchanged: list, form, privacy in that order; the greeting; the two canned suggestions from SUGGEST_API; the list scrolls itself; no bar classes  [{"bar":false,"kids":["zpc-list","zpc-form","zpc-privacy"],"greeting":1,"sugg":["What do the notes say about patience?","What about discipline?"],"listOverflow":"auto","hasData":false,"beta":true}]
+  PASS t821u the default chat (zp-chat/) STILL shows the Beta mark with "Help make it better." next to it (owner ZP_CHAT_UI.betaLabel / betaLine)  [{"tag":"Beta","line":"Help make it better."}]
+  PASS t821u Ask: the Beta mark is present at the bottom (last child of the bar, below the panel) and reads only the owner label  [{"n":1,"t":"Beta","last":true,"below":true}]
+  PASS t821u Ask: no .zpc-beta-line and no "help make it better" (any case) in the page text  [lines 0]
+  PASS #zp/feed opens Feed with the thumb on each card
+  PASS Feed: quote body is Times New Roman, the credit line is Zuniga Mission  ["Times New Roman", Times, seri | "Zuniga Mission", system-ui, -]
+  PASS the sticky header leaves room: shorter than a quarter of the viewport (so it does not eat the scroll)  [sticky 109px]
+  PASS Feed tab: document taller than the viewport + 500  [scrollHeight 3370 vs innerHeight 844]
+  PASS Feed tab: html / body / main are not overflow hidden  [html visible, body visible, main visible]
+  PASS Feed tab: scrollWidth is 390 (no sideways scroll)  [scrollWidth 390]
+  PASS Feed tab: mouse wheel moves window.scrollY  [scrollY 600]
+  PASS Feed tab: touch swipe moves window.scrollY  [scrollY 370]
+  PASS #zp/books opens Books: jackets, sorts, Grid/List and the book search
+  PASS Books: the count under a title comes from the payload (20 notes)
+  PASS Books tab: document taller than the viewport + 500  [scrollHeight 5348 vs innerHeight 844]
+  PASS Books tab: html / body / main are not overflow hidden  [html visible, body visible, main visible]
+  PASS Books tab: scrollWidth is 390 (no sideways scroll)  [scrollWidth 390]
+  PASS Books tab: mouse wheel moves window.scrollY  [scrollY 600]
+  PASS Books tab: touch swipe moves window.scrollY  [scrollY 373]
+  PASS a book page: cover, Buy on Amazon, "Blake · on this book", the notes, previous / next
+  PASS book page: document taller than the viewport + 500  [scrollHeight 5453 vs innerHeight 844]
+  PASS book page: html / body / main are not overflow hidden  [html visible, body visible, main visible]
+  PASS book page: scrollWidth is 390 (no sideways scroll)  [scrollWidth 390]
+  PASS book page: mouse wheel moves window.scrollY  [scrollY 600]
+  PASS book page: touch swipe moves window.scrollY  [scrollY 379]
+  PASS hostile text (<img onerror>, <script>, <svg onload>) renders as plain text: nothing ran, no element was made  [title ran: false]
+  PASS a hostile title (Tom & "Jerry" <i>x</i>) shows literally in the grid
+  PASS a 24 h visitor (not paid) sees one small "Join" header button
+  PASS Join opens the pop-in: the price line and the Join buttons (shared/zp-join.js) are inside it, not on the page
+  PASS the pop-in closes
+  PASS a paid member (kind member) sees no Join button
+  PASS first visit: "Enter your email" shows BEFORE the tabs; no tabs, no notebook, no chat until the password exists  [{"title":"Enter your email","email":true,"tabs":0,"app":true,"chat":0,"sh":844}]
+  PASS a fresh sign-in link: "Set your password" with Password + Confirm password
+  PASS zp-og-app-browser: 89 passed, 0 failed
+ok   the browser behaviour pass exits 0 (every scroll / tab / route / escaping / Join / password row PASS): PASS zp-og-app-browser: 89 passed, 0 failed  [exit 0]
+ok   scroll rows present for Ask, Feed, Books and a book page, wheel AND touch
+
+--- 9. t807u: Feed first, and the Ask bar (one central bar, a swipe row of curated questions)
+ok   the suggestion owner shared/zp-ask-suggestions.js exists and exports ZP_ASK { min, max, questions } (data only: no function, no import, no fetch)  [10]
+ok   the owner holds 8 to 12 questions (10), every one a non-empty string within LIMITS.maxMessageChars, all unique (case-insensitive)  [10]
+ok   no suggestion holds a SUGGEST.blocklist word (hasBlockedWord of shared/zp-chat-suggest.js, whole word + s / es / ing / ed forms; blocklist size 49)
+ok   the themes come from the real library: discipline, money / wealth, leadership, virtue (Stoicism; t821u replaced the Marcus Aurelius death question), creativity, work, fear, habits, success, patience are each covered by one question
+ok   t821u: ZP_ASK.questions has 10 entries; #4 (index 3) is "What is virtue?" (no longer the Marcus Aurelius death question); the other nine are identical to 021070a in the same order  [How do I build self discipline? | What do the notes say about money and wealth? | What makes a good leader? | What is virtue? | How do I be creative? | How should I think about work? | What can I do about fear? | How do I build good habits? | What does it take to succeed? | What is patience?]
+ok   t821u: the standalone chat still owns betaLine "Help make it better." (ZP_CHAT_UI.betaLine unchanged) and the bar layout skips the span only (layout !== 'bar' guard at the append)
+ok   t821u: no other copy of "help make it better" in zp-member/ (the members app)
+ok   shared/zp-chat-ui.js imports ZP_ASK from './zp-ask-suggestions.js' and builds the chips from ZP_ASK.questions
+ok   no suggested question is typed in any other file of shared/, zp-member/, zp-chat/, functions/, tools/ (one value, one file: only the owner holds the strings)
+ok   retrieval: "How do I build self discipline?" -> 3 quote(s) from 3 book(s) [The Second Mountain | How to Outwit The Devil | Millionaire Next Door] (BM25 + the engine's extractive pick path, guard passed, covered)  [quotes 3, offered 11, guard -]
+ok   retrieval: "What do the notes say about money and wealth?" -> 3 quote(s) from 3 book(s) [Tax Free Wealth | The Wealthy Gardener | 38 Letters from Rockefeller to his Son] (BM25 + the engine's extractive pick path, guard passed, covered)  [quotes 3, offered 12, guard -]
+ok   retrieval: "What makes a good leader?" -> 3 quote(s) from 2 book(s) [38 Letters from Rockefeller to his Son | How to Win Friends and Influence People] (BM25 + the engine's extractive pick path, guard passed, covered)  [quotes 3, offered 12, guard -]
+ok   retrieval: "What is virtue?" -> 2 quote(s) from 2 book(s) [Atlas Shrugged | The Fountainhead] (BM25 + the engine's extractive pick path, guard passed, covered)  [quotes 2, offered 12, guard -]
+ok   retrieval: "How do I be creative?" -> 3 quote(s) from 2 book(s) [38 Letters from Rockefeller to his Son | The Art of Loving] (BM25 + the engine's extractive pick path, guard passed, covered)  [quotes 3, offered 12, guard -]
+ok   retrieval: "How should I think about work?" -> 2 quote(s) from 2 book(s) [Greenlights | The Wealthy Gardener] (BM25 + the engine's extractive pick path, guard passed, covered)  [quotes 2, offered 12, guard -]
+ok   retrieval: "What can I do about fear?" -> 2 quote(s) from 2 book(s) [How to Outwit The Devil | Think and Grow Rich] (BM25 + the engine's extractive pick path, guard passed, covered)  [quotes 2, offered 12, guard -]
+ok   retrieval: "How do I build good habits?" -> 3 quote(s) from 3 book(s) [Atomic Habits | Think and Grow Rich | How to Outwit The Devil] (BM25 + the engine's extractive pick path, guard passed, covered)  [quotes 3, offered 12, guard -]
+ok   retrieval: "What does it take to succeed?" -> 3 quote(s) from 2 book(s) [How to Make a Few Billion Dollars | 38 Letters from Rockefeller to his Son] (BM25 + the engine's extractive pick path, guard passed, covered)  [quotes 3, offered 11, guard -]
+ok   retrieval: "What is patience?" -> 2 quote(s) from 2 book(s) [The Wealthy Gardener | 38 Letters from Rockefeller to his Son] (BM25 + the engine's extractive pick path, guard passed, covered)  [quotes 2, offered 12, guard -]
+ok   all 10 suggestions return >= 1 quote (none has 0 hits)
+ok   the verify tool fails (exit 1) for a question with 0 hits: a nonsense question is not covered, and an unguarded fragment is refused
+ok   unchanged vs 183f020: all 20 other paths (chat engine + contract + functions, sign-in form / paths / password / ZP_MEMBERS store / gate / Join / library builder) have an empty git diff; the dirty set is EXACTLY the 7 rebased files (4 + functions/_middleware.js + shared/zp-chat-gate.js + shared/zp-signin-form.js; Blake OK 11:14 AM ET Dec 5 2026)  [dirty: functions/_middleware.js,functions/api/zp-apply.js,functions/api/zp-signin-link.js,shared/zp-chat-gate.js,shared/zp-pay-config.js,shared/zp-signin-form.js,shared/zp-signin.js]
+FAIL the 7 rebased files (8620341 mail-on x3, go-live b zp-pay-config, zp host routing middleware, chat member gate, sign-in eye) are pinned by sha256; any further edit fails until re-pinned  [functions/api/zp-apply.js]
+ok   the generated suggestions endpoint is untouched (SUGGEST_API still in the contract; fetchSuggestions still in shared/zp-chat-ui.js for the default layout) and the bar layout never calls it
+ok   opts.layout === 'bar' is the ONLY switch: ctx.layout is 'bar' or 'default'; the bar branches (greeting + fetch skipped, chips, panel order, beta position, scrollIntoView) all sit behind barMode / ctx.layout
+ok   zp-chat/index.html (the default chat page) still mounts the chat with no layout option
+ok   chat css, bar block: NO colour literal and NO font-stack literal (hex / rgb / hsl / named font): only var(--zpc-*) tokens (the file rule)
+ok   chat css: the chip row is ONE nowrap flex row with overflow-x:auto, scroll-snap, contained (width 100%, min-width 0, max-width 100%), scrollbar hidden (scrollbar-width:none + ::-webkit-scrollbar{display:none})
+ok   chat css: the pop animations are transform / opacity only (keyframes zpc-chip-pop; the bar pop is a transform transition), 200-300 ms, staggered by --i
+ok   chat css: prefers-reduced-motion turns the bar pop transition and the chip animation off
+ok   chat css: no overflow hidden / clip, no fixed height and no 100vh lock in the bar block (min-height only, in svh with a vh fallback, so the page scrolls with the document)
+ok   t808u marquee: the speed (px per second) and the resume delay (ms) are two numbers in ONE place, ZP_CHAT_UI (shared/zp-chat-ui.js); no other file names or retypes them
+ok   t808u marquee: one frame loop at a time (requestAnimationFrame only inside createMarquee), cancelled by stop(), destroyed on unmount, reads prefers-reduced-motion, observes visibility, and holds on pointer / touch / hover / focus
+ok   t808u marquee: the duplicate chips are aria-hidden and tabindex -1, hidden by css under prefers-reduced-motion, and scroll-snap is off while the loop runs
+ok   t820u grain: shared/zp-chat-ui.css does not hide the paper grain on the bar layout (no display none / opacity 0 / content none on .zpc--bar::after; it only pins position: fixed so the bleed cannot widen the page) and .zpc::after still draws it (multiply, --zp-grain-opacity, pointer-events none, zpc-grain)
+ok   page css (zp-app.css): the Ask look is the notebook cream (the chat tokens remapped: no gold, no dark), Zuniga Mission pills for the chips and Ask button, Times for the typed text
+
+FAIL proof-zp-members-app: 135/136 rows, 1 failing

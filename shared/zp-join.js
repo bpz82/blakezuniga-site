@@ -34,7 +34,7 @@ const ERROR_TEXT = 'Checkout is unavailable right now. Try again later.';
 const LOOK = [['--zj-bg', 'background-color'], ['--zj-bc', 'border-top-color'], ['--zj-bw', 'border-top-width'], ['--zj-radius', 'border-top-left-radius'], ['--zj-shadow', 'box-shadow'], ['--zj-color', 'color'], ['--zj-ls', 'letter-spacing']];
 
 // flow mode (deps.after): the same pill look from the light theme tokens (shared/zp-theme.js), no value typed here
-const FLOW_LOOK = [['--zj-bg', 'var(--zp-pill-bg)'], ['--zj-bc', 'var(--zp-pill-border)'], ['--zj-bw', '1px'], ['--zj-radius', '999px'], ['--zj-shadow', 'var(--zp-pill-shadow)'], ['--zj-color', 'var(--zp-on-gold)'], ['--zj-ls', 'normal']];
+const FLOW_LOOK = [['--zj-bg', 'var(--zp-pill-bg)'], ['--zj-bc', 'var(--zp-pill-border)'], ['--zj-bw', '1px'], ['--zj-radius', '999px'], ['--zj-shadow', 'var(--zp-pill-shadow)'], ['--zj-color', 'var(--zp-on-button)'], ['--zj-ls', 'normal']];
 
 export function joinCss() {
   const L = JOIN.layout;

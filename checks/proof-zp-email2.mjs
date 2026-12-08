@@ -33,6 +33,7 @@ const P2 = 'After the 24 hours is up, you can gain full access at $100 a month o
 const P3 = 'The buttons below let you pay in just a few clicks.';
 const P4 = 'Thanks again,';
 const LINK_TEXT = '24 hour link';
+const TRIAL_LABEL = 'Start your 24-hour trial';   // pt880u (Blake): the big first button; built by the renderer from ZP_OFFER.trialHours
 const SUBJECT = 'Your 24-hour access is ready';   // VARIANTS.access.subject (the 24h email's; UNCHANGED, not Email 2's)
 // t786u (Blake): Email 2's own sender subject, owned by emails/zp-approved.render.mjs (mirrors Email 1). U+2019, same mark as "Here’s" in P1.
 const E2_SUBJECT = 'You’re Approved for Zuniga Philosophy';
@@ -52,7 +53,7 @@ const PAY_L = 'https://zp.example.test/api/zp-pay?p=PLACEHOLDER-PAY-LIFETIME-NOT
 // The ONLY intentional diffs vs the old file are three ADDITIONS: ZP_MAIL.linkOriginLive, ZP_MAIL.linkOriginEnvFlag (two new fields, each with a comment) and the exported pure
 // function linkOriginFor(env) (+ its comment). Nothing else changes: linkOrigin (still asserted equal to the preview origin below), sending/live/fromLive/fromSandbox/testRecipients/
 // every other field are byte-identical, and proof-zp-sending still pins them exactly. Any OTHER edit to shared/zp-mail.js still fails this pin. proof-zp-golive-link pins the new fields' values and linkOriginFor's behaviour.
-const MAIL_SHA = '7c6aab8709b1df8509aa91240e7f5e4ec4063791aba09e24e8ab529fd6d90e01';   // shared/zp-mail.js: t640u state + go-live (b) linkOriginLive / linkOriginEnvFlag / linkOriginFor; RE-PIN: linkOriginLive now reads shared/zp-origin.js (Blake OK 9:48 AM ET Dec 5 2026)
+const MAIL_SHA = 'd565f779b4c6ce5cd13b1b6794ad514b3b20f25b63a96ec20cb6c6fea7ccec79';   // pt880u RE-PIN (Blake approved Email 1 reply-to, scheduled trial-ending send: zp-mail.js gained replyTo / scheduledAt / cancelScheduled; old pin 7c6aab8709b1df8509aa91240e7f5e4ec4063791aba09e24e8ab529fd6d90e01). shared/zp-mail.js: t640u state + go-live (b) linkOriginLive / linkOriginEnvFlag / linkOriginFor; RE-PIN: linkOriginLive now reads shared/zp-origin.js (Blake OK 9:48 AM ET Dec 5 2026)
 // (previous pin 5cc9ba3ae161fe42a8372438e0747eaf67fa84cc48171d0ecc571e04f2832146 = t640u: sending ON, live, fromLive set)
 // (older pins: t787u 2ea486f8215cb079fb44aec089774b54266ee36d419d0854320f713d186f72e3 = sending off, welcomePath -> memberHomePath; before t787u 8147c8ce46d347780c161785e9af609c166abe8d108ed79eb68627f35bd0614c)
 const LINK_ORIGIN = 'https://zp.bz-zp-preview.pages.dev';
@@ -132,8 +133,8 @@ for (const i of [1, 2, 3]) {
 {
   const visible = html.replace(/<style[\s\S]*?<\/style>/gi, '').replace(/<title>[\s\S]*?<\/title>/i, '').replace(/<!--[\s\S]*?-->/g, '').replace(/<img\b[^>]*>/gi, '');
   const text = plain(visible);
-  const want = [H1, P1, P2, P3, P4, 'Join Monthly - $100', 'Join Lifetime - $500'].join(' ');
-  t('the visible text is exactly: the h1, the four paragraphs, the two button labels (nothing else)', text === want, text.slice(0, 200));
+  const want = [H1, P1, P2, P3, P4, TRIAL_LABEL, 'Join Monthly - $100', 'Join Lifetime - $500'].join(' ');
+  t('the visible text is exactly: the h1, the four paragraphs, the trial button label, the two pay button labels (nothing else) (pt880u)', text === want, text.slice(0, 200));
 }
 {
   const nameH = (n) => { const m = /<h1[^>]*>([\s\S]*?)<\/h1>/.exec(RN.renderApproved(tpl, n === null ? {} : { name: n }, OPTS)); return m ? plain(m[1]) : null; };
@@ -152,22 +153,25 @@ for (const i of [1, 2, 3]) {
 section('5. the "24 hour link" anchor and the two pay buttons');
 {
   const anchors = [...html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)].map((m) => ({ attrs: m[1], text: plain(m[2]), href: decode((/\bhref="([^"]*)"/.exec(m[1]) || [])[1] || '') }));
-  t('exactly three links in the email: the "24 hour link" and the two buttons', anchors.length === 3, String(anchors.length));
-  t('the "24 hour link" anchor is inside paragraph 1 and its text is "24 hour link"', anchors[0] && anchors[0].text === LINK_TEXT && blocks[1] && /<a\b/.test(blocks[1].inner));
+  t('exactly three links in the email: the trial button and the two pay buttons (t884u: the "24 hour link" words are plain text, not an anchor)', anchors.length === 3, String(anchors.length));
+  t('the "24 hour link" anchor is inside paragraph 1 and its text is "24 hour link"', !anchors.some((a) => a.text === LINK_TEXT) && blocks[1] && blocks[1].inner.includes(LINK_TEXT) && !/<a\b/.test(blocks[1].inner));   // t884u RETARGET (Blake Dec 8: "Remove the hyper link on the words 24 hrs"): the words stay in paragraph 1 as PLAIN text, no anchor; the trial button is the only trial link
   t('the "24 hour link" anchor points to the access url', anchors[0] && anchors[0].href === ACCESS, anchors[0] && anchors[0].href);
+  t('the trial button (link 1) points to the access url, its text is "Start your 24-hour trial" and it is built from ZP_OFFER.trialHours (pt880u; t884u: now link 1)', !!anchors[0] && anchors[0].href === ACCESS && anchors[0].text === TRIAL_LABEL && !OFFER.__err && anchors[0].text === `Start your ${OFFER.ZP_OFFER.trialHours}-hour trial`, anchors[0] && anchors[0].text);
   // t775u MEASUREMENT CHANGE (Blake t775u; stricter, old bound: "both buttons link to the access url (the 24 h welcome link)"): each button now has its OWN signed pay link.
   t('Join Monthly links to pay_monthly_url and Join Lifetime to pay_lifetime_url (not the access url)', anchors.length === 3 && anchors[1].href === PAY_M && anchors[2].href === PAY_L, anchors.slice(1).map((a) => a.href).join(' | '));
-  t('the two buttons differ from each other and from the access url; the access url is used by the "24 hour link" only (once)', anchors.length === 3 && new Set(anchors.map((a) => a.href)).size === 3 && html.split(ACCESS).length === 2 && html.split(PAY_M).length === 2 && html.split(PAY_L).length === 2);
-  t('the pay buttons do not carry the 24 h access token (no ?t= on a button, no welcome path on a button)', anchors.slice(1).every((a) => !/[?&]t=|welcome|zp-member\/notes/.test(a.href) && /\/api\/zp-pay\?p=/.test(a.href)));
+  t('the two pay buttons differ from each other and from the access url; the access url is used by the trial button only (once; t884u: the "24 hour link" words carry no url)', anchors.length === 3 && new Set(anchors.map((a) => a.href)).size === 3 && html.split(ACCESS).length === 2 && anchors.filter((a) => a.href === ACCESS).length === 1 && html.split(PAY_M).length === 2 && html.split(PAY_L).length === 2);
+  t('the pay buttons do not carry the 24 h access token (no ?t= on a button, no welcome path on a button)', anchors.length === 3 && anchors.slice(1).every((a) => !/[?&]t=|welcome|zp-member\/notes/.test(a.href) && /\/api\/zp-pay\?p=/.test(a.href)));
   { const dflt = RN.renderApproved(tpl, { name: 'Alex' }, { accessUrl: ACCESS }); const hs = [...dflt.matchAll(/<a\b[^>]*\bhref="([^"]*)"/g)].map((m) => decode(m[1]));
-    t('with no payUrls the preview defaults are PLACEHOLDER pay links with the real path shape (two different, not the access url, clearly not valid)', hs.length === 3 && hs[1] !== hs[2] && hs.slice(1).every((h) => /\/api\/zp-pay\?p=PLACEHOLDER-PAY-TOKEN-NOT-VALID-[A-Z]+\.[A-Za-z0-9_-]{43}$/.test(h) && h !== ACCESS), hs.slice(1).join(' | ')); }
+    t('with no payUrls the preview defaults are PLACEHOLDER pay links with the real path shape (two different, not the access url, clearly not valid)', hs.length === 3 && hs[1] !== hs[2] && hs[0] === ACCESS && hs.slice(1).every((h) => /\/api\/zp-pay\?p=PLACEHOLDER-PAY-TOKEN-NOT-VALID-[A-Z]+\.[A-Za-z0-9_-]{43}$/.test(h) && h !== ACCESS), hs.slice(1).join(' | ')); }
   if (!PAYC.__err) {
-    t('button 1 text equals joinLabel("monthly") ("Join Monthly - $100")', anchors[1] && anchors[1].text === PAYC.joinLabel('monthly'), anchors[1] && anchors[1].text);
-    t('button 2 text equals joinLabel("lifetime") ("Join Lifetime - $500")', anchors[2] && anchors[2].text === PAYC.joinLabel('lifetime'), anchors[2] && anchors[2].text);
+    t('pay button 1 (link 2) text equals joinLabel("monthly") ("Join Monthly - $100") (pt880u: shifted by the trial button; t884u: link 2)', anchors[1] && anchors[1].text === PAYC.joinLabel('monthly'), anchors[1] && anchors[1].text);
+    t('pay button 2 (link 3) text equals joinLabel("lifetime") ("Join Lifetime - $500") (pt880u: shifted by the trial button; t884u: link 3)', anchors[2] && anchors[2].text === PAYC.joinLabel('lifetime'), anchors[2] && anchors[2].text);
   }
-  const btn = anchors.slice(1);
-  t('buttons are pills (border-radius 999px), paper text on an ink fill (bgcolor + background-color), Times bold', btn.length === 2 && btn.every((a) => /border-radius:\s*999px/.test(a.attrs) && new RegExp('color:\\s*' + PAPER).test(a.attrs) && /font-weight:\s*bold/.test(a.attrs) && a.attrs.includes('font-family: ' + BODY_STACK)) && (html.match(new RegExp('<td[^>]*bgcolor="' + INK + '"[^>]*background-color:\\s*' + INK, 'g')) || []).length === 2);
-  t('the buttons are table-based (each in its own role=presentation table) and share the .zp-btn class of the old 24h template', btn.every((a) => /class="zp-btn"/.test(a.attrs)) && (html.match(/<table\b[^>]*>/gi) || []).every((x) => /role="presentation"/.test(x)));
+  const btn = anchors;   // t884u: with the "24 hour link" words plain text, all three anchors ARE the buttons, in order: trial button, Join Monthly, Join Lifetime
+  const OXB = TH.__err ? '' : TH.themeFor('email').color.oxblood, ON_OXB = TH.__err ? '' : TH.themeFor('email').color.onOxblood;
+  t('buttons are pills (border-radius 999px), on_oxblood text on an OXBLOOD fill (bgcolor + background-color; both from themeFor("email").color), Times bold (pt880u: was paper on ink)', btn.length === 3 && /^#[0-9a-f]{6}$/i.test(OXB) && /^#[0-9a-f]{6}$/i.test(ON_OXB) && btn.every((a) => /border-radius:\s*999px/.test(a.attrs) && new RegExp('color:\\s*' + ON_OXB, 'i').test(a.attrs) && /font-weight:\s*bold/.test(a.attrs) && a.attrs.includes('font-family: ' + BODY_STACK)) && (html.match(new RegExp('<td[^>]*bgcolor="' + OXB + '"[^>]*background-color:\\s*' + OXB, 'gi')) || []).length === 3);
+  t('the trial button is the big one (font-size 22px, display:block, full-width table) and the two pay buttons are smaller (15px) and sit under it (pt880u)', btn.length === 3 && /font-size:\s*22px/.test(btn[0].attrs) && /display:\s*block/.test(btn[0].attrs) && btn.slice(1).every((a) => /font-size:\s*15px/.test(a.attrs)) && html.indexOf(PAY_M) > html.indexOf('zp-btn-main'));
+  t('the buttons are table-based (each in its own role=presentation table) and share the .zp-btn class of the old 24h template', btn.length === 3 && btn.every((a) => /class="zp-btn( zp-btn-main)?"/.test(a.attrs)) && (html.match(/<table\b[^>]*>/gi) || []).every((x) => /role="presentation"/.test(x)));
   t('the buttons come after the signature (pay buttons below)', html.indexOf('blake-signature.png') > 0 && html.indexOf('blake-signature.png') < html.indexOf('class="zp-btn"'));
   t('no javascript:/data: link, no script, no form, no JS event attributes, no flex / grid', !/href="\s*(javascript|data):/i.test(html) && !/<script|<form|<button|<input/i.test(html) && !/\son[a-z]+\s*=/i.test(html) && !/\b(flex|grid)\b/i.test(html.replace(/<style[\s\S]*?<\/style>/g, '')));
 }
@@ -177,7 +181,8 @@ section('6. prices and hours: tokens only in the template; the render follows PL
 {
   const code = tpl;   // raw, comments included
   t('the template has no digit-dollar literal ($ followed by a digit) and no price number (100 / 500)', !/\$\s?\d/.test(code) && !/(?<![\d.])(100|500)(?![\d%])/.test(code), (code.match(/\$\s?\d|(?<![\d.])(100|500)(?![\d%])/g) || []).join(','));   // "100%" (a CSS width) is not a price
-  t('the template has no 24 literal (the hours come from {{trial_hours}})', !/\b24\b/.test(code));
+  // pt880u: the new template's explanatory HTML comment says "the 24-hour trial"; the markup (comments removed) must hold no 24 literal: the hours come from {{trial_hours}} and the trial button label from the renderer
+  t('the template markup (HTML comments removed) has no 24 literal (the hours come from {{trial_hours}}, the trial button label from {{trial_button_label}})', !/\b24\b/.test(code.replace(/<!--[\s\S]*?-->/g, '')) && code.includes('{{trial_button_label}}'));
   t('the template uses the tokens: price_monthly, price_lifetime, join_monthly_label, join_lifetime_label, trial_hours, access_url, pay_monthly_url, pay_lifetime_url', ['price_monthly', 'price_lifetime', 'join_monthly_label', 'join_lifetime_label', 'trial_hours', 'access_url', 'pay_monthly_url', 'pay_lifetime_url'].every((k) => tpl.includes('{{' + k + '}}')));
   const rcode = rd(RENDER).replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:\\])\/\/.*$/gm, '$1');
   t('the renderer has no price literal, no 24 literal and no typed button label (all imported from the owners)', !/\$\s?\d|\b(100|500|10000|50000|24)\b/.test(rcode) && !/Join (Monthly|Lifetime)/.test(rcode));
@@ -266,7 +271,7 @@ if (RN.buildApprovedText) {
   const lines = text.split('\n');
   t('the plain text has the h1 and the four paragraphs, exact, in order', [H1, P1, P2, P3, P4].every((s) => lines.includes(s)) && [H1, P1, P2, P3, P4].map((s) => lines.indexOf(s)).every((v, i, a) => i === 0 || v > a[i - 1]), lines.slice(0, 8).join(' | '));
   // t775u MEASUREMENT CHANGE (stricter; old bound: both Join lines ended with the access url): each Join line ends with its own pay url.
-  t('the plain text carries the three links as "label: url": the 24 hour link -> access url, Join Monthly -> pay_monthly_url, Join Lifetime -> pay_lifetime_url', lines.includes(LINK_TEXT + ': ' + ACCESS) && lines.includes('Join Monthly - $100: ' + PAY_M) && lines.includes('Join Lifetime - $500: ' + PAY_L) && !lines.includes('Join Monthly - $100: ' + ACCESS) && !lines.includes('Join Lifetime - $500: ' + ACCESS));
+  t('the plain text carries the three links as "label: url": the 24 hour link -> access url, Join Monthly -> pay_monthly_url, Join Lifetime -> pay_lifetime_url', lines.includes('Start your 24-hour trial: ' + ACCESS) && !lines.some((l) => l.startsWith(LINK_TEXT + ': ')) && lines.includes('Join Monthly - $100: ' + PAY_M) && lines.includes('Join Lifetime - $500: ' + PAY_L) && !lines.includes('Join Monthly - $100: ' + ACCESS) && !lines.includes('Join Lifetime - $500: ' + ACCESS));
   t('the plain text has no HTML, no entities and no unfilled token', !/<[a-z/][^>]*>|&#?\w+;|\{\{|\}\}/i.test(text));
   t('the plain-text builder fails closed (a refused url throws)', throws(() => RN.buildApprovedText(tpl, { name: 'Alex' }, { accessUrl: 'javascript:alert(1)' })));
 } else t('buildApprovedText is exported', false);

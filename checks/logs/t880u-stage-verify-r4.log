@@ -1,0 +1,154 @@
+zp-chat stage data: from generated dir, vectors=2380x768
+zp library: books=34 quotes=2346 blurbs=34 excludedBooks=4
+staged site files: 788; function files: 23; embed endpoint staged: 0
+PASS layout functions/api/zp-chat.js
+PASS layout functions/api/zp-chat-suggest.js
+PASS layout shared/zp-chat-contract.js
+PASS layout shared/zp-chat-persona.js
+PASS layout shared/zp-chat-retrieval.js
+PASS layout shared/zp-chat-setanswers.js
+PASS layout shared/zp-chat-engines.js
+PASS layout shared/zp-chat-limits.js
+PASS layout shared/zp-chat-gate.js
+PASS layout shared/zp-chat-embed.js
+PASS layout shared/zp-chat-suggest.js
+PASS layout zp-chat-data/notes-index.json
+PASS layout zp-chat-data/notes-vectors.js
+PASS layout zp-chat-data/calibration.json
+PASS layout zp-chat-data/suggestions.json
+PASS layout zp-chat-data/notes-library.json
+PASS layout functions/api/zp-library.js
+PASS layout shared/zp-library-exclusions.js
+PASS layout wrangler.jsonc
+PASS layout site/index.html
+PASS combined functions/api/zp-checkout.js
+PASS combined functions/api/zp-webhook.js
+PASS combined functions/api/zp-claim.js
+PASS combined functions/api/zp-notes.js
+PASS combined functions/api/zp-session.js
+PASS combined functions/api/zp-mock-pay.js
+PASS combined functions/api/zp-apply.js
+PASS combined functions/api/zp-access.js
+PASS combined functions/_lib/zp-pay-wire.js
+PASS combined functions/_lib/zp-notes-data.js
+PASS combined emails/zp-24h-access.render.mjs
+PASS combined emails/zp-application-received.render.mjs
+PASS combined emails/zp-approved.render.mjs
+PASS combined shared/zp-pay-config.js
+PASS combined shared/zp-pay-provider-mock.js
+PASS combined shared/zp-pay-provider-stripe.js
+PASS combined shared/zp-membership.js
+PASS combined shared/zp-member-store.js
+PASS combined shared/zp-crypto.js
+PASS combined shared/zp-join.js
+PASS combined shared/zp-access-prices.js
+PASS combined shared/zp-theme.js
+PASS combined site/zp-member/zp-member.js
+PASS combined site/zp-member/zp-member.css
+PASS combined site/zp-member/notes/index.html
+PASS combined site/zp-member/success/index.html
+PASS combined site/zp-member/notes/app/zuniga-philosophy.js
+PASS combined site/zp-member/notes/app/data/books-meta.json
+PASS combined site/zp-member/mock-checkout/index.html
+PASS combined site/zuniga-philosophy/index.html
+PASS combined site/zp-member/notes/zp-notes-page.js
+PASS combined site/zp-chat/index.html
+PASS combined site/emails/zp-application-received-preview.html
+PASS combined site/emails/zp-24h-access-preview.html
+PASS combined site/emails/zp-approved-preview.html
+PASS combined site/emails/zp-approved.html
+PASS combined shared/zp-accept-gate.js
+PASS combined shared/zp-access-token.js
+PASS combined functions/zp-member/_middleware.js
+PASS combined functions/api/zp-pay.js
+PASS combined functions/api/zp-approve.js
+PASS combined shared/zp-applications.js
+PASS combined shared/zp-approve-token.js
+PASS combined shared/zp-owner.js
+PASS gone (t787u): site/zuniga-philosophy/welcome/index.html
+PASS gone (t787u): functions/zuniga-philosophy/welcome/_middleware.js
+PASS site/zuniga-philosophy/index.html has no Join / pay reference
+PASS site/zuniga-philosophy/zp-landing.js has no Join / pay reference
+PASS not under site/: site/functions
+PASS not under site/: site/tools
+PASS not under site/: site/checks
+PASS not under site/: site/zp-chat-data
+PASS embed endpoint functions/api/zp-embed.js NOT staged (final deploy)
+PASS bundle functions/api/zp-access.js (51532 bytes, all imports resolve)
+PASS functions/api/zp-access.js: bundle has no gsk_ key value
+PASS functions/api/zp-access.js: bundle has no bare GROQ (the name GROQ_API_KEY only)
+PASS bundle functions/api/zp-apply.js (665112 bytes, all imports resolve)
+PASS functions/api/zp-apply.js: bundle has no gsk_ key value
+PASS functions/api/zp-apply.js: bundle has no bare GROQ (the name GROQ_API_KEY only)
+PASS bundle functions/api/zp-approve.js (74793 bytes, all imports resolve)
+PASS functions/api/zp-approve.js: bundle has no gsk_ key value
+PASS functions/api/zp-approve.js: bundle has no bare GROQ (the name GROQ_API_KEY only)
+PASS bundle functions/api/zp-chat-suggest.js (65399 bytes, all imports resolve)
+PASS functions/api/zp-chat-suggest.js: bundle has no gsk_ key value
+PASS functions/api/zp-chat-suggest.js: bundle has no bare GROQ (the name GROQ_API_KEY only)
+PASS bundle functions/api/zp-chat.js (3561218 bytes, all imports resolve)
+PASS functions/api/zp-chat.js: bundle has no gsk_ key value
+PASS functions/api/zp-chat.js: bundle has no bare GROQ (the name GROQ_API_KEY only)
+PASS bundle functions/api/zp-checkout.js (54158 bytes, all imports resolve)
+PASS functions/api/zp-checkout.js: bundle has no gsk_ key value
+PASS functions/api/zp-checkout.js: bundle has no bare GROQ (the name GROQ_API_KEY only)
+PASS bundle functions/api/zp-claim.js (56924 bytes, all imports resolve)
+PASS functions/api/zp-claim.js: bundle has no gsk_ key value
+PASS functions/api/zp-claim.js: bundle has no bare GROQ (the name GROQ_API_KEY only)
+PASS bundle functions/api/zp-invite.js (64018 bytes, all imports resolve)
+PASS functions/api/zp-invite.js: bundle has no gsk_ key value
+PASS functions/api/zp-invite.js: bundle has no bare GROQ (the name GROQ_API_KEY only)
+PASS bundle functions/api/zp-library.js (636754 bytes, all imports resolve)
+PASS functions/api/zp-library.js: bundle has no gsk_ key value
+PASS functions/api/zp-library.js: bundle has no bare GROQ (the name GROQ_API_KEY only)
+PASS bundle functions/api/zp-mock-pay.js (96415 bytes, all imports resolve)
+PASS functions/api/zp-mock-pay.js: bundle has no gsk_ key value
+PASS functions/api/zp-mock-pay.js: bundle has no bare GROQ (the name GROQ_API_KEY only)
+PASS bundle functions/api/zp-notes.js (18847 bytes, all imports resolve)
+PASS functions/api/zp-notes.js: bundle has no gsk_ key value
+PASS functions/api/zp-notes.js: bundle has no bare GROQ (the name GROQ_API_KEY only)
+PASS bundle functions/api/zp-password.js (52834 bytes, all imports resolve)
+PASS functions/api/zp-password.js: bundle has no gsk_ key value
+PASS functions/api/zp-password.js: bundle has no bare GROQ (the name GROQ_API_KEY only)
+PASS bundle functions/api/zp-pay.js (56390 bytes, all imports resolve)
+PASS functions/api/zp-pay.js: bundle has no gsk_ key value
+PASS functions/api/zp-pay.js: bundle has no bare GROQ (the name GROQ_API_KEY only)
+PASS bundle functions/api/zp-session.js (18224 bytes, all imports resolve)
+PASS functions/api/zp-session.js: bundle has no gsk_ key value
+PASS functions/api/zp-session.js: bundle has no bare GROQ (the name GROQ_API_KEY only)
+PASS bundle functions/api/zp-signin-link.js (72497 bytes, all imports resolve)
+PASS functions/api/zp-signin-link.js: bundle has no gsk_ key value
+PASS functions/api/zp-signin-link.js: bundle has no bare GROQ (the name GROQ_API_KEY only)
+PASS bundle functions/api/zp-signin.js (50866 bytes, all imports resolve)
+PASS functions/api/zp-signin.js: bundle has no gsk_ key value
+PASS functions/api/zp-signin.js: bundle has no bare GROQ (the name GROQ_API_KEY only)
+PASS bundle functions/api/zp-webhook.js (94736 bytes, all imports resolve)
+PASS functions/api/zp-webhook.js: bundle has no gsk_ key value
+PASS functions/api/zp-webhook.js: bundle has no bare GROQ (the name GROQ_API_KEY only)
+PASS bundle functions/zp-member/_middleware.js (57790 bytes, all imports resolve)
+PASS functions/zp-member/_middleware.js: bundle has no gsk_ key value
+PASS functions/zp-member/_middleware.js: bundle has no bare GROQ (the name GROQ_API_KEY only)
+PASS size guard: worker (all 17 functions, esbuild) raw 4334602 bytes, gzip -9 2414640 bytes, limit 2726298
+PASS no notes passage (1870 checked) in 157 file(s) under site/
+PASS no pool question (108 checked, 2 exempt: identical to a public probe question) under site/
+PASS no private data file (index, vectors, calibration, suggestions) under site/
+PASS library zp-chat-data/notes-library.json: v2, 34 books, 2346 quotes, 34 blurbs
+PASS library shape: books {id,title,author,toc_page,blurb?,notes}, notes {id,text,starred?,aside?,attribution?,session?:{label}}; no other field (no source_line, images, journal fields)
+PASS library ids: book ids unique, note ids unique
+PASS library holds no excluded book
+PASS library quotes 2346 === the landing line number 2346 (zp-fit.js COPY_LINES[2])
+PASS library books 34 < 40 ("almost 40 books")
+PASS no library text (2226 strings >= 30 chars: notes, asides, attributions, blurbs, session labels, in 157 text files; 244-string sample in 631 other files) under site/
+PASS vectors 2380x768 are bound to this index (count + idsHash)
+PASS vector dims 768 = EMBED.dims
+info calibration model=EMBED.model minCosine=0.6320 pool=108
+PASS wrangler: top-level kv_namespaces (production) = [{ binding ZP_CHAT_LOG, id f0c3c5086b5640c687c419e872465fe8 }, { binding ZP_MEMBERS, id 6d853960621b4abeb31cb78d925acf10 }]
+PASS wrangler: env.preview.kv_namespaces = [{ binding ZP_CHAT_LOG, id 69746c612c3244b3a22714d1a89cd44e }, { binding ZP_MEMBERS, id 4babe773f65d4a7b907d50798327f0dc }] (names read from shared/zp-chat-log.js and shared/zp-pay-config.js ENV_NAMES.membersKv)
+PASS wrangler: production ids differ from preview ids (four distinct namespaces)
+PASS wrangler: exactly four namespace ids in the file (two per environment)
+PASS wrangler: ZP_CHAT_LOG and ZP_MEMBERS each appear twice (top level + env.preview)
+PASS wrangler: top-level AI binding kept
+PASS wrangler: env.preview repeats the AI binding (Pages does not inherit bindings)
+PASS wrangler: top-level vars is exactly { ZP_LINK_LIVE: "1" } (production link origin on the live domain); env.preview has no vars
+PASS wrangler: no other bindings, no secrets, no other vars (exact key sets)
+PASS zp-chat stage verify

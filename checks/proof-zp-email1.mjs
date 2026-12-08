@@ -32,7 +32,7 @@ const GIF_MAX_BYTES = 150 * 1024;
 
 const BODY_1 = 'Thank you so much for your interest in Zuniga Philosophy.';
 const BODY_2 = 'Blake reviews every applicant personally.';
-const BODY_3 = 'If he has any questions regarding your submission, you may get a call, text or email.';   // t753u: no comma after "text"
+const BODY_3 = 'If he has any questions regarding your submission, you may get a call, text or email. If you need anything while waiting, just reply to this email.';   // t753u: no comma after "text"; pt880u (Blake): + the reply sentence
 const TITLE_STACK = "'Zuniga Mission', 'Times New Roman', Times, serif";
 const BODY_STACK = "'Times New Roman', Times, serif";
 const PAPER = '#f8f5ee', INK = '#1d1a16';
@@ -88,7 +88,7 @@ t('the heading is the name + comma: "Alex," (the comma is in the template, the n
 t("the heading reads the template's {{first_name}}, (the comma sits in the template)", /\{\{first_name\}\},<\/h1>/.test(tpl));
 t('body sentence 1 is exact: "Thank you so much for your interest in Zuniga Philosophy."', paras[1] && paras[1].text === BODY_1);
 t('body paragraph 2 is exact: "Blake reviews every applicant personally."', paras[2] && paras[2].text === BODY_2);
-t('body paragraph 3 is exact (no comma after "text"): "If he has any questions regarding your submission, you may get a call, text or email."', paras[3] && paras[3].text === BODY_3);
+t('body paragraph 3 is exact (no comma after "text"; pt880u: + the reply sentence): "If he has any questions regarding your submission, you may get a call, text or email. If you need anything while waiting, just reply to this email."', paras[3] && paras[3].text === BODY_3);
 t('the three sentences are in the template as written (raw)', tpl.includes(BODY_1) && tpl.includes(BODY_2) && tpl.includes(BODY_3));
 for (const i of [1, 2]) {
   const m = paras[i] && /margin:\s*0 0 (\d+)px 0/.exec(paras[i].attrs);
@@ -214,7 +214,19 @@ if (sig) {
   t('the signature is in the email, at the bottom (the last image, after the body)', !!s && html.lastIndexOf('blake-signature.png') > html.indexOf(BODY_2));
   t('the signature alt is "Blake Zuniga"', !!s && attr(s, 'alt') === 'Blake Zuniga');
   t('the signature is shown at about half width (220 px of a 440 px file = 2x on retina)', !!s && Number(attr(s, 'width')) === 220 && Number(attr(s, 'height')) === 54);
-  t('the signature is the only other image (two images in all: the GIF and the signature)', img.length === 2);
+  // pt880u (Blake): three images in all, in this order: the GIF, the highlight picture (Rockefeller, 560 px wide, alt = quote + author), the signature
+  const hl = img.find((a) => /emails\/img\/zp-highlight-rockefeller@2x\.png/.test(a));
+  t('the images are exactly three, in order: the GIF, the highlight picture, the signature (pt880u)', img.length === 3 && /zp-application-received-title\.gif/.test(img[0]) && img[1] === hl && /blake-signature\.png/.test(img[2]));
+  // pt880u r4 (Blake): the quote is NOT in any site file; the default render (no private data) carries the exact neutral alt, and the render the sender does
+  // (opts.highlightText = the quote read from the private library) carries the exact alt: the quote, an em dash, the author and the book title.
+  t('the highlight picture src ends emails/img/zp-highlight-rockefeller@2x.png, width 380 (HIGHLIGHT.width); with no private data its alt is exactly the neutral line and carries no quote (pt880u r4)', !!hl && /\bsrc="[^"]*emails\/img\/zp-highlight-rockefeller@2x\.png"/.test(hl) && attr(hl, 'width') === '380' && attr(hl, 'alt') === 'A highlight from the Zuniga Philosophy library' && !/fundamental truth|Rockefeller/.test(attr(hl, 'alt') || ''));
+  {
+    const QUOTE = 'A fundamental truth: as long as you work hard enough, you will succeed.';
+    const h2 = RN.renderApplicationReceived(tpl, { name: 'alex', email: 'alex@example.com' }, { highlightText: QUOTE });
+    const hl2 = (h2.match(/<img\b[^>]*>/gi) || []).find((a) => /zp-highlight-rockefeller@2x\.png/.test(a));
+    t('opts.highlightText (the quote the sender reads from the private library) makes the alt exactly: the quote, an em dash, John D. Rockefeller, 38 Letters from Rockefeller to his Son (pt880u r4)', !!hl2 && attr(hl2, 'alt') === '\u201C' + QUOTE + '\u201D \u2014 John D. Rockefeller, 38 Letters from Rockefeller to his Son' && attr(hl2, 'width') === '380');
+    t('the quote text is in no emails/ file served by the site (the template, the renderer, zp-highlight.mjs; pt880u r4)', ['emails/zp-application-received.html', 'emails/zp-application-received.render.mjs', 'emails/zp-highlight.mjs'].every((f) => !/fundamental truth|work hard enough/i.test(rd(f))));
+  }
 }
 
 // ---------------------------------------------------------------- 7. nothing else
@@ -278,15 +290,15 @@ section('11. the one copy: each sentence is typed in one file only');
 }
 
 // ---------------------------------------------------------------- 12. the sender subject (t760u)
-section('12. the sender subject: exactly "Zuniga Philosophy", one owner (the Email 1 renderer)');
+section('12. the sender subject: exactly "We received your Zuniga Philosophy application", one owner (the Email 1 renderer)');
 {
   const R = await imp(RENDER);
   const D = await imp('emails/zp-24h-access.render.mjs');
-  const SUBJ = 'Zuniga Philosophy';
+  const SUBJ = 'We received your Zuniga Philosophy application';   // pt880u (Blake): was 'Zuniga Philosophy'
   t('the renderer exports SUBJECT and a zero-arg subject()', !R.__err && typeof R.SUBJECT === 'string' && typeof R.subject === 'function' && R.subject.length === 0);
-  t('SUBJECT is exactly "Zuniga Philosophy" (no period, no other words)', !R.__err && R.SUBJECT === SUBJ);
+  t('SUBJECT is exactly "We received your Zuniga Philosophy application" (no period, no other words)', !R.__err && R.SUBJECT === SUBJ);
   t('subject() returns SUBJECT', !R.__err && typeof R.subject === 'function' && R.subject() === SUBJ);
-  const quoted = (s) => (s.match(/(['"`])Zuniga Philosophy\1/g) || []).length;
+  const quoted = (s) => (s.match(/(['"`])We received your Zuniga Philosophy application\1/g) || []).length;
   const files = ['emails/zp-application-received.html', PREVIEW, 'shared/zp-mail.js', 'shared/zp-deliver.js', 'emails/zp-24h-access.render.mjs'];
   t('the string is typed once as a literal in the Email 1 renderer', quoted(rd(RENDER)) === 1);
   t('the string is not typed as a literal in the template, the preview, zp-mail.js, zp-deliver.js or the 24h renderer', files.every((f) => quoted(rd(f)) === 0));

@@ -51,7 +51,7 @@ dialog.zps-dialog::backdrop{background:var(--zp-backdrop);-webkit-backdrop-filte
 .zps-field>label{display:block;margin:0 0 6px;font-size:15px;color:var(--zp-gold-ink);}
 .zps-input{display:block;box-sizing:border-box;width:100%;min-height:48px;margin:0;padding:12px 14px;border-radius:12px;border:1px solid var(--zp-input-border);background:var(--zp-input-bg);color:var(--zp-form-ink);font:16px/1.3 var(--zp-font-body);-webkit-appearance:none;appearance:none;}
 .zps-input:focus{outline:none;border-color:var(--zp-gold-fill);box-shadow:0 0 0 3px var(--zp-focus-ring);}
-.zps-submit{display:block;width:100%;min-height:50px;margin:6px 0 0;padding:0 18px;border:0;border-radius:999px;background:var(--zp-submit-bg);color:var(--zp-on-gold);font:18px var(--zp-font-body);cursor:pointer;box-shadow:var(--zp-submit-shadow);}
+.zps-submit{display:block;width:100%;min-height:50px;margin:6px 0 0;padding:0 18px;border:0;border-radius:999px;background:var(--zp-submit-bg);color:var(--zp-on-button);font:18px var(--zp-font-body);cursor:pointer;box-shadow:var(--zp-submit-shadow);}
 .zps-submit:disabled{opacity:.8;cursor:default;}
 .zps-link{display:block;min-height:44px;margin:4px auto 0;padding:0 12px;border:0;background:transparent;color:var(--zp-gold-ink);font:15px var(--zp-font-body);text-decoration:underline;cursor:pointer;}
 .zps-msg{margin:10px 2px 0;font-size:15px;line-height:1.4;text-align:center;color:var(--zp-hint);}

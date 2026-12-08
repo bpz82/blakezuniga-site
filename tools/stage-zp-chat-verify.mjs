@@ -79,6 +79,8 @@ const needCombined = [
   // Job 4 Step 2: the acceptance gate (the module + the two Pages middleware files; the pages themselves are served only through them)
   'shared/zp-accept-gate.js', 'shared/zp-access-token.js', 'functions/zp-member/_middleware.js',
   'functions/api/zp-pay.js', // t775u: the signed pay-link endpoint (ASSERT only: staged, and the bundle check below covers every functions/ route)
+  // Blake Dec 6 2026 (finish and launch ZP): the owner's Approve route, its modules, and the Email 2 render module ship (the Email 2 template is site/emails/zp-approved.html above)
+  'functions/api/zp-approve.js', 'shared/zp-applications.js', 'shared/zp-approve-token.js', 'shared/zp-owner.js',
 ];
 for (const f of needCombined) (fs.existsSync(path.join(root, f)) ? ok(`combined ${f}`) : bad(`combined missing ${f}`));
 // t787u: the separate welcome page is gone: neither the page nor its middleware may ship

@@ -87,7 +87,7 @@ const HEAD_OFFER = await (async () => {
     return await import(pathToFileURL(f).href);
   } catch (_) { return null; }
 })();
-const COLOR_KEYS = ['paper', 'paperRaised', 'ink', 'inkStrong', 'formInk', 'inkSoft', 'inkMuted', 'rule', 'goldFill', 'goldInk', 'error', 'hint', 'onGold', 'shadow'];
+const COLOR_KEYS = ['paper', 'paperRaised', 'ink', 'inkStrong', 'formInk', 'inkSoft', 'inkMuted', 'rule', 'goldFill', 'goldInk', 'error', 'hint', 'onGold', 'oxblood', 'oxbloodDeep', 'onOxblood', 'onButton', 'shadow'];   // pt880u (Blake Dec 8): + the brand oxblood tokens the theme now owns (oxblood, oxbloodDeep, onOxblood, onButton)
 
 // ---------------------------------------------------------------- 1. the theme: the one owner
 section('1. shared/zp-theme.js (the one owner): surface map, dark + light token sets, fonts');
@@ -105,7 +105,7 @@ if (thOk) {
   t('font.body is exactly ' + BODY_STACK, Z.font.body === BODY_STACK, Z.font.body);
   t("font.titleFamily is 'Zuniga Mission' and font.title is derived from it", Z.font.titleFamily === 'Zuniga Mission' && Z.font.title.startsWith(`'${Z.font.titleFamily}'`));
   const D = themeOf('landing'), Lt = themeOf('welcome');
-  t('both themes exist (dark, light) with the SAME token keys (color, mix, blob)', !!Z.themes && !!Z.themes.dark && !!Z.themes.light && ['color', 'mix', 'blob'].every((k) => JSON.stringify(Object.keys(D[k]).sort()) === JSON.stringify(Object.keys(Lt[k]).sort())) && Object.keys(D.color).every((k) => COLOR_KEYS.includes(k)), D ? Object.keys(D.color).join(',') : 'no dark');
+  t('both themes exist (dark, light) with the SAME token keys (color, mix, blob)', !!Z.themes && !!Z.themes.dark && !!Z.themes.light && ['color', 'mix', 'blob'].every((k) => JSON.stringify(Object.keys(D[k]).sort()) === JSON.stringify(Object.keys(Lt[k]).sort())) && Object.keys(D.color).every((k) => COLOR_KEYS.includes(k)) && ['oxblood', 'oxbloodDeep', 'onOxblood', 'onButton'].every((k) => k in D.color && k in Lt.color), D ? Object.keys(D.color).join(',') : 'no dark');
   t('every colour of both themes is a #rrggbb (the same keys)', !!D && Object.keys(D.color).every((k) => /^#[0-9a-f]{6}$/i.test(D.color[k]) && /^#[0-9a-f]{6}$/i.test(Lt.color[k])));
   t('the dark theme equals the 425fad4 look (paper #000000, ink #f1e9e6, gold #ffc04d, ...)', !!D && Object.entries(DARK_AT_HEAD).every(([k, v]) => (D.color[k] || '').toLowerCase() === v) && Object.entries(DARK_MIX_AT_HEAD).every(([k, v]) => (D.mix || {})[k] === v), (() => { const bad = Object.entries(DARK_AT_HEAD).filter(([k, v]) => (D.color[k] || '').toLowerCase() !== v).map(([k]) => k).concat(Object.entries(DARK_MIX_AT_HEAD).filter(([k, v]) => (D.mix || {})[k] !== v).map(([k]) => k)); return bad.join(',') || 'all equal'; })());
   t('the dark sheet is the 425fad4 gradient (rgba(26,26,33,.95) -> rgba(10,10,13,.97)) and the blob starts rgba(0,0,0,0.92)', !!D && (D.mix || {}).sheet === 'linear-gradient(180deg,rgba(26,26,33,.95),rgba(10,10,13,.97))' && !!D.blob && D.blob[0][1] === 'rgba(0,0,0,0.92)' && D.blob.length === 5);

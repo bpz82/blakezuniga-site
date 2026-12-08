@@ -1,0 +1,176 @@
+ok   fixture chat data + library staged beside the tree under test (the handlers import ../../zp-chat-data)
+
+== [mock] 0. the applicant applies: stored pending, Email 1 + the owner notice captured
+ok   [mock] apply -> 200 {ok:true}; Email 1 goes to the applicant (the only provider call that reaches them) -- 200 calls=2
+ok   [mock] the owner notice (with the approve link) is captured, addressed to the owner ONLY (not the applicant), no cc / bcc on either call
+ok   [mock] the application is stored pending (app:<id>), nothing else (no account, no member)
+ok   [mock] a-email1: Email 1 (html + text) carries NO token, NO t= / p= / s= / session link, NO approve / pay / member / access / signin / password route -- http://www.w3.org/1999/xhtml | https://zp.bz-zp-preview.pages.dev/assets/email/zp-application-received-title.gif | https://zp.bz-zp-preview.pages.dev/emails/img/zp-highlight-rockefeller@2x.png | https://zp.bz-zp-preview.pages.dev/assets/email/blake-signature.png
+ok   [mock] g-only-owner: the approve URL / its token appear ONLY in the owner notice: not in Email 1, not in the apply response body or headers
+ok   [mock] the apply response sets no cookie and holds no token-shaped string
+ok   [mock] credential set built: 57 values (guesses, Email 1 contents, forged HMAC, other secret, expired, tampered, the valid approve token itself) -- 57
+
+== [mock] a) /zp-member/* and the member APIs: no access with no cookie, guessed cookies, forged / foreign / expired / tampered tokens, Email 1 contents, the approve token
+ok   [mock] a1 the gated list covers every file under zp-member/ (41 files) plus 16 spelling variants
+ok   [mock] a2 NO cookie: every /zp-member/* path (files, folders, spellings) -> the by-invitation 403, the static page is never reached, no cookie set
+ok   [mock] a3 other methods (HEAD / POST / PUT / DELETE): shut
+ok   [mock] a4 every credential in the set as the acceptance cookie, the member cookie, the password-marker cookie, a Bearer, and as ?t= / ?s= (912 requests): still shut, no cookie set --  n=912
+ok   [mock] a5 the pay-return success page opens for a well-formed session_id (documented, static); the NOTES page and every other page do NOT open with a session id -- success=200/1
+ok   [mock] a6 that shell holds no notes / library / member content (size < 10 KB, no /api/zp-library or zp-notes call) and the claim it makes with a forged id is refused (see d)
+ok   [mock] a7 /api/zp-notes: no credential in the set (nor none at all) gets anything (229 requests), zero provider calls, no cookie --  calls=0
+ok   [mock] a7 /api/zp-library: no credential in the set (nor none at all) gets anything (229 requests), zero provider calls, no cookie --  calls=0
+ok   [mock] a7 /api/zp-session: no credential in the set (nor none at all) gets anything (229 requests), zero provider calls, no cookie --  calls=0
+ok   [mock] a7 /api/zp-chat: no credential in the set (nor none at all) gets anything (229 requests), zero provider calls, no cookie --  calls=0
+ok   [mock] a9 CONFIG CAVEAT: ZP_CHAT_PREVIEW_OPEN is the only switch that opens the chat without a credential, and only the exact string "1" does (0 / true / yes / " 1" / "1 " / on / empty stay 403); it must stay UNSET on any site real people reach -- values=403,403,403,403,403,403,403 on1=200
+ok   [mock] a8 /api/zp-chat-suggest with no cookie: not served (403) -- 403
+
+== [mock] b) /api/zp-password (create a password): shut without acceptance; no account is ever written
+ok   [mock] b1 GET with no acceptance -> 200 {"state":"none"}: no create / email step is offered (the GET never mutates; the POST is what is 403) -- {"state":"none"}
+ok   [mock] b2 POST with just the email, email+password, password only, wrong-case email, empty -> 403 every time, no cookie
+ok   [mock] b3 every credential in the set as a cookie / Bearer, email-only and full password body (684 requests): POST 403, GET state none
+ok   [mock] b4 NO account was written: no acct: / em: / ph: / cus: / cs: / evt: / used: key and no key containing the address (keys: app)
+
+== [mock] c) /api/zp-signin and /api/zp-signin-link: nobody is a member
+ok   [mock] c1 /api/zp-signin with two guessed passwords (the paragraph, 'password'; the per-address limit is 5 fails, the positive row signs in later) -> 401 neutral, no cookie
+ok   [mock] c2 an address that never applied gets the identical neutral 401 (no enumeration)
+ok   [mock] c3 /api/zp-signin-link for the applicant -> the SAME generic 200 as an unknown address, ZERO provider calls (no mail, no planned link), no cookie -- 200 calls=0
+ok   [mock] c4 requestLink (the decision itself) plans NO link for the applicant: plan null, 200 -- {"s":200,"p":null}
+ok   [mock] c5 signIn (the decision itself) -> 401, no session descriptor
+ok   [mock] c6 the emailed-link redeem (?s=) with a forged signin token -> the by-invitation 403, no cookie
+ok   [mock] c7 still no account / member record after sign-in attempts
+
+== [mock] d) /api/zp-checkout, /api/zp-pay, /api/zp-mock-pay, /api/zp-claim, /api/zp-webhook: no checkout, no member
+ok   [mock] d1 /api/zp-checkout (monthly AND lifetime) with no cookie and with every credential in the set as the acceptance / member cookie -> 403, no url, no Stripe call --  calls=0
+ok   [mock] d2 /api/zp-pay with a missing / empty / doubled p, every credential in the set, and VALID access / invite / signin tokens (wrong kind) (63 requests): 403 by-invitation, no Location, no checkout session created --  calls=0
+ok   [mock] d3 /api/zp-mock-pay and /api/zp-claim with forged / unknown / public-secret-signed / unpaid / empty ids: every one >= 400, no cookie, no member (400/400 400/400 400/400 400/400 400/400 400/400 400/400 400/400 400/400)
+ok   [mock] d3b only Stripe READS (checking an id) can have happened there: no session created, no mail
+ok   [mock] d4 /api/zp-webhook with a checkout.session.completed for the applicant's address: unsigned / garbage / wrong-secret / public-secret / wrong-body / stale -> 400 each, nothing written
+ok   [mock] d5 no STRIPE_WEBHOOK_SECRET configured: the webhook fails closed (503), even for an event signed with the public mock secret -- 503
+ok   [mock] d6 CONTROL (separate env, mock mode): the same event with the right signature gets a normal answer (200), so d4's refusals are due to the signature -- 200
+ok   [mock] d7 the applicant's env: still no account / em: / cus: record after all of d
+
+== [mock] e) /api/zp-access and /api/zp-invite (the admin stub)
+ok   [mock] e1 /api/zp-access with no token, and with every credential in the set as ?t= and as the cookie -> 401 generic (never 200), no echo
+ok   [mock] e2 /api/zp-invite with no ZP_ADMIN_TOKEN configured -> 503, nothing minted, nothing sent -- 503 calls=0
+ok   [mock] e3 /api/zp-invite with an admin token configured: no / wrong / foreign bearer (token secret, approve secret, an invite token, the approve token) -> 401, nothing minted
+ok   [mock] e4 a foreign Origin is 403 before the bearer is even read
+ok   [mock] e5 even WITH the right admin token the endpoint is a stub (200 dryRun, no fetch, no token in the body): the old invite path cannot mint entry -- 200 calls=0
+
+== [mock] f) approve-token attacks: GET never mutates; foreign tokens never approve; a token for another application approves only that one
+ok   [mock] f1 GET the VALID approve link: 200 page, ZERO provider calls, ZERO store writes, still pending, NO cookie (g: the applicant's own tap on it gets only the owner confirm page)
+ok   [mock] g1 that page is the OWNER confirm page: one post form + the Approve button; it holds no cookie-setting header, no access / pay token, no /zp-member link
+ok   [mock] g2 presenting any cookie to the approve link changes nothing (still the confirm page, still no set-cookie, still no mail)
+ok   [mock] f2 every credential in the set, and valid access / invite / pay / signin tokens (even signed with the approve secret), at /api/zp-approve GET and POST -> 404 one line, never approved
+FAIL [mock] f3 a token for ANOTHER application (Bob's) approves only Bob: one Email 2, to bob.other@example.com; the applicant's record stays pending, no mail to the applicant
+ok   [mock] f4 a validly signed token for an id that was never stored -> 404, nothing sent
+ok   [mock] f5 the server without ZP_APPROVE_SECRET: the valid-looking link is 503, nothing sent (closed)
+ok   [mock] f6 the VALID token POSTed from a foreign Origin / cross-site / no Origin / as JSON (a forged cross-site form) -> refused (403 / 403 / 403 / 415), nothing sent -- 403,403,403,415
+ok   [mock] f7 after all of f: the applicant's record is STILL pending
+
+== [mock] z) before approval: nothing at all happened for the applicant beyond Email 1 and the owner notice
+ok   [mock] z1 across the whole negative battery the applicant received EXACTLY ONE mail (Email 1) and no provider call created a checkout (no stripe-create) -- mails to applicant=1
+FAIL [mock] z2 the store holds only app:<id> (plus rate-limit counters): no account, no member, no used / evt / cus / cs / em / ph key -- approving:Cqeqv1UqjqUdcrvD9XD1Dg,trialrem:bob.other@example.com
+
+== [mock] +) ONLY the Approve link makes entry possible: approve -> Email 2 -> 24 h link -> password -> sign-in -> gate / chat; Email 2's pay token -> checkout
+FAIL [mock] +1 POST the valid approve token (same Origin) -> 200 and EXACTLY ONE Email 2, to the applicant only -- 200 calls=2
+ok   [mock] +2 Email 2 carries the 24-hour link and two pay links, all on the request origin -- https://bz-zp-test.pages.dev/zp-member/notes/?t=ey | https://bz-zp-test.pages.dev/api/zp-pay?p=eyJ2Ijox | https://bz-zp-test.pages.dev/api/zp-pay?p=eyJ2Ijox
+ok   [mock] f8 the SAME approve token reused after approval: POST says "Already approved", GET shows no form, ZERO provider calls (Email 2 is never sent twice) -- calls=0
+ok   [mock] f9 AFTER approval the approve token is still not an access / pay credential anywhere (gate cookie / Bearer / ?t=, /api/zp-pay, /api/zp-access, /api/zp-library)
+ok   [mock] +3 the 24 h link -> /zp-member/notes/?t= sets the acceptance cookie (HttpOnly, Secure) and 302s to the clean URL -- 302 /zp-member/notes/
+ok   [mock] +4 with that cookie the notes page is served (the gate lets it through)
+ok   [mock] +5 /api/zp-chat passes the gate with the cookie (not 403) while the same request without it is 403; /api/zp-library serves 200 with the cookie -- chat=200 nocookie=403 lib=200
+ok   [mock] +6 /api/zp-password: state "email"; POST the applicant's email -> step 2; ANOTHER email with the same cookie -> 403 -- {"state":"email"} {"ok":true,"step":2} 403
+ok   [mock] +7 POST email + password -> 200 and the account exists (PBKDF2 record, invite kind) -- 200 {"ok":true,"next":"/zp-member/notes/"}
+ok   [mock] +8 /api/zp-signin: the wrong password still 401; the new password -> 200 {ok:true} and a session cookie (the trial acceptance session) -- 401/200 zp_accepted
+ok   [mock] +9 the cookie from SIGN-IN opens the notes page and /api/zp-chat (not 403) and the library -- chat=200
+ok   [mock] +10 /api/zp-session with the 24 h SIGN-IN (acceptance) cookie answers member:false (the session endpoint only reports a PAID membership session; the 24 h trial is the acceptance cookie, which the gate / library / chat honour) -- {"member":false}
+ok   [mock] +11 Email 2's pay token -> /api/zp-pay 302 to the mock checkout (no provider call) -- 302 /zp-member/mock-checkout/?session=cs_mock_eyJwIjoibW9udGhseS
+ok   [mock] +12 pay (mock): checkout -> mock-pay -> claim -> the member cookie -> /api/zp-session member:true (plan monthly) -- 200/200/{"member":true,"kind":"member","plan":"monthly","expiresAt":1799532281000}
+
+== [stripe] 0. the applicant applies: stored pending, Email 1 + the owner notice captured
+ok   [stripe] apply -> 200 {ok:true}; Email 1 goes to the applicant (the only provider call that reaches them) -- 200 calls=2
+ok   [stripe] the owner notice (with the approve link) is captured, addressed to the owner ONLY (not the applicant), no cc / bcc on either call
+ok   [stripe] the application is stored pending (app:<id>), nothing else (no account, no member)
+ok   [stripe] a-email1: Email 1 (html + text) carries NO token, NO t= / p= / s= / session link, NO approve / pay / member / access / signin / password route -- http://www.w3.org/1999/xhtml | https://zp.bz-zp-preview.pages.dev/assets/email/zp-application-received-title.gif | https://zp.bz-zp-preview.pages.dev/emails/img/zp-highlight-rockefeller@2x.png | https://zp.bz-zp-preview.pages.dev/assets/email/blake-signature.png
+ok   [stripe] g-only-owner: the approve URL / its token appear ONLY in the owner notice: not in Email 1, not in the apply response body or headers
+ok   [stripe] the apply response sets no cookie and holds no token-shaped string
+ok   [stripe] credential set built: 57 values (guesses, Email 1 contents, forged HMAC, other secret, expired, tampered, the valid approve token itself) -- 57
+
+== [stripe] a) /zp-member/* and the member APIs: no access with no cookie, guessed cookies, forged / foreign / expired / tampered tokens, Email 1 contents, the approve token
+ok   [stripe] a1 the gated list covers every file under zp-member/ (41 files) plus 16 spelling variants
+ok   [stripe] a2 NO cookie: every /zp-member/* path (files, folders, spellings) -> the by-invitation 403, the static page is never reached, no cookie set
+ok   [stripe] a3 other methods (HEAD / POST / PUT / DELETE): shut
+ok   [stripe] a4 every credential in the set as the acceptance cookie, the member cookie, the password-marker cookie, a Bearer, and as ?t= / ?s= (912 requests): still shut, no cookie set --  n=912
+ok   [stripe] a5 the pay-return success page opens for a well-formed session_id (documented, static); the NOTES page and every other page do NOT open with a session id -- success=200/1
+ok   [stripe] a6 that shell holds no notes / library / member content (size < 10 KB, no /api/zp-library or zp-notes call) and the claim it makes with a forged id is refused (see d)
+ok   [stripe] a7 /api/zp-notes: no credential in the set (nor none at all) gets anything (229 requests), zero provider calls, no cookie --  calls=0
+ok   [stripe] a7 /api/zp-library: no credential in the set (nor none at all) gets anything (229 requests), zero provider calls, no cookie --  calls=0
+ok   [stripe] a7 /api/zp-session: no credential in the set (nor none at all) gets anything (229 requests), zero provider calls, no cookie --  calls=0
+ok   [stripe] a7 /api/zp-chat: no credential in the set (nor none at all) gets anything (229 requests), zero provider calls, no cookie --  calls=0
+ok   [stripe] a9 CONFIG CAVEAT: ZP_CHAT_PREVIEW_OPEN is the only switch that opens the chat without a credential, and only the exact string "1" does (0 / true / yes / " 1" / "1 " / on / empty stay 403); it must stay UNSET on any site real people reach -- values=403,403,403,403,403,403,403 on1=200
+ok   [stripe] a8 /api/zp-chat-suggest with no cookie: not served (403) -- 403
+
+== [stripe] b) /api/zp-password (create a password): shut without acceptance; no account is ever written
+ok   [stripe] b1 GET with no acceptance -> 200 {"state":"none"}: no create / email step is offered (the GET never mutates; the POST is what is 403) -- {"state":"none"}
+ok   [stripe] b2 POST with just the email, email+password, password only, wrong-case email, empty -> 403 every time, no cookie
+ok   [stripe] b3 every credential in the set as a cookie / Bearer, email-only and full password body (684 requests): POST 403, GET state none
+ok   [stripe] b4 NO account was written: no acct: / em: / ph: / cus: / cs: / evt: / used: key and no key containing the address (keys: app)
+
+== [stripe] c) /api/zp-signin and /api/zp-signin-link: nobody is a member
+ok   [stripe] c1 /api/zp-signin with two guessed passwords (the paragraph, 'password'; the per-address limit is 5 fails, the positive row signs in later) -> 401 neutral, no cookie
+ok   [stripe] c2 an address that never applied gets the identical neutral 401 (no enumeration)
+ok   [stripe] c3 /api/zp-signin-link for the applicant -> the SAME generic 200 as an unknown address, ZERO provider calls (no mail, no planned link), no cookie -- 200 calls=0
+ok   [stripe] c4 requestLink (the decision itself) plans NO link for the applicant: plan null, 200 -- {"s":200,"p":null}
+ok   [stripe] c5 signIn (the decision itself) -> 401, no session descriptor
+ok   [stripe] c6 the emailed-link redeem (?s=) with a forged signin token -> the by-invitation 403, no cookie
+ok   [stripe] c7 still no account / member record after sign-in attempts
+
+== [stripe] d) /api/zp-checkout, /api/zp-pay, /api/zp-mock-pay, /api/zp-claim, /api/zp-webhook: no checkout, no member
+ok   [stripe] d1 /api/zp-checkout (monthly AND lifetime) with no cookie and with every credential in the set as the acceptance / member cookie -> 403, no url, no Stripe call --  calls=0
+ok   [stripe] d2 /api/zp-pay with a missing / empty / doubled p, every credential in the set, and VALID access / invite / signin tokens (wrong kind) (63 requests): 403 by-invitation, no Location, no checkout session created --  calls=0
+ok   [stripe] d3 /api/zp-mock-pay and /api/zp-claim with forged / unknown / public-secret-signed / unpaid / empty ids: every one >= 400, no cookie, no member (404/400 404/400 404/400 404/400 404/400 404/400 404/502 404/402 404/400)
+ok   [stripe] d3b only Stripe READS (checking an id) can have happened there: no session created, no mail
+ok   [stripe] d4 /api/zp-webhook with a checkout.session.completed for the applicant's address: unsigned / garbage / wrong-secret / public-secret / wrong-body / stale -> 400 each, nothing written
+ok   [stripe] d5 no STRIPE_WEBHOOK_SECRET configured: the webhook fails closed (503), even for an event signed with the public mock secret -- 503
+ok   [stripe] d6 CONTROL (separate env): the same event with the right signature is accepted (200, a record is written), so d4's refusals are due to the signature -- 200
+ok   [stripe] d7 the applicant's env: still no account / em: / cus: record after all of d
+ok   [stripe] d8 /api/zp-mock-pay in stripe mode -> 404 (the mock does not exist)
+
+== [stripe] e) /api/zp-access and /api/zp-invite (the admin stub)
+ok   [stripe] e1 /api/zp-access with no token, and with every credential in the set as ?t= and as the cookie -> 401 generic (never 200), no echo
+ok   [stripe] e2 /api/zp-invite with no ZP_ADMIN_TOKEN configured -> 503, nothing minted, nothing sent -- 503 calls=0
+ok   [stripe] e3 /api/zp-invite with an admin token configured: no / wrong / foreign bearer (token secret, approve secret, an invite token, the approve token) -> 401, nothing minted
+ok   [stripe] e4 a foreign Origin is 403 before the bearer is even read
+ok   [stripe] e5 even WITH the right admin token the endpoint is a stub (200 dryRun, no fetch, no token in the body): the old invite path cannot mint entry -- 200 calls=0
+
+== [stripe] f) approve-token attacks: GET never mutates; foreign tokens never approve; a token for another application approves only that one
+ok   [stripe] f1 GET the VALID approve link: 200 page, ZERO provider calls, ZERO store writes, still pending, NO cookie (g: the applicant's own tap on it gets only the owner confirm page)
+ok   [stripe] g1 that page is the OWNER confirm page: one post form + the Approve button; it holds no cookie-setting header, no access / pay token, no /zp-member link
+ok   [stripe] g2 presenting any cookie to the approve link changes nothing (still the confirm page, still no set-cookie, still no mail)
+ok   [stripe] f2 every credential in the set, and valid access / invite / pay / signin tokens (even signed with the approve secret), at /api/zp-approve GET and POST -> 404 one line, never approved
+FAIL [stripe] f3 a token for ANOTHER application (Bob's) approves only Bob: one Email 2, to bob.other@example.com; the applicant's record stays pending, no mail to the applicant
+ok   [stripe] f4 a validly signed token for an id that was never stored -> 404, nothing sent
+ok   [stripe] f5 the server without ZP_APPROVE_SECRET: the valid-looking link is 503, nothing sent (closed)
+ok   [stripe] f6 the VALID token POSTed from a foreign Origin / cross-site / no Origin / as JSON (a forged cross-site form) -> refused (403 / 403 / 403 / 415), nothing sent -- 403,403,403,415
+ok   [stripe] f7 after all of f: the applicant's record is STILL pending
+
+== [stripe] z) before approval: nothing at all happened for the applicant beyond Email 1 and the owner notice
+ok   [stripe] z1 across the whole negative battery the applicant received EXACTLY ONE mail (Email 1) and no provider call created a checkout (no stripe-create) -- mails to applicant=1
+FAIL [stripe] z2 the store holds only app:<id> (plus rate-limit counters): no account, no member, no used / evt / cus / cs / em / ph key -- approving:V551JRUk2hyCuUo0Lhu5YQ,trialrem:bob.other@example.com
+
+== [stripe] +) ONLY the Approve link makes entry possible: approve -> Email 2 -> 24 h link -> password -> sign-in -> gate / chat; Email 2's pay token -> checkout
+FAIL [stripe] +1 POST the valid approve token (same Origin) -> 200 and EXACTLY ONE Email 2, to the applicant only -- 200 calls=2
+ok   [stripe] +2 Email 2 carries the 24-hour link and two pay links, all on the request origin -- https://bz-zp-test.pages.dev/zp-member/notes/?t=ey | https://bz-zp-test.pages.dev/api/zp-pay?p=eyJ2Ijox | https://bz-zp-test.pages.dev/api/zp-pay?p=eyJ2Ijox
+ok   [stripe] f8 the SAME approve token reused after approval: POST says "Already approved", GET shows no form, ZERO provider calls (Email 2 is never sent twice) -- calls=0
+ok   [stripe] f9 AFTER approval the approve token is still not an access / pay credential anywhere (gate cookie / Bearer / ?t=, /api/zp-pay, /api/zp-access, /api/zp-library)
+ok   [stripe] +3 the 24 h link -> /zp-member/notes/?t= sets the acceptance cookie (HttpOnly, Secure) and 302s to the clean URL -- 302 /zp-member/notes/
+ok   [stripe] +4 with that cookie the notes page is served (the gate lets it through)
+ok   [stripe] +5 /api/zp-chat passes the gate with the cookie (not 403) while the same request without it is 403; /api/zp-library serves 200 with the cookie -- chat=200 nocookie=403 lib=200
+ok   [stripe] +6 /api/zp-password: state "email"; POST the applicant's email -> step 2; ANOTHER email with the same cookie -> 403 -- {"state":"email"} {"ok":true,"step":2} 403
+ok   [stripe] +7 POST email + password -> 200 and the account exists (PBKDF2 record, invite kind) -- 200 {"ok":true,"next":"/zp-member/notes/"}
+ok   [stripe] +8 /api/zp-signin: the wrong password still 401; the new password -> 200 {ok:true} and a session cookie (the trial acceptance session) -- 401/200 zp_accepted
+ok   [stripe] +9 the cookie from SIGN-IN opens the notes page and /api/zp-chat (not 403) and the library -- chat=200
+ok   [stripe] +10 /api/zp-session with the 24 h SIGN-IN (acceptance) cookie answers member:false (the session endpoint only reports a PAID membership session; the 24 h trial is the acceptance cookie, which the gate / library / chat honour) -- {"member":false}
+ok   [stripe] +11 Email 2's pay token -> /api/zp-pay 302 to the Stripe checkout URL (exactly one price read + one session created, fake Stripe) -- 302 https://checkout.stripe.com/c/pay/cs_test_FAKE0001
+
+131/137 rows passed
+FAIL (6)

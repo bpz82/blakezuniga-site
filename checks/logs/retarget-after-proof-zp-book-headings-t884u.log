@@ -1,0 +1,15 @@
+PASS HEADINGS-LIST.md: 95 Group A entries and 46 Group B entries, every "first note" id exists in the data  [A 95, B 46]
+PASS HEADINGS-LIST.md matches the data: each entry's text is exactly the session.label of its first note
+PASS the old page printed 141 headings in the data = the 95 + 46 of the list, nothing else  [141]
+PASS Feed: no .zp-session heading (consistent with the books)  [0]
+PASS Group A: none of the 95 places/dates labels is a .zp-session heading, and none is shown as a note line (all 34 books opened)  [95 checked]
+PASS no .zp-session element is printed in any of the 34 books (0 headings left)  [0]
+PASS Group B: every one of the 46 lines appears as a note line (.zp-item, not .zp-session), verbatim, right before the first note that carries it  [46 of 46]
+PASS Group B lines use the app's normal note card (same classes as the neighbouring note, no thumb)
+PASS rendered note lines = notes in the data + the B lines inserted  [2392 lines = 2346 notes + 46 inserted]
+PASS no other text changes: in every book the rendered rows equal the data notes in order with the B lines in their places (same words, same order, same note ids)
+PASS no page error while opening the 34 books
+INFO numbers: notes in the data 2346; B lines inserted 46; rendered note lines 2392; headings printed 0 (before: 141)
+PASS no request left the machine (only 127.0.0.1 was contacted)
+
+PASS proof-zp-book-headings-t884u: 12 passed, 0 failed

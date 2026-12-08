@@ -39,7 +39,7 @@ const LOG = '[zuniga-philosophy]';
 
 export const CSS = `
 @font-face{font-family:'Zuniga Mission';src:url("${FONT_URL}") format('woff2');font-weight:400;font-style:normal;font-display:swap}
-.zp{--zp-accent:#b83a28;--zp-bg:#f7f1e6;--zp-paper:#fffaf0;--zp-ink:#2a221d;--zp-ink-hi:#1a1512;--zp-dim:rgba(42,34,29,.66);--zp-line:rgba(42,34,29,.16);
+.zp{--zp-accent:var(--zp-oxblood);--zp-bg:#f7f1e6;--zp-paper:#fffaf0;--zp-ink:#2a221d;--zp-ink-hi:#1a1512;--zp-dim:rgba(42,34,29,.66);--zp-line:rgba(42,34,29,.16);
   box-sizing:border-box;min-height:100%;color:var(--zp-ink);background:var(--zp-bg);font-family:${UI_FONT};font-size:15px;line-height:1.4;
   letter-spacing:.02em;-webkit-font-smoothing:antialiased}
 .zp *{box-sizing:border-box}
@@ -57,6 +57,8 @@ export const CSS = `
 .zp-nav button:focus-visible,.zp-btn:focus-visible,.zp-card:focus-visible,.zp-credit:focus-visible{outline:2px solid var(--zp-accent);outline-offset:2px}
 .zp-close{margin-left:auto}
 .zp-joinbtn{margin-left:auto;min-height:32px;padding:3px 12px;background:none;font-size:12px;letter-spacing:.1em;color:var(--zp-dim)}
+.zp-joinbtn[data-trial]{min-height:44px;padding:8px 18px;white-space:nowrap;border-radius:999px;background:var(--zp-oxblood);border-color:var(--zp-oxblood);color:var(--zp-on-oxblood)}
+.zp-joinbtn[data-trial]:hover{background:var(--zp-oxblood-deep);border-color:var(--zp-oxblood-deep)}
 .zp-main{max-width:1180px;margin:0 auto;padding:18px 18px 64px}
 .zp-msg{margin:28px 0;font-family:${UI_FONT};color:var(--zp-dim);text-align:center}
 .zp-empty{margin:28px 0;font-family:${UI_FONT};color:var(--zp-dim);text-align:center;letter-spacing:.04em}
@@ -131,9 +133,9 @@ export const CSS = `
 @media (max-width:520px){.zp-book-head{flex-direction:column;align-items:flex-start}.zp-book-head .zp-cover{width:120px;flex-basis:auto}.zp-title{font-size:18px}}
 .zp-blurb{margin:0 0 22px;padding:18px 20px;border-radius:12px;background:rgba(184,58,40,.06);border:1px solid rgba(184,58,40,.25)}
 .zp-blurb-text{margin:0;font-family:${BODY_FONT};font-size:19px;line-height:1.55;letter-spacing:0;font-style:italic;color:var(--zp-ink-hi)}
-.zp-buy{display:inline-block;margin:14px 0 0;padding:10px 20px;min-height:40px;background:var(--zp-accent);color:#fffaf0;border:1px solid var(--zp-accent);border-radius:999px;
+.zp-buy{display:inline-block;margin:14px 0 0;padding:10px 20px;min-height:40px;background:var(--zp-accent);color:var(--zp-on-oxblood);border:1px solid var(--zp-accent);border-radius:999px;
   font-family:${UI_FONT};font-size:13px;letter-spacing:.1em;text-transform:uppercase;text-decoration:none}
-.zp-buy:hover{background:#9c2f20;border-color:#9c2f20}
+.zp-buy:hover{background:var(--zp-oxblood-deep);border-color:var(--zp-oxblood-deep)}
 .zp-buy:focus-visible{outline:2px solid var(--zp-accent);outline-offset:2px}
 .zp-pager{display:flex;justify-content:space-between;gap:10px;margin:30px 0 0}
 .zp-pager .zp-btn{max-width:48%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -365,6 +367,45 @@ export function sessionLabel(s) {
   return [s.label, s.date, s.time, s.place].filter((x) => typeof x === 'string' && x.trim()).join(' · ');
 }
 
+/* pt883u (Blake t884u, Dec 8 2026, option b): the data's session.label is two different things. THE ONE LIST below is the first kind: where / when he read
+   (places, dates, trips, the book's own name repeated), 95 occurrences / 73 (book, label) pairs in 26 books. Those are no longer printed as headings; no
+   note is lost (they were never notes). Every OTHER session label in a book (46 of them: his own note lines that the import mistook for headings, e.g. a
+   poem line or "Plan:") is printed as an ordinary note line (renderItem, the same card as his other notes) right where the heading used to be.
+   The list holds places and dates only, never note text, so no private note words live in this file. Keyed by book id + exact label, so the same
+   text in another book is not touched. Render-only: the data files are not changed. Feed / Ask / search never printed headings and are unchanged. */
+const HIDDEN_SESSION_LABELS = {
+  "meditations": ["Meditations 2022", "3/13/2022 -20:39-", "Aspen,CO", "Wiscasset, ME"],
+  "cant-hurt-me": ["Goggins Book"],
+  "the-lean-startup": ["Foco,CO", "Foco, CO"],
+  "think-and-grow-rich": ["6/21/2023 …", "Aspen,CO", "Aspen, CO", "Foco", "Foco, CO", "Ride to CO from TX", "New Mexico"],
+  "chronicles-volume-1": ["Bob Dylan book", "Bob Dylan Book"],
+  "the-fountainhead": ["Florida"],
+  "far-and-away": ["Foco, CO", "Neil Peart Book", "Far and Away, Neil Peart"],
+  "brothers-karamasov": ["Brothers Karamazov", "The Brothers Karamazov"],
+  "purple-cow": ["Foco, CO"],
+  "38-letters-from-rockefeller-to-his-son": ["Foco, CO", "Ride to Texas (NM)", "Rockefeller book", "Rockefeller Letters"],
+  "its-a-long-story": ["Willie Nelson Book"],
+  "take-me-home": ["John Denver Book"],
+  "freddie-mercury-a-life-in-his-own-words": ["Freddy Mercury book", "Freddy Mercury Book", "Freddie Mercury Book"],
+  "atlas-shrugged": ["Augusta, ME", "Winter House", "Parents House", "Lisbon, ME", "Colorado Springs, CO", "Brunswick, ME", "Plane back to ME from CO", "Brunswick,ME", "Orrs Island,ME", "Orrs Island, ME", "Piano House", "Airplane to CO"],
+  "gary-moore-the-official-biography": ["Gary Moore Book"],
+  "greenlights": ["Green Lights", "Winter House", "Airplane back to CO", "Parents house", "Parents House"],
+  "poetics": ["Winter House"],
+  "millionaire-real-estate-investor": ["Parents House, CO", "Brunswick, ME"],
+  "the-art-of-loving": ["Brunswick, ME", "Sam’s House", "Brunswick,ME", "Colorado Springs, CO"],
+  "moonwalking-with-einstein": ["Brunswick, ME"],
+  "jj-cale-guitar-player-magazine-interview": ["@jj-cale-guitar-player-magazine-interview-n0001"],   // "@<note id>" = the label that note carries (a 31-char label is kept out of this file)
+  "peter-green": ["Peter Green Book"],
+  "the-wealthy-gardener": ["Brunswick, ME", "Topsham, ME", "Brunswick,ME", "Orrs Island,ME", "Topsham,ME", "Piano House, Orrs Island"],
+  "how-to-outwit-the-devil": ["Outwit the Devil"],
+  "how-to-make-a-few-billion-dollars": ["Few Billion"],
+  "extras": '*',   // all 5 labels of Extras are the titles of the videos / sources the notes came from: none is a note line
+};
+export function isHiddenSessionLabel(bookId, label, noteId) {
+  const L = Object.prototype.hasOwnProperty.call(HIDDEN_SESSION_LABELS, bookId) ? HIDDEN_SESSION_LABELS[bookId] : null;
+  return L === '*' || (!!L && (L.includes(label) || (!!noteId && L.includes('@' + noteId))));
+}
+
 /* ---------- render (pure: data -> HTML string) ---------- */
 
 export function renderCover(book, base) {
@@ -407,12 +448,20 @@ export function renderItem(book, note, opts = {}) {
   return h + '</li>';
 }
 
-export function renderHeader(state, hasBack, hasJoin) {
+// pt880u (Blake Dec 8): the Join pill of a TRIAL user shows the hours left. msLeft = server expiry minus now. Hours floor ("19 HRS"), under one hour minutes
+// ("42 MIN", at least 1), never negative: at or past the end it is the plain "JOIN" (still the filled pill).
+export function trialLeftLabel(msLeft) {
+  if (!(msLeft > 0)) return 'JOIN';
+  if (msLeft >= 3600000) { const h = Math.floor(msLeft / 3600000); return `JOIN \u00B7 ${h} ${h === 1 ? 'HR' : 'HRS'} LEFT`; }
+  return `JOIN \u00B7 ${Math.min(59, Math.max(1, Math.ceil(msLeft / 60000)))} MIN LEFT`;   // never "60 MIN": 59.5 min shows 59
+}
+
+export function renderHeader(state, hasBack, hasJoin, trialLabel) {
   const v = state.view === 'book' ? 'books' : state.view;
   const nav = [['feed', 'Feed'], ['ask', 'Ask'], ['books', 'Books']]
     .map(([id, label]) => `<button type="button" data-act="view" data-view="${id}"${v === id ? ' aria-current="page"' : ''}>${label}</button>`).join('');
   return `<header class="zp-head"><div class="zp-brand"><h1 class="zp-title">Zuniga Philosophy</h1>` +
-    `${hasJoin ? '<button type="button" class="zp-btn zp-joinbtn" data-act="join">Join</button>' : ''}</div>` +
+    `${hasJoin ? (trialLabel ? `<button type="button" class="zp-btn zp-joinbtn" data-act="join" data-trial>${trialLabel}</button>` : '<button type="button" class="zp-btn zp-joinbtn" data-act="join">Join</button>') : ''}</div>` +
     `<nav class="zp-nav" aria-label="Zuniga Philosophy">${nav}</nav>` +
     `${hasBack ? '<button type="button" class="zp-btn zp-close" data-act="close">Close</button>' : ''}</header>`;
 }
@@ -462,7 +511,7 @@ export function renderBook(lib, book) {
   let lastSession = null;
   for (const n of notes) {
     const s = sessionLabel(n.session);
-    if (s && s !== lastSession) h += `<li class="zp-session">${esc(s)}</li>`;
+    if (s && s !== lastSession && !isHiddenSessionLabel(book.id, n.session && n.session.label, n.id)) h += renderItem(book, { id: n.id + '-line', text: s });   // pt883u: his own line, the normal note card, before the note that carried it
     if (s) lastSession = s;
     h += renderItem(book, n);
   }
@@ -539,6 +588,8 @@ export function mountZunigaPhilosophy(el, opts = {}) {
   const useHash = opts.hash === true && typeof window !== 'undefined' && typeof location !== 'undefined';
   const hasBack = typeof opts.onBack === 'function';
   const hasJoin = typeof opts.onJoin === 'function';
+  const trialEnds = Number.isFinite(opts.trialEndsAt) ? opts.trialEndsAt : null;   // pt880u: the SERVER's trial expiry (ms), trial users only
+  const trialLabel = () => (hasJoin && trialEnds !== null ? trialLeftLabel(trialEnds - Date.now()) : null);
   const state = { view: 'feed', bookId: null, noteId: null, bq: '', sort: 'toc', layout: 'grid' };
   if (useHash) { const r0 = parseRoute(location.hash); if (r0) { state.view = r0.view; state.bookId = r0.bookId || null; state.noteId = r0.noteId || null; } }
   let lib = null;
@@ -559,8 +610,16 @@ export function mountZunigaPhilosophy(el, opts = {}) {
     } catch { /* ignore */ }
   };
 
+  // pt880u: keep the pill live (every 30 s, and when the tab comes back); only the label text changes
+  const tickTrial = () => { const b = q('.zp-joinbtn[data-trial]'); const t = trialLabel(); if (b && t && b.textContent !== t) b.textContent = t; };
+  if (trialEnds !== null && hasJoin && typeof setInterval === 'function') {
+    const iv = setInterval(tickTrial, 30000);
+    offs.push(() => clearInterval(iv));
+    if (typeof document !== 'undefined') on(document, 'visibilitychange', tickTrial);
+  }
+
   function frame(inner) {
-    el.innerHTML = `<div class="zp">${renderHeader(state, hasBack, hasJoin)}<main class="zp-main">${inner}</main></div>`;
+    el.innerHTML = `<div class="zp">${renderHeader(state, hasBack, hasJoin, trialLabel())}<main class="zp-main">${inner}</main></div>`;
     try {
       const root = q('.zp');
       const g = grainUrl.cached ?? (grainUrl.cached = grainUrl());

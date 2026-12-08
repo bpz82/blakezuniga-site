@@ -722,6 +722,7 @@ function askPanel(doc, ctx) {
     };
     on(form, 'focusin', openBar);
     on(form, 'click', (e) => { openBar(); if (e && e.target === form && typeof input.focus === 'function') input.focus(); });
+    openBar();   // pt868u (Blake Dec 7): the suggestions roll as soon as the Ask view is shown, not after the bar is tapped (no focus: no phone keyboard). The marquee itself waits until the row is on screen.
     ctx.api.suggestionsReady = Promise.resolve();
   } else {
   librarian({ kind: 'set', reply: PERSONA.copy.greeting, sourcesLine: '', contact: null, failed: false });

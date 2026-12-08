@@ -1,0 +1,90 @@
+
+--- 1. static import closure of zuniga-philosophy/index.html: no price text anywhere in it
+ok   zuniga-philosophy/index.html exists
+ok   the closure holds the landing page, its CSS and zp-landing.js  [29 files]
+FAIL the closure holds the apply form and what it imports (shared/zp-apply-form.js, zp-theme.js) and NOT the offer module (t733u)
+ok   shared/assets.js: no price text
+ok   shared/device.js: no price text
+ok   shared/gold-title.js: no price text
+ok   shared/math.js: no price text
+ok   shared/orbit.js: no price text
+ok   shared/site-gold.js: no price text
+ok   shared/skin.js: no price text
+ok   shared/stage.js: no price text
+ok   shared/zp-access-offer.js: no price text
+FAIL shared/zp-access-prices.js: no price text  [a plan / cadence word (lifetime, monthly, per month, a month, /mo); a price identifier (lifetimeUsd / monthlyUsd)]
+FAIL shared/zp-apply-form.js: no price text  [a plan / cadence word (lifetime, monthly, per month, a month, /mo); a price identifier (lifetimeUsd / monthlyUsd)]
+ok   shared/zp-apply-validate.js: no price text
+ok   shared/zp-email-check.js: no price text
+ok   shared/zp-email-personalize.js: no price text
+FAIL shared/zp-mail.js: no price text  [a plan / cadence word (lifetime, monthly, per month, a month, /mo)]
+ok   shared/zp-origin.js: no price text
+ok   shared/zp-password-toggle.js: no price text
+FAIL shared/zp-pay-config.js: no price text  [a dollar amount ($ + digit); a plan / cadence word (lifetime, monthly, per month, a month, /mo)]
+ok   shared/zp-signin-form.js: no price text
+ok   shared/zp-signin-paths.js: no price text
+ok   shared/zp-theme.js: no price text
+ok   zuniga-philosophy/notebook.skin.js: no price text
+ok   zuniga-philosophy/zp-entrance.js: no price text
+ok   zuniga-philosophy/zp-fit.js: no price text
+ok   zuniga-philosophy/zp-font.js: no price text
+ok   zuniga-philosophy/zp-landing.css: no price text
+ok   zuniga-philosophy/zp-landing.js: no price text
+ok   zuniga-philosophy/zp-orbit.js: no price text
+ok   zuniga-philosophy/zp-scene.js: no price text
+FAIL t791u (NEW): shared/zp-signin-form.js is in the cover closure and imports only zp-signin-paths.js + zp-theme.js (no zp-join, no pay config)
+ok   shared/assets.js: no trial hint (24 hours / test it out / trial)
+ok   shared/device.js: no trial hint (24 hours / test it out / trial)
+ok   shared/gold-title.js: no trial hint (24 hours / test it out / trial)
+ok   shared/math.js: no trial hint (24 hours / test it out / trial)
+ok   shared/orbit.js: no trial hint (24 hours / test it out / trial)
+ok   shared/site-gold.js: no trial hint (24 hours / test it out / trial)
+ok   shared/skin.js: no trial hint (24 hours / test it out / trial)
+ok   shared/stage.js: no trial hint (24 hours / test it out / trial)
+FAIL shared/zp-access-offer.js: no trial hint (24 hours / test it out / trial)  [24-hour]
+FAIL shared/zp-access-prices.js: no trial hint (24 hours / test it out / trial)  [trial]
+ok   shared/zp-apply-form.js: no trial hint (24 hours / test it out / trial)
+ok   shared/zp-apply-validate.js: no trial hint (24 hours / test it out / trial)
+ok   shared/zp-email-check.js: no trial hint (24 hours / test it out / trial)
+ok   shared/zp-email-personalize.js: no trial hint (24 hours / test it out / trial)
+ok   shared/zp-mail.js: no trial hint (24 hours / test it out / trial)
+ok   shared/zp-origin.js: no trial hint (24 hours / test it out / trial)
+ok   shared/zp-password-toggle.js: no trial hint (24 hours / test it out / trial)
+FAIL shared/zp-pay-config.js: no trial hint (24 hours / test it out / trial)  [trial]
+ok   shared/zp-signin-form.js: no trial hint (24 hours / test it out / trial)
+ok   shared/zp-signin-paths.js: no trial hint (24 hours / test it out / trial)
+ok   shared/zp-theme.js: no trial hint (24 hours / test it out / trial)
+ok   zuniga-philosophy/notebook.skin.js: no trial hint (24 hours / test it out / trial)
+ok   zuniga-philosophy/zp-entrance.js: no trial hint (24 hours / test it out / trial)
+ok   zuniga-philosophy/zp-fit.js: no trial hint (24 hours / test it out / trial)
+ok   zuniga-philosophy/zp-font.js: no trial hint (24 hours / test it out / trial)
+ok   zuniga-philosophy/zp-landing.css: no trial hint (24 hours / test it out / trial)
+ok   zuniga-philosophy/zp-landing.js: no trial hint (24 hours / test it out / trial)
+ok   zuniga-philosophy/zp-orbit.js: no trial hint (24 hours / test it out / trial)
+ok   zuniga-philosophy/zp-scene.js: no trial hint (24 hours / test it out / trial)
+ok   zuniga-philosophy/index.html: no trial hint
+ok   zuniga-philosophy/index.html: no price text
+
+--- 2. functions/api: the applicant-facing answers carry no price
+ok   functions/api/zp-apply.js: no price text
+ok   functions/api/zp-access.js: no price text
+
+--- 3. the apply form: its copy, offer line and success message carry no price
+FAIL every APPLY_COPY string (labels, consent, errors, success title + body) is price-free  [priceLine]
+FAIL t733u: no APPLY_COPY string (labels, consent, counter, errors, success, failure) hints at a trial  [priceLine]
+ok   the success message (successBody) is price-free  [We got your request and will reach out soon.]
+ok   the offer line (offerLine(), now welcome page and email only, not the apply form) is price-free and keeps the hours from ZP_OFFER.trialHours  [Test it out for 24 hours, see if it's useful to you.]
+ok   the offer module (zp-access-offer.js) holds the trial hours only (no price field)
+FAIL the apply form source is price-free (raw text)  [a plan / cadence word (lifetime, monthly, per month, a month, /mo); a price identifier (lifetimeUsd / monthlyUsd)]
+
+--- 4. prices are kept in the email and on the welcome page (after the email)
+ok   shared/zp-access-prices.js (the price owner) imports in Node
+ok   ZP_PRICE holds 500 (lifetime) and 100 (monthly)
+ok   pricingLine() is the email price line (Lifetime membership $500 · Monthly $100)  [Lifetime membership $500 · Monthly $100]
+ok   priceOfferLine() keeps the full offer sentence with the prices (welcome page)  [Test it out for 24 hours, see if it's useful to you. If you like it, lifetime membership is $500, and monthly is $100.]
+ok   the rendered email (SAMPLE access) still carries the price line ($500 and $100)
+ok   the rendered email (access variant) still carries the price line ($500 and $100)
+ok   the rendered email (invite variant) still carries the price line ($500 and $100)
+ok   the notes page (after the email; replaces the welcome page, t787u) keeps its offer line from priceOfferLine()
+
+FAIL proof-zp-no-price: 68/80 checks passed

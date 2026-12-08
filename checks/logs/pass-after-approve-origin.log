@@ -1,0 +1,148 @@
+
+== 1. apply: ONE app:<id> record, 30-day ttl, the fields; a store that is not durable = 503 and zero emails
+ok   apply POST -> 200 {ok:true,message} (response body unchanged) -- {"ok":true,"message":"Thanks. We got your request and will be in touch."}
+ok   exactly ONE app:<id> key is stored; the id is 22 base64url characters (128 random bits) -- app:sJ9kKeXL9DwiHOe8vUXy8A
+ok   it was written with ttl 30 days (2592000 s) from the ONE constant APPLICATIONS.ttlS -- [2592000]
+ok   the record holds v:1, id, name, normalised email, phone, paragraph, the form consent text, createdAt ISO, status:pending -- {"v":1,"id":"sJ9kKeXL9DwiHOe8vUXy8A","name":"Alex Doe","email":"Alex.Doe@example.com","phone":"(555) 123-4567","paragraph":"…","consent":"By entering your number and email you agree to receive occasional texts and emails from blakezuniga.com. Msg & data rates may apply.","createdAt":"2026-12-06T20:02:57.000Z","status":"pending"}
+ok   the consent text is read from the form owner (not retyped in the new modules)
+ok   a second application is a second, different key (ids are random, not derived)
+ok   store NOT durable (no KV bound) -> 503 {ok:false,error:"try again"} and ZERO provider calls -- 503 calls=0
+ok   saveApplication on a non-durable store -> {ok:false,error:"store"} (never silently memory-only)
+ok   a throwing store -> 503 and ZERO emails
+ok   every old gate stays: a known email typo is still 422 with its suggestion, nothing stored, nothing sent
+ok   honeypot still answers the generic 200 and stores/sends nothing
+ok   sending not ready (no token secret) -> the old 503, nothing stored, nothing sent
+
+== 2. apply sends EXACTLY two provider calls, in order: Email 1 to the applicant, then the owner notice
+ok   exactly TWO fetches, both to api.resend.com -- 2
+ok   call 1 is Email 1 to the applicant (live mode), subject "Zuniga Philosophy", html BYTE-IDENTICAL to renderApplicationReceived (the approved render)
+ok   call 2 is the owner notice to bpz82bear@gmail.com (the address zp-mail.js names as Blake's)
+ok   the owner subject is "New Zuniga Philosophy application: Alex" -- New Zuniga Philosophy application: Alex
+ok   the apply read the Email 1 template only (not the 24-hour one, not Email 2) -- /emails/zp-application-received
+ok   owner text holds Name, Email, Phone, the paragraph, "Received: ... ET", ONE "Approve: <url>" and the one-use / 7 days line -- "Name: Alex Doe\nEmail: Alex.Doe@example.com\nPhone: (555) 123-4567\n\nI have read every note twice and want the whole library. xxxxxxxxxx\n\nReceived: 2026-12-06 15:02 ET\n\nApprove: https://bz-zp-test.pages.dev/api/zp-approve?t=eyJ2IjoxLCJrIjoiYXBwcm92ZSIsImlkIjoiVnRxSWRPUmFKeU1URG11Qm1jVldQQSIsImlhdCI6MTc5NjU4NzM3NywiZXhwIjoxNzk3MTkyMTc3fQ.rDypSJYayMGHJREOJCfzEUbhhjO_HH1078Q6gVY2Bz8\nThe link works once "
+ok   the approve url is on the REQUEST origin (bz-zp-test.pages.dev) at /api/zp-approve?t=<token> -- https://bz-zp-test.pages.dev/api/zp-approve
+ok   that token verifies (approve kind) and names the stored application id
+ok   the html twin is the same text escaped in <pre>, with no style
+ok   idempotency keys: zp-owner-<16 hex of sha256(id)> for the notice
+ok   ZP_OWNER_EMAIL=delivered@resend.dev sends the notice there (and Email 1 still to the applicant)
+ok   an invalid override "not an address" is ignored: the notice goes to the default
+ok   an invalid override "a@gmail.con" is ignored: the notice goes to the default
+ok   an invalid override "" is ignored: the notice goes to the default
+ok   an invalid override "x@y" is ignored: the notice goes to the default
+ok   hostile name / paragraph: html twin has NO raw <script>, <img or stray </pre>; the text part keeps the original characters
+ok   the subject never carries the raw hostile name (first name only, letters) -- New Zuniga Philosophy application: Bob
+ok   owner notice FAILS (provider 500) -> the applicant still gets 200 and the same body
+ok   the failure is logged as a count line only: no address, no token, no link -- ["zp-apply: owner notice not sent (1)"]
+ok   Email 1 FAILS -> the same 503 {error:"try again"} as before; no owner notice; the record stays pending
+ok   ZP_APPROVE_SECRET missing -> Email 1 still goes, the owner notice goes WITHOUT a link and says "Approve link unavailable (server not configured)."
+ok   a SHORT ZP_APPROVE_SECRET is treated as missing (no link)
+
+== 3. the approve token: signed, 7 days, domain-separated from member / access / pay tokens
+ok   signApprove -> payload.signature (base64url JSON k:"approve", exp = iat + 7 days)
+ok   verifyApprove ok with the right secret
+ok   wrong secret / empty / short secret -> not ok
+ok   expired (7 days later) and not-yet-valid (1 h ahead of the clock) -> not ok
+ok   a flipped payload byte / a flipped signature byte / garbage -> not ok
+ok   a invite token (even signed with the approve secret) does NOT verify as an approve token -- kind
+ok   a access token (even signed with the approve secret) does NOT verify as an approve token -- kind
+ok   a pay token (even signed with the approve secret) does NOT verify as an approve token -- kind
+ok   a signin token (even signed with the approve secret) does NOT verify as an approve token -- kind
+ok   an approve token never verifies as an access / invite / pay / signin token (same secret too)
+ok   signApprove throws on a bad id, a non-integer now, a short secret (fail closed)
+ok   the secret NAME is typed once (zp-approve-token.js); no secret value appears in the new files
+
+== 4. GET /api/zp-approve: shows the application and ONE post form; changes NOTHING; no provider call
+ok   valid token -> 200 page
+ok   the page shows name, email, phone and the paragraph (escaped)
+ok   exactly ONE <form method="post"> with a hidden t and the button "Approve and send Email 2"
+ok   NO provider call, NO store write, status still pending
+ok   headers: no-store, nosniff, X-Frame-Options DENY, Referrer-Policy same-origin, CSP default-src none + style-src unsafe-inline + form-action self
+ok   the page is plain: no <script>, no external asset (no src= / href= / url( / @import / link), no site look
+ok   hostile fields are escaped on the page (no live <script> or <b>)
+ok   GET with forged (other secret) -> 404, the one line "This approve link is not valid or has expired.", no detail, no provider call
+ok   GET with expired -> 404, the one line "This approve link is not valid or has expired.", no detail, no provider call
+ok   GET with a member/invite token -> 404, the one line "This approve link is not valid or has expired.", no detail, no provider call
+ok   GET with a pay token -> 404, the one line "This approve link is not valid or has expired.", no detail, no provider call
+ok   GET with garbage -> 404, the one line "This approve link is not valid or has expired.", no detail, no provider call
+ok   GET with empty -> 404, the one line "This approve link is not valid or has expired.", no detail, no provider call
+ok   GET with valid but no such record -> 404, the one line "This approve link is not valid or has expired.", no detail, no provider call
+ok   no ZP_APPROVE_SECRET on the server -> 503 closed (GET and POST)
+
+== 5. POST /api/zp-approve: same-origin only, one Email 2, then single use
+ok   POST with a foreign Origin -> 403, no provider call, still pending
+ok   the approve GET page Referrer-Policy is same-origin (not no-referrer), so the browser sends the real Origin on the same-origin form POST -- same-origin
+ok   POST with Origin: null is STILL 403: no provider call, still pending (the strict check is unchanged) -- 403
+ok   the 403 answer page also carries Referrer-Policy same-origin -- same-origin
+ok   POST with NO Origin and no Sec-Fetch-Site -> 403
+ok   POST with no Origin and Sec-Fetch-Site: cross-site -> 403
+ok   POST as JSON (not a form post) -> 415, nothing sent
+ok   POST with an invalid token -> 404 one line, nothing sent
+ok   POST valid -> 200 "Approved. Email 2 was sent to Alex.Doe@example.com." -- -space:pre-wrap;font:inherit}button{font:inherit;padding:10px 16px}</style></head><body><p>Approved. Email 2 was sent to Alex.Doe@example.com.</p></body></html>
+ok   EXACTLY ONE provider call, the Email 2 template was read at /emails/zp-approved -- /emails/zp-approved
+ok   to is the applicant; subject is exactly "You’re Approved for Zuniga Philosophy" (the owner module SUBJECT)
+ok   html is BYTE-IDENTICAL to renderApproved(the real emails/zp-approved.html from disk, {name}, the same opts)
+ok   text is byte-identical to buildApprovedText(the same template, the same opts)
+ok   the approved paragraphs are present EXACTLY, in order (heading + 4 paragraphs) -- ["Alex, Blake approved you!","Here’s a 24 hour link to test it out, just enter your email after it launches you to the login page.","After the 24 hours is up, you can gain full access at $100 a month or $500 for a lifetime membership.","The buttons below let you pay in just a few clicks.","Thanks again,"]
+ok   no PLACEHOLDER, no unfilled {{ }} anywhere (html and text); no relative ../ image or link
+ok   the "24 hour link" is on the request origin, lands on the notes page path, and its token verifies as an INVITE accept token for that email (24 h)
+ok   two pay links, on the request origin, verify as pay tokens for monthly and lifetime for that email
+ok   hero GIF and signature are absolute on the request origin
+ok   status becomes approved with approvedAt (ISO); the record keeps its 30-day expiry (re-put with the time LEFT, not a fresh 30 days)
+ok   the approve re-put ttl = 30 days from createdAt minus elapsed (clock fixed: exactly 2592000)
+ok   the idempotency key is zp-approved-<16 hex of sha256(application id)>
+ok   origin an origin NOT allowed (evil.example): every link is on https://zp.blakezuniga.com (linkOriginFor / zp-origin owner), never on the offered origin -- https://zp.blakezuniga.com/zp-member/not | https://zp.blakezuniga.com/api/zp-pay?p= | https://zp.blakezuniga.com/api/zp-pay?p=
+ok   origin production env with the production origin: every link is on https://zp.blakezuniga.com (linkOriginFor / zp-origin owner), never on the offered origin -- https://zp.blakezuniga.com/zp-member/not | https://zp.blakezuniga.com/api/zp-pay?p= | https://zp.blakezuniga.com/api/zp-pay?p=
+ok   origin an unknown origin on a non-live env: every link is on https://zp.bz-zp-preview.pages.dev (linkOriginFor / zp-origin owner), never on the offered origin -- https://zp.bz-zp-preview.pages.dev/zp-me | https://zp.bz-zp-preview.pages.dev/api/z | https://zp.bz-zp-preview.pages.dev/api/z
+ok   origin no origin at all: every link is on https://zp.blakezuniga.com (linkOriginFor / zp-origin owner), never on the offered origin -- https://zp.blakezuniga.com/zp-member/not | https://zp.blakezuniga.com/api/zp-pay?p= | https://zp.blakezuniga.com/api/zp-pay?p=
+ok   SECOND POST with the same link -> "Already approved on ... ET.", ZERO provider calls
+ok   GET after approval shows "Already approved" with NO form
+
+== 6. double tap inside the lock sends once; an Email 2 failure leaves the application pending (and retryable)
+ok   two taps at once: EXACTLY ONE Email 2 (one 200 approved, the other the busy or already line) -- calls=1 200/409
+ok   the lock key approving:<id> was written with a 60 s ttl
+ok   Email 2 provider failure -> "Email 2 could not be sent. Try again." and the status is UNCHANGED (pending)
+ok   the owner can tap again at once after a failed send (the lock is freed): one Email 2, then approved
+ok   the Email 2 template unavailable -> the same "could not be sent" line, nothing sent, still pending
+ok   after the record expires (31 days; the 7-day token is also expired) the link is "not valid or has expired" (404)
+ok   a still-valid token whose record TTL has run out -> 404 (the record, not the token, is gone)
+
+== 7. Email 2 -> the REAL gate and /api/zp-password: the applicant creates the account and gets in
+ok   GET /zp-member/notes/?t=<Email 2 link> sets the accept cookie and 302s to the clean notes URL -- 302 /zp-member/notes/
+ok   with the cookie the notes page is served (the gate lets it through)
+ok   GET /api/zp-password -> {"state":"email"} (the page asks "Enter your email") -- {"state":"email"}
+ok   POST the applicant email -> step 2 ("Create your password") -- {"ok":true,"step":2}
+{"evt":"zp-password","set":1}
+ok   POST email + password -> 200 and the account is created (PBKDF2 record, approval fields from the invite token) -- 200 {"ok":true,"next":"/zp-member/notes/"}
+ok   afterwards the page state is {"state":"none"}: the applicant is in
+ok   a different email cannot use this invitation (403)
+
+== 8. the old 24-hour invite path is disconnected
+ok   tools/zp-invite.mjs --send exits 3 with the one line "retired: approve from the owner email (Email 2)" -- 3 "retired: approve from the owner email (Email 2)"
+ok   --send made no fetch (no network can have happened: it exits before the send code; stdout has no send table)
+ok   the CLI source has the retired line BEFORE any use of the provider key / sendReady / deliverInvites call
+ok   the dry run still works (exit 0, "Dry run: nothing was sent.")
+ok   functions/ and shared/: the only caller of deliverEmail / deliverInvites is functions/api/zp-invite.js, which stays stub:true (its send branch is unreachable) -- functions/api/zp-invite.js
+ok   no production file in functions/ or shared/ reads emails/zp-24h-access.html (the template is only reached through the stub-dead zp-invite branch via ZP_MAIL.templatePath)
+ok   no new production path renders the 24h template: zp-apply.js and zp-approve.js never call deliverEmail / deliverInvites / buildAccessEmail
+ok   functions/api/zp-invite.js is unchanged (still stub:true)
+
+== 9. structure: thin wiring, one owner per value, no new window global, the stage ships it
+ok   the value "app:" is typed in ONE file (shared/zp-applications.js) -- shared/zp-applications.js
+ok   the value "TTL_DAYS = 30" is typed in ONE file (shared/zp-applications.js) -- shared/zp-applications.js
+ok   the value "bpz82bear@gmail.com" is typed in ONE file (shared/zp-owner.js) besides the old mail test list -- shared/zp-mail.js,shared/zp-owner.js
+ok   the value "ZP_OWNER_EMAIL" is typed in ONE file (shared/zp-owner.js) -- shared/zp-owner.js
+ok   the value "ZP_APPROVE_SECRET" is typed in ONE file (shared/zp-approve-token.js) -- shared/zp-approve-token.js
+ok   the value "7 * 86400" is typed in ONE file (shared/zp-approve-token.js) -- shared/zp-approve-token.js
+ok   no new window global / document / localStorage in any new or changed server file
+ok   no secret VALUE is written in any new file (no re_ key, no whsec_, no 40+ char literal)
+ok   the token is never logged: no console call in zp-approve.js with a token / url; zp-apply logs only the fixed count line
+ok   zp-approve.js is thin wiring (< 110 lines) and never imports crypto itself
+ok   the approve token reuses shared/zp-crypto.js (b64url, hmacSha256, timingSafeEqual): no second HMAC implementation
+ok   TEMPLATE_PATH is exported next to SUBJECT in emails/zp-approved.render.mjs and equals /emails/zp-approved
+ok   the stage copies functions/ (so zp-approve.js), shared/ and emails/ wholesale and serves every tracked file under site/ (so site/emails/zp-approved.html)
+ok   the stage verifier asserts site/emails/zp-approved.html, functions/api/zp-approve.js and the three new shared modules
+ok   the Email 2 template file is tracked and not git-ignored
+ok   the zp host route table already serves /api/zp-* (so /api/zp-approve is not redirected away)
+
+126/126 rows passed
+PASS

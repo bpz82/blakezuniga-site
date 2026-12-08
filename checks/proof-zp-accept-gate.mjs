@@ -274,12 +274,26 @@ function closureOf(entry) {
 }
 const PAYREF = [['/zp-member/', /\/zp-member\b|zp-member\//], ['zp-join', /zp-join/], ['zp-checkout', /zp-checkout/], ['zp-pay-config', /zp-pay-config/], ['zp-access-prices', /zp-access-prices/]];
 const PRICE = [/\$\s?\d/, /\b(lifetime|monthly|per month|a month|\/mo)\b/i, /\b(100|500)\s*(usd|dollars)/i, /\blifetimeUsd\b|\bmonthlyUsd\b/];
+// pt880u RETARGET (Blake Dec 8 2026 reverses "no price before the email" for the apply form: ONE price line under the consent line). The form imports zp-access-prices.js
+// (-> zp-access-offer.js, zp-pay-config.js -> zp-mail.js), so those owners are now in the cover / apply closure. The rule stays EXACT, not loosened to a pattern: only these
+// (file, pattern) pairs may appear on the two price-carrying surfaces; ANY other hit (a new file, or a new pattern in these files) still fails. Price words are allowed only
+// in the files listed under PRICE_OK. zp-join stays out of the code of every file; zp-theme's /zp-member/ is checked below to be comment-only.
+const PAY_ALLOWED = new Map([
+  ['shared/zp-apply-form.js', ['zp-access-prices']],
+  ['shared/zp-access-offer.js', ['zp-access-prices']],
+  ['shared/zp-access-prices.js', ['/zp-member/', 'zp-pay-config', 'zp-access-prices']],
+  ['shared/zp-pay-config.js', ['/zp-member/', 'zp-join', 'zp-checkout', 'zp-pay-config']],
+  ['shared/zp-mail.js', ['/zp-member/', 'zp-pay-config']],
+  ['shared/zp-theme.js', ['/zp-member/']],
+]);
+const PRICE_OK = new Set(['shared/zp-apply-form.js', 'shared/zp-access-prices.js', 'shared/zp-access-offer.js', 'shared/zp-pay-config.js', 'shared/zp-mail.js']);
+const stripC = (x) => x.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"\\])\/\/[^\n]*/g, '$1');
 const surfaces = [['the cover (zuniga-philosophy/index.html)', 'zuniga-philosophy/index.html', true], ['the apply form (shared/zp-apply-form.js)', 'shared/zp-apply-form.js', true], ['the main home page (index.html)', 'index.html', false]];
 for (const [label, entry, price] of surfaces) {
   const files = closureOf(entry);
   const hits = [];
-  for (const f of files) { const s = scanText(f); for (const [n, re] of PAYREF) if (re.test(s)) hits.push(`${f}:${n}`); if (price) for (const re of PRICE) if (re.test(s)) hits.push(`${f}:price ${re}`); }
-  t(`${label}: static closure (${files.length} files) has no ${price ? 'pay route and no price' : 'pay route'}`, files.length >= 1 && hits.length === 0, hits.slice(0, 4).join(' | '));
+  for (const f of files) { const s = scanText(f); for (const [n, re] of PAYREF) if (re.test(s) && !(price && (PAY_ALLOWED.get(f) || []).includes(n))) hits.push(`${f}:${n}`); if (price && !PRICE_OK.has(f)) for (const re of PRICE) if (re.test(s)) hits.push(`${f}:price ${re}`); }
+  t(`${label}: static closure (${files.length} files) has no ${price ? 'pay route and no price outside the pt880u allow list (the apply form and the price owners it reads; exact file + pattern pairs)' : 'pay route'}`, files.length >= 1 && hits.length === 0, hits.slice(0, 4).join(' | '));
 }
 {
   // t791u (NEW rows, stricter than before): the sign-in form is IN the cover's closure and has no pay / Join / price edge of any kind
@@ -287,6 +301,11 @@ for (const [label, entry, price] of surfaces) {
   t('t791u: shared/zp-signin-form.js (in the cover closure) imports only ./zp-signin-paths.js, ./zp-theme.js and (Blake OK 12:17 PM ET Dec 5 2026, card t842s3962: the one password-eye import) ./zp-password-toggle.js: no zp-join, no pay config, no checkout', /import \{ SIGNIN_PATHS \} from '\.\/zp-signin-paths\.js'/.test(form) && [...form.matchAll(SPEC_RE)].map((m) => m[1]).sort().join() === './zp-password-toggle.js,./zp-signin-paths.js,./zp-theme.js');
   const others = ['zuniga-philosophy/zp-landing.js', 'zuniga-philosophy/index.html', 'shared/zp-apply-form.js'].filter((f) => /zp-join/.test(rd(f)));
   t('t791u: no cover file names zp-join (the cover itself shows no Join)', others.length === 0, others.join(','));
+}
+{
+  // pt880u: the oxblood move put a comment in shared/zp-theme.js naming zp-member/notes/app/zuniga-philosophy.js. A comment is not a route: no zp-member path in the theme CODE.
+  const th = rd('shared/zp-theme.js');
+  t('pt880u: shared/zp-theme.js names /zp-member/ only in comments (code with comments removed holds no zp-member path)', /zp-member\//.test(th) && !/\/zp-member\b|zp-member\//.test(stripC(th)));
 }
 t('PATHS.cancel returns to the notes page, ZP_MAIL.memberHomePath + ?checkout=cancelled (not the cover)', !CFG.__err && !MAIL.__err && CFG.PATHS.cancel === MAIL.ZP_MAIL.memberHomePath + '?checkout=cancelled' && CFG.PATHS.notes === MAIL.ZP_MAIL.memberHomePath && MAIL.ZP_MAIL.memberHomePath === '/zp-member/notes/' && !CFG.PATHS.cancel.startsWith('/zuniga-philosophy/?'), CFG.PATHS ? CFG.PATHS.cancel : errMsg(CFG));
 {
@@ -352,8 +371,10 @@ section('9. after acceptance the notes page (t787u: was the welcome page) mounts
     t('mount(main) with no .zp-apply and no after mounts nothing (cover behaviour: null)', J.mount(mk().main, {}) === null);
   }
   for (const [label, entry] of surfaces) {
-    const hits = closureOf(entry).filter((f) => /zp-join/.test(scanText(f)));
-    t(`${label}: still no zp-join in the closure`, hits.length === 0, hits.join(','));
+    // pt880u: zp-pay-config.js names shared/zp-join.js in ONE header comment; the join module is still never imported or named in code (comments removed) anywhere in the closure
+    const files = closureOf(entry);
+    const hits = files.filter((f) => /zp-join/.test(scanText(f)) && !(f === 'shared/zp-pay-config.js' && !/zp-join/.test(stripC(scanText(f)))));
+    t(`${label}: still no zp-join in the closure (code); the only raw mention is the header comment of shared/zp-pay-config.js`, hits.length === 0 && !files.includes('shared/zp-join.js'), hits.join(','));
   }
 }
 

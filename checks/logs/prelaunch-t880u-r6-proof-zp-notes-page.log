@@ -1,0 +1,121 @@
+
+--- 1. one path value; the welcome page is gone
+ok   ZP_MAIL.memberHomePath === /zp-member/notes/ and there is no welcomePath key
+ok   PATHS.notes and PATHS.cancel derive from it (cancel = the notes page ?checkout=cancelled)
+ok   the accept gate derives memberPaths from PATHS (notes page = the one value) and gates only /zp-member/
+ok   tokenLink() = linkOrigin + memberHomePath + ?t=<token> (the email link)
+ok   the invite list derives its relative href from it (memberHomeHref = ".." + path)
+ok   the welcome page and its middleware are removed
+ok   no live reference to the old welcome path anywhere (REGISTRY history, logs, retired/ and the two absence-pin rows excepted)
+ok   the path literal '/zp-member/notes/' is typed in ONE code file (shared/zp-mail.js); shared/, functions/, tools/ derive it  [shared/zp-mail.js]
+
+--- 2. gate: the notes page and GET /api/zp-library ask the same question
+ok   modules load (gate, middleware, library function)
+ok   page, no token -> by-invitation 403 (no-store, noindex, next() not called)  [status 403 ]
+ok   API, no token -> 403 JSON {"error":"forbidden"}, no library in the body  [status 403 ]
+ok   API 403: Cache-Control no-store, X-Content-Type-Options nosniff, JSON
+ok   page: expired ?t= -> 403  [status 403]
+ok   expired acceptance cookie -> 403 on the page AND on the API  [403/403]
+ok   expired as ?t= on the page -> 403, no Set-Cookie  [status 403]
+ok   forged (another secret) acceptance cookie -> 403 on the page AND on the API  [403/403]
+ok   forged (another secret) as ?t= on the page -> 403, no Set-Cookie  [status 403]
+ok   pay-kind acceptance cookie -> 403 on the page AND on the API  [403/403]
+ok   pay-kind as ?t= on the page -> 403, no Set-Cookie  [status 403]
+ok   member-kind (not an acceptance kind) acceptance cookie -> 403 on the page AND on the API  [403/403]
+ok   member-kind (not an acceptance kind) as ?t= on the page -> 403, no Set-Cookie  [status 403]
+ok   garbage acceptance cookie -> 403 on the page AND on the API  [403/403]
+ok   garbage as ?t= on the page -> 403, no Set-Cookie  [status 403]
+ok   valid access ?t= -> 302 to the clean URL (no t), Set-Cookie zp_accepted=<token>; HttpOnly; Secure; SameSite=Lax; Path=/  [302 /zp-member/notes/]
+ok   the token is in no header except Set-Cookie
+ok   then the clean URL with that cookie -> 200 page (next called, no-store)
+ok   and the API with that cookie -> 200, the library JSON (t803u RE-TARGET: was {v:1, books, quotes}; now {v:2, books[with notes]}, same exact-equality with the fixture)  [status 200]
+ok   API 200: Cache-Control private, no-store; X-Content-Type-Options nosniff; Content-Type application/json; noindex  [private, no-store]
+ok   an invite-kind cookie opens the API too
+ok   the API does not take ?t= (only the cookie carries the proof) -> 403  [status 403]
+ok   a valid membership session (zp_access) -> 200 page and 200 JSON  [200/200]
+ok   a garbage membership cookie -> 403 on the API  [status 403]
+ok   the asset walk reaches the page module under the member prefix (/zp-member/notes/zp-notes-page.js) and NOT the old /zp-member/zp-notes-page.js  [zp-member/notes/app/zp-app.css,zp-member/zp-member.js,zp-member/notes/zp-notes-page.js,zp-member/notes/app/zuniga-philosophy.js]
+ok   every notes-page asset outside /zp-member/ is not gated (shared/*, zuniga-philosophy/* load for anyone)
+ok   every gated notes-page asset (zp-member/notes/app/zp-app.css, zp-member/notes/zp-notes-page.js, zp-member/notes/app/zuniga-philosophy.js) -> 200 for a membership-only session, by-invitation 403 for no token and for a pay-kind cookie
+ok   the open asset the page loads (zp-member.js; t803u RE-TARGET: was "the two open assets (zp-member.js, zp-member.css)": the notebook page no longer links zp-member.css) is 200 for a membership-only session too  [/zp-member/zp-member.js]
+ok   no secret configured -> nobody is let in (not 200; no library in the body)  [status 403]
+ok   a short secret -> not 200  [status 403]
+ok   the function asks the gate module (acceptanceOf) and checkAccess; no cookie / token literal of its own
+ok   the function imports the library JSON statically from ../../zp-chat-data/notes-library.json (the staged private file)
+
+--- 3. library builder (tools/build-zp-library.mjs) on an INVENTED books fixture
+ok   tools/build-zp-library.mjs loads and builds
+ok   shape (t803u RE-TARGET: was {v:1, books:[{id,title,author,count}], quotes:[{id,bookId,text}]}; now the notebook loader's own shape, keys still pinned exactly): {v:2, books:[{id,title,author,toc_page,blurb?,notes:[{id,text,starred?,aside?,attribution?,session?:{label}}]}]}, no other key
+ok   all 5 exclusion rules applied (born-of-this-land, solomeo, ogilvy unpublished, scientific advertising, founders notes): none of those books or texts remain  [born-of-this-land,dream-of-solomeo,ogilvy-unpublished,scientific-advertising,founders-notes]
+ok   a title that only SHARES a word with a rule stays (Advertising Ideas)
+ok   the exclusion list is imported from shared/zp-library-exclusions.js, not copied
+ok   predicate: only kind quote, not blurb / journal aside / margin note / empty text (the Paper Bridge keeps exactly 3 of 7 notes)
+ok   text is whitespace-cleaned (runs of spaces collapse) and source order is kept
+ok   a book with no quote is left out (Zebra Without Highlights)
+ok   t803u RE-TARGET (was: no blurb, source_line or other field reaches the library): the book blurb (field) now travels as {blurb} on its book and nowhere else; the blurb NOTE, source_line, images, the journal note and the margin note do not reach the library
+ok   t803u NEW: a quote carries its starred flag, aside, attribution and session label (the UI renders them); a plain quote carries none of those keys
+ok   t803u NEW: the notebook's own loader accepts the payload as is (no adapter): normalizeLibrary keeps every field and the counts are the notes of the payload
+ok   the whole count of notes equals the chat index predicate (tools/build-zp-notes-index.mjs counts.quotes); t803u RE-TARGET: counts now come from notes.length (there is no per-book count field)  [6]
+ok   CLI: writes the library and prints counts only (no quote text on stdout)  [zp library: books=3 quotes=6 blurbs=2 excludedBooks=5]
+
+--- 3b. REAL data: 34 books, the quote count equals the landing line (zp-fit.js COPY_LINES[2])
+ok   the landing count line is imported from zp-fit.js COPY_LINES[2] and starts with a number, "almost 40 books"  [2346 highlights from almost 40 books.]
+ok   real data: the number of notes in the library === the number in COPY_LINES[2] (t803u RE-TARGET: was quotes.length)  [2346 vs 2346]
+ok   real data: 34 books ("almost 40": under 40), after the exclusions  [34]
+ok   real data: the library count equals the chat index quote count (one predicate)
+ok   real data: note ids are unique, book ids are unique, no excluded book (t803u RE-TARGET: "every quote has a known book" is structural now: notes live inside their book)
+
+--- 4. UI helpers (shared/zp-library-ui.js)
+ok   shared/zp-library-ui.js loads
+ok   groupByBook: ordered by title (leading The/An ignored: Anvil, Cafe, Zebra), each book keeps its quote order, orphan quotes dropped
+ok   empty search = everything (4 highlights in 3 books)
+ok   search is case-insensitive and accent-insensitive: "CAFE" finds the quote with Café AND the book Cafe Society
+ok   search "naive" finds Naïve; "jose" finds the author José Quill (author match lists the book's highlights)
+ok   search matches the title: "zebra" lists both of its highlights
+ok   every term must match (AND, across text + title + author): "second ann" = 1; "second nothing" = 0
+ok   no match -> 0 highlights in 0 books; singular wording: "1 highlight in 1 book"
+ok   highlightRanges maps folded matches back to the ORIGINAL text (Café = 4 chars incl. the accent), merged and sorted  [[[7,13],[20,24]]]
+ok   overlapping terms merge ("strip" + "stripe" -> one range)
+ok   segmentsOf covers the text exactly, alternating plain / mark
+ok   an emoji / surrogate pair does not break the index map
+ok   debounce: three rapid calls fire once (the last), after the delay
+ok   book node: a button (aria-expanded false, aria-controls the list), title / author / count, list hidden and NOT built until opened
+ok   opening builds the quotes with <mark> on the match and plain text nodes elsewhere (no innerHTML: the fake document throws on it)
+ok   closing hides the list again (aria-expanded false) and a re-open does not rebuild it
+ok   hostile note text stays text (a text node holds the markup characters; only <mark> elements are created)
+
+--- 5. the notes page files
+ok   notes/index.html is a noindex shell with the viewport meta, one module script (zp-member.js) and no note text
+ok   zp-member.js notes() imports the page module (the owner of the notes page logic); the other pages are unaffected
+ok   t803u RE-TARGET (was: the page shows the count line, imported from zp-fit.js COPY_LINES[2]; the notebook UI shows per-book counts from the payload instead): the landing count line is still the ONE owner of the number (tools/stage-zp-chat-verify.mjs imports COPY_LINES[2] and the real library must equal it); "2346" and "almost 40" are typed in none of the page / notebook / library files
+ok   t803u RE-TARGET (was: zp-library-ui, zp-hero, zp-access-prices, zp-join, gold-title-scene, zp-chat-ui): the page imports its owners: zp-pay-config (PATHS.library), zp-signin-paths, zp-password, zp-access-prices (price line, inside the Join pop-in), zp-join (the ONE pop-in), zp-chat-ui (the chat) and the notebook module; no zp-library-ui, zp-hero or gold-title-scene
+ok   t803u RE-TARGET (was: mount(#zpn-chat, { header: false }) in the page, chat css linked; t807u RE-TARGET: the layout option added): the notes chat is mounted in the Ask view through mountAsk: mount(host, { header: false, layout: 'bar' }) from shared/zp-chat-ui.js, and the chat css is linked (then the page css)
+ok   Join + the offer line are for 24 h visitors only: skipped when /api/zp-session says kind member (paid); t803u: Join is set only `if (!paid)` and the offer line lives inside the pop-in
+ok   t803u RE-TARGET (was: the page fetches /api/zp-library, 403 -> #zpn-locked, other -> #zpn-failed): library data comes from GET PATHS.library only (the notebook loader, fullUrl); 403 -> the notebook's members-only line, any other failure -> its short error line; a failed import of the notebook -> the static "Couldn't load" line
+ok   t803u RE-TARGET (was: NO innerHTML anywhere in the page, library-ui, zp-member.js): the page glue and zp-member.js build the DOM with createElement / textContent only (no innerHTML / outerHTML / insertAdjacentHTML / document.write / eval); the notebook module renders strings and escapes EVERY data field through esc() (proved in proof-zp-members-app.mjs section 4 with hostile fixtures in every field)
+ok   note text: the page glue sets text only through textContent (no markup built from data); the retired shared/zp-library-ui.js still builds with createTextNode (unchanged, unused)
+ok   no window.__* / globalThis.__* global, no localStorage / sessionStorage in the page glue or the notebook module (t803u: the notebook stores nothing on the device; the old Saved list is gone)
+ok   t803u RE-TARGET (was: role=tablist with two role=tab buttons Notes / Ask on phones): THREE tabs, Feed, Ask, Books in that order (t807u RE-TARGET: Feed first and the default, was Ask first), in the notebook header nav (aria-label, aria-current on the current one); no Notes | Ask switcher in the html
+ok   t803u RE-TARGET (was: two columns >= 1024px with the chat column sticky, phones one panel by data-tab): ONE flowing column on every width: no grid columns and no sticky / fixed / overflow-hidden container in the page css (the notebook header is the only sticky element, 109px at 390)
+ok   t803u RE-TARGET (was: search 16px full width and every tap target >= 44px: search, book buttons, tabs): 390px: the book search is full width and 16px (no iOS zoom), long words wrap; the notebook pills are 40px tall (the 58fa965 look, Blake's own design; was 44px on the retired page: flagged for Blake to OK), the password inputs / button are >= 46px
+ok   zp-member.css (unchanged): has no colour literal and no font stack (tokens only); the notebook page css (zp-app.css) and the notebook module carry the 58fa965 cream palette as their own literals (the same values the module has always had)
+ok   the Mission face is used only by title selectors in zp-member.css (h1, [data-zp-title]; unchanged); t803u: the page h1 is the ZUNIGA PHILOSOPHY title of the password step (data-zp-title)
+ok   library file + function + builder are not served: zp-chat-data/ is gitignored and the stage writes it only beside functions (checked in section 6)
+ok   ZP_MAIL is shipped sending true, live true, fromLive the updates.blakezuniga.com sender (t640u)
+
+--- 6. stage verify: the library is present, shaped, and catches a quote planted under site/ (temp copy only)
+ok   stage (invented books fixture, no --data) writes zp-chat-data/notes-library.json beside functions, and verify PASSES  [exit 0]
+ok   the staged library equals the builder output for the fixture (3 quotes of the Paper Bridge, 2 of the Anvil, 1 of Advertising Ideas; exclusions applied)
+ok   the library is NOT under site/ (no notes-library.json, no quote text in any site file)
+ok   verify: library asserts are present (shape, counts, no excluded book, leak scan) and PASS on the clean stage  [exit 0]
+ok   verify --expect-copy-counts FAILS on a fixture library (6 quotes != the landing line number)  [exit 1]
+ok   verify FAILS (exit 1) when a library quote is planted in a site text file  [exit 1]
+ok   t803u NEW: verify FAILS (exit 1) when a library blurb (a new text field) is planted in a site text file  [exit 1]
+ok   t803u NEW: verify FAILS (exit 1) when a library aside (a new text field) is planted in a site text file  [exit 1]
+ok   verify FAILS (exit 1) when a library quote is hidden in a non-text file (the sample scan)  [exit 1]
+ok   verify FAILS (exit 1) when the library file is missing beside the functions  [exit 1]
+ok   verify FAILS (exit 1) when the library holds an excluded book  [exit 1]
+ok   verify FAILS (exit 1) when a book carries an extra field (shape is exact)  [exit 1]
+ok   the temp stage is restored and verifies again
+
+PASS proof-zp-notes-page: 105/105 rows

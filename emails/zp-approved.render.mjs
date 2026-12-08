@@ -10,10 +10,11 @@
  *   prices, button labels   shared/zp-pay-config.js  priceAmount() / joinLabel() (PLANS)
  *   trial hours             shared/zp-access-offer.js ZP_OFFER.trialHours
  *   subject                 THIS module: SUBJECT / subject() (t786u; like Email 1). Not VARIANTS.access; the 24h subjects are unchanged.
- *   colours and fonts       shared/zp-theme.js (light paper, dark ink)
+ *   colours and fonts       shared/zp-theme.js (light paper, dark ink; the buttons are OXBLOOD since pt880u)
+ *   trial button label      THIS module (trial_button_label), the hours from ZP_OFFER.trialHours
  *   first name              shared/zp-email-personalize.js firstName() ('there' when there is no usable name, like Email 1)
  * The access link ({{access_url}}) is the signed accept-gate link (the notes page with ?t=<token>) that the SENDER builds with
- * shared/zp-access-token.js tokenLink() and passes as opts.accessUrl; it is the "24 hour link" ONLY. The two pay buttons are SEPARATE signed
+ * shared/zp-access-token.js tokenLink() and passes as opts.accessUrl; it is the "Start your 24-hour trial" button ONLY (pt883u: the words "24 hour link" in the first paragraph are plain text, no anchor). The two pay buttons are SEPARATE signed
  * per-plan PAY links ({{pay_monthly_url}}, {{pay_lifetime_url}}: payTokenLink() of shared/zp-access-token.js, 30 days, checkout only),
  * passed as opts.payUrls = { monthly, lifetime }. The preview has no token and shows the notes-page link and placeholder pay links.
  */
@@ -23,7 +24,7 @@ import { ZP_OFFER } from '../shared/zp-access-offer.js';
 import { priceAmount, joinLabel } from '../shared/zp-pay-config.js';
 import { ZP_INVITE_CONFIG } from '../shared/zp-invite-list.js';
 import { payTokenLink } from '../shared/zp-access-token.js';
-import { renderAccessEmail } from './zp-24h-access.render.mjs';
+import { renderAccessEmail, plainTextFromHtml } from './zp-24h-access.render.mjs';
 import { HERO, HERO_WIDTH, HERO_HEIGHT, SIGNATURE, SIGNATURE_HEIGHT } from './zp-application-received.render.mjs';
 
 const EMAIL = themeFor('email');
@@ -36,6 +37,8 @@ export const PAY_PLACEHOLDER = Object.freeze({ monthly: 'PLACEHOLDER-PAY-TOKEN-N
 // The sender's subject line (Blake t786u): THE ONE COPY, like Email 1. U+2019 apostrophe, as in "Here’s" in this email. Future sends import these.
 export const SUBJECT = 'You’re Approved for Zuniga Philosophy';
 export function subject() { return SUBJECT; }
+// the clean URL of emails/zp-approved.html on the site (the sender reads the template through the ASSETS binding at this path), like Email 1's TEMPLATE_PATH
+export const TEMPLATE_PATH = '/emails/zp-approved';
 
 // The token values for one applicant. applicant: { name }. opts: { accessUrl?, heroUrl?, signatureUrl? } (the sender passes absolute
 // https URLs; the preview uses the relative paths from emails/ and the notes page link).
@@ -48,11 +51,14 @@ export function approvedValues(applicant, opts = {}) {
     price_lifetime: priceAmount('lifetime'),
     join_monthly_label: joinLabel('monthly'),
     join_lifetime_label: joinLabel('lifetime'),
-    access_url: opts.accessUrl || ZP_INVITE_CONFIG.memberHomeHref,   // the "24 hour link" anchor ONLY (the 24 h access token)
+    access_url: opts.accessUrl || ZP_INVITE_CONFIG.memberHomeHref,   // the trial button anchor ONLY (pt883u; the 24 h access token)
     pay_monthly_url: (opts.payUrls && opts.payUrls.monthly) || payTokenLink(PAY_PLACEHOLDER.monthly),
     pay_lifetime_url: (opts.payUrls && opts.payUrls.lifetime) || payTokenLink(PAY_PLACEHOLDER.lifetime),
+    trial_button_label: `Start your ${ZP_OFFER.trialHours}-hour trial`,   // pt880u: the ONE big button (the 24 from the offer owner)
     paper: EMAIL.color.paper,
     ink: EMAIL.color.ink,
+    oxblood: EMAIL.color.oxblood,         // pt880u: the buttons (shared/zp-theme.js, the one owner of the oxblood)
+    on_oxblood: EMAIL.color.onOxblood,
     font_title: ZP_THEME.font.title,
     font_body: ZP_THEME.font.body,
     font_title_family: ZP_THEME.font.titleFamily,
@@ -71,25 +77,9 @@ export function renderApproved(template, applicant, opts = {}) {
   return renderAccessEmail(template, approvedValues(applicant, opts), []);
 }
 
-const decode = (s) => s.replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
-const words = (s) => decode(s.replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim();
-
 // buildApprovedText(template, applicant, opts) -> the plain-text alternative. Built from the SAME rendered email (so the same
 // sentences, name, prices and links; no second copy of the words): the heading and paragraphs, the signature's alt text, then each
-// link as "label: url". Throws if anything is unfilled.
+// link as "label: url". Throws if anything is unfilled. (pt880u: the walker is plainTextFromHtml of the shared engine, also used by the trial-ending email.)
 export function buildApprovedText(template, applicant, opts = {}) {
-  const html = renderApproved(template, applicant, opts);
-  const body = html.slice(html.indexOf('<body')).replace(/<!--[\s\S]*?-->/g, '');
-  const lines = [];
-  for (const m of body.matchAll(/<(h1|p)\b[^>]*>([\s\S]*?)<\/\1>/g)) lines.push(words(m[2]), '');
-  const sig = /<img\b[^>]*\balt="([^"]*)"[^>]*blake-signature/.exec(body) || /<img\b[^>]*blake-signature[^>]*\balt="([^"]*)"/.exec(body);
-  if (sig) lines.push(decode(sig[1]), '');
-  for (const m of body.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)) {
-    const href = /\bhref="([^"]*)"/.exec(m[1]);
-    if (href) lines.push(words(m[2]) + ': ' + decode(href[1]));
-  }
-  lines.push('');
-  const text = lines.join('\n');
-  if (/\{\{|\}\}/.test(text)) throw new Error('email: unfilled token left in the text');
-  return text;
+  return plainTextFromHtml(renderApproved(template, applicant, opts));
 }

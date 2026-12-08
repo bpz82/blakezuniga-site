@@ -1,0 +1,8 @@
+FAIL module APPROVE_FN imports -- Cannot find module '/workspace/website/preview-zp-funnel/.fbtmp/functions/api/zp-approve.js' imported from /workspace/website/preview-zp-funnel/checks/proof-zp-approve-funnel.mjs
+FAIL module APPS imports -- Cannot find module '/workspace/website/preview-zp-funnel/.fbtmp/shared/zp-applications.js' imported from /workspace/website/preview-zp-funnel/checks/proof-zp-approve-funnel.mjs
+FAIL module TOKA imports -- Cannot find module '/workspace/website/preview-zp-funnel/.fbtmp/shared/zp-approve-token.js' imported from /workspace/website/preview-zp-funnel/checks/proof-zp-approve-funnel.mjs
+FAIL module OWN imports -- Cannot find module '/workspace/website/preview-zp-funnel/.fbtmp/shared/zp-owner.js' imported from /workspace/website/preview-zp-funnel/checks/proof-zp-approve-funnel.mjs
+FAIL every module of the funnel exists and imports (nothing below can run without them)
+
+0/5 rows passed
+FAIL (5)

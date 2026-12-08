@@ -23,17 +23,17 @@ body { margin: 0; height: auto; min-height: 100%; overflow: visible; background:
 /* 2b. the Ask view LOOK (t807u, Blake t807u: "one central bar that pops up ... questions that scroll left to right"). The chat's layout 'bar' (shared/zp-chat-ui.css,
    structure + motion) takes its colours from the --zpc-* tokens: remapped here to the notebook's cream palette (no gold, nothing dark). Chrome = Zuniga Mission pills
    (the 58fa965 .zp-btn look); the typed text and the answers stay Times New Roman. */
-.zp-ask .zpc { --zpc-card: #fffaf0; --zpc-line: rgba(42, 34, 29, .16); --zpc-gold: #b83a28; --zpc-gold-ink: #9c2f20; --zpc-dim: rgba(42, 34, 29, .66); --zpc-text: #2a221d; --zpc-link: #9c2f20; --zp-chip-bg: rgba(184, 58, 40, .07); --zp-focus-ring: rgba(184, 58, 40, .25); }
+.zp-ask .zpc { --zpc-card: #fffaf0; --zpc-line: rgba(42, 34, 29, .16); --zpc-gold: var(--zp-oxblood); --zpc-gold-ink: var(--zp-oxblood-deep); --zpc-dim: rgba(42, 34, 29, .66); --zpc-text: #2a221d; --zpc-link: var(--zp-oxblood-deep); --zp-chip-bg: rgba(184, 58, 40, .07); --zp-focus-ring: rgba(184, 58, 40, .25); }
 .zp-ask .zpc--bar .zpc-form { box-shadow: 0 6px 22px rgba(42, 34, 29, .1); }
-.zp-ask .zpc--bar .zpc-form:focus-within { border-color: #b83a28; }
+.zp-ask .zpc--bar .zpc-form:focus-within { border-color: var(--zp-oxblood); }
 .zp-ask .zpc--bar .zpc-input { font-family: 'Times New Roman', Times, serif; color: #1a1512; }
 .zp-ask .zpc--bar .zpc-input::placeholder { font-family: 'Times New Roman', Times, serif; color: rgba(42, 34, 29, .5); }
-.zp-ask .zpc--bar .zpc-send { min-width: 72px; padding: 0 18px; font: 13px 'Zuniga Mission', system-ui, sans-serif; letter-spacing: .1em; text-transform: uppercase; color: #fffaf0; background: #b83a28; border-color: #b83a28; }
-.zp-ask .zpc--bar .zpc-send:hover:not(:disabled) { background: #9c2f20; border-color: #9c2f20; box-shadow: none; }
-.zp-ask .zpc--bar .zpc-chip { min-height: 44px; padding: 6px 16px; background: rgba(42, 34, 29, .05); border: 1px solid rgba(42, 34, 29, .16); border-radius: 999px; font: 13px 'Zuniga Mission', system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #2a221d; }
+.zp-ask .zpc--bar .zpc-send { min-width: 72px; padding: 0 18px; font: 13px 'Zuniga Mission', system-ui, sans-serif; letter-spacing: .1em; text-transform: uppercase; color: var(--zp-on-oxblood); background: var(--zp-oxblood); border-color: var(--zp-oxblood); }
+.zp-ask .zpc--bar .zpc-send:hover:not(:disabled) { background: var(--zp-oxblood-deep); border-color: var(--zp-oxblood-deep); box-shadow: none; }
+.zp-ask .zpc--bar .zpc-chip { min-height: 44px; padding: 6px 16px; background: rgba(42, 34, 29, .05); border: 1px solid rgba(42, 34, 29, .16); border-radius: 999px; font: 13px var(--zp-font-body); letter-spacing: .08em; text-transform: uppercase; color: #2a221d; }
 .zp-ask .zpc--bar .zpc-chip:hover:not(:disabled) { background: rgba(42, 34, 29, .11); border-color: rgba(42, 34, 29, .16); }
 .zp-ask .zpc--bar .zpc-privacy, .zp-ask .zpc--bar .zpc-beta { font-family: 'Zuniga Mission', system-ui, sans-serif; letter-spacing: .04em; }
-.zp-ask .zpc--bar .zpc-beta-tag { font-family: 'Zuniga Mission', system-ui, sans-serif; letter-spacing: .1em; text-transform: uppercase; color: #9c2f20; }
+.zp-ask .zpc--bar .zpc-beta-tag { font-family: 'Zuniga Mission', system-ui, sans-serif; letter-spacing: .1em; text-transform: uppercase; color: var(--zp-oxblood-deep); }
 .zp-ask .zpc--bar .zpc-act, .zp-ask .zpc--bar .zpc-report, .zp-ask .zpc--bar .zpc-viewall { font-family: 'Zuniga Mission', system-ui, sans-serif; letter-spacing: .06em; }
 
 /* 3. the password step */
@@ -42,13 +42,15 @@ body { margin: 0; height: auto; min-height: 100%; overflow: visible; background:
 .zpn-pw h2 { margin: 0 0 14px; font-family: 'Zuniga Mission', system-ui, sans-serif; font-weight: 400; font-size: 20px; letter-spacing: .06em; text-transform: uppercase; text-align: center; color: #1a1512; }
 .zpn-pw-step label { display: block; margin: 12px 4px 6px; font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: rgba(42, 34, 29, .66); }
 .zpn-search { -webkit-appearance: none; appearance: none; box-sizing: border-box; display: block; width: 100%; min-height: 46px; padding: 10px 18px; margin: 0 0 8px; font: 16px 'Zuniga Mission', system-ui, sans-serif; letter-spacing: .04em; color: #1a1512; background: #fffaf0; border: 1px solid rgba(42, 34, 29, .28); border-radius: 999px; outline: none; }
-.zpn-search:focus { border-color: #b83a28; }
+.zpn-search:focus { border-color: var(--zp-oxblood); }
+/* pt868u (Blake Dec 7): the PASSWORD boxes (hidden, and shown through the eye = type=text + data-zppt) are Times New Roman via the page token; the email box is not asked for */
+.zpn-search[type="password"], .zpn-search[data-zppt] { font-family: var(--zp-font-body); }
 .zpa-muted { margin: 8px 4px 0; font-size: 13px; letter-spacing: .05em; color: rgba(42, 34, 29, .66); }
-.zpn-pw-go { display: block; width: 100%; min-height: 46px; margin: 18px 0 0; padding: 10px 20px; border: 1px solid #b83a28; border-radius: 999px; background: #b83a28; color: #fffaf0; font: 13px 'Zuniga Mission', system-ui, sans-serif; letter-spacing: .1em; text-transform: uppercase; cursor: pointer; touch-action: manipulation; }
-.zpn-pw-go:hover { background: #9c2f20; border-color: #9c2f20; }
+.zpn-pw-go { display: block; width: 100%; min-height: 46px; margin: 18px 0 0; padding: 10px 20px; border: 1px solid var(--zp-oxblood); border-radius: 999px; background: var(--zp-oxblood); color: var(--zp-on-oxblood); font: 13px 'Zuniga Mission', system-ui, sans-serif; letter-spacing: .1em; text-transform: uppercase; cursor: pointer; touch-action: manipulation; }
+.zpn-pw-go:hover { background: var(--zp-oxblood-deep); border-color: var(--zp-oxblood-deep); }
 .zpn-pw-go:disabled { opacity: .8; cursor: default; }
-.zpn-pw-msg { margin: 12px 4px 0; min-height: 1.4em; font-size: 14px; line-height: 1.4; text-align: center; color: #9c2f20; }
-.zpn-pw-go:focus-visible, .zpn-search:focus-visible { outline: 2px solid #b83a28; outline-offset: 2px; }
+.zpn-pw-msg { margin: 12px 4px 0; min-height: 1.4em; font-size: 14px; line-height: 1.4; text-align: center; color: var(--zp-oxblood-deep); }
+.zpn-pw-go:focus-visible, .zpn-search:focus-visible { outline: 2px solid var(--zp-oxblood); outline-offset: 2px; }
 
 /* 4. the Join pop-in (opened by the header "Join" button; the row inside is shared/zp-join.js, styled by its own injected css + the theme tokens) */
 .zpa-pop { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 18px; box-sizing: border-box; background: rgba(42, 34, 29, .4); }

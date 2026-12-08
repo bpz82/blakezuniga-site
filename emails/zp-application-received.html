@@ -8,7 +8,7 @@
 <meta name="supported-color-schemes" content="light">
 <meta name="robots" content="noindex">
 <title>Zuniga Philosophy</title>
-<!-- t740u: EMAIL 1, the application received note. Simplicity is beauty: a small gold title GIF, the name, two sentences and Blake's
+<!-- t740u: EMAIL 1, the application received note. Simplicity is beauty: a small gold title GIF, the name, a few sentences and Blake's
      signature, and nothing more. Every colour and font is filled in by emails/zp-application-received.render.mjs from
      shared/zp-theme.js (light paper, dark ink). -->
 <style>
@@ -43,7 +43,9 @@ img { -ms-interpolation-mode: bicubic; border: 0; outline: none; text-decoration
         <h1 style="margin: 0 0 28px 0; font-family: {{font_title}}; font-weight: 400; font-size: 34px; line-height: 40px; color: {{ink}};">{{first_name}},</h1>
         <p style="margin: 0 0 27px 0; font-family: {{font_body}}; font-size: 18px; line-height: 27px; color: {{ink}};">Thank you so much for your interest in Zuniga Philosophy.</p>
         <p style="margin: 0 0 27px 0; font-family: {{font_body}}; font-size: 18px; line-height: 27px; color: {{ink}};">Blake reviews every applicant personally.</p>
-        <p style="margin: 0 0 36px 0; font-family: {{font_body}}; font-size: 18px; line-height: 27px; color: {{ink}};">If he has any questions regarding your submission, you may get a call, text or email.</p>
+        <p style="margin: 0 0 36px 0; font-family: {{font_body}}; font-size: 18px; line-height: 27px; color: {{ink}};">If he has any questions regarding your submission, you may get a call, text or email. If you need anything while waiting, just reply to this email.</p>
+        <!-- pt880u: one real highlight, as a picture (emails/zp-highlight.mjs; rendered from the app's own card by tools/build-zp-email-highlight.mjs) -->
+        <img src="{{img_highlight}}" width="{{highlight_width}}" alt="{{highlight_alt}}" style="display: block; width: {{highlight_width}}px; max-width: 100%; height: auto; margin: 0 0 40px 0; border: 0;">
         <img src="{{img_signature}}" width="{{signature_width}}" height="{{signature_height}}" alt="Blake Zuniga" style="display: block; width: {{signature_width}}px; max-width: 100%; height: auto; border: 0;">
       </td>
     </tr>

@@ -71,7 +71,8 @@ if (baseText && newText) {
   H = diffHunks(baseText, newText);
   const plus = H.reduce((s, h) => s + h.add.length, 0), minus = H.reduce((s, h) => s + h.del.length, 0);
   console.log(`DIFF vs 58fa965: ${H.length} hunks, +${plus} / -${minus} lines (module ${newText.split('\n').length} lines vs 842)`);
-  t('the module differs from 58fa965 by exactly the pinned diff summary: 55 hunks, +68 / -183 lines (any other edit changes these numbers: review it)', H.length === 55 && plus === 68 && minus === 183, `${H.length} hunks +${plus} -${minus}`);
+  // pt880u RE-PIN (Blake Dec 8 2026: oxblood tokens (--zp-accent -> var(--zp-oxblood), .zp-buy), the trial Join pill (trialLeftLabel / data-trial / tickTrial), the /api/zp-access trial-expiry option). Old pin 55 hunks, +68 / -183.
+  t('the module differs from 58fa965 by exactly the pinned diff summary: 61 hunks, +131 / -187 lines (pt880u re-pin, then t884u: the book-page headings code; any other edit changes these numbers: review it)', H.length === 61 && plus === 131 && minus === 187, `${H.length} hunks +${plus} -${minus}`);
   // the CSS block: only removals for search / saved / sample, plus the quiet Join button rule and the three .zp-bq lines that lost their .zp-q partner
   const cssA = baseText.slice(baseText.indexOf('export const CSS = `'), baseText.indexOf('/* ---------- pure helpers'));
   const cssB = newText.slice(newText.indexOf('export const CSS = `'), newText.indexOf('/* ---------- pure helpers'));
@@ -79,6 +80,15 @@ if (baseText && newText) {
   const removed = ch.flatMap((h) => h.del), added = ch.flatMap((h) => h.add);
   const REMOVABLE = /zp-sample|\.zp-q[,:{ ]|\.zp-q::|\.zp-hint|\.zp-chip|\.zp-mark|\.zp-fav|\.zp-more-note/;
   const CONT = new Set(['  font-family:${UI_FONT};font-size:13px;letter-spacing:.06em;cursor:pointer}', '  font-family:${UI_FONT};font-size:18px;line-height:1;color:var(--zp-dim);cursor:pointer}']);   // the 2nd line of a removed .zp-chip / .zp-fav rule
+  // pt880u RETARGET: five more exact lines are allowed IN, and exactly three baseline lines may go OUT because they were rewritten to the oxblood tokens: the .zp token line (--zp-accent:#b83a28 -> var(--zp-oxblood)),
+  // the .zp-buy rule (color:#fffaf0 -> var(--zp-on-oxblood)) and the .zp-buy:hover rule; plus the two new .zp-joinbtn[data-trial] rules. An added line must be one of those exact strings or the exact rewrite of a removed one.
+  const RETIRED_RE = /^\.zp\{--zp-accent:#b83a28;|^\.zp-buy\{|^\.zp-buy:hover\{/;
+  const REWRITE = (l) => l.replace('.zp{--zp-accent:#b83a28;', '.zp{--zp-accent:var(--zp-oxblood);').replace(/^(\.zp-buy\{.*?)color:#fffaf0;/, '$1color:var(--zp-on-oxblood);');
+  const OXB_ADD = new Set([
+    '.zp-joinbtn[data-trial]{min-height:44px;padding:8px 18px;white-space:nowrap;border-radius:999px;background:var(--zp-oxblood);border-color:var(--zp-oxblood);color:var(--zp-on-oxblood)}',
+    '.zp-joinbtn[data-trial]:hover{background:var(--zp-oxblood-deep);border-color:var(--zp-oxblood-deep)}',
+    '.zp-buy:hover{background:var(--zp-oxblood-deep);border-color:var(--zp-oxblood-deep)}',
+  ]);
   const ALLOWED_ADD = new Set([
     '.zp-joinbtn{margin-left:auto;min-height:32px;padding:3px 12px;background:none;font-size:12px;letter-spacing:.1em;color:var(--zp-dim)}',
     '.zp-bq{display:block;width:100%;margin:0;padding:16px 22px;min-height:58px;color:var(--zp-ink-hi);background:var(--zp-paper);',
@@ -87,9 +97,10 @@ if (baseText && newText) {
     '.zp-nav button:focus-visible,.zp-btn:focus-visible,.zp-card:focus-visible,.zp-credit:focus-visible{outline:2px solid var(--zp-accent);outline-offset:2px}',
   ]);
   t(`the CSS block changed only by removals for search / saved / sample (${removed.length} lines out) and ${added.length} replaced / added lines, every one on the allow list (the Join button rule, the .zp-bq lines, the focus ring line)`,
-    ch.length > 0 && removed.every((l) => REMOVABLE.test(l) || CONT.has(l)) && added.every((l) => ALLOWED_ADD.has(l)),
-    `removed not allowed: ${removed.filter((l) => !(REMOVABLE.test(l) || CONT.has(l))).slice(0, 2).join(' | ')}; added not allowed: ${added.filter((l) => !ALLOWED_ADD.has(l)).slice(0, 2).join(' | ')}`);
-  t('colours, cards, cover thumbs, Books grid, book page, pager CSS lines are untouched (every CSS line that mentions them is identical)', ['.zp{--zp-accent:#b83a28;--zp-bg:#f7f1e6', '.zp-feed-thumb{', '.zp-item{', '.zp-cover{', '.zp-grid{', '.zp-blurb{', '.zp-buy{', '.zp-pager{', '.zp-book-head', '.zp-text{', '.zp-attr{'].every((p) => baseText.split('\n').filter((l) => l.startsWith(p)).every((l) => newText.split('\n').includes(l))));
+    ch.length > 0 && removed.every((l) => REMOVABLE.test(l) || CONT.has(l) || RETIRED_RE.test(l)) && added.every((l) => ALLOWED_ADD.has(l) || OXB_ADD.has(l) || removed.map(REWRITE).includes(l)) && removed.filter((l) => RETIRED_RE.test(l)).length <= 3,
+    `removed not allowed: ${removed.filter((l) => !(REMOVABLE.test(l) || CONT.has(l) || RETIRED_RE.test(l))).slice(0, 2).join(' | ')}; added not allowed: ${added.filter((l) => !(ALLOWED_ADD.has(l) || OXB_ADD.has(l) || removed.map(REWRITE).includes(l))).slice(0, 2).join(' | ')}`);
+  t('colours, cards, cover thumbs, Books grid, book page, pager CSS lines are untouched (every CSS line that mentions them is identical; pt880u: except the two oxblood rewrites below, each EXACTLY the old line with its one colour token swapped)', ['.zp-feed-thumb{', '.zp-item{', '.zp-cover{', '.zp-grid{', '.zp-blurb{', '.zp-pager{', '.zp-book-head', '.zp-text{', '.zp-attr{'].every((p) => baseText.split('\n').filter((l) => l.startsWith(p)).every((l) => newText.split('\n').includes(l)))
+    && baseText.split('\n').filter((l) => l.startsWith('.zp{--zp-accent:#b83a28;--zp-bg:#f7f1e6') || l.startsWith('.zp-buy{')).length === 2 && baseText.split('\n').filter((l) => l.startsWith('.zp{--zp-accent:#b83a28;--zp-bg:#f7f1e6') || l.startsWith('.zp-buy{')).every((l) => newText.split('\n').includes(REWRITE(l)) && REWRITE(l) !== l));
 }
 {
   // jackets + books-meta: byte-identical to the 58fa965 blobs
@@ -197,9 +208,12 @@ if (!M.__err) {
   // static scan: every ${...} that carries data in a render function is esc(...), a number helper or a fixed fragment
   const body = newText.slice(newText.indexOf('/* ---------- render'), newText.indexOf('/** \'#zp/feed\''));
   const exprs = [...body.matchAll(/\$\{((?:[^{}]|\{[^{}]*\})*)\}/g)].map((m) => m[1].trim());
-  const BARE = new Set(['img', 'cls', 'flow', 'id', 'label', 'nav', 'm', 'cardsHtml', 'inner']);   // fixed fragments built from constants (tab ids / labels, sort modes, class flags, finished html), never a data field
+  // pt880u RETARGET (Blake Dec 8: the Join pill counts down): `h` joins the fixed fragments, and ONLY as the whole-hours number of the trial pill (const h = Math.floor(msLeft / 3600000)), a number made by the page, never a data field
+  const BARE = new Set(['img', 'cls', 'flow', 'id', 'label', 'nav', 'm', 'cardsHtml', 'inner', 'h']);   // fixed fragments built from constants (tab ids / labels, sort modes, class flags, finished html), never a data field
+  const hLines = newText.split('\n').filter((l) => /\$\{h\}/.test(l));
+  const hOk = exprs.filter((e) => e === 'h').length === 1 && hLines.length === 1 && /const h = Math\.floor\(msLeft \/ 3600000\)/.test(hLines[0]);
   const unsafe = exprs.filter((e) => /^[\w.]+$/.test(e) && !BARE.has(e));
-  t(`no \${...} in the render functions (${exprs.length} of them) is a bare data field: every bare one is a fixed fragment (${[...BARE].join(', ')})`, exprs.length > 40 && unsafe.length === 0, unsafe.slice(0, 4).join(' || '));
+  t(`no \${...} in the render functions (${exprs.length} of them) is a bare data field: every bare one is a fixed fragment (${[...BARE].join(', ')}; h only as the trial pill's Math.floor hour count, pt880u)`, exprs.length > 40 && unsafe.length === 0 && hOk, unsafe.slice(0, 4).join(' || ') + (hOk ? '' : ' h-not-the-hour-count'));
   const risky = exprs.filter((e) => /\b(?:note|book|b|n)\.(?:text|title|author|blurb|aside|attribution|id|cover|amazon)\b/.test(e) && !/esc\(/.test(e) && !/^(book\.cover|book\.author|book\.title)\s*\?/.test(e) && !/^hue\(/.test(e) && !/^b\.author|^n\.id/.test(e));
   t('no data field (text / title / author / blurb / aside / attribution / id / cover / amazon) is interpolated without esc() in the render functions', risky.length === 0, risky.slice(0, 3).join(' || '));
 }
@@ -223,9 +237,9 @@ const HTML = rd('zp-member/notes/index.html');
   t('run(): the password state is asked FIRST; only state none starts the notebook (no tabs, no library, no chat before the password exists)', iPw > 0 && iNb > iPw && /if \(st\.state !== 'none'\) \{ passwordStep\(st\); return; \}/.test(PAGE_CODE) && /id="zp-app" class="zpa-app" hidden/.test(HTML) && /app\.hidden = false/.test(PAGE_CODE) && PAGE_CODE.indexOf('app.hidden = false') > PAGE_CODE.indexOf('async function startNotebook'));
   t('the password step copy is intact: Enter your email, Create your password, Confirm password, Set / Reset your password; the form markup keeps its ids and new-password autocomplete', /Enter your email/.test(PAGE_CODE) && /Create your password/.test(PAGE_CODE) && /Confirm password/.test(PAGE_CODE) && /Set your password/.test(PAGE_CODE) && /Reset your password/.test(PAGE_CODE) && /id="zpn-pw-confirm"/.test(HTML) && /autocomplete="new-password"/.test(HTML));
   t('the notebook is the ONLY thing the page mounts after the password: mountZunigaPhilosophy from ./app/zuniga-philosophy.js with hash:true; the chat is shared/zp-chat-ui.js mount(host, { header: false, layout: \'bar\' }) through mountAsk (t807u re-target: the layout option added; no chat copy)', /import\('\.\/app\/zuniga-philosophy\.js'\)/.test(PAGE_CODE) && /hash: true/.test(PAGE_CODE) && /import\('\.\.\/\.\.\/shared\/zp-chat-ui\.js'\)\.then\(\(\{ mount \}\) => mount\(host, \{ header: false, layout: 'bar' \}\)\)/.test(PAGE_CODE) && !/zpc-|zp-chat-md|zp-chat-contract/.test(PAGE_CODE));
-  t('Join: set as onJoin only `if (!paid)` (GET /api/zp-session {member:true, kind:member} = paid): the pop-in (shared/zp-join.js) is reachable only from the header button, never a tab', /\/api\/zp-session/.test(PAGE_CODE) && /j\.kind === 'member'/.test(PAGE_CODE) && /if \(!paid\) opts\.onJoin = openJoin;/.test(PAGE_CODE) && PAGE_CODE.indexOf('if (!paid)') < PAGE_CODE.indexOf('mountJoin(') && /\{\s*mount:\s*mountJoin\s*\}/.test(PAGE_CODE) && /mountJoin\(card, \{ after: offer \}\)/.test(PAGE_CODE) && PAGE_CODE.indexOf('textContent = priceOfferLine()') < PAGE_CODE.indexOf('mountJoin('));
+  t('Join: set as onJoin only `if (!paid)` (GET /api/zp-session {member:true, kind:member} = paid): the pop-in (shared/zp-join.js) is reachable only from the header button, never a tab (pt880u: plus opts.trialEndsAt only when the server gave an expiry)', /\/api\/zp-session/.test(PAGE_CODE) && /j\.kind === 'member'/.test(PAGE_CODE) && /if \(!paid\) \{ opts\.onJoin = openJoin; if \(trialEndsAt !== null\) opts\.trialEndsAt = trialEndsAt; \}/.test(PAGE_CODE) && PAGE_CODE.indexOf('if (!paid)') < PAGE_CODE.indexOf('mountJoin(') && /\{\s*mount:\s*mountJoin\s*\}/.test(PAGE_CODE) && /mountJoin\(card, \{ after: offer \}\)/.test(PAGE_CODE) && PAGE_CODE.indexOf('textContent = priceOfferLine()') < PAGE_CODE.indexOf('mountJoin('));
   t('the price line (priceOfferLine) is inside the pop-in only: not in index.html, not in the module; the page types no price and no Join label', /priceOfferLine/.test(PAGE_CODE) && !/priceOfferLine|\$\s?\d|Join (Monthly|Lifetime)/.test(HTML + strip(newText)) && !/Join (Monthly|Lifetime)|\$\s?\d/.test(PAGE_CODE));
-  t('the page fetches exactly: GET /api/zp-session, SIGNIN_PATHS.password (GET + POST), and (through the notebook) PATHS.library; no /api/zp-access line, no localStorage, no location use', [...PAGE_CODE.matchAll(/fetch\(\s*([^,)]+)/g)].map((m) => m[1].trim()).join() === "url,SIGNIN_PATHS.password,'/api/zp-session'" && /postJson\(SIGNIN_PATHS\.password, body\)/.test(PAGE_CODE) && !/localStorage|sessionStorage|location\.(search|hash|href)/.test(PAGE_CODE) && !/\/api\/zp-access/.test(PAGE_CODE));
+  t('the page fetches exactly: GET /api/zp-session, SIGNIN_PATHS.password (GET + POST), and (through the notebook) PATHS.library; pt880u: and ONE read GET /api/zp-access (the trial expiry, only when /api/zp-session gave none: no body, no write), no localStorage, no location use', [...PAGE_CODE.matchAll(/fetch\(\s*([^,)]+)/g)].map((m) => m[1].trim()).join() === "url,SIGNIN_PATHS.password,'/api/zp-session','/api/zp-access'" && /postJson\(SIGNIN_PATHS\.password, body\)/.test(PAGE_CODE) && !/localStorage|sessionStorage|location\.(search|hash|href)/.test(PAGE_CODE) && (PAGE_CODE.match(/\/api\/zp-access/g) || []).length === 1 && /fetch\('\/api\/zp-access', \{ cache: 'no-store', credentials: 'same-origin' \}\)/.test(PAGE_CODE) && !/zp-access'[^)]*(method|body)/.test(PAGE_CODE));
   t('no window.__* / globalThis.__* global in the page glue', !/window\.__|globalThis\.__/.test(PAGE_CODE + HTML));
 }
 
@@ -326,7 +340,7 @@ if (!M.__err) {
   const rules = parseCSS(css);
   t('t459u: cascade: the module CSS parsed into font rules', rules.length > 20);
   const bodyStrings = new Set();
-  for (const b of lib.books) { if (b.blurb) bodyStrings.add(b.blurb.trim()); for (const n of b.notes) { bodyStrings.add(n.text.trim()); if (n.aside) bodyStrings.add(n.aside.trim()); if (n.attribution) bodyStrings.add('— ' + n.attribution.trim()); } }
+  for (const b of lib.books) { if (b.blurb) bodyStrings.add(b.blurb.trim()); for (const n of b.notes) { bodyStrings.add(n.text.trim()); if (n.session && n.session.label) bodyStrings.add(n.session.label.trim()); /* t884u RETARGET: a session label that is not a place/date (not in HIDDEN_SESSION_LABELS) is now one of his own note lines, a normal Times quote card, not a .zp-session heading */ if (n.aside) bodyStrings.add(n.aside.trim()); if (n.attribution) bodyStrings.add('— ' + n.attribution.trim()); } }
   const tb = lib.books[1];
   const VIEWS_HTML = { 'feed': M.renderFeed(M.renderFeedCards(items.slice(0, 40))), 'books grid A-Z': M.renderBooks(lib, { sort: 'title', layout: 'grid', bq: '' }), 'books list by author, no match': M.renderBooks(lib, { sort: 'author', layout: 'list', bq: 'zzz' }), 'book page (blurb, aside, attribution, starred, session)': M.renderBook(lib, tb), 'book page, first book': M.renderBook(lib, lib.books[0]), 'book missing': M.renderBook(lib, undefined) };
   for (const [name, inner] of Object.entries(VIEWS_HTML)) {
@@ -348,7 +362,12 @@ if (!M.__err) {
   const zpRule = (css.match(/\.zp\{[^}]*\}/) || [''])[0];
   const decl = (rule, prop) => { const mm = new RegExp('(?:^|[;{])\\s*' + prop.replace(/[-]/g, '\\-') + ':([^;}]*)').exec(rule); return mm ? mm[1].trim() : ''; };
   const resolve = (v) => { const mm = /^var\((--[\w-]+)\)$/.exec(v); return mm ? decl(zpRule, mm[1]) : v; };
-  const bg = rgbOf(resolve(decl(zpRule, 'background'))), ink = rgbOf(resolve(decl(zpRule, 'color'))), accent = rgbOf(decl(zpRule, '--zp-accent'));
+  const bg = rgbOf(resolve(decl(zpRule, 'background'))), ink = rgbOf(resolve(decl(zpRule, 'color'))), accentRaw = decl(zpRule, '--zp-accent');
+  // pt880u RETARGET (Blake Dec 8: oxblood on cream): --zp-accent is var(--zp-oxblood); the oxblood is read from its one owner (shared/zp-theme.js themeFor('pay').color.oxblood) and must be the value the page's static token node installs
+  const TH0 = await imp('shared/zp-theme.js');
+  const oxHex = !TH0.__err ? TH0.themeFor('pay').color.oxblood : '';
+  const accentVia = accentRaw === 'var(--zp-oxblood)' && /^#[0-9a-f]{6}$/i.test(oxHex) && HTML.includes('--zp-oxblood:' + oxHex + ';');
+  const accent = accentVia ? rgbOf(oxHex) : rgbOf(accentRaw);
   t('t463u: the notebook background is a light warm cream (#f7f1e6), the ink is dark (>= 10:1), the accent reads on cream (>= 4.5:1)', !!bg && lum(bg) > 0.8 && bg[0] >= bg[1] && bg[1] >= bg[2] && bg[2] < 255 && !!ink && lum(ink) < 0.06 && ratio(bg, ink) >= 10 && !!accent && ratio(bg, accent) >= 4.5 && /--zp-bg:#f7f1e6/.test(zpRule));
   t('t463u: no old dark colours (#120c0e, #f1e9e6, their rgba forms) in the module, the page css, index.html', !/#120c0e|#f1e9e6|#f4ecea|rgba\(\s*18\s*,\s*12\s*,\s*14|rgba\(\s*241\s*,\s*233\s*,\s*230/i.test(css + src + appCss + page));
   const pbg = rgbOf((/html \{[^}]*background:\s*([^;}]+)/.exec(appCss) || [])[1]), bbg = rgbOf((/body \{[^}]*background:\s*([^;}]+)/.exec(appCss) || [])[1]), pink = rgbOf((/body \{[^}]*[;{ ]color:\s*([^;}]+)/.exec(appCss) || [])[1]);
@@ -469,7 +488,8 @@ section('9. t807u: Feed first, and the Ask bar (one central bar, a swipe row of 
     // Blake OK 11:14 AM ET Dec 5 2026 (t839u): chat gate hook wired to shared/zp-chat-member.js (one import + MEMBERSHIP_CHECK = memberAllowed). Any further edit fails until re-pinned.
     'shared/zp-chat-gate.js': 'c693424f0071b4cb353dc062f3eb1a4746a0d4216b02aee3bf299fbdd8f270c3',
     // Blake OK 11:14 AM ET Dec 5 2026 (t837u option B1): the sign-in form imports + calls the one password eye (shared/zp-password-toggle.js). Any further edit fails until re-pinned.
-    'shared/zp-signin-form.js': 'ce002b54ec3d3aebb53e1130159c5a7003dc7ad8f00e3459422364f4d5611da5',
+    // pt880u RE-PIN (Blake Dec 8 2026: the sign-in form's primary button text reads --zp-on-button, the oxblood button tokens): was ce002b54ec3d3aebb53e1130159c5a7003dc7ad8f00e3459422364f4d5611da5.
+    'shared/zp-signin-form.js': 'e4b088fe48fee74d6cff4902b2c99af8f359e1b7069d2edeefd6e0820bd11c1b',
   };
   const rebasedNames = Object.keys(REBASED);
   const shaOf = (f) => { try { return crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, f))).digest('hex'); } catch (_) { return 'missing'; } };
@@ -500,7 +520,10 @@ section('9. t807u: Feed first, and the Ask bar (one central bar, a swipe row of 
   t('t808u marquee: the duplicate chips are aria-hidden and tabindex -1, hidden by css under prefers-reduced-motion, and scroll-snap is off while the loop runs', /aria-hidden', 'true'/.test(code) && /'tabindex', '-1'/.test(code) && /\.zpc-chips \.zpc-chip--dup\s*\{\s*display:\s*none/.test(barCode) && /\.zpc-chips\[data-marquee='on'\]\s*\{\s*scroll-snap-type:\s*none/.test(barCode));
   t('t820u grain: shared/zp-chat-ui.css does not hide the paper grain on the bar layout (no display none / opacity 0 / content none on .zpc--bar::after; it only pins position: fixed so the bleed cannot widen the page) and .zpc::after still draws it (multiply, --zp-grain-opacity, pointer-events none, zpc-grain)', !/\.zpc--bar::after\s*\{[^}]*(?:display:\s*none|opacity:\s*0\b|content:\s*none)/.test(rd('shared/zp-chat-ui.css')) && /\.zpc::after\s*\{[^}]*pointer-events:\s*none[^}]*mix-blend-mode:\s*multiply[^}]*var\(--zp-grain-opacity\)[^}]*zpc-grain/.test(rd('shared/zp-chat-ui.css')));
   const APPCSS = rd(APP + '/zp-app.css');
-  t('page css (zp-app.css): the Ask look is the notebook cream (the chat tokens remapped: no gold, no dark), Zuniga Mission pills for the chips and Ask button, Times for the typed text', /\.zp-ask \.zpc \{[^}]*--zpc-card: #fffaf0[^}]*--zpc-gold: #b83a28/.test(APPCSS) && /\.zpc--bar \.zpc-chip \{[^}]*border-radius: 999px[^}]*'Zuniga Mission'/.test(APPCSS) && /\.zpc--bar \.zpc-input \{[^}]*'Times New Roman'/.test(APPCSS) && !/#ffc04d|#7a5810|#1d1a16|gold-fill/i.test(APPCSS.replace(/\/\*[\s\S]*?\*\//g, '')));
+  // pt880u RETARGET (Blake Dec 8: oxblood on cream): the Ask look's accent was the typed hex #b83a28; it is now var(--zp-oxblood) (and the ink var(--zp-oxblood-deep)),
+  // whose values are read from the one owner shared/zp-theme.js themeFor('pay').color (still exactly #b83a28 / #9c2f20, so the look is the same colour).
+  const OX_ASK = await imp('shared/zp-theme.js').then((m) => (m.__err ? {} : m.themeFor('pay').color));
+  t('page css (zp-app.css): the Ask look is the notebook cream (the chat tokens remapped: no gold, no dark), Zuniga Mission pills for the chips and Ask button, Times for the typed text', /\.zp-ask \.zpc \{[^}]*--zpc-card: #fffaf0[^}]*--zpc-gold: var\(--zp-oxblood\);[^}]*--zpc-gold-ink: var\(--zp-oxblood-deep\)/.test(APPCSS) && OX_ASK.oxblood === '#b83a28' && OX_ASK.oxbloodDeep === '#9c2f20' && /\.zpc--bar \.zpc-chip \{[^}]*border-radius: 999px[^}]*'Zuniga Mission'/.test(APPCSS) && /\.zpc--bar \.zpc-input \{[^}]*'Times New Roman'/.test(APPCSS) && !/#ffc04d|#7a5810|#1d1a16|gold-fill/i.test(APPCSS.replace(/\/\*[\s\S]*?\*\//g, '')));
 }
 
 console.log(`\n${fails === 0 ? 'PASS' : 'FAIL'} proof-zp-members-app: ${count - fails}/${count} rows${fails ? ', ' + fails + ' failing' : ''}`);

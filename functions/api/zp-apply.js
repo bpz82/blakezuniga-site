@@ -13,7 +13,7 @@
  *
  * NOT BUILT (TODO list, in the order they must land; each is a separate reviewed step):
  *   - verifyMx: Cloudflare DNS-over-HTTPS MX lookup for the email domain, before any send (fail closed: no MX = reject)
- *   - store the application (D1 or KV), with the consent text and the time. Until then a sent application is kept nowhere else.
+ *   (DONE Dec 6 2026: the application is stored, shared/zp-applications.js; the owner is told and approves from functions/api/zp-approve.js)
  *   - per-IP rate limit and Turnstile
  *   - single-use access-token store (the token is stateless today: see shared/zp-access-token.js)
  *   - SMS consent logging with timestamp and IP
@@ -21,7 +21,9 @@
 import { validateSubmission, VALIDATION_MESSAGES, ZP_APPLY_LIMITS } from '../../shared/zp-apply-validate.js';
 import { checkEmail } from '../../shared/zp-email-check.js';
 import { ZP_MAIL } from '../../shared/zp-mail.js';
-import { sendReady, loadTemplateFromAssets, deliverApplicationReceived } from '../../shared/zp-deliver.js';
+import { highlightQuote } from '../_lib/zp-highlight-alt.js';
+import { sendReady, loadTemplateFromAssets, deliverApplicationReceived, deliverOwnerNotice } from '../../shared/zp-deliver.js';
+import { saveApplication } from '../../shared/zp-applications.js';
 import { TEMPLATE_PATH } from '../../emails/zp-application-received.render.mjs';
 
 // The stub flag. true = mocked success, nothing else (only read when sending is off). false = 501 (not wired, only when sending is off). Pop out by leaving this true.
@@ -107,18 +109,28 @@ async function handlePost(request, env) {
   // SENDING ON but the key or the token secret is missing: fail closed (no store exists, so a 200 would lose the application).
   if (!sendReady(env)) return reply(503, { ok: false, error: COPY.tryAgain });
 
-  // SENDING ON: Email 1, 'application received' (pt836u), for THIS applicant (the typo guard already ran above; the sender checks it again).
-  // The 24-hour access email is NOT sent here: it goes out only through the admin invite / CLI (deliverEmail).
-  // Still not built: the store (D1 or KV) of the application. verifyMx is not called yet.
-  const template = await loadTemplateFromAssets(env, new URL(request.url).origin, TEMPLATE_PATH);
+  // SENDING ON: (1) store the application FIRST (shared/zp-applications.js; a store that is not durable or fails = 503 and NO email: the application
+  // must not be lost), (2) Email 1, 'application received' (pt836u) to the applicant, (3) the owner notice with the approve link (Blake Dec 6 2026).
+  // The owner notice failing never reaches the applicant (still 200; one count line in the log, no address). Email 1 failing is the same 503 as before
+  // (the record stays 'pending'). The 24-hour access email is retired: Email 2 goes out only from the owner's Approve (functions/api/zp-approve.js).
+  // verifyMx is not called yet.
+  const siteOrigin = url.origin;
+  const template = await loadTemplateFromAssets(env, siteOrigin, TEMPLATE_PATH);
   if (!template) return reply(503, { ok: false, error: COPY.tryAgain });
   const v = result.values;
+  const now = Math.floor(Date.now() / 1000);
+  const saved = await saveApplication(env, v, now);
+  if (!saved.ok) return reply(503, { ok: false, error: COPY.tryAgain });
   const out = await deliverApplicationReceived({
     applicant: { email: v.email, name: v.name || '' },
     env,
     template,
+    highlightText: await highlightQuote(),   // pt880u: the quote for the img alt, from the PRIVATE library (never in a site file)
   });
   if (!out.ok) return reply(503, { ok: false, error: COPY.tryAgain });
+  const application = { id: saved.id, name: v.name, email: v.email, phone: v.phone, paragraph: v.paragraph, createdAt: new Date(now * 1000).toISOString() };
+  const notice = await deliverOwnerNotice({ application, env, origin: siteOrigin, now });
+  if (!notice.ok) console.warn('zp-apply: owner notice not sent (1)');
   return reply(200, { ok: true, message: COPY.mocked });
 }
 

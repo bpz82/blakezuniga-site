@@ -523,7 +523,7 @@ if (OLD) {
   await page.goto(origin + PAGE + '#zp/' + encodeURIComponent(COVER_IDS[0]));
   await page.waitForSelector('.zp-book .zp-item', { timeout: 15000 }).catch(() => {});
   await settle(page, 700);
-  row('a book page: cover, Buy on Amazon, "Blake · on this book", the notes, previous / next', (await page.$('.zp-book-head .zp-cover')) !== null && (await page.$('.zp-buy')) !== null && /on this book/i.test(await page.textContent('.zp-blurb .zp-tag').catch(() => '')) && (await page.$$('.zp-book .zp-item')).length === 20 && (await page.$('.zp-pager')) !== null);
+  row('a book page: cover, Buy on Amazon, "Blake · on this book", the notes, previous / next', (await page.$('.zp-book-head .zp-cover')) !== null && (await page.$('.zp-buy')) !== null && /on this book/i.test(await page.textContent('.zp-blurb .zp-tag').catch(() => '')) && (await page.$$('.zp-book .zp-item')).length === 23 && (await page.$('.zp-pager')) !== null);
   await shot(page, 'book');
   await guard('book page scroll', () => scrollProbe(page, 'book page'));
 

@@ -534,9 +534,9 @@ body.zpc-page > main {
   font-family: var(--zpc-ui);
   font-size: 17px;
   letter-spacing: 0.06em;
-  color: var(--zp-on-gold);
+  color: var(--zp-on-button);
   background: var(--zp-submit-bg);
-  border: 1px solid var(--zpc-gold);
+  border: 1px solid var(--zp-submit-border);
   border-radius: 999px;
   cursor: pointer;
   touch-action: manipulation;
@@ -638,6 +638,23 @@ body.zpc-page > main {
 .zpc-panel--bar[data-bar='open'] .zpc-form,
 .zpc-panel--bar[data-bar='talk'] .zpc-form {
   transform: scale(1);
+}
+/* pt868u (Blake Dec 7): after the first question the bar is pinned to the BOTTOM of the viewport so it stays reachable while the reader scrolls down
+   through the answers. Same pill, centred in the page column (the 760px column minus the page gutter). The privacy line and the Beta mark stay in the
+   flow under the answers; the Beta mark (the last thing in the page) carries the room for the bar so nothing is hidden behind it. */
+.zpc-panel--bar[data-bar='talk'] .zpc-form {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: env(safe-area-inset-bottom, 0px);
+  z-index: 20;
+  box-sizing: border-box;
+  width: calc(100% - 36px);
+  max-width: 724px;
+  margin: 0 auto;
+}
+.zpc-panel--bar[data-bar='talk'] ~ .zpc-beta {
+  margin-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
 }
 .zpc--bar .zpc-form:focus-within {
   border-color: var(--zpc-gold);

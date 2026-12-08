@@ -68,7 +68,9 @@ t('contact: blake@blakezuniga.com is typed only in shared/zp-chat-persona.js', m
 
 // theme pin
 const sha = crypto.createHash('sha256').update(fs.readFileSync(path.join(root, 'shared/zp-theme.js'))).digest('hex');
-t('theme: shared/zp-theme.js sha256 is the pinned 78ac70fc...', sha === '78ac70fcf52a088cd5a862705e6ad6875c4976032e2c0e3333e3f093e434ed21', sha);
+// pt880u RE-PIN (Blake Dec 8 2026: the oxblood tokens move into shared/zp-theme.js). Old pin 78ac70fcf52a088cd5a862705e6ad6875c4976032e2c0e3333e3f093e434ed21.
+// pt880u r4 RE-PIN 2cae607f -> 298cd8cf: shared/zp-theme.js gained the submitBorder token (--zp-submit-border; dark = GOLD, cream = OXBLOOD) for the send button border.
+t('theme: shared/zp-theme.js sha256 is the pinned 298cd8cf... (pt880u oxblood tokens + submitBorder, r4)', sha === '298cd8cf551c6d6d270894af94e2bbc2657f6b84bf2f5da7d3f9afd9cb7938ac', sha);
 
 // no merge markers in tracked source
 const MARK = /^(<<<<<<<|=======|>>>>>>>)( |$)/m;

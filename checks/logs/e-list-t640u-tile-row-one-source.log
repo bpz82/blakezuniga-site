@@ -1,0 +1,25 @@
+     served root /workspace/website/preview-zp-funnel
+ok   S. index.html imports rowLayout from './apps-row.js' exactly once, no other apps-row.js specifier — imports 1, specifiers 1
+ok   S. amp11WidgetRow calls rowLayout(
+ok   S. no row maths of its own in index.html
+ok   S. rowLayout defined only in apps-row.js (no second copy) — apps-row.js
+ok   Playwright available; served apps-row.js exports rowLayout
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+browserType.launch: Executable doesn't exist at /tmp/xdg-cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell
+╔════════════════════════════════════════════════════════════╗
+║ Looks like Playwright was just installed or updated.       ║
+║ Please run the following command to download new browsers: ║
+║                                                            ║
+║     npx playwright install                                 ║
+║                                                            ║
+║ <3 Playwright Team                                         ║
+╚════════════════════════════════════════════════════════════╝
+    at /workspace/website/preview-zp-funnel/checks/t640u-tile-row-one-source.mjs:165:37 {
+  log: [],
+  name: 'Error'
+}
+
+Node.js v24.22.1

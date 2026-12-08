@@ -6,7 +6,8 @@
  * Zuniga Mission ONLY on the title / success heading, everything else 'Times New Roman'), the typo + TLD check from
  * shared/zp-email-check.js, the field rules and limits (name required, paragraph minimum) from shared/zp-apply-validate.js. The modal title is the page's own button
  * text; the gold submit button says COPY.submit (t733u: Submit Application, no longer the cover button's text). t733u: NO offer or price
- * line anywhere in this form (the offer is first shown on the notes page and in the email, after the email address is given).
+ * line anywhere in this form. pt880u (Blake Dec 8, REVERSES that): ONE small price line sits directly under the consent line (COPY.priceLine, numbers
+ * read from shared/zp-access-prices.js ZP_PRICE and shared/zp-access-offer.js ZP_OFFER), in the same .zpa-consent style.
  *
  * POP IN / OUT: ZP_APPLY.enabled (below). false => mount() adds NO listener and returns null, so the button does nothing, exactly as
  * before t715u. zuniga-philosophy/zp-landing.js has ONE mount line (import + mount(document)), caught like the gold-title mount.
@@ -21,6 +22,8 @@ import { checkEmail } from './zp-email-check.js';
 import { validateSubmission, VALIDATION_MESSAGES, HONEYPOT_FIELD, ZP_APPLY_LIMITS } from './zp-apply-validate.js';
 import { themeBlock } from './zp-theme.js';
 import { firstName, PERSONALIZE } from './zp-email-personalize.js';
+import { ZP_PRICE } from './zp-access-prices.js';   // pt880u: the numbers come from the owners, never retyped here
+import { ZP_OFFER } from './zp-access-offer.js';
 
 // THE pop-in flag and the wiring. enabled=false: the page's Apply button does nothing (no listener is added).
 export const ZP_APPLY = Object.freeze({
@@ -36,13 +39,15 @@ const COPY = Object.freeze({
   // t733u (Blake 6:54 AM ET, final wording): covers phone AND email, sits under the gold submit button, small. NOTE: the first text we ever
   // send MUST itself include STOP opt-out wording (e.g. "Reply STOP to opt out"); that belongs to the send path, not to this form.
   consent: 'By entering your number and email you agree to receive occasional texts and emails from blakezuniga.com. Msg & data rates may apply.',
+  // pt880u (Blake Dec 8): the price line under the consent line. Numbers from the owners: ZP_PRICE.monthlyUsd / lifetimeUsd, ZP_OFFER.trialHours.
+  priceLine: `$${ZP_PRICE.monthlyUsd} a month or $${ZP_PRICE.lifetimeUsd} for life. Approved applicants get ${ZP_OFFER.trialHours} hours free first.`,
   emailLabel: 'Email',
   nameLabel: 'Name',
   paragraphLabel: 'In a paragraph or so, describe why you think this would be useful to you.',
   didYouMean: (s) => `Did you mean ${s}?`,
   useSuggestion: (s) => `Use ${s}`,
   submit: 'Submit Application',   // t733u: the ONE owner of the gold button label (the cover button keeps its own label in zp-fit.js)
-  count: (n, min) => `${n} / ${min}`,   // live paragraph counter (the minimum comes from ZP_APPLY_LIMITS.paragraphMin)
+  count: (n, min) => `${n} / ${min} minimum`,   // live paragraph counter (the minimum comes from ZP_APPLY_LIMITS.paragraphMin)
   close: 'Close',
   sending: 'Sending…',
   invalid: 'Please fix the highlighted fields.',
@@ -279,8 +284,9 @@ function createController(doc, trigger) {
     const formErr = h(doc, 'p', { class: 'zpa-form-err', 'aria-live': 'polite' });
     const submit = h(doc, 'button', { type: 'submit', class: 'zpa-submit', text: COPY.submit, disabled: true });
     const consent = h(doc, 'p', { class: 'zpa-consent', id: 'zpa-consent', text: COPY.consent });
+    const priceLine = h(doc, 'p', { class: 'zpa-consent', id: 'zpa-price', text: COPY.priceLine });   // same class = same font, size, colour, alignment
     const form = h(doc, 'form', { class: 'zpa-form', novalidate: true, autocomplete: 'on' }, [
-      phone.wrap, email.wrap, name.wrap, paragraph.wrap, hp, formErr, submit, consent,
+      phone.wrap, email.wrap, name.wrap, paragraph.wrap, hp, formErr, submit, consent, priceLine,
     ]);
     form.addEventListener('submit', onSubmit);
     form.addEventListener('input', () => { refreshCount(); refreshSubmit(); });

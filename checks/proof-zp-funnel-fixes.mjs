@@ -189,8 +189,15 @@ else {
     }
     return [...seen];
   })();
-  t('form closure (cover dynamic import) is only apply-form, apply-validate, email-check, theme, email-personalize: no mail, pay or price module', closure.every((f) => /^shared\/zp-(apply-form|apply-validate|email-check|theme|email-personalize)\.js$/.test(f)), closure.join(', '));
-  t('form closure holds no pay route and no price string', !/zp-pay|\/api\/zp-pay|zp-access-prices|\$\d|checkout/i.test(stripCode(closure.map(rd).join('\n'))));
+  // pt880u RETARGET (Blake Dec 8: ONE price line in the apply form, numbers read from ZP_PRICE / ZP_OFFER): the closure is now EXACTLY these 10 files (the old 5 plus the price owner chain
+  // zp-access-prices -> zp-access-offer + zp-pay-config -> zp-mail -> zp-origin). Any other file in the closure still fails. The form must still not import zp-join, the checkout or any sender.
+  const OWNERS = ['shared/zp-access-prices.js', 'shared/zp-access-offer.js', 'shared/zp-pay-config.js', 'shared/zp-mail.js', 'shared/zp-origin.js'];
+  const WANT = ['shared/zp-apply-form.js', 'shared/zp-apply-validate.js', 'shared/zp-email-check.js', 'shared/zp-theme.js', 'shared/zp-email-personalize.js', ...OWNERS].sort();
+  t('form closure (cover dynamic import) is exactly apply-form, apply-validate, email-check, theme, email-personalize and the price owner chain (zp-access-prices, zp-access-offer, zp-pay-config, zp-mail, zp-origin; pt880u): no zp-join, no sender, nothing else', closure.slice().sort().join() === WANT.join() && !closure.some((f) => /zp-join|zp-deliver|zp-checkout/.test(f)), closure.join(', '));
+  const PAYRE = /zp-pay|\/api\/zp-pay|zp-access-prices|\$\d|checkout/i;
+  const noOwners = closure.filter((f) => f !== 'shared/zp-apply-form.js' && !OWNERS.includes(f));
+  const formCode = stripCode(rd('shared/zp-apply-form.js')).replace(/from\s+'\.\/zp-access-prices\.js'/, '');
+  t('form closure holds no pay route and no price string outside the price owner chain (pt880u): the four other files and the form itself (its one zp-access-prices import and its priceLine statement aside) match no pay / price / checkout pattern', noOwners.length === 4 && !PAYRE.test(stripCode(noOwners.map(rd).join('\n'))) && !PAYRE.test(formCode.split('\n').filter((l) => !/^\s*priceLine:/.test(l)).join('\n')));
 }
 
 // ================================================================ (3) font
@@ -279,7 +286,12 @@ else {
   t('Email 1 module exports TEMPLATE_PATH = /emails/zp-application-received (the clean URL of the html)', !R1.__err && R1.TEMPLATE_PATH === '/emails/zp-application-received' && fs.existsSync(rel(TPL_FILE)));
   let diff = 'x';
   try { diff = execFileSync('git', ['-C', root, 'diff', '--stat', '--', 'functions/api/zp-invite.js', 'tools/zp-invite.mjs', 'shared/zp-mail.js', 'shared/zp-pay-config.js', 'functions/_middleware.js', 'shared/zp-routes.js'], { encoding: 'utf8' }).trim(); } catch (_) { /* not a git root */ }
-  t('zp-invite.js, tools/zp-invite.mjs, zp-mail.js, zp-pay-config.js, _middleware.js, zp-routes.js: git diff empty', diff === '', diff);
+  // pt880u RETARGET: shared/zp-mail.js is INTENTIONALLY edited (replyTo / scheduledAt / cancelScheduled); it is pinned by the same sha256 as proof-zp-email2 instead of "git diff empty". The other five stay git-diff-empty.
+  const MAIL_SHA = 'd565f779b4c6ce5cd13b1b6794ad514b3b20f25b63a96ec20cb6c6fea7ccec79';
+  let diff5 = 'x';
+  try { diff5 = execFileSync('git', ['-C', root, 'diff', '--stat', '--', 'functions/api/zp-invite.js', 'tools/zp-invite.mjs', 'shared/zp-pay-config.js', 'functions/_middleware.js', 'shared/zp-routes.js'], { encoding: 'utf8' }).trim(); } catch (_) { /* not a git root */ }
+  const mailSha = crypto.createHash('sha256').update(fs.readFileSync(rel('shared/zp-mail.js'))).digest('hex');
+  t('zp-invite.js, tools/zp-invite.mjs, zp-pay-config.js, _middleware.js, zp-routes.js: git diff empty; zp-mail.js (pt880u: replyTo / scheduledAt / cancelScheduled added) matches its sha256 pin', diff5 === '' && mailSha === MAIL_SHA, diff5 + ' ' + mailSha);
   t('zp-invite and the CLI still send through deliverEmail / deliverInvites', /deliverEmail|deliverInvites/.test(rd('functions/api/zp-invite.js')) && /deliverInvites|deliverEmail/.test(rd('tools/zp-invite.mjs')));
 }
 
