@@ -40,9 +40,9 @@ const M = {
   CHAT: await imp('functions/api/zp-chat.js'), SUG: await imp('functions/api/zp-chat-suggest.js'), GATE: await imp('functions/zp-member/_middleware.js'),
   AG: await imp('shared/zp-accept-gate.js'), ACC: await imp('shared/zp-access-token.js'), CFG: await imp('shared/zp-pay-config.js'), SI: await imp('shared/zp-signin.js'),
   STORE: await imp('shared/zp-member-store.js'), MAIL: await imp('shared/zp-mail.js'), MEM: await imp('shared/zp-membership.js'), MOCK: await imp('shared/zp-pay-provider-mock.js'),
-  TOKA: await imp('shared/zp-approve-token.js'), APPS: await imp('shared/zp-applications.js'),
+  TOKA: await imp('shared/zp-approve-token.js'), APPS: await imp('shared/zp-applications.js'), ZO: await imp('shared/zp-origin.js'),
 };
-const NEEDED = ['APPLY', 'PW', 'SIGNIN', 'LINK', 'CHECKOUT', 'PAY', 'MOCKPAY', 'CLAIM', 'HOOK', 'ACCESS', 'INVITE', 'NOTES', 'LIB', 'SESSION', 'CHAT', 'GATE', 'AG', 'ACC', 'CFG', 'SI', 'STORE', 'MAIL', 'MEM', 'MOCK'];
+const NEEDED = ['ZO', 'APPLY', 'PW', 'SIGNIN', 'LINK', 'CHECKOUT', 'PAY', 'MOCKPAY', 'CLAIM', 'HOOK', 'ACCESS', 'INVITE', 'NOTES', 'LIB', 'SESSION', 'CHAT', 'GATE', 'AG', 'ACC', 'CFG', 'SI', 'STORE', 'MAIL', 'MEM', 'MOCK'];
 for (const k of NEEDED) if (M[k].__err) t(`module ${k} imports`, false, String(M[k].__err.message).split('\n')[0]);
 const HAVE_APPROVE = ![M.APPROVE, M.TOKA, M.APPS].some((m) => m.__err);   // false on a tree without the approve build (HEAD 391df97): the positive rows then fail, the negative rows still run
 const READY = NEEDED.every((k) => !M[k].__err);
@@ -54,7 +54,9 @@ const E2_SUBJ = 'You’re Approved for Zuniga Philosophy', TE_SUBJ = 'Your Zunig
 const e2Of = (cs) => cs.filter((c) => c.body && c.body.subject === E2_SUBJ);
 const teOf = (cs) => cs.filter((c) => c.body && c.body.subject === TE_SUBJ && typeof c.body.scheduled_at === 'string');
 const OWNER = 'bpz82bear@gmail.com';
-const ORIGIN = 'https://bz-zp-test.pages.dev';
+// t888u RE-TARGET (Blake OK 5:33 PM ET Dec 8 2026): the fixture request origin was https://bz-zp-test.pages.dev, no longer an allowed link / pay origin on the production tip (Email 2 links fell back to the preview alias; the pay return origin was refused 403). Now the allowed production origin, read from its one owner (shared/zp-origin.js), not retyped.
+const ORIGIN = M.ZO.ZP_ORIGIN;
+const ORIGIN_HOST = new URL(ORIGIN).host;   // the host the fixture requests carry (the token / sign-in host: values below)
 const GOOD = { phone: '(555) 123-4567', email: 'Alex.Doe@Example.com', name: 'Alex Doe', paragraph: 'I have read every note twice and want the whole library. xxxxxxxxxx' };
 const TOKEN_SECRET = 'proof-noentry-token-secret-0123456789abcdef-NOT-REAL';
 const APPROVE_SECRET = 'proof-noentry-approve-secret-0123456789abcdef-NOT-REAL';
@@ -225,7 +227,7 @@ async function scenario(mode) {
   add('tampered pay (plan swapped)', await retarget(await payTok('monthly', TOKEN_SECRET), { pl: 'lifetime' }));
   add('tampered access (kind swapped to member)', await retarget(await ACCT('access', TOKEN_SECRET), { k: 'member' }));
   // a membership token signed with the wrong secret, and one for a plan the attacker never paid
-  try { add('member token wrong secret', await M.MEM.issueAccessToken({ ...env, ZP_TOKEN_SECRET: OTHER }, { kind: 'member', plan: 'monthly', email: EM, sub: 'cus_x', host: 'bz-zp-test.pages.dev' })); } catch (_) { /* */ }
+  try { add('member token wrong secret', await M.MEM.issueAccessToken({ ...env, ZP_TOKEN_SECRET: OTHER }, { kind: 'member', plan: 'monthly', email: EM, sub: 'cus_x', host: ORIGIN_HOST })); } catch (_) { /* */ }
   const approveAsCred = HAVE_APPROVE && approveTok ? [{ label: 'THE VALID APPROVE TOKEN (as an access / pay / member credential)', v: approveTok }] : [];
   const allCreds = [...tokens, ...approveAsCred];
   t(`${L} credential set built: ${allCreds.length} values (guesses, Email 1 contents, forged HMAC, other secret, expired, tampered, the valid approve token itself)`, allCreds.length >= 40, String(allCreds.length));
@@ -327,7 +329,7 @@ async function scenario(mode) {
     t(`${L} c3 /api/zp-signin-link for the applicant -> the SAME generic 200 as an unknown address, ZERO provider calls (no mail, no planned link), no cookie`, l.status === 200 && l.json.ok === true && l.text === l2.text && l.setCookies.length === 0 && since(m1).length === 0, `${l.status} calls=${since(m1).length}`);
     const plan = await M.SI.requestLink({ body: { email: EM }, ip: '203.0.113.5', env });
     t(`${L} c4 requestLink (the decision itself) plans NO link for the applicant: plan null, 200`, plan.status === 200 && plan.plan === null, JSON.stringify({ s: plan.status, p: plan.plan }));
-    const rl = await M.SI.signIn({ body: { email: EM, password: 'a long enough funnel password' }, ip: '203.0.113.6', env, host: 'bz-zp-test.pages.dev' });
+    const rl = await M.SI.signIn({ body: { email: EM, password: 'a long enough funnel password' }, ip: '203.0.113.6', env, host: ORIGIN_HOST });
     t(`${L} c5 signIn (the decision itself) -> 401, no session descriptor`, rl.status === 401 && (rl.sessions || []).length === 0);
     // the signin redeem on the gate with forged ?s=
     const sr = await gate('/zp-member/notes/?s=' + encodeURIComponent(tokens.find((x) => x.label === 'other-secret signin').v), env);

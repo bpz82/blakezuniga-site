@@ -1,0 +1,300 @@
+
+--- 1. shared/zp-theme.js (the one owner): surface map, dark + light token sets, fonts
+ok   shared/zp-theme.js exists
+ok   zp-theme.js imports in Node (pure ESM, no DOM at import)
+ok   ZP_THEME, .font, .surfaces, .themes are frozen
+ok   surfaces is exactly { landing: dark, apply: dark, welcome: light, email: light, chat: light, pay: light }  [{"landing":"dark","apply":"dark","welcome":"light","email":"light","chat":"light","pay":"light"}]
+ok   font.title is exactly 'Zuniga Mission', 'Times New Roman', Times, serif  ['Zuniga Mission', 'Times New Roman', Times, serif]
+ok   font.body is exactly 'Times New Roman', Times, serif  ['Times New Roman', Times, serif]
+ok   font.titleFamily is 'Zuniga Mission' and font.title is derived from it
+ok   both themes exist (dark, light) with the SAME token keys (color, mix, blob)  [paper,paperRaised,ink,inkStrong,formInk,inkSoft,inkMuted,rule,goldFill,goldInk,error,hint,onGold,oxblood,oxbloodDeep,onOxblood,onButton,shadow]
+ok   every colour of both themes is a #rrggbb (the same keys)
+ok   the dark theme equals the 425fad4 look (paper #000000, ink #f1e9e6, gold #ffc04d, ...)  [all equal]
+ok   the dark sheet is the 425fad4 gradient (rgba(26,26,33,.95) -> rgba(10,10,13,.97)) and the blob starts rgba(0,0,0,0.92)
+ok   dark mix values = 425fad4, derived from git show 425fad4:shared/zp-access-offer.js (hexToRgba, brandGold)  [all equal]
+ok   landing (dark): paper luminance < 0.1, ink luminance > 0.75  [0.000 / 0.827]
+ok   landing (dark): contrast(paper, ink) >= 7; gold text, muted text, error >= 4.5 on paper  [17.54 10.05]
+ok   apply (dark): paper luminance < 0.1, ink luminance > 0.75  [0.000 / 0.827]
+ok   apply (dark): contrast(paper, ink) >= 7; gold text, muted text, error >= 4.5 on paper  [17.54 10.05]
+ok   apply sheet (dark): every colour stop of the sheet background < 0.1 luminance  [0.011]
+ok   welcome (light): paper and paperRaised luminance >= 0.85, ink <= 0.15  [0.914 / 0.011]
+ok   welcome (light): contrast(paper, ink) >= 7; gold ink, soft, muted text and error >= 4.5 on paper and paperRaised
+ok   email (light): paper and paperRaised luminance >= 0.85, ink <= 0.15  [0.914 / 0.011]
+ok   email (light): contrast(paper, ink) >= 7; gold ink, soft, muted text and error >= 4.5 on paper and paperRaised
+ok   gold parity: themes.dark / light color.goldFill equal GOLD_TITLE.color in shared/gold-title.js (the three.js mirror)  [0xffc04d]
+ok   hexToInt derives a three.js number from one hex; luminance and contrast are WCAG
+ok   zp-theme.js: no import, no window, no document at module level
+
+--- 2. themeVars / themeCss / themeBlock / installTheme (per surface)
+ok   themeVars(surface) defines --zp-font-title, --zp-font-body and every colour + mix token of that surface
+ok   themeVars(landing) = the dark values (paper #000000, ink #f1e9e6); themeVars(welcome) = the light paper
+ok   the var names are the same for every surface (one token set, two values)
+ok   themeCss(landing) is dark: color-scheme dark, :where(html) on black paper / ink / Times body
+ok   themeCss(welcome) is light: color-scheme light; { fontUrl } emits the @font-face with the family from the theme
+ok   themeBlock(selector, apply) scopes the apply (dark) vars on the selector: dialog.zpa-dialog{--zp-paper:#000000;...}
+ok   themeVars rejects an unknown surface (fails closed)
+ok   installTheme(landing) is idempotent: one <style id="zp-theme-tokens">, the same node twice, dark text
+ok   installTheme puts the token style FIRST in head and sets <meta name="theme-color"> to the landing paper (#000000)
+ok   installTheme(welcome) on the same page switches the token style to the light surface (one node, theme-color = light paper)
+ok   installTheme adds no window / globalThis property
+
+--- 3. surface files: no font / colour literal outside shared/zp-theme.js (listed exceptions only)
+ok   zuniga-philosophy/index.html: no dark literal (the dark values live in zp-theme.js)
+ok   zuniga-philosophy/index.html: no Georgia / Impact / Arial / Helvetica / system-ui / sans-serif font name
+ok   zuniga-philosophy/index.html: no 'Zuniga Mission' literal (except a listed @font-face family)  [0 hit(s)]
+ok   zuniga-philosophy/index.html: no 'Times New Roman' literal (the body stack lives in zp-theme.js)
+ok   zuniga-philosophy/index.html: every colour literal is a listed exception (none allowed)
+ok   zuniga-philosophy/index.html: no window.__ global
+ok   zuniga-philosophy/notebook.skin.js: no dark literal (the dark values live in zp-theme.js)
+ok   zuniga-philosophy/notebook.skin.js: no Georgia / Impact / Arial / Helvetica / system-ui / sans-serif font name
+ok   zuniga-philosophy/notebook.skin.js: no 'Zuniga Mission' literal (except a listed @font-face family)  [0 hit(s)]
+ok   zuniga-philosophy/notebook.skin.js: no 'Times New Roman' literal (the body stack lives in zp-theme.js)
+ok   zuniga-philosophy/notebook.skin.js: every colour literal is a listed exception (none allowed)
+ok   zuniga-philosophy/notebook.skin.js: no window.__ global
+ok   zuniga-philosophy/zp-entrance.js: no dark literal (the dark values live in zp-theme.js)
+ok   zuniga-philosophy/zp-entrance.js: no Georgia / Impact / Arial / Helvetica / system-ui / sans-serif font name
+ok   zuniga-philosophy/zp-entrance.js: no 'Zuniga Mission' literal (except a listed @font-face family)  [0 hit(s)]
+ok   zuniga-philosophy/zp-entrance.js: no 'Times New Roman' literal (the body stack lives in zp-theme.js)
+ok   zuniga-philosophy/zp-entrance.js: every colour literal is a listed exception (notebook MODEL material colours (padSpec: the yellow legal pad object, its own owner; t560u pins them), not UI theme)
+ok   zuniga-philosophy/zp-entrance.js: no window.__ global
+ok   zuniga-philosophy/zp-fit.js: no dark literal (the dark values live in zp-theme.js)
+ok   zuniga-philosophy/zp-fit.js: no Georgia / Impact / Arial / Helvetica / system-ui / sans-serif font name
+ok   zuniga-philosophy/zp-fit.js: no 'Zuniga Mission' literal (except a listed @font-face family)  [0 hit(s)]
+ok   zuniga-philosophy/zp-fit.js: no 'Times New Roman' literal (the body stack lives in zp-theme.js)
+ok   zuniga-philosophy/zp-fit.js: every colour literal is a listed exception (PAD_TITLE.ink: the printed ink of the pad title (model; only when the gold title is off; t619u pins it))
+ok   zuniga-philosophy/zp-fit.js: no window.__ global
+ok   zuniga-philosophy/zp-font.js: no dark literal (the dark values live in zp-theme.js)
+ok   zuniga-philosophy/zp-font.js: no Georgia / Impact / Arial / Helvetica / system-ui / sans-serif font name
+ok   zuniga-philosophy/zp-font.js: no 'Zuniga Mission' literal (except a listed @font-face family)  [0 hit(s)]
+ok   zuniga-philosophy/zp-font.js: no 'Times New Roman' literal (the body stack lives in zp-theme.js)
+ok   zuniga-philosophy/zp-font.js: every colour literal is a listed exception (none allowed)
+ok   zuniga-philosophy/zp-font.js: no window.__ global
+ok   zuniga-philosophy/zp-landing.css: no dark literal (the dark values live in zp-theme.js)
+ok   zuniga-philosophy/zp-landing.css: no Georgia / Impact / Arial / Helvetica / system-ui / sans-serif font name
+ok   zuniga-philosophy/zp-landing.css: no 'Zuniga Mission' literal (except a listed @font-face family)  [1 hit(s)]
+ok   zuniga-philosophy/zp-landing.css: no 'Times New Roman' literal (the body stack lives in zp-theme.js)
+ok   zuniga-philosophy/zp-landing.css: every colour literal is a listed exception (the no-JS CSS notebook (.zp-pad-css defaults mirror padSpec; JS sets the same values) + its binding shading and printed ink (model))
+ok   zuniga-philosophy/zp-landing.css: no window.__ global
+ok   zuniga-philosophy/zp-landing.js: no dark literal (the dark values live in zp-theme.js)
+ok   zuniga-philosophy/zp-landing.js: no Georgia / Impact / Arial / Helvetica / system-ui / sans-serif font name
+ok   zuniga-philosophy/zp-landing.js: no 'Zuniga Mission' literal (except a listed @font-face family)  [0 hit(s)]
+ok   zuniga-philosophy/zp-landing.js: no 'Times New Roman' literal (the body stack lives in zp-theme.js)
+ok   zuniga-philosophy/zp-landing.js: every colour literal is a listed exception (paper-tooth speckle painted into the notebook texture (model))
+ok   zuniga-philosophy/zp-landing.js: no window.__ global
+ok   zuniga-philosophy/zp-orbit.js: no dark literal (the dark values live in zp-theme.js)
+ok   zuniga-philosophy/zp-orbit.js: no Georgia / Impact / Arial / Helvetica / system-ui / sans-serif font name
+ok   zuniga-philosophy/zp-orbit.js: no 'Zuniga Mission' literal (except a listed @font-face family)  [0 hit(s)]
+ok   zuniga-philosophy/zp-orbit.js: no 'Times New Roman' literal (the body stack lives in zp-theme.js)
+ok   zuniga-philosophy/zp-orbit.js: every colour literal is a listed exception (none allowed)
+ok   zuniga-philosophy/zp-orbit.js: no window.__ global
+ok   zuniga-philosophy/zp-scene.js: no dark literal (the dark values live in zp-theme.js)
+ok   zuniga-philosophy/zp-scene.js: no Georgia / Impact / Arial / Helvetica / system-ui / sans-serif font name
+ok   zuniga-philosophy/zp-scene.js: no 'Zuniga Mission' literal (except a listed @font-face family)  [0 hit(s)]
+ok   zuniga-philosophy/zp-scene.js: no 'Times New Roman' literal (the body stack lives in zp-theme.js)
+ok   zuniga-philosophy/zp-scene.js: every colour literal is a listed exception (none allowed)
+ok   zuniga-philosophy/zp-scene.js: no window.__ global
+ok   zp-member/notes/index.html: no dark literal (the dark values live in zp-theme.js)
+ok   zp-member/notes/index.html: no Georgia / Impact / Arial / Helvetica / system-ui / sans-serif font name
+ok   zp-member/notes/index.html: no 'Zuniga Mission' literal (except a listed @font-face family)  [0 hit(s)]
+ok   zp-member/notes/index.html: no 'Times New Roman' literal (the body stack lives in zp-theme.js)
+ok   zp-member/notes/index.html: every colour literal is a listed exception (none allowed)
+ok   zp-member/notes/index.html: no window.__ global
+ok   zp-member/notes/zp-notes-page.js: no dark literal (the dark values live in zp-theme.js)
+ok   zp-member/notes/zp-notes-page.js: no Georgia / Impact / Arial / Helvetica / system-ui / sans-serif font name
+ok   zp-member/notes/zp-notes-page.js: no 'Zuniga Mission' literal (except a listed @font-face family)  [0 hit(s)]
+ok   zp-member/notes/zp-notes-page.js: no 'Times New Roman' literal (the body stack lives in zp-theme.js)
+ok   zp-member/notes/zp-notes-page.js: every colour literal is a listed exception (none allowed)
+ok   zp-member/notes/zp-notes-page.js: no window.__ global
+ok   shared/zp-library-ui.js: no dark literal (the dark values live in zp-theme.js)
+ok   shared/zp-library-ui.js: no Georgia / Impact / Arial / Helvetica / system-ui / sans-serif font name
+ok   shared/zp-library-ui.js: no 'Zuniga Mission' literal (except a listed @font-face family)  [0 hit(s)]
+ok   shared/zp-library-ui.js: no 'Times New Roman' literal (the body stack lives in zp-theme.js)
+ok   shared/zp-library-ui.js: every colour literal is a listed exception (none allowed)
+ok   shared/zp-library-ui.js: no window.__ global
+ok   shared/zp-apply-form.js: no dark literal (the dark values live in zp-theme.js)
+ok   shared/zp-apply-form.js: no Georgia / Impact / Arial / Helvetica / system-ui / sans-serif font name
+ok   shared/zp-apply-form.js: no 'Zuniga Mission' literal (except a listed @font-face family)  [0 hit(s)]
+ok   shared/zp-apply-form.js: no 'Times New Roman' literal (the body stack lives in zp-theme.js)
+ok   shared/zp-apply-form.js: every colour literal is a listed exception (none allowed)
+ok   shared/zp-apply-form.js: no window.__ global
+ok   emails/gold-title-capture.html: no dark literal (the dark values live in zp-theme.js)
+ok   emails/gold-title-capture.html: no Georgia / Impact / Arial / Helvetica / system-ui / sans-serif font name
+ok   emails/gold-title-capture.html: no 'Zuniga Mission' literal (except a listed @font-face family)  [0 hit(s)]
+ok   emails/gold-title-capture.html: no 'Times New Roman' literal (the body stack lives in zp-theme.js)
+ok   emails/gold-title-capture.html: every colour literal is a listed exception (none allowed)
+ok   emails/gold-title-capture.html: no window.__ global
+ok   emails/zp-24h-access-preview.html: no dark literal (the dark values live in zp-theme.js)
+ok   emails/zp-24h-access-preview.html: no Georgia / Impact / Arial / Helvetica / system-ui / sans-serif font name
+ok   emails/zp-24h-access-preview.html: no 'Zuniga Mission' literal (except a listed @font-face family)  [0 hit(s)]
+ok   emails/zp-24h-access-preview.html: no 'Times New Roman' literal (the body stack lives in zp-theme.js)
+ok   emails/zp-24h-access-preview.html: every colour literal is a listed exception (none allowed)
+ok   emails/zp-24h-access-preview.html: no window.__ global
+ok   emails/zp-24h-access.html: no dark literal (the dark values live in zp-theme.js)
+ok   emails/zp-24h-access.html: no Georgia / Impact / Arial / Helvetica / system-ui / sans-serif font name
+ok   emails/zp-24h-access.html: no 'Zuniga Mission' literal (except a listed @font-face family)  [0 hit(s)]
+ok   emails/zp-24h-access.html: no 'Times New Roman' literal (the body stack lives in zp-theme.js)
+ok   emails/zp-24h-access.html: every colour literal is a listed exception (none allowed)
+ok   emails/zp-24h-access.html: no window.__ global
+ok   emails/zp-24h-access.render.mjs: no dark literal (the dark values live in zp-theme.js)
+ok   emails/zp-24h-access.render.mjs: no Georgia / Impact / Arial / Helvetica / system-ui / sans-serif font name
+ok   emails/zp-24h-access.render.mjs: no 'Zuniga Mission' literal (except a listed @font-face family)  [0 hit(s)]
+ok   emails/zp-24h-access.render.mjs: no 'Times New Roman' literal (the body stack lives in zp-theme.js)
+ok   emails/zp-24h-access.render.mjs: every colour literal is a listed exception (none allowed)
+ok   emails/zp-24h-access.render.mjs: no window.__ global
+ok   emails/zp-application-received-preview.html: no dark literal (the dark values live in zp-theme.js)
+ok   emails/zp-application-received-preview.html: no Georgia / Impact / Arial / Helvetica / system-ui / sans-serif font name
+ok   emails/zp-application-received-preview.html: no 'Zuniga Mission' literal (except a listed @font-face family)  [0 hit(s)]
+ok   emails/zp-application-received-preview.html: no 'Times New Roman' literal (the body stack lives in zp-theme.js)
+ok   emails/zp-application-received-preview.html: every colour literal is a listed exception (none allowed)
+ok   emails/zp-application-received-preview.html: no window.__ global
+ok   emails/zp-application-received.html: no dark literal (the dark values live in zp-theme.js)
+ok   emails/zp-application-received.html: no Georgia / Impact / Arial / Helvetica / system-ui / sans-serif font name
+ok   emails/zp-application-received.html: no 'Zuniga Mission' literal (except a listed @font-face family)  [0 hit(s)]
+ok   emails/zp-application-received.html: no 'Times New Roman' literal (the body stack lives in zp-theme.js)
+ok   emails/zp-application-received.html: every colour literal is a listed exception (none allowed)
+ok   emails/zp-application-received.html: no window.__ global
+ok   emails/zp-application-received.render.mjs: no dark literal (the dark values live in zp-theme.js)
+ok   emails/zp-application-received.render.mjs: no Georgia / Impact / Arial / Helvetica / system-ui / sans-serif font name
+ok   emails/zp-application-received.render.mjs: no 'Zuniga Mission' literal (except a listed @font-face family)  [0 hit(s)]
+ok   emails/zp-application-received.render.mjs: no 'Times New Roman' literal (the body stack lives in zp-theme.js)
+ok   emails/zp-application-received.render.mjs: every colour literal is a listed exception (none allowed)
+ok   emails/zp-application-received.render.mjs: no window.__ global
+ok   emails/zp-approved-preview.html: no dark literal (the dark values live in zp-theme.js)
+ok   emails/zp-approved-preview.html: no Georgia / Impact / Arial / Helvetica / system-ui / sans-serif font name
+ok   emails/zp-approved-preview.html: no 'Zuniga Mission' literal (except a listed @font-face family)  [0 hit(s)]
+ok   emails/zp-approved-preview.html: no 'Times New Roman' literal (the body stack lives in zp-theme.js)
+ok   emails/zp-approved-preview.html: every colour literal is a listed exception (none allowed)
+ok   emails/zp-approved-preview.html: no window.__ global
+ok   emails/zp-approved.html: no dark literal (the dark values live in zp-theme.js)
+ok   emails/zp-approved.html: no Georgia / Impact / Arial / Helvetica / system-ui / sans-serif font name
+ok   emails/zp-approved.html: no 'Zuniga Mission' literal (except a listed @font-face family)  [0 hit(s)]
+ok   emails/zp-approved.html: no 'Times New Roman' literal (the body stack lives in zp-theme.js)
+ok   emails/zp-approved.html: every colour literal is a listed exception (none allowed)
+ok   emails/zp-approved.html: no window.__ global
+ok   emails/zp-approved.render.mjs: no dark literal (the dark values live in zp-theme.js)
+ok   emails/zp-approved.render.mjs: no Georgia / Impact / Arial / Helvetica / system-ui / sans-serif font name
+ok   emails/zp-approved.render.mjs: no 'Zuniga Mission' literal (except a listed @font-face family)  [0 hit(s)]
+ok   emails/zp-approved.render.mjs: no 'Times New Roman' literal (the body stack lives in zp-theme.js)
+ok   emails/zp-approved.render.mjs: every colour literal is a listed exception (none allowed)
+ok   emails/zp-approved.render.mjs: no window.__ global
+ok   emails/zp-highlight.mjs: no dark literal (the dark values live in zp-theme.js)
+ok   emails/zp-highlight.mjs: no Georgia / Impact / Arial / Helvetica / system-ui / sans-serif font name
+ok   emails/zp-highlight.mjs: no 'Zuniga Mission' literal (except a listed @font-face family)  [0 hit(s)]
+ok   emails/zp-highlight.mjs: no 'Times New Roman' literal (the body stack lives in zp-theme.js)
+ok   emails/zp-highlight.mjs: every colour literal is a listed exception (none allowed)
+ok   emails/zp-highlight.mjs: no window.__ global
+ok   emails/zp-signin.html: no dark literal (the dark values live in zp-theme.js)
+ok   emails/zp-signin.html: no Georgia / Impact / Arial / Helvetica / system-ui / sans-serif font name
+ok   emails/zp-signin.html: no 'Zuniga Mission' literal (except a listed @font-face family)  [0 hit(s)]
+ok   emails/zp-signin.html: no 'Times New Roman' literal (the body stack lives in zp-theme.js)
+ok   emails/zp-signin.html: every colour literal is a listed exception (none allowed)
+ok   emails/zp-signin.html: no window.__ global
+ok   emails/zp-signin.render.mjs: no dark literal (the dark values live in zp-theme.js)
+ok   emails/zp-signin.render.mjs: no Georgia / Impact / Arial / Helvetica / system-ui / sans-serif font name
+ok   emails/zp-signin.render.mjs: no 'Zuniga Mission' literal (except a listed @font-face family)  [0 hit(s)]
+ok   emails/zp-signin.render.mjs: no 'Times New Roman' literal (the body stack lives in zp-theme.js)
+ok   emails/zp-signin.render.mjs: every colour literal is a listed exception (none allowed)
+ok   emails/zp-signin.render.mjs: no window.__ global
+ok   emails/zp-trial-ending.html: no dark literal (the dark values live in zp-theme.js)
+ok   emails/zp-trial-ending.html: no Georgia / Impact / Arial / Helvetica / system-ui / sans-serif font name
+ok   emails/zp-trial-ending.html: no 'Zuniga Mission' literal (except a listed @font-face family)  [0 hit(s)]
+ok   emails/zp-trial-ending.html: no 'Times New Roman' literal (the body stack lives in zp-theme.js)
+ok   emails/zp-trial-ending.html: every colour literal is a listed exception (none allowed)
+ok   emails/zp-trial-ending.html: no window.__ global
+ok   emails/zp-trial-ending.render.mjs: no dark literal (the dark values live in zp-theme.js)
+ok   emails/zp-trial-ending.render.mjs: no Georgia / Impact / Arial / Helvetica / system-ui / sans-serif font name
+ok   emails/zp-trial-ending.render.mjs: no 'Zuniga Mission' literal (except a listed @font-face family)  [0 hit(s)]
+ok   emails/zp-trial-ending.render.mjs: no 'Times New Roman' literal (the body stack lives in zp-theme.js)
+ok   emails/zp-trial-ending.render.mjs: every colour literal is a listed exception (none allowed)
+ok   emails/zp-trial-ending.render.mjs: no window.__ global
+ok   shared/gold-title-scene.js: no dark literal (the dark values live in zp-theme.js)
+ok   shared/gold-title-scene.js: no Georgia / Impact / Arial / Helvetica / system-ui / sans-serif font name
+ok   shared/gold-title-scene.js: no 'Zuniga Mission' literal (except a listed @font-face family)  [0 hit(s)]
+ok   shared/gold-title-scene.js: no 'Times New Roman' literal (the body stack lives in zp-theme.js)
+ok   shared/gold-title-scene.js: every colour literal is a listed exception (none allowed)
+ok   shared/gold-title-scene.js: no window.__ global
+ok   shared/zp-hero.js: no dark literal (the dark values live in zp-theme.js)
+ok   shared/zp-hero.js: no Georgia / Impact / Arial / Helvetica / system-ui / sans-serif font name
+ok   shared/zp-hero.js: no 'Zuniga Mission' literal (except a listed @font-face family)  [0 hit(s)]
+ok   shared/zp-hero.js: no 'Times New Roman' literal (the body stack lives in zp-theme.js)
+ok   shared/zp-hero.js: every colour literal is a listed exception (none allowed)
+ok   shared/zp-hero.js: no window.__ global
+ok   shared/zp-access-offer.js: no dark literal (the dark values live in zp-theme.js)
+ok   shared/zp-access-offer.js: no Georgia / Impact / Arial / Helvetica / system-ui / sans-serif font name
+ok   shared/zp-access-offer.js: no 'Zuniga Mission' literal (except a listed @font-face family)  [0 hit(s)]
+ok   shared/zp-access-offer.js: no 'Times New Roman' literal (the body stack lives in zp-theme.js)
+ok   shared/zp-access-offer.js: every colour literal is a listed exception (none allowed)
+ok   shared/zp-access-offer.js: no window.__ global
+ok   shared/zp-access-prices.js: no dark literal (the dark values live in zp-theme.js)
+ok   shared/zp-access-prices.js: no Georgia / Impact / Arial / Helvetica / system-ui / sans-serif font name
+ok   shared/zp-access-prices.js: no 'Zuniga Mission' literal (except a listed @font-face family)  [0 hit(s)]
+ok   shared/zp-access-prices.js: no 'Times New Roman' literal (the body stack lives in zp-theme.js)
+ok   shared/zp-access-prices.js: every colour literal is a listed exception (none allowed)
+ok   shared/zp-access-prices.js: no window.__ global
+  remaining colour literals outside zp-theme.js (all listed exceptions): zuniga-philosophy/zp-entrance.js:72 #f7e36b, zuniga-philosophy/zp-entrance.js:73 #efdf8e, zuniga-philosophy/zp-entrance.js:73 #d8c46a, zuniga-philosophy/zp-entrance.js:74 #8b7d66, zuniga-philosophy/zp-entrance.js:75 #86b0dc, zuniga-philosophy/zp-entrance.js:76 #d63c35, zuniga-philosophy/zp-entrance.js:77 #5b1e1c, zuniga-philosophy/zp-fit.js:27 #2a221d, zuniga-philosophy/zp-landing.css:177 #2a221d, zuniga-philosophy/zp-landing.css:191 #f7e36b, zuniga-philosophy/zp-landing.css:192 #86b0dc, zuniga-philosophy/zp-landing.css:193 #d63c35, zuniga-philosophy/zp-landing.css:194 #5b1e1c, zuniga-philosophy/zp-landing.css:195 #efdf8e, zuniga-philosophy/zp-landing.css:217 #d8c46a, zuniga-philosophy/zp-landing.css:228 #7a2a27, zuniga-philosophy/zp-landing.css:228 #3f1412, zuniga-philosophy/zp-landing.js:132 #fff6b8, zuniga-philosophy/zp-landing.js:132 #c9b443
+ok   zp-landing.css static @font-face family equals ZP_THEME.font.titleFamily (the listed font exception)  [Zuniga Mission]
+ok   email template @font-face family is the {{font_title_family}} token (no literal)
+
+--- 4. the email: renders light, Times body, Mission titles only
+ok   SAMPLE: every font-family is the title stack, exactly 'Times New Roman', Times, serif, or the @font-face family  [29 declarations]
+ok   SAMPLE: the title stack is used only on headings (h1-h6 or data-zp-title)  [p,h1,p,p,p,p]
+ok   SAMPLE: every colour in the output is an email-theme colour
+ok   SAMPLE: page (body) and wrapper backgrounds are light (luminance >= 0.85)  [#f8f5ee / #f8f5ee]
+ok   SAMPLE: no dark panel (every background >= 0.5 luminance, except the one ink button fill)
+ok   SAMPLE: color-scheme light (no dark scheme meta)
+ok   SAMPLE: no {{ left
+ok   access: every font-family is the title stack, exactly 'Times New Roman', Times, serif, or the @font-face family  [29 declarations]
+ok   access: the title stack is used only on headings (h1-h6 or data-zp-title)  [p,h1,p,p,p,p]
+ok   access: every colour in the output is an email-theme colour
+ok   access: page (body) and wrapper backgrounds are light (luminance >= 0.85)  [#f8f5ee / #f8f5ee]
+ok   access: no dark panel (every background >= 0.5 luminance, except the one ink button fill)
+ok   access: color-scheme light (no dark scheme meta)
+ok   access: no {{ left
+ok   invite: every font-family is the title stack, exactly 'Times New Roman', Times, serif, or the @font-face family  [28 declarations]
+ok   invite: the title stack is used only on headings (h1-h6 or data-zp-title)  [p,h1,p,p,p,p]
+ok   invite: every colour in the output is an email-theme colour
+ok   invite: page (body) and wrapper backgrounds are light (luminance >= 0.85)  [#f8f5ee / #f8f5ee]
+ok   invite: no dark panel (every background >= 0.5 luminance, except the one ink button fill)
+ok   invite: color-scheme light (no dark scheme meta)
+ok   invite: no {{ left
+ok   renderer fills the email theme tokens from ZP_THEME (paper, ink, gold, fonts)
+ok   fails closed: a missing theme value (paper) throws
+ok   fails closed: a bad font value (quotes / braces / markup) throws
+ok   fails closed: a bad colour (not #rrggbb) throws
+ok   fails closed: an unknown token throws
+ok   email preview page: installs the email (light) surface, chrome in var(--zp-*), body font var(--zp-font-body)
+
+--- 5. landing (dark), apply (dark), welcome (light): each reads its surface
+ok   landing html/body: background var(--zp-paper), color var(--zp-ink), font var(--zp-font-body)
+ok   landing: var(--zp-font-title) only on title selectors (.zp-copy-title, .zp-title-*)  [.zp-copy-title | .zp-title-main | .zp-title-sub]
+ok   landing: the Apply button is Times (var(--zp-font-body)) on the dark pill (var(--zp-pill-bg)), ink-strong text
+ok   landing: the hero fades into the dark paper (var(--zp-paper), 24-64 px)
+ok   zp-landing.js installs the landing (dark) surface once, caught
+ok   landing index.html: <meta name="theme-color"> content === themeFor('landing').color.paper (the static head, no JS needed)  [#000000]
+ok   notes page: zp-member.js installs a light surface (pay, same values as welcome); css paints var(--zp-paper); the title face only on h1 / [data-zp-title]  [h1, [data-zp-title]]
+ok   apply form: scopes the apply (dark) theme on its dialog (themeBlock) and reads ZP_THEME only; no ZP_OFFER colour
+ok   apply form: the title font only on .zpa-title, .zpa-done h3  [.zpa-title | .zpa-done h3]
+ok   apply form: buttons, inputs, labels, chip are the body font (var(--zp-font-body))
+ok   apply form (t739u): no kicker: no .zpa-kicker element / CSS, no COPY.kicker, no data-zp-title left
+ok   apply form (t739u): .zpa-title is centered with SYMMETRIC horizontal padding (no one-sided padding-right)
+ok   apply form: the dark sheet is the apply token set (var(--zp-sheet), backdrop var(--zp-backdrop))
+ok   apply form: the sheet hairline is 1px (425fad4 :60) and the chip font is 15px (425fad4 :81)  [1px hairline; 15px chip]
+
+--- 7. first paint: each page head carries the generated token text (themeCss), no gold typo, the JS-off audit exists
+ok   landing index.html: a static <style id="zp-theme-tokens"> whose text === themeCss({surface:"landing"}) byte for byte  [equal]
+ok   landing index.html: the token style is in <head> BEFORE the zp-landing.css link (one style node, no paint before the tokens)
+ok   landing index.html: the <noscript> pad fallback is in the static markup (JS off still shows the pad)
+ok   notes index.html: a static token style whose text === themeCss({surface:"welcome"}) (the light surface; also === themeCss({surface:"pay"}))  [differs]
+ok   notes page: zp-member.js installTheme reuses that node (surface pay) and takes no fontUrl (the face loads through loadFont)
+ok   email preview: a static token style whose text === themeCss({surface:"email"})
+ok   gold translucents are built from GOLD: zp-theme.js has no re-typed 255,g,77 channel literal; every gold rgba reads 255,192,77 (#ffc04d)  [7 gold rgba, g = 192]
+ok   tools/zp-theme-audit.mjs has the JavaScript-disabled pass (--no-js)
+ok   tools/zp-theme-css.mjs is the generator (prints themeCss text, --splice writes the one style node)
+
+--- 6. stage: shared/stage.js and zp-scene.js back at HEAD (no backdrop), the gold scene reads the welcome paper
+ok   shared/stage.js has no backdrop option (round 1 light backdrop removed: byte-identical to HEAD)
+ok   zp-scene.js has no ZP_BACKDROP and no theme import (black landing stage as HEAD)
+ok   home call site (index.html) passes no backdrop
+ok   GOLD_SCENE.background reads the welcome (light) paper from the theme (WELCOME = themeFor(welcome))
+
+PASS proof-zp-light: 283/283 checks passed

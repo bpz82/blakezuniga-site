@@ -150,7 +150,8 @@ if (!PZ.__err && typeof PZ.personalFields === 'function' && !RN.__err && !LS.__e
   // t774u MEASUREMENT CHANGE (Blake t774u: EMAIL 2, the acceptance email): old bound = exactly two templates (zp-24h-access.html,
   // zp-application-received.html). New bound = exactly these three, in this order (sorted); still no fourth file, no rename, never a >=.
   // t792u MEASUREMENT CHANGE (Blake t792u: the sign-in email): old bound = exactly three templates. New bound = exactly these four, sorted; still no fifth file, never a >=.
-  t('ONE layout per email: exactly four emails/*.html templates (zp-24h-access.html, zp-application-received.html, zp-approved.html, zp-signin.html)', emailHtml.length === 4 && JSON.stringify([...emailHtml].sort()) === JSON.stringify(['zp-24h-access.html', 'zp-application-received.html', 'zp-approved.html', 'zp-signin.html']), emailHtml.join(', '));
+  // t888u RE-TARGET (Blake OK 5:33 PM ET Dec 8 2026): pt880u added emails/zp-trial-ending.html (the hour-20 trial-ending email), so the exact list is FIVE. Still an exact sorted list, never >=.
+  t('ONE layout per email: exactly five emails/*.html templates (zp-24h-access.html, zp-application-received.html, zp-approved.html, zp-signin.html, zp-trial-ending.html)', emailHtml.length === 5 && JSON.stringify([...emailHtml].sort()) === JSON.stringify(['zp-24h-access.html', 'zp-application-received.html', 'zp-approved.html', 'zp-signin.html', 'zp-trial-ending.html']), emailHtml.join(', '));
   // t727u MC (Blake t727u: light mode): same template, same branding, now LIGHT: the theme paper + paperRaised + the brand gold, no dark panel
   t('t727u MC: invite and access both come from that one template (same branding: gold rule, LIGHT paper panels, no #0b0b0e / #121217)', [A, I].every((h) => /#f8f5ee/i.test(h) && /#ffffff/i.test(h) && /#ffc04d/i.test(h) && !/#0b0b0e|#121217/i.test(h)));
   t('invite preview works through the renderer with the placeholder token only', I.includes('INVITE-TOKEN-PLACEHOLDER') && !/https?:\/\/[^"]*[?&]t=(?!INVITE-TOKEN-PLACEHOLDER)/.test(I));
@@ -258,6 +259,8 @@ if (!FN.__err && typeof FN.onRequestPost === 'function') {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'zp-invite-proof-'));
     // t717u: the endpoint imports the whole send path (shared/ and emails/), so the temp copy takes both folders.
     for (const d of ['shared', 'emails']) fs.cpSync(rel(d), path.join(tmp, d), { recursive: true });
+    // t888u (same fix proof-zp-apply-shell took in pt880u; NOT in the OK'd list, flagged): functions/api/zp-apply.js imports functions/_lib/zp-highlight-alt.js, so the temp copy takes that folder too (without it this check crashed with ERR_MODULE_NOT_FOUND and every later row never ran).
+    fs.cpSync(rel('functions/_lib'), path.join(tmp, 'functions/_lib'), { recursive: true });
     for (const f of [INVITE_FN, APPLY_FN]) {
       fs.mkdirSync(path.dirname(path.join(tmp, f)), { recursive: true });
       fs.copyFileSync(rel(f), path.join(tmp, f));

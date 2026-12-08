@@ -1,0 +1,15 @@
+target: /workspace/website/preview-zp-golive/shared/zp-routes.js
+PASS a1 GET highlight png -> next
+PASS a2 HEAD highlight png -> next
+PASS a3 GET highlight png is not a redirect
+PASS b1 prefix '/emails/img/zp-' appears exactly once
+PASS b2 no wider '/emails/img/' or '/emails/' entry
+PASS c1 /emails/zp-approved -> next
+PASS c2 /assets/email/x.gif -> next
+PASS c3 /emails/other.png -> 302 main
+PASS c4 /emails/img/secret.txt -> 302 main
+PASS c5 /emails/img/ZP-x.png (case) -> 302 main
+PASS c6 /emails/img/zp (no dash) -> 302 main
+PASS d https://blakezuniga.com highlight png -> next
+PASS d https://bz-zp-test.pages.dev highlight png -> next
+proof-zp-route-img-t888u: 13/13 PASS

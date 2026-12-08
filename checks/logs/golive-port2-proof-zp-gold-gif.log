@@ -1,0 +1,57 @@
+PASS a: the GIF exists at assets/email/zp-gold-title.gif
+PASS a: the poster PNG exists at assets/email/zp-gold-title-poster.png
+PASS a: GIF89a signature  [GIF89a]
+PASS a: logical screen <= 600 px wide and 338 tall (the hero)  [600x338]
+PASS a: NETSCAPE loop extension, loop forever (0)  [loop=0]
+PASS a: under 1.2 MB  [1021123 B (997 KB)]
+PASS a: at least 12 frames  [56 frames]
+PASS a: frame delays sane (2..100 cs each)  [delays 13/12]
+PASS a: loop length 6..8 s (one full sweep period)  [7.01 s]
+PASS a: decoded frames match the GIF header and size  [56 frames 600x338]
+PASS a: first frame is not blank (mean luminance >= 20)  [lum 198.74]
+PASS a: first frame shows gold (>= 2% gold-ish pixels)  [gold 0.261]
+PASS a: poster is not blank and shows gold  [lum 198.97 gold 0.254]
+PASS a: poster is the GIF first frame (mean difference <= 6 of 255)  [diff 3.5063]
+PASS a: frame 0 GOLD brightness >= 0.97 x the brightest frame's gold (the still is at peak; t727u MC: gold mask)  [frame 0 gold 128.094 vs peak 128.094 at frame 0 (ratio 1.000), 18936 gold px]
+PASS a: t727u: the GIF background is ZP_THEME.color.paper (within 4 per channel) in every frame (light, no dark slab in the email)  [paper #f8f5ee, frame 0 corner 246,243,236]
+PASS a: t727u: frame 0 gold mean colour contrast >= 3:1 against the paper (large graphics)  [gold #a27c3e vs #f8f5ee: 3.51:1]
+PASS b: the frames move (biggest step > 0.5 of 255)  [steps 0.0579..2.0281]
+PASS b: the loop closes (last-to-first step <= the biggest normal step)  [seam 0.0579 <= 2.0281]
+PASS c: the template and renderer exist
+PASS c: the hero <img> has alt "ZUNIGA PHILOSOPHY in gold"
+PASS c: the hero src is the GIF (assets/email/zp-gold-title.gif)  [../assets/email/zp-gold-title.gif]
+PASS c: hero width <= 600 and height 338 (matches the GIF)  [600x338]
+PASS c: the hero image is linked to welcome_url  [https://example.test/zp-member/notes/]
+PASS c: no PLACEHOLDER hero image left
+PASS c: no <script> in the email
+PASS c: photo placeholders kept (photo-1.png)
+PASS c: opts.heroUrl (the sender) sets the absolute hero URL
+PASS c: the hero size comes from zp-hero.js (width/height attrs)
+PASS d: shared/gold-title-scene.js exists
+PASS d: GOLD_SCENE.enabled flag exists and is true
+PASS d: enabled = false returns null (the poster path)
+PASS d: renderAt is found
+PASS d: renderAt reads time only from its argument (no performance/Date/random)
+PASS d: the sway is a function of time only (swayAt(tS, reduced) reads no clock)
+PASS d: the scene mounts the EXISTING gold title (import from gold-title.js, mount + unmount + sweepYaw)
+PASS d: no copy of the title words, the gold look, or the layout in the scene
+PASS d: no page import (zp-fit / zp-entrance / zp-landing) in the shared scene
+PASS d: no window globals and no new mesh in the scene
+PASS d: the scene takes its frame size from zp-hero.js and its stage colour from zp-theme.js (ZP_THEME.color.paper; no hex literal, no second copy)
+PASS d: gold-title.js default clock is still real time since mount (the landing page unchanged)
+PASS d: zp-landing.js does not use the scene
+PASS e: the notes page (index.html + zp-notes-page.js) exists
+PASS e: one module script (the page loads zp-member.js, which imports the page code)
+PASS e: noindex
+PASS e: [t803u RE-TARGET of "poster fallback img (id poster) whose src is set from ZP_HERO.poster"] the gold hero is gone from the notes page: no poster img, no canvas, no ZP_HERO / zp-hero / poster in the page or its script
+PASS e: notes page offer text from priceOfferLine() in zp-access-prices.js (after the email; not retyped)
+PASS e: [t803u RE-TARGET of "the live scene via createGoldScene, GOLD_SCENE flag honoured"] no gold scene on the notes page: no createGoldScene / gold-title-scene / three import / scene.start in the page script, no importmap or CDN line in the html
+PASS e: [t803u RE-TARGET of "reduced motion keeps a still frame"] nothing animates in the notes page script (no requestAnimationFrame, scene loop or reduced-motion branch: the hero is gone)
+PASS e: no window.__ globals
+PASS e: [t803u RE-TARGET, t888u RE-TARGET of "the page fetches exactly zp-session, zp-access, zp-library"] the page fetches exactly the page POST helper (url), the password endpoint, the session, /api/zp-access (the trial Join pill expiry, pt880u) and (through the notebook) the library; no ?t=, no token from location
+PASS e: [t803u RE-TARGET of "the importmap three line equals the home page line"] the notes page has no importmap at all (no three on this page: the gold scene is gone)
+PASS f: shared/zp-hero.js exists
+PASS f: ZP_HERO holds 600 x 338, the GIF path and the poster path
+PASS f: the capture tool takes size and paths from ZP_HERO (no retyped 600/338)
+PASS f: the renderer takes the hero size from ZP_HERO (no retyped 600 / 338)
+PASS proof-zp-gold-gif

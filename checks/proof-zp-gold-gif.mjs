@@ -250,8 +250,10 @@ if (wOk) {
   // MEASUREMENT CHANGE (Blake Job 4, commit 9c10e0e; see checks/REGISTRY.md): the access line read GET /api/zp-access with no query and the cookie as proof.
   // t803u RE-TARGET: the "access link is valid until" line left with the hero page (Blake t801u: three tabs, nothing else), so the page no longer fetches /api/zp-access. The row keeps every other pin:
   // the fetch list is exact (GET zp-session, the password endpoint, the library through PATHS.library), no ?t=, no token from location, and no status literal other than 200 / 401 (none left at all).
-  t('e: [t803u RE-TARGET of "the access line calls /api/zp-access once ... the page fetches exactly zp-session, zp-access, zp-library"] the page fetches exactly the session, the password endpoint and (through the notebook) the library; no /api/zp-access, no ?t=, no token from location',
-    [...jsc.matchAll(/fetch\(\s*([^,)]+)/g)].map((m) => m[1].trim()).join() === "url,SIGNIN_PATHS.password,'/api/zp-session'" && !/\/api\/zp-access/.test(jsc) && /fullUrl: PATHS\.library/.test(jsc)
+  // t888u RE-TARGET (Blake OK 5:33 PM ET Dec 8 2026; pt880u): the notes page ALSO fetches '/api/zp-access' now (the Join pill "JOIN . N HRS LEFT" reads the acceptance-cookie trial expiry from it). The fetch list is still EXACT (one more entry, in source order),
+  // the access fetch is a bare '/api/zp-access' string literal (no query), and every other pin is unchanged (no ?t=, no token from location, status literals only 200 / 401).
+  t('e: [t803u RE-TARGET, t888u RE-TARGET of "the page fetches exactly zp-session, zp-access, zp-library"] the page fetches exactly the page POST helper (url), the password endpoint, the session, /api/zp-access (the trial Join pill expiry, pt880u) and (through the notebook) the library; no ?t=, no token from location',
+    [...jsc.matchAll(/fetch\(\s*([^,)]+)/g)].map((m) => m[1].trim()).join() === "url,SIGNIN_PATHS.password,'/api/zp-session','/api/zp-access'" && /fullUrl: PATHS\.library/.test(jsc)
     && !/location\.(search|href|hash)|URLSearchParams|searchParams|[?&]t=/.test(jsc)
     && !/r\.status\s*(?:===|!==|==|!=|<|>|<=|>=)\s*(?!200\b|401\b)\d{3}/.test(jsc));
   t('e: [t803u RE-TARGET of "the importmap three line equals the home page line"] the notes page has no importmap at all (no three on this page: the gold scene is gone)', !/<script type="importmap">/.test(h));

@@ -45,7 +45,8 @@ for (const [k, m] of Object.entries(mods)) if (m.__err) t(`module ${k} imports`,
 const allLoaded = Object.values(mods).every((m) => !m.__err);
 
 const EM = 'Alex.Doe@example.com';   // the applicant address as checkEmail returns it (trimmed, case kept); store keys lowercase it
-const TEST_ORIGIN = 'https://bz-zp-test.pages.dev';
+// t888u RE-TARGET (Blake OK 5:33 PM ET Dec 8 2026): the fixture request origin was https://bz-zp-test.pages.dev, which the production tip no longer allows as a link / pay origin (links fell back to the preview alias). It is now the allowed production origin, READ from its one owner (shared/zp-origin.js ZP_ORIGIN; not retyped).
+const TEST_ORIGIN = ZO.ZP_ORIGIN;
 const FAKE_KEY = 're_' + 'abcdefghijklmnopqrstuvwx';
 const TOKEN_SECRET = 'proof-token-secret-0123456789abcdef-NOT-REAL';
 const APPROVE_SECRET = 'proof-approve-secret-0123456789abcdef-NOT-REAL';
@@ -174,7 +175,7 @@ if (!allLoaded) {
     t('owner text holds Name, Email, Phone, the paragraph, "Received: ... ET", ONE "Approve: <url>" and the one-use / 7 days line',
       /^Name: Alex Doe$/m.test(text) && /^Email: Alex\.Doe@example\.com$/m.test(text) && /^Phone: \(555\) 123-4567$/m.test(text) && text.includes(GOOD.paragraph)
       && /^Received: \d{4}-\d\d-\d\d \d\d:\d\d ET$/m.test(text) && (text.match(/^Approve: /gm) || []).length === 1 && text.includes('The link works once and expires in 7 days.'), JSON.stringify(text.slice(0, 400)));
-    t('the approve url is on the REQUEST origin (bz-zp-test.pages.dev) at /api/zp-approve?t=<token>', !!url && url.startsWith(TEST_ORIGIN + '/api/zp-approve?t='), url ? url.split('?')[0] : 'none');
+    t('the approve url is on the REQUEST origin (the allowed production origin zp.blakezuniga.com, t888u) at /api/zp-approve?t=<token>', !!url && url.startsWith(TEST_ORIGIN + '/api/zp-approve?t='), url ? url.split('?')[0] : 'none');
     const v = url ? await TOKA.verifyApprove(tokenOfUrl(url), APPROVE_SECRET, nowS()) : { ok: false };
     const appId = appKeys(env)[0].slice(4);
     t('that token verifies (approve kind) and names the stored application id', v.ok && v.id === appId);

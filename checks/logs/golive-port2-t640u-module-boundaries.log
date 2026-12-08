@@ -1,0 +1,21 @@
+t640u-module-boundaries  root=/workspace/website/preview-zp-golive  allowlist checks/t640u-allowlist.json  today=2026-12-08
+PASS texture-loader: 0 violation(s), 0 allowlisted
+PASS touch-detect: 0 violation(s), 2 allowlisted
+PASS setup-stage: 0 violation(s), 0 allowlisted
+PASS orbit-drag: 0 violation(s), 2 allowlisted
+PASS window-globals: 0 violation(s), 0 allowlisted (baseline 39 names)
+PASS viewport-retype: 0 violation(s), 0 allowlisted
+PASS font-check: 0 violation(s), 0 allowlisted
+PASS retired-names: 0 violation(s), 0 allowlisted (7 names, 6 paths)
+PASS model-scan: 0 violation(s), 2 allowlisted
+PASS models-list: 0 violation(s), 0 allowlisted
+PASS allowlist: 0 violation(s), 0 allowlisted (4 entries)
+--- summary: 176 files scanned; 6 hit(s), 0 not allowlisted
+  [allowlisted #0] touch-detect: amp-chrome.js:38  const coarse = window.matchMedia && matchMedia('(pointer: coarse)').matches;
+  [allowlisted #0] touch-detect: amp-chrome.js:39  if (coarse || 'ontouchstart' in window) document.body.classList.add('touch');
+  [allowlisted #3] orbit-drag: amp13/amp-walk.js:620  S.yawT -= dx * sens;
+  [allowlisted #2] orbit-drag: index.html:2656  if (mode === 'walk') { if (FLY.active) return; P.yaw -= dx * s; P.pitch = Math.max(-1.35, Math.min(1.35, P.pitch - dy * s)); }
+  [allowlisted #1] model-scan: amp13/index.html:103  const floor = new THREE.Mesh(
+  [allowlisted #1] model-scan: amp13/index.html:104  new THREE.CircleGeometry(90, 48),
+PASS t640u-module-boundaries
+(398 ms)

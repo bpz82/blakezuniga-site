@@ -1,0 +1,83 @@
+
+--- 1. the owner file
+ok   shared/zp-password-toggle.js exports attachPasswordToggle, watchPasswordInputs and the frozen ZP_PWTOGGLE constants
+ok   labels live in ONE frozen COPY object: 'Show password' / 'Hide password' typed once each
+ok   the class names come from the owner constant (each class literal typed once, inside ZP_PWTOGGLE)
+ok   no imports (no pay / price / member strings reach the cover closure)
+ok   no window global: no window./globalThis/self property assignment
+ok   no innerHTML / outerHTML / insertAdjacentHTML / document.write / eval
+ok   the button is a real <button type="button"> (createElement(button), type button), not an <a> or <div>
+ok   the toggle is a CLICK handler (Enter / Space on a real button fire click natively) and there is no key handler that would double-toggle
+ok   pointerdown AND mousedown default-prevented (focus stays in the input, the phone keyboard stays up)
+ok   selection range kept across the flip (selectionStart/End read, setSelectionRange restored) and focus restored with preventScroll
+ok   the icon is an inline SVG with aria-hidden="true" (no external asset)
+ok   this module is the ONLY writer of type = 'text' on a password field and the only eye button: no other site file sets `.type = 'text'` or carries a 'Show/Hide password' label
+
+--- 2. the CSS (structure only; tokens, no new colour or font literals)
+ok   tap target >= 44 x 44 px (width, height, min-width, min-height)
+ok   the eye sits inside the field right edge (absolute, right: 0) and the input keeps room (padding-right >= 44px) so typed text is not covered
+ok   no hover dependence: no :hover rule; has touch-action manipulation and a :focus-visible ring
+ok   no colour or font literals: no #hex, rgb(), hsl(), font-family / font shorthand; colour is inherit / currentColor
+ok   the class names in the CSS are the ones the owner constant holds
+
+--- 3. attachPasswordToggle: structure, aria, toggling
+ok   exactly ONE <button> per input; type="button"; class from the owner constant
+ok   aria-label 'Show password', aria-pressed 'false', tabindex not -1 (keyboard focusable)
+ok   the icon is an inline svg child with aria-hidden="true"; no text content
+ok   the input is wrapped (span.zppt-wrap holds input then button); same element, name/value untouched
+ok   click -> input.type 'text', aria-pressed 'true', aria-label 'Hide password', icon swapped
+ok   second click -> type 'password', aria-pressed 'false', label 'Show password'
+ok   pointerdown and mousedown on the button are default-prevented (input keeps focus)
+ok   the value survives every toggle
+
+--- 4. focus, selection, attributes
+ok   shown: the input is still the focused element and the selection range (2,4) is kept (the stub resets it on the type flip)
+ok   shown: autocapitalize / autocorrect / spellcheck / autocomplete are off
+ok   hidden again: type password, caret (5,5) kept, original attributes back (autocapitalize 'sentences', autocomplete 'new-password', autocorrect / spellcheck removed)
+ok   keyboard use: with the button focused (not the input) a click toggles and does not steal focus into the input
+ok   a form reset hides it again (type password, pressed false)
+
+--- 5. idempotent, recognised after the type change, fresh on re-render
+ok   attach twice on the same input = still ONE button, same api
+ok   an input we turned to type text is still recognised: attach again does not decorate twice or lose the toggle
+ok   a re-rendered (new) input starts hidden: type password, aria-pressed false, its own button
+ok   an input with no parent / not an element returns null and throws nothing
+
+--- 6. watchPasswordInputs
+ok   decorates inputs already present (one password input -> one button); ignores type=text / type=email
+ok   decorates inputs added LATER through the MutationObserver (childList + subtree on the root)
+ok   repeated mutation callbacks (and an input already switched to type text) never add a second button
+ok   stop() disconnects the observer: later inputs are not decorated
+ok   without a MutationObserver (Node) it still decorates the present inputs and returns a stop()
+
+--- 7. host wiring
+ok   notes page: #zpn-pw-new and #zpn-pw-confirm are the type=password inputs inside form #zpn-pw-form
+ok   zp-notes-page.js imports watchPasswordInputs from '../../shared/zp-password-toggle.js' and calls it on #zpn-pw-form from run() (outside passwordStep: that code is pinned byte-identical to 0a543ab)
+ok   notes index.html links shared/zp-password-toggle.css
+ok   stub of that form: BOTH password fields get a toggle, the email field none
+ok   shared/zp-signin-form.js builds its password input as type password and has no toggle code of its own (no aria-pressed, no .type =, no eye label): the eye comes only from the owner import
+
+--- 8. the sign-in form: cover sheet + by-invitation page get exactly one eye, same behaviour
+ok   the eye CSS lives ONCE: shared/zp-password-toggle.js exports ZP_PWTOGGLE_CSS (class names from ZP_PWTOGGLE) and shared/zp-password-toggle.css is that exact text under a GENERATED header
+ok   ...and the constant itself is structure only (no #hex / rgb / hsl / font literals, no :hover, 44 px target, room for the eye)
+ok   the sign-in form appends that constant to its own <style> (css() holds ${ZP_PWTOGGLE_CSS}) and types none of the eye rules itself
+ok   no other site file carries the eye rules (only the owner JS and the generated .css)
+ok   buildForm calls attachPasswordToggle on the pw input right after it is placed in its field (one call, the only one)
+ok   shared/zp-signin-form.js imports in Node (with its owner import)
+ok   cover: mountCover + tap opens the sheet (dialog open) holding ONE password input (#zps-sheet-pw) and exactly ONE eye
+ok   cover: ONE <style id="zps-style"> in <head> and it holds the eye rules exactly once
+ok   cover: the password input sits in span.zppt-wrap with its ONE eye right after it; eye is <button type="button">, aria-pressed 'false', aria-label 'Show password'
+ok   cover: click -> type 'text', aria-pressed 'true', aria-label 'Hide password', focus + selection kept, value kept
+ok   cover: second click -> type 'password', aria-pressed 'false', aria-label 'Show password'
+ok   cover: submit while SHOWN posts the typed password unchanged; after the answer the field is cleared AND hidden again (type password, aria-pressed 'false')
+ok   cover: close + reopen reuses the sheet: still ONE password input and ONE eye, ONE style
+ok   invitation: loading the module on the by-invitation page auto-mounts the inline form into #zp-signin-slot with ONE password input (#zps-inline-pw) and exactly ONE eye
+ok   invitation: ONE <style id="zps-style"> in <head> and it holds the eye rules exactly once
+ok   invitation: the password input sits in span.zppt-wrap with its ONE eye right after it; eye is <button type="button">, aria-pressed 'false', aria-label 'Show password'
+ok   invitation: click -> type 'text', aria-pressed 'true', aria-label 'Hide password', focus + selection kept, value kept
+ok   invitation: second click -> type 'password', aria-pressed 'false', aria-label 'Show password'
+ok   invitation: submit while SHOWN posts the typed password unchanged; after the answer the field is cleared AND hidden again (type password, aria-pressed 'false')
+ok   invitation: Forgot password? -> Back to sign in (the SAME form re-shown) keeps ONE eye on the one password input
+ok   mountInline on another container: its own ONE eye, still ONE <style> on the page
+
+PASS proof-zp-pwtoggle: 65/65 rows
