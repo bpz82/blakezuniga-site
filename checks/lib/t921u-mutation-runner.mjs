@@ -13,7 +13,11 @@ const COPY = ['shared', 'functions', 'migrations', 'checks/lib', 'checks/t921u-v
 const MUTATIONS = [
   ['rating accepts a non-whole score (5.5)', 'shared/vault-community.js', '!Number.isInteger(a.score) || ', ''],
   ['average shown from 2 ratings instead of 3', 'shared/vault-community.js', 'minRatingsForAvg: 3', 'minRatingsForAvg: 2'],
-  ['a young account\'s first comment is no longer held', 'shared/vault-community.js', 'if (!why && young) {', 'if (false && young) {'],
+  ['a young account\'s first comment is no longer held', 'shared/vault-community.js', '(?7 = 1 AND NOT EXISTS', '(?7 = 9 AND NOT EXISTS'],
+  ['the first-comment hold stops seeing the account\'s own comments in the same instant (check-then-insert style race)', 'shared/vault-community.js', 'NOT EXISTS (SELECT 1 FROM comments WHERE user_id = ?3)', 'NOT EXISTS (SELECT 1 FROM comments WHERE user_id = ?3 AND created_at < ?5)'],
+  ['a nameless account may report', 'shared/vault-community.js', "open(a, 'named');   // a name is required", "open(a, 'user');   // a name is required"],
+  ['the client dead-ends a nameless signed-in user on a 403', 'apps/vinyl-vault/vault-community.js', "if (!who.signedIn || !who.username) { pending = { type: 'rate'", "if (!who.signedIn) { pending = { type: 'rate'"],
+  ['a lone surrogate is no longer made well-formed', 'shared/vault-community.js', 'raw.toWellFormed().replace', 'raw.replace'],
   ['2 reports hide a comment instead of 3', 'shared/vault-community.js', 'reportsToHide: 3', 'reportsToHide: 2'],
   ['moderate no longer checks the owner role', 'shared/vault-community.js', 'if (!isOwner(user)) return fail(403, COPY.forbidden);', ''],
   ['deleteOwn no longer checks the author', 'shared/vault-community.js', 'if (row.user_id !== user.id) return fail(403, COPY.forbidden);', ''],

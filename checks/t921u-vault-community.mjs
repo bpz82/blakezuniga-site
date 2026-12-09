@@ -8,7 +8,7 @@
 // batch as the change; no SQL DELETE on comments / ratings / reports; every rate limit; invalid record_key rejected; pagination; D1 outage -> clean 503;
 // the client shows a comment's HTML as text, applies a signed-out tap after sign-in, keeps the draft, and rolls back a refused update.
 // Evidence (new check: FAIL before, PASS after): checks/logs/t921u-vault-community-before.log (tip 4eb241e + the label fix, exit 1),
-//   checks/logs/t921u-vault-community-after.log (exit 0), checks/logs/t921u-vault-community-mutation.log (7 injected bugs, each red).
+//   checks/logs/t921u-vault-community-after.log (exit 0), checks/logs/t921u-vault-community-mutation.log (20 injected bugs, each red).
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
@@ -127,6 +127,8 @@ const first = {};
   t('comment: exactly 500 characters is fine (a guitar emoji counts as one character)', ok500.status === 200 && emoji500.status === 200 && ok500.body.comment.body.length === 500);
   const messy = await comment(alice, K1, '  Nice\u0000 ‮re​cord\r\nloved\tit\u0007  ');
   t('comment: control, zero-width and bidi characters are stripped, whitespace folded, ends trimmed', messy.status === 200 && messy.body.comment.body === 'Nice record loved it' && q('SELECT body FROM comments WHERE id = ?', messy.body.comment.id)[0].body === 'Nice record loved it');
+  const lone = await comment(alice, K1, 'lone surrogate \uD800 and \uDC00 here');
+  t('comment: a lone UTF-16 surrogate in the text is made well-formed (stored text is valid, never a 503)', lone.status === 200 && lone.body.comment.body.isWellFormed() && q('SELECT body FROM comments WHERE id = ?', lone.body.comment.id)[0].body.isWellFormed());
   first.shape = messy.body.comment;
   t('an old account\'s clean comment is visible at once, with its username (never an email) and no id of the user', messy.body.comment.state === 'visible' && messy.body.comment.username === alice.username && !JSON.stringify(messy.body).includes('@') && !JSON.stringify(messy.body).includes('usr_'));
 }
@@ -150,6 +152,10 @@ const first = {};
   const y1 = await comment(young, K2, 'My very first comment'), y2 = await comment(young, K2, 'My second comment');
   t('a young (< 24 h) account\'s FIRST comment is held even when clean; its second clean comment is visible', y1.body.comment.state === 'held' && y2.body.comment.state === 'visible');
   first.young = y1.body.comment;
+  // three comments at the same moment from one brand-new account: exactly ONE is the "first" and is held (the test is made inside the insert, not before it)
+  const racer = await user('racer');
+  const par = await Promise.all([comment(racer, K2, 'parallel one'), comment(racer, K2, 'parallel two'), comment(racer, K2, 'parallel three')]);
+  t('parallel first comments from one new account: exactly one is held, the others are visible (no check-then-insert race)', par.every((r) => r.status === 200) && par.filter((r) => r.body.comment.state === 'held').length === 1 && q("SELECT COUNT(*) AS n FROM comments WHERE user_id = ? AND state = 'held'", racer.id)[0].n === 1 && q("SELECT COUNT(*) AS n FROM mod_log WHERE actor = ? AND detail = 'first'", racer.id)[0].n === 1);
   const old1 = await comment(bob, K2, 'Bob is an old account, first comment');
   t('an account older than 24 h: the first clean comment is visible', old1.body.comment.state === 'visible');
 }
@@ -172,6 +178,8 @@ const first = {};
   t('report: signed out -> 401; own comment -> 400; a held comment cannot be reported by others (404); unknown / malformed id -> 404 / 400',
     (await op(C.report, null, { comment_id: target.id })).status === 401 && (await report(alice, target.id)).status === 400 && (await report(r1, first.held.id)).status === 404
     && (await report(r1, 'cmt_' + '0'.repeat(32))).status === 404 && (await report(r1, "x'; DROP TABLE comments;--")).status === 400 && n('SELECT COUNT(*) AS n FROM reports') === 0);
+  const nr0 = await report(nameless, target.id);
+  t('report: a signed-in account WITHOUT a username cannot report (403, nothing written): throwaway accounts cannot hide comments', nr0.status === 403 && n('SELECT COUNT(*) AS n FROM reports') === 0);
   const a = await report(r1, target.id, '  spam <b>here</b> \u0000 ');
   const again = await report(r1, target.id);
   t('one report per person per comment: the second report by the same user adds nothing', a.status === 200 && a.body.already === false && again.status === 200 && again.body.already === true && n('SELECT COUNT(*) AS n FROM reports WHERE comment_id = ?', target.id) === 1 && q('SELECT reason FROM reports')[0].reason === 'spam <b>here</b>');
@@ -374,7 +382,7 @@ const tick = async (k = 12) => { for (let i = 0; i < k; i++) await new Promise((
 const R = (status, body) => new Response(typeof body === 'string' ? body : JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 {
   const cid = (c) => 'cmt_' + String(c).padStart(32, '0');
-  const mkSummary = (over = {}) => ({ ok: true, record_key: K1, avg: 8.4, count: 37, mine: null, owner: false, next: null, comments: [], ...over });
+  const mkSummary = (over = {}) => ({ ok: true, record_key: K1, avg: 8.4, count: 37, mine: null, owner: false, commentMax: 500, next: null, comments: [], ...over });
   const calls = [];
   let handlers = {};
   Dom.install({});
@@ -425,6 +433,12 @@ const R = (status, body) => new Response(typeof body === 'string' ? body : JSON.
   acct.signedIn = true; acct.username = 'zed'; await h.signedIn(); await tick();
   const rated = calls.find((c) => c.name === 'rate');
   t('after sign-in the tapped score is applied (POST rate with that record and score 7), square 7 is the highlighted one, the line updates', !!rated && rated.body.record_key === K1 && rated.body.score === 7 && squares()[6].className.includes('vv-copy') && squares().filter((s) => s.className.includes('vv-copy')).length === 1 && box.textContent.includes('8.3 / 10 · 38 ratings'));
+  t('the comment box limit comes from the server (commentMax), not from the client', input().maxLength === 500);
+  acct.signedIn = true; acct.username = null; signIns = 0; calls.length = 0;
+  await squares()[3].click(); await tick();
+  t('signed in WITHOUT a username: tapping a score opens the sheet (at the name step) instead of dead-ending on a 403, and sends nothing', signIns === 1 && !calls.some((c) => c.name === 'rate'));
+  acct.username = 'zed'; await h.signedIn(); await tick();
+  t('once the name is saved the tapped score (4) is applied', calls.some((c) => c.name === 'rate' && c.body.score === 4));
   acct.signedIn = false; acct.username = null;
   input().value = 'my unfinished thought'; signIns = 0; calls.length = 0;
   await btn('Post')[0].click(); await tick();

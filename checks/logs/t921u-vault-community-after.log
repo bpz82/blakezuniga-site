@@ -17,17 +17,20 @@ PASS comment: signed out -> 401; no username -> 403
 PASS comment: empty / blank / over 500 characters / not text / only invisible characters -> 400
 PASS comment: exactly 500 characters is fine (a guitar emoji counts as one character)
 PASS comment: control, zero-width and bidi characters are stripped, whitespace folded, ends trimmed
+PASS comment: a lone UTF-16 surrogate in the text is made well-formed (stored text is valid, never a 503)
 PASS an old account's clean comment is visible at once, with its username (never an email) and no id of the user
 PASS hold rules (link-like text): URLs, www, bare domains, "(dot)", emails and full-width look-alikes are held
 PASS hold rules (blocklist): listed words and phrases are held, whole words only, any case and spacing
 PASS hold rules: ordinary comments are NOT held (no false alarms on "Vol.2", "it.me", "Classic")
 PASS comment(): link text -> held with the "will show once checked" message; blocklist -> held; plain -> visible
 PASS a young (< 24 h) account's FIRST comment is held even when clean; its second clean comment is visible
+PASS parallel first comments from one new account: exactly one is held, the others are visible (no check-then-insert race)
 PASS an account older than 24 h: the first clean comment is visible
 PASS held comments are invisible to the public and to other users
 PASS the author sees their own held comment, marked held and mine; the owner sees every held comment
 PASS another author does not see someone else's held comment; the author of another one does not see it either
 PASS report: signed out -> 401; own comment -> 400; a held comment cannot be reported by others (404); unknown / malformed id -> 404 / 400
+PASS report: a signed-in account WITHOUT a username cannot report (403, nothing written): throwaway accounts cannot hide comments
 PASS one report per person per comment: the second report by the same user adds nothing
 PASS two different reporters do not hide it
 PASS the 3rd different reporter hides it: state hidden, mod_log actor 'auto', from visible to hidden
@@ -64,7 +67,7 @@ PASS record: POST is 405 (Allow: GET); the POST routes answer GET with 405 (Allo
 PASS POST routes reject a cross-origin / missing Origin (403), a wrong content type (415) and an oversize body (413); nothing is written
 PASS POST /api/vault/rate with the session cookie stores the rating for THAT user
 PASS a string score is 400, no cookie is 401, extra fields (user_id, role) are ignored: the rating belongs to the cookie's user
-PASS comment, report and delete-comment work over HTTP (comment by the cookie user, report by another, delete by the author) :: 200 200 200 httpuser_21 httpuser_21
+PASS comment, report and delete-comment work over HTTP (comment by the cookie user, report by another, delete by the author) :: 200 200 200 httpuser_22 httpuser_22
 PASS moderate over HTTP: a member is 403 even when the body claims role "owner"; the owner (role set by the operator) is 200
 PASS no HTTP path sets a role: the only users with role owner are the one the operator set; no module or wire writes users.role
 PASS D1 outage: every route (and every operation) answers a clean 503 JSON, never a thrown error or a 200
@@ -80,6 +83,9 @@ PASS XSS: a comment body and a username with HTML are shown as TEXT (no img / sc
 PASS the section shows the rating line, ten buttons 1..10 (two rows of five), a comment box and Post
 PASS signed out: tapping score 7 opens the sign-in sheet and sends no rating
 PASS after sign-in the tapped score is applied (POST rate with that record and score 7), square 7 is the highlighted one, the line updates
+PASS the comment box limit comes from the server (commentMax), not from the client
+PASS signed in WITHOUT a username: tapping a score opens the sheet (at the name step) instead of dead-ending on a 403, and sends nothing
+PASS once the name is saved the tapped score (4) is applied
 PASS signed out: Post opens the sign-in sheet, sends nothing and KEEPS the draft in the box
 PASS after sign-in the draft is posted, appears at the top of the list as the user's own, and the box is empty
 PASS a refused rating rolls back: the previous square is highlighted again and the server's sentence is shown

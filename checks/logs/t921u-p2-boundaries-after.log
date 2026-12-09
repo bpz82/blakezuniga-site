@@ -1,4 +1,4 @@
-t640u-module-boundaries  root=/workspace/website/preview-vv-community-p1  allowlist ../ref-zp-f888d50/t640u-allowlist.json  today=2026-12-08
+t640u-module-boundaries  root=/workspace/website/preview-vv-community-p1  allowlist .vv-notes/ref-zp-f888d50/t640u-allowlist.json  today=2026-12-08
 FAIL texture-loader: 2 violation(s), 0 allowlisted
 FAIL touch-detect: 15 violation(s), 2 allowlisted
 FAIL setup-stage: 1 violation(s), 0 allowlisted
@@ -264,4 +264,4 @@ PASS allowlist: 0 violation(s), 0 allowlisted (4 entries)
   [VIOLATION] model-scan: zuniga3d.js:127  const sub = new THREE.Mesh(sgeo, mat);
   [VIOLATION] model-scan: zuniga3d.js:142  const sh = new THREE.Mesh(sgeo, shadowMat);
 FAIL t640u-module-boundaries
-(281 ms)
+(342 ms)

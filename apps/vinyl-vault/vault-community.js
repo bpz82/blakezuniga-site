@@ -56,7 +56,7 @@ export function mountCommunity(box, opts) {
   squares.append(...sq);
   const field = el('input', 'vv-search');
   field.type = 'text';
-  field.maxLength = 500;
+  // field.maxLength is set from the server's commentMax when a record loads (shared/vault-community.js owns the limit; the section stays hidden until then)
   field.placeholder = 'Add a comment';
   field.setAttribute('aria-label', 'Your comment');
   field.autocomplete = 'off';
@@ -135,6 +135,7 @@ export function mountCommunity(box, opts) {
     const b = r.body;
     if (cursor) S = { ...S, comments: S.comments.concat(b.comments || []), next: b.next || null };
     else S = { avg: b.avg, count: b.count || 0, mine: b.mine, comments: b.comments || [], next: b.next || null, owner: !!b.owner };
+    if (typeof b.commentMax === 'number') field.maxLength = b.commentMax;
     paint();
     box.hidden = false;
     return true;
@@ -143,13 +144,13 @@ export function mountCommunity(box, opts) {
   // ---- rating ----
   async function rateTap(n) {
     if (dead || !key) return;
-    if (!account().signedIn) { pending = { type: 'rate', score: n }; say(''); askSignIn(); return; }
+    { const who = account(); if (!who.signedIn || !who.username) { pending = { type: 'rate', score: n }; say(''); askSignIn(); return; } }   // signed out, or signed in without a name: the sheet (at the name step) first
     if (rateBusy) return;
     rateBusy = true;
     const g = gen, k = key, before = S.mine;
     S.mine = n; paintTop(); say('');
     const r = await call('rate', { record_key: k, score: n });
-    rateBusy = false;
+    if (g === gen) rateBusy = false;   // a stale answer (record switched) must not clear a newer call's flag
     if (dead || g !== gen) return;
     if (r.status === 200 && r.body.ok) { S.mine = r.body.mine; S.avg = r.body.avg; S.count = r.body.count; paintTop(); return; }
     S.mine = before; paintTop(); say(fail(r));
@@ -160,7 +161,7 @@ export function mountCommunity(box, opts) {
     if (dead || !key) return;
     const text = field.value.trim();
     if (!text) return;
-    if (!account().signedIn) { pending = { type: 'post' }; say(''); askSignIn(); return; }   // the draft stays in the box
+    { const who = account(); if (!who.signedIn || !who.username) { pending = { type: 'post' }; say(''); askSignIn(); return; } }   // the draft stays in the box
     if (postBusy) return;
     postBusy = true;
     const g = gen, k = key;
@@ -168,7 +169,7 @@ export function mountCommunity(box, opts) {
     S.comments = [draft, ...S.comments];
     field.value = ''; say(''); paintList();
     const r = await call('comment', { record_key: k, body: text });
-    postBusy = false;
+    if (g === gen) postBusy = false;
     if (dead || g !== gen) return;
     if (r.status === 200 && r.body.ok && r.body.comment) {
       S.comments = S.comments.map((c) => (c === draft ? r.body.comment : c));
