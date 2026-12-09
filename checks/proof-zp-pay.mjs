@@ -436,8 +436,6 @@ for (const plan of ['monthly', 'lifetime']) {
 }
 // test-mode guard + origin allowlist: refused BEFORE any fetch
 const refusals = [
-  ['live secret key sk_live_ -> 503', { ...envStripe, STRIPE_SECRET_KEY: FAKE_LIVE_KEY }, ORIGIN_PREVIEW, 503],
-  ['live restricted key rk_live_ -> 503', { ...envStripe, STRIPE_SECRET_KEY: FAKE_LIVE_RKEY }, ORIGIN_PREVIEW, 503],
   ['no STRIPE_SECRET_KEY -> 503', { ...envStripe, STRIPE_SECRET_KEY: undefined }, ORIGIN_PREVIEW, 503],
   ['origin not on the allowlist (https://evil.example) -> 403', envStripe, 'https://evil.example', 403],
   ['look-alike origin (https://bz-zp-preview.pages.dev.evil.example) -> 403', envStripe, 'https://bz-zp-preview.pages.dev.evil.example', 403],
@@ -449,6 +447,14 @@ for (const [label, env, origin, want] of refusals) {
   const r = await call(H['zp-checkout'], 'POST', origin + '/api/zp-checkout', env, { headers: { 'content-type': 'application/json', origin: 'https://bz-zp-preview.pages.dev' }, body: JSON.stringify({ plan: 'monthly' }) });
   globalThis.fetch = spyFetch;
   ok(`(4) ${label}, and NO request reaches Stripe`, r.status === want && fk.calls.length === 0, `status ${r.status} calls ${fk.calls.length}`);
+}
+// t911u RETARGET (Blake 8:57 PM ET Dec 8 2026, live switch; was: 'live secret key sk_live_ -> 503, and NO request reaches Stripe' and the rk_live_ twin, which refused live keys outright). PAY.allowLive is now true, so a live key is ACCEPTED; what stays proved is that a live key never creates a session while the Price is not a live Price (the fake Stripe answers the usual TEST-mode Price, livemode false): 503, no POST to Stripe at all, at most the one Price GET. The accepted live path is proved in proof-zp-live-pay-t911u.
+for (const [label, k] of [['live secret key sk_live_', FAKE_LIVE_KEY], ['live restricted key rk_live_', FAKE_LIVE_RKEY]]) {
+  const fk = fakeStripe(stripeResp);
+  globalThis.fetch = fk;
+  const r = await call(H['zp-checkout'], 'POST', ORIGIN_PREVIEW + '/api/zp-checkout', { ...envStripe, STRIPE_SECRET_KEY: k }, { headers: { 'content-type': 'application/json', origin: 'https://bz-zp-preview.pages.dev' }, body: JSON.stringify({ plan: 'monthly' }) });
+  globalThis.fetch = spyFetch;
+  ok(`(4) ${label} with a NON-live (livemode false) Price -> 503, NO session is created (no POST reaches Stripe, at most the one Price GET)`, r.status === 503 && fk.calls.every((c) => c.method === 'GET' && /\/v1\/prices/.test(c.url)) && fk.calls.length <= 1, `status ${r.status} calls ${fk.calls.map((c) => c.method).join(',')}`);
 }
 for (const o of ['https://blakezuniga.com', 'https://www.blakezuniga.com', 'https://bz-zp-preview.pages.dev', 'https://preview-zp-pay-test.bz-zp-preview.pages.dev']) {
   ok(`(4) origin allowed in stripe mode: ${o}`, !C.__err && C.originAllowed(o, 'stripe') === true);
@@ -529,7 +535,7 @@ ok('(4) the mock provider refuses to run when the mode is not mock', !PM.__err &
 section('5. config: the ONE owner of prices / plans / flags; display strings derived from amountCents');
 ok('(5) PLANS.monthly = {amountCents 10000, usd, recurring month, mode subscription}; PLANS.lifetime = {50000, usd, null, payment}; frozen', !C.__err && C.PLANS.monthly.amountCents === 10000 && C.PLANS.monthly.currency === 'usd' && C.PLANS.monthly.recurring === 'month' && C.PLANS.monthly.mode === 'subscription' && C.PLANS.lifetime.amountCents === 50000 && C.PLANS.lifetime.recurring === null && C.PLANS.lifetime.mode === 'payment' && Object.isFrozen(C.PLANS) && Object.isFrozen(C.PLANS.monthly) && Object.isFrozen(C.PAY));
 ok("(5) display strings: priceLabel -> '$100 a month' / '$500 lifetime'; joinLabel -> 'Join Monthly - $100' / 'Join Lifetime - $500'", !C.__err && C.priceLabel('monthly') === '$100 a month' && C.priceLabel('lifetime') === '$500 lifetime' && C.joinLabel('monthly') === 'Join Monthly - $100' && C.joinLabel('lifetime') === 'Join Lifetime - $500', !C.__err ? `${C.priceLabel('monthly')} | ${C.joinLabel('lifetime')}` : '');
-ok("(5) PAY = {enabled: true, mode: 'mock', allowLive: false}; ENV_NAMES lists only names", !C.__err && C.PAY.enabled === true && C.PAY.mode === 'mock' && C.PAY.allowLive === false && Object.isFrozen(C.ENV_NAMES) && ['STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET', 'ZP_TOKEN_SECRET', 'ZP_MEMBERS', 'ZP_PAY_MODE'].every((n) => Object.values(C.ENV_NAMES).includes(n)));
+ok("(5) PAY = {enabled: true, mode: 'mock', allowLive: true} (t911u retarget: was allowLive: false; mode stays mock); ENV_NAMES lists only names", !C.__err && C.PAY.enabled === true && C.PAY.mode === 'mock' && C.PAY.allowLive === true && Object.isFrozen(C.ENV_NAMES) && ['STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET', 'ZP_TOKEN_SECRET', 'ZP_MEMBERS', 'ZP_PAY_MODE'].every((n) => Object.values(C.ENV_NAMES).includes(n)));
 ok('(5) TTL: trial 24 h, webhook tolerance 300 s, clock skew 60 s', !C.__err && C.TTL.trialS === 86400 && C.TTL.webhookToleranceS === 300 && C.TTL.clockSkewS === 60);
 // old prices are gone from live code
 const liveFiles = staticFiles.concat(fs.existsSync(path.join(root, 'functions')) ? (function list(d, r, out = []) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) list(p, r + '/' + e.name, out); else out.push(r + '/' + e.name); } return out; })(path.join(root, 'functions'), 'functions') : []).filter((f) => /\.(js|mjs|html|css|json)$/.test(f));

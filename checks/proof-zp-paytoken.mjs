@@ -298,10 +298,15 @@ section('g. the payer comes back with no acceptance cookie: success / mock check
   const mockId = await safe(async () => (await MOCK.createCheckoutSession({}, { plan: 'monthly', origin: DEV })).id, 'cs_mock_x');
   const ok2 = await run(MW_MEMBER, '/zp-member/success/?session_id=' + encodeURIComponent(mockId));
   t('success with a well-formed mock session_id and no cookie -> passes', ok2.status === 200 && ok2.nextCalled === 1, `status ${ok2.status}`);
-  for (const [label, q] of [['no session_id', ''], ['empty session_id', '?session_id='], ['malformed (too short)', '?session_id=cs_test_abc'], ['malformed (wrong prefix)', '?session_id=pi_test_abcdefgh12345678'], ['malformed (bad characters)', '?session_id=cs_test_abcdefgh1234%3Cscript%3E'], ['cs_live (live ids refused)', '?session_id=cs_live_abcdefgh12345678'], ['duplicate params, 2nd bad', '?session_id=' + SID + '&session_id=x'], ['the id in the wrong param (session=)', '?session=' + SID]]) {
+  for (const [label, q] of [['no session_id', ''], ['empty session_id', '?session_id='], ['malformed (too short)', '?session_id=cs_test_abc'], ['malformed (wrong prefix)', '?session_id=pi_test_abcdefgh12345678'], ['malformed (bad characters)', '?session_id=cs_test_abcdefgh1234%3Cscript%3E'], ['duplicate params, 2nd bad', '?session_id=' + SID + '&session_id=x'], ['the id in the wrong param (session=)', '?session=' + SID]]) {
     const r = await run(MW_MEMBER, '/zp-member/success/' + q);
     t(`success, ${label} -> by-invitation`, isInvitation(r), `status ${r.status}`);
   }
+  // t911u RETARGET (live switch; was the row 'success, cs_live (live ids refused) -> by-invitation'): the live Stripe session id shape is now accepted (PAY.allowLive true), like cs_test_; a too-short one stays refused above
+  const okLive = await run(MW_MEMBER, '/zp-member/success/?session_id=cs_live_abcdefgh12345678');
+  t('success, well-formed cs_live session_id and no cookie -> passes (200, next called)', okLive.status === 200 && okLive.nextCalled === 1, `status ${okLive.status}`);
+  const badLive = await run(MW_MEMBER, '/zp-member/success/?session_id=cs_live_abc');
+  t('success, malformed (too short) cs_live session_id -> by-invitation', isInvitation(badLive), `status ${badLive.status}`);
   for (const p of ['/zp-member/notes/', '/zp-member/notes/index.html', '/zp-member/', '/zp-member/zp-member-other/']) {   // t787u RE-TARGET: welcome -> notes index.html
     const r = await run(mwFor(p), p + '?session_id=' + SID);
     t(`${p} with a well-formed session_id -> still by-invitation`, isInvitation(r), `status ${r.status}`);

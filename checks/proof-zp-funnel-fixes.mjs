@@ -294,9 +294,12 @@ else {
   // pt880u RETARGET: shared/zp-mail.js is INTENTIONALLY edited (replyTo / scheduledAt / cancelScheduled); it is pinned by the same sha256 as proof-zp-email2 instead of "git diff empty". The other five stay git-diff-empty.
   const MAIL_SHA = 'd565f779b4c6ce5cd13b1b6794ad514b3b20f25b63a96ec20cb6c6fea7ccec79';
   let diff5 = 'x';
-  try { diff5 = execFileSync('git', ['-C', root, 'diff', '--stat', '--', 'functions/api/zp-invite.js', 'tools/zp-invite.mjs', 'shared/zp-pay-config.js', 'functions/_middleware.js', 'shared/zp-routes.js'], { encoding: 'utf8' }).trim(); } catch (_) { /* not a git root */ }
+  // t911u RETARGET (live switch, Blake 8:57 PM ET Dec 8 2026): shared/zp-pay-config.js is INTENTIONALLY edited (PAY.allowLive true); like zp-mail.js it is pinned by sha256 instead of 'git diff empty'. The other four stay git-diff-empty.
+  const PAYCFG_SHA = '2bbff9d4f56b4ede8e2632af2614021d70dec93ef0da2ffa62299f4c05a6996a';
+  try { diff5 = execFileSync('git', ['-C', root, 'diff', '--stat', '--', 'functions/api/zp-invite.js', 'tools/zp-invite.mjs', 'functions/_middleware.js', 'shared/zp-routes.js'], { encoding: 'utf8' }).trim(); } catch (_) { /* not a git root */ }
+  const payCfgSha = crypto.createHash('sha256').update(fs.readFileSync(rel('shared/zp-pay-config.js'))).digest('hex');
   const mailSha = crypto.createHash('sha256').update(fs.readFileSync(rel('shared/zp-mail.js'))).digest('hex');
-  t('zp-invite.js, tools/zp-invite.mjs, zp-pay-config.js, _middleware.js, zp-routes.js: git diff empty; zp-mail.js (pt880u: replyTo / scheduledAt / cancelScheduled added) matches its sha256 pin', diff5 === '' && mailSha === MAIL_SHA, diff5 + ' ' + mailSha);
+  t('zp-invite.js, tools/zp-invite.mjs, _middleware.js, zp-routes.js: git diff empty; zp-mail.js (pt880u: replyTo / scheduledAt / cancelScheduled added) and zp-pay-config.js (t911u: PAY.allowLive true) match their sha256 pins', diff5 === '' && mailSha === MAIL_SHA && payCfgSha === PAYCFG_SHA, diff5 + ' ' + mailSha + ' ' + payCfgSha);
   t('zp-invite and the CLI still send through deliverEmail / deliverInvites', /deliverEmail|deliverInvites/.test(rd('functions/api/zp-invite.js')) && /deliverInvites|deliverEmail/.test(rd('tools/zp-invite.mjs')));
 }
 
