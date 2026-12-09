@@ -25,12 +25,14 @@
  *   sending true,  live true     -> LIVE. Allowed only when fromLive is set. fromLive null = refused (fail closed).
  *   sending false, live true     -> refused.
  *
- * sendMail(msg, env, { fetchImpl? }) -> { ok:true, status, id? } | { ok:false, status?, error }
+ * sendMail(msg, env, { fetchImpl?, sender?, transport? }) ->{ ok:true, status, id? } | { ok:false, status?, error }
  *   msg   { to: [one address], subject, html, text?, idempotencyKey, replyTo?, scheduledAt? }
  *         replyTo (pt880u)     ONE address (a string), checkEmail + CRLF guard, sent as the provider's "reply_to". Absent = no reply_to key.
  *         scheduledAt (pt880u) ISO-8601 time (a string or a Date) at most ZP_MAIL.maxScheduleDays ahead; sent as "scheduled_at" (Resend scheduled send,
  *                              free plan). The returned id can be cancelled with cancelScheduled() below.
- *   error is a short generic code, never the key, the body or an address: not_sending, live_not_ready, key_missing, recipients,
+ *         t921u opts.sender   a key of ZP_MAIL.senders (live mode only; unknown = 'sender'); opts.transport  async ({from,to,subject,html,text}) -> {ok}
+ *                             used INSTEAD of the provider fetch (and without the provider key) after every check above; only the Vault preview outbox passes it.
+ *   error is a short generic code, never the key, the body or an address: not_sending, sender, live_not_ready, key_missing, recipients,
  *         address, recipient_not_allowed, header, subject, body, schedule, sandbox_recipient, domain_unverified, rate_limited,
  *         provider_error, timeout, network_error.
  *   The key is read from env at call time. It is never stored in a module variable and never logged. No retries.
@@ -45,6 +47,7 @@ export const ZP_MAIL = Object.freeze({
   apiUrl: 'https://api.resend.com/emails',     // the ONE provider URL in the repo
   fromSandbox: 'ZP <onboarding@resend.dev>',   // the ONE sender display name. The only sender allowed without a verified domain.
   fromLive: 'Zuniga Philosophy <notes@updates.blakezuniga.com>',   // the ONE live sender: the verified updates.blakezuniga.com domain (t640u). null = live refused.
+  senders: Object.freeze({ vault: 'Vinyl Vault <vault@updates.blakezuniga.com>' }),   // t921u: NAMED live senders (same verified domain). A caller passes opts.sender = a key here; no opts.sender = fromLive exactly as before.
   testRecipients: Object.freeze(['bpz82bear@gmail.com']),   // test mode: the ONLY address that ever receives mail
   testSubjectPrefix: '[TEST for {to}] ',       // {to} = the intended address (test mode only)
   envKeyName: 'RESEND_API_KEY',                // the Pages secret that holds the provider key (never in code)
@@ -95,7 +98,10 @@ export async function sendMail(msg, env, opts = {}) {
   if (!ZP_MAIL.sending) return fail('not_sending');
   if (ZP_MAIL.live && typeof ZP_MAIL.fromLive !== 'string') return fail('live_not_ready');
   const key = env && typeof env === 'object' ? env[ZP_MAIL.envKeyName] : undefined;
-  if (!keyLooksOk(key)) return fail('key_missing');
+  const transport = typeof opts.transport === 'function' ? opts.transport : null;   // t921u: an injected delivery (the Vault preview outbox); the caller decides when it is allowed. No transport = the provider path, unchanged.
+  if (!transport && !keyLooksOk(key)) return fail('key_missing');
+  // t921u: opts.sender names a sender in ZP_MAIL.senders (live mode only). Absent = the ZP sender, byte-for-byte as before.
+  if (opts.sender !== undefined && (!ZP_MAIL.live || typeof opts.sender !== 'string' || !Object.prototype.hasOwnProperty.call(ZP_MAIL.senders, opts.sender))) return fail('sender');
 
   if (!msg || typeof msg !== 'object') return fail('header');
   const to = Array.isArray(msg.to) ? msg.to : null;
@@ -129,7 +135,10 @@ export async function sendMail(msg, env, opts = {}) {
     if (!Number.isFinite(ms) || ms <= Date.now() || ms > Date.now() + ZP_MAIL.maxScheduleDays * 86400 * 1000) return fail('schedule');
     scheduledAt = d.toISOString();
   }
-  const from = ZP_MAIL.live ? ZP_MAIL.fromLive : ZP_MAIL.fromSandbox;
+  const from = opts.sender !== undefined ? ZP_MAIL.senders[opts.sender] : ZP_MAIL.live ? ZP_MAIL.fromLive : ZP_MAIL.fromSandbox;
+  if (transport) {   // t921u: same checks as above, then the injected delivery instead of the provider call (never throws, never echoes)
+    try { const r = await transport({ from, to: c.email, subject, html, text }); return r && r.ok === true ? { ok: true, status: 200 } : fail('provider_error'); } catch (_) { return fail('provider_error'); }
+  }
   const body = JSON.stringify({ from, to: [c.email], subject, html, ...(text ? { text } : {}), ...(replyTo ? { reply_to: replyTo } : {}), ...(scheduledAt ? { scheduled_at: scheduledAt } : {}) });
   const doFetch = opts.fetchImpl || ((u, i) => fetch(u, i));   // the ONE fetch in the repo for mail
   const ctrl = new AbortController();
