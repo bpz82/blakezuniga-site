@@ -15,7 +15,7 @@ export const providerFor = (env) => (resolveMode(env) === 'stripe' ? stripe : mo
 export const modeInvalid = (env) => resolveMode(env) === 'invalid';
 export const hostOf = (request) => new URL(request.url).hostname;
 
-const MESSAGES = { 400: 'bad request', 402: 'not paid', 403: 'forbidden', 404: 'not found', 410: 'expired', 413: 'too large', 415: 'unsupported media type', 500: 'error', 502: 'payment provider error', 503: 'unavailable' };
+const MESSAGES = { 400: 'bad request', 402: 'not paid', 403: 'forbidden', 404: 'not found', 409: 'already a member', 410: 'expired', 413: 'too large', 415: 'unsupported media type', 500: 'error', 502: 'payment provider error', 503: 'unavailable' };
 
 export function json(env, status, body, headers = {}) {
   const { 'Set-Cookie': cookies, ...rest } = headers;   // t792u: Set-Cookie may be a list (the member session + the password marker)

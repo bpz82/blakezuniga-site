@@ -19,7 +19,7 @@
  *
  * Checkout Session: mode 'subscription' (monthly) or 'payment' (lifetime), success_url <origin>/zp-member/success/?session_id={CHECKOUT_SESSION_ID},
  * cancel_url <origin>/zuniga-philosophy/?checkout=cancelled, allow_promotion_codes false, client_reference_id, customer_email when
- * given, metadata {plan}. NO payment_method_types parameter: Stripe's dynamic payment methods then offer cards plus Apple Pay /
+ * given, metadata {plan} (+ applicant_email for a pay-link checkout, t925u H1). NO payment_method_types parameter: Stripe's dynamic payment methods then offer cards plus Apple Pay /
  * Google Pay / Link on hosted Checkout automatically (turn them on in Dashboard > Settings > Payment methods). Apple Pay on
  * Stripe-HOSTED Checkout needs no Apple Pay domain verification (the page is on checkout.stripe.com).
  * The origin is the REQUEST URL's origin (functions/api/zp-checkout.js) and must pass originAllowed(origin, 'stripe').
@@ -33,6 +33,7 @@
  * whsec_... string as UTF-8 (Stripe's documented key). The mock provider uses THESE functions.
  */
 import { CLIENT_REF_PREFIX, ENV_NAMES, PAY, PATHS, TTL, cancelPathOk, originAllowed, planById, resolveMode } from './zp-pay-config.js';
+import { membershipOf } from './zp-member-store.js';
 import { concat, hexDecode, hmacSha256, randomHex, timingSafeEqual, utf8, utf8Decode } from './zp-crypto.js';
 
 export const STRIPE_API = 'https://api.stripe.com/v1';
@@ -100,7 +101,7 @@ export async function resolvePrice(key, plan, f) {
 }
 
 // the Checkout Session form (pure). priceId = the verified Stripe Price id (no inline price_data)
-export function checkoutForm(plan, origin, email, ref, priceId, cancelPath) {
+export function checkoutForm(plan, origin, email, ref, priceId, cancelPath, applicantEmail) {
   const p = planById(plan);
   if (!p || !priceIdOk(priceId)) throw new PayError(503, 'no verified price', 'price-mismatch');
   const f = new URLSearchParams();
@@ -115,6 +116,7 @@ export function checkoutForm(plan, origin, email, ref, priceId, cancelPath) {
   if (p.mode === 'subscription') f.set('subscription_data[metadata][plan]', p.id);
   else { f.set('customer_creation', 'always'); f.set('payment_intent_data[metadata][plan]', p.id); }
   if (email) f.set('customer_email', email);
+  if (applicantEmail) f.set('metadata[applicant_email]', applicantEmail);   // t925u (H1): the email the pay link was issued to; the webhook / claim link it to the customer too
   return f;
 }
 
@@ -128,7 +130,7 @@ async function stripeJson(res) {
 // t775u: cancelPath (optional) returns the payer to their own pay link (retry, not a dead page). Only PATHS.payLink?<param>=<token> is allowed.
 // (the validator, cancelPathOk, is owned by shared/zp-pay-config.js since t776u)
 
-export async function createCheckoutSession(env, { plan, origin, email, cancelPath } = {}, deps = {}) {
+export async function createCheckoutSession(env, { plan, origin, email, cancelPath, applicantEmail } = {}, deps = {}) {
   assertStripe(env);
   const p = planById(plan);
   if (!p) throw new PayError(400, 'unknown plan');
@@ -140,7 +142,7 @@ export async function createCheckoutSession(env, { plan, origin, email, cancelPa
   const res = await f(STRIPE_API + '/checkout/sessions', {
     method: 'POST',
     headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: checkoutForm(plan, origin, email, CLIENT_REF_PREFIX + randomHex(12), priceId, cancelPath).toString(),
+    body: checkoutForm(plan, origin, email, CLIENT_REF_PREFIX + randomHex(12), priceId, cancelPath, applicantEmail).toString(),
   });
   const j = await stripeJson(res);
   if (j.livemode !== (keyMode(key) === 'live')) throw new PayError(403, 'session livemode does not match the key');
@@ -166,6 +168,7 @@ export async function retrieveSession(env, id, deps = {}) {
     amountTotal: s.amount_total,
     currency: s.currency,
     clientReferenceId: s.client_reference_id,
+    applicantEmail: s.metadata && typeof s.metadata.applicant_email === 'string' ? s.metadata.applicant_email : null,
   };
 }
 
@@ -234,9 +237,8 @@ export function eventToMembership(event) {
     case 'checkout.session.async_payment_succeeded': {
       const p = planById(o.metadata && o.metadata.plan);
       if (o.payment_status !== 'paid' || !p || o.mode !== p.mode || typeof o.id !== 'string' || !sessionMatchesPlan(o, p)) return null;
-      const keys = [cusKey(o.customer), 'cs:' + o.id].filter(Boolean);
       const email = (o.customer_details && o.customer_details.email) || o.customer_email || null;
-      return { key: keys[0], keys, record: { plan: p.id, email, status: 'active', createdAt: at, sessionId: o.id } };
+      return membershipOf({ sessionId: o.id, customer: o.customer, plan: p.id, email, applicantEmail: o.metadata.applicant_email, createdMs: at });   // the ONE record shape (shared/zp-member-store.js)
     }
     case 'invoice.paid': {
       const k = cusKey(o.customer);

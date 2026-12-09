@@ -7,10 +7,11 @@
  * zp-pay5: amount_total / currency / client_reference_id must match the plan (sessionMatchesPlan) -> else 403; an invalid
  * ZP_PAY_MODE -> 503; the request host goes to the provider and the token issuer (public mock secrets on dev hosts only).
  */
-import { LIMITS, PAY, TTL, planById } from '../../shared/zp-pay-config.js';
+import { LIMITS, PAY, TTL, planById, resolveMode } from '../../shared/zp-pay-config.js';
 import { cookieHeader, issueAccessToken } from '../../shared/zp-membership.js';
 import { allowCookieHeader } from '../../shared/zp-accept-gate.js';
 import { allowFor, pwvOf } from '../../shared/zp-signin.js';
+import { applyMembership, membershipOf, openStore } from '../../shared/zp-member-store.js';
 import { errorResponse, fail, hostOf, json, modeInvalid, notFound, providerFor } from '../_lib/zp-pay-wire.js';
 
 export async function onRequestGet({ request, env }) {
@@ -28,6 +29,9 @@ export async function onRequestGet({ request, env }) {
   if (!P.sessionMatchesPlan(s, plan)) return fail(env, 403);
   const nowS = Math.floor(Date.now() / 1000);
   if (!Number.isInteger(s.created) || nowS - s.created > TTL.claimWindowS) return fail(env, 410);
+  // t925u (M1): the claim writes the SAME records the webhook writes (cus:/cs:/em:/acct, both emails), through the ONE shared function; idempotent, never reactivates a
+  // canceled/refunded record, never touches pw. Best effort: a store error must not stop the cookie (the webhook still arrives).
+  try { await applyMembership(openStore(env), membershipOf({ sessionId: id, customer: s.customer, plan: plan.id, email: s.email, applicantEmail: s.applicantEmail, createdMs: s.created * 1000 }), { mode: resolveMode(env), created: s.created, noRevive: true, alwaysLink: true }); } catch (_) { /* cookie still issued */ }
   let token;
   try {
     token = await issueAccessToken(env, { kind: 'member', plan: plan.id, email: s.email || undefined, sub: s.customer || undefined, pwv: await pwvOf(env, s.email || ''), host });

@@ -149,7 +149,8 @@ export async function signPayToken({ email, name, plan, now } = {}, secret) {
   if (!planById(plan)) throw new Error('token: plan');
   if (typeof email !== 'string' || !email) throw new Error('token: email');
   if (!Number.isInteger(now)) throw new Error('token: now must be whole seconds');
-  return signPayload({ v: ZP_TOKEN.version, k: PAY_KIND, h: await emailHash(email), n: nameFor(name), pl: plan, iat: now, exp: now + TTL.payLinkS }, secret);
+  // t925u (H1): NEW tokens also carry the applicant's normalised email (e), like the signin token; tokens signed before this have none (verify allows both)
+  return signPayload({ v: ZP_TOKEN.version, k: PAY_KIND, h: await emailHash(email), e: normEmail(email), n: nameFor(name), pl: plan, iat: now, exp: now + TTL.payLinkS }, secret);
 }
 
 // verifyPayToken(token, secret, now, expectedPlan?) -> { ok:true, payload } | { ok:false, reason }
@@ -163,12 +164,13 @@ export async function verifyPayToken(token, secret, now, expectedPlan) {
   if (p.k !== PAY_KIND) return bad('kind');
   if (typeof p.h !== 'string' || !/^[0-9a-f]{16}$/.test(p.h)) return bad('shape');
   if (typeof p.n !== 'string' || p.n.length > 40) return bad('shape');
+  if (p.e !== undefined && (typeof p.e !== 'string' || !p.e || p.e.length > 254 || (await emailHash(p.e)) !== p.h)) return bad('shape');   // t925u: optional email; when present it must hash to h
   if (!planById(p.pl)) return bad('plan');
   if (expectedPlan !== undefined && p.pl !== expectedPlan) return bad('plan');
   if (!Number.isInteger(p.iat) || !Number.isInteger(p.exp) || p.exp - p.iat !== TTL.payLinkS) return bad('shape');
   if (p.iat > now + ZP_TOKEN.skewSeconds) return bad('not_yet_valid');
   if (now >= p.exp) return bad('expired');
-  return { ok: true, payload: { v: p.v, k: p.k, h: p.h, n: p.n, pl: p.pl, iat: p.iat, exp: p.exp } };
+  return { ok: true, payload: { v: p.v, k: p.k, h: p.h, n: p.n, pl: p.pl, iat: p.iat, exp: p.exp, ...(p.e !== undefined ? { e: p.e } : {}) } };
 }
 
 // the member landing (notes) page address for the emails (one origin, one path; the origin is linkOriginFor(env): live on the production deployment, else the preview origin)

@@ -6,8 +6,9 @@
  * Email: a basic length / one-@ check only. shared/zp-email-check.js (the apply job's checker) does not exist in this tree; on merge
  * it should replace emailLooksOk below (no copy of it is made here).
  */
-import { LIMITS, PAY, originAllowed, planById, resolveMode } from '../../shared/zp-pay-config.js';
+import { LIMITS, PAY, PATHS, originAllowed, planById, resolveMode } from '../../shared/zp-pay-config.js';
 import { acceptanceOf } from '../../shared/zp-accept-gate.js';
+import { ALREADY_MEMBER_COPY, isActiveMember } from '../../shared/zp-member-store.js';
 import { errorResponse, fail, json, modeInvalid, notFound, providerFor, readJson } from '../_lib/zp-pay-wire.js';
 
 const emailLooksOk = (s) => typeof s === 'string' && s.length >= 3 && s.length <= LIMITS.emailMaxChars && /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>".]+$/.test(s);
@@ -24,6 +25,7 @@ export async function onRequestPost({ request, env }) {
   const origin = new URL(request.url).origin;
   if (!originAllowed(origin, resolveMode(env))) return fail(env, 403);
   try {
+    if (email !== undefined && (await isActiveMember(env, email))) return json(env, 409, { error: 'already-member', message: ALREADY_MEMBER_COPY, signIn: PATHS.landing });   // t925u H3: no session for an active member
     const s = await providerFor(env).createCheckoutSession(env, { plan: plan.id, origin, email });
     return json(env, 200, { url: s.url });
   } catch (e) {

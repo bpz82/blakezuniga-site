@@ -8,13 +8,16 @@
  *   missing / short secret, bad / forged / expired / wrong-kind token, or a plan-like URL param that differs from the token's plan, or a
  *   repeated p -> the by-invitation page (shared/zp-accept-gate.js invitationResponse: 403, no-store, noindex, no price, no token echo).
  *   The session is created by the SAME provider code as zp-checkout (functions/_lib/zp-pay-wire.js providerFor); origin = the request URL's
- *   origin (originAllowed). No email is passed (the token holds a hash). cancel_url = the payer's own pay link, so cancel is a retry.
+ *   origin (originAllowed). t925u: a token that carries the applicant's email (new tokens) passes it to Stripe as customer_email (Checkout shows it, locked) and
+ * metadata[applicant_email], and an email that already belongs to an ACTIVE member gets the already-a-member page and NO session (H3); an old token
+ * (hash only) behaves as before. cancel_url = the payer's own pay link, so cancel is a retry.
  *   The token is never logged or echoed.
  */
 import { PAY, PAY_LINK_PARAM, originAllowed, resolveMode } from '../../shared/zp-pay-config.js';
 import { ZP_MAIL } from '../../shared/zp-mail.js';
 import { invitationResponse } from '../../shared/zp-accept-gate.js';
 import { payTokenPath, verifyPayToken } from '../../shared/zp-access-token.js';
+import { ALREADY_MEMBER_COPY, isActiveMember } from '../../shared/zp-member-store.js';
 import { errorResponse, fail, modeInvalid, notFound, providerFor } from '../_lib/zp-pay-wire.js';
 
 async function handleGet(request, env) {
@@ -33,8 +36,10 @@ async function handleGet(request, env) {
   for (const [k, val] of url.searchParams) if (/plan/i.test(k) && val !== plan) return invitationResponse(); // a swapped plan never starts the other checkout
 
   if (!originAllowed(url.origin, resolveMode(env))) return fail(env, 403);
+  const applicant = v.payload.e;   // t925u: the applicant's email (tokens signed before t925u have none: no guard, no email, exactly as before)
   try {
-    const s = await providerFor(env).createCheckoutSession(env, { plan, origin: url.origin, cancelPath: payTokenPath(tokens[0]) });
+    if (applicant && (await isActiveMember(env, applicant))) return invitationResponse({ note: ALREADY_MEMBER_COPY });   // H3: no session for an active member
+    const s = await providerFor(env).createCheckoutSession(env, { plan, origin: url.origin, cancelPath: payTokenPath(tokens[0]), ...(applicant ? { email: applicant, applicantEmail: applicant } : {}) });
     const h = new Headers({ Location: s.url, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'X-Robots-Tag': 'noindex', 'X-Content-Type-Options': 'nosniff' });
     if (resolveMode(env) === 'mock') h.set('X-ZP-Pay-Mode', 'mock');
     return new Response(null, { status: 302, headers: h });

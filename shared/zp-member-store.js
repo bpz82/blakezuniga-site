@@ -9,7 +9,7 @@
  *   cus:<customer id>  {plan, email, status, createdAt, lastEventId, sessionId, mode}   (the record the notes gate reads; the ONE source of "is a paid member")
  *   cs:<session id>    same record, keyed by the Checkout Session
  *   evt:<event id>     {at}  idempotency marker: an event id is applied once
- *   em:<email>         {customerId}  t789u: the paid-member INDEX (normalised email -> customer id). Written by linkPayment() below, called by the webhook
+ *   em:<email>         {customerId}  t789u: the paid-member INDEX (normalised email -> customer id). Written by linkPayment() below (via applyMembership: the webhook AND the claim)
  *                      in the same pass that writes cus: / cs:. Never holds a password.
  *   acct:<email>       t793u: THE ACCOUNT, keyed by the normalised EMAIL: {email, approvedAt?, approvedKind?, name?, pw?, pwVersion, customerId?, plan?}
  *                      pw = {alg:'pbkdf2-sha256', iter, salt, hash, setAt} (shared/zp-password.js). The webhook NEVER touches pw / pwVersion.
@@ -112,17 +112,70 @@ export async function memberOf(store, email) {
   return { active: rec.status === 'active', customerId: idx.customerId, plan: rec.plan || null, status: rec.status || null };
 }
 
-// linkPayment(store, m): called by the webhook in the same pass that writes cus: / cs:. m = eventToMembership() result {keys, record}.
-// Only a record that carries an email AND a cus: key (checkout.session.completed / async_payment_succeeded) writes the index and links
-// the account; later events (invoice.paid, canceled, refunded) have no email and only change the cus: record. The account's pw,
-// pwVersion, approval fields are copied through untouched (paying later keeps the same password).
+// t925u (H3): the ONE line shown / returned when a payment is refused because the email already belongs to an ACTIVE member (monthly or lifetime)
+export const ALREADY_MEMBER_COPY = 'You’re already a member, so we won’t start a second payment. Sign in below to open the notes. Changing from Monthly to Lifetime isn’t available yet.';
+
+// t925u (H3): does this email already belong to an ACTIVE member? (the guard of /api/zp-pay and /api/zp-checkout; a store error propagates: fail closed)
+export async function isActiveMember(env, email) {
+  const e = normEmail(email);
+  return !!e && (await memberOf(openStore(env), e)).active;
+}
+
+// t925u: THE ONE membership record shape (webhook event AND claim both build it here). keys = cus:<customer> (when known) + cs:<session>.
+// applicantEmail (H1): the email the pay link was issued to (metadata[applicant_email] set by /api/zp-pay); linked to the same customer as the Checkout email.
+export function membershipOf({ sessionId, customer, plan, email, applicantEmail, createdMs } = {}) {
+  const keys = [typeof customer === 'string' && customer ? 'cus:' + customer : null, 'cs:' + sessionId].filter(Boolean);
+  const ae = typeof applicantEmail === 'string' ? normEmail(applicantEmail) : '';
+  return { key: keys[0], keys, record: { plan, email: email || null, status: 'active', createdAt: typeof createdMs === 'number' ? createdMs : null, sessionId }, ...(ae ? { applicantEmail: ae } : {}) };
+}
+
+// every distinct normalised email a payment belongs to: the Checkout email, then the applicant email (H1)
+export function emailsOf(m) {
+  const out = [];
+  for (const e of [m && m.record && m.record.email, m && m.applicantEmail]) {
+    const n = typeof e === 'string' ? normEmail(e) : '';
+    if (n && !out.includes(n)) out.push(n);
+  }
+  return out;
+}
+
+// linkPayment(store, m): called in the same pass that writes cus: / cs:. m = eventToMembership() / membershipOf() result {keys, record, applicantEmail?}.
+// Only a record that carries an email (Checkout or applicant) AND a cus: key (checkout.session.completed / async_payment_succeeded / the claim) writes the
+// index and links the account; later events (invoice.paid, canceled, refunded) have no email and only change the cus: record. The account's pw,
+// pwVersion, approval fields are copied through untouched (paying later keeps the same password). -> null | { secondActive }: secondActive is true when
+// one of the emails was already linked to ANOTHER customer whose cus: record is active (a second paid customer for the same person).
 export async function linkPayment(store, m) {
-  const email = m && m.record && typeof m.record.email === 'string' ? normEmail(m.record.email) : '';
+  const emails = emailsOf(m);
   const cus = m && Array.isArray(m.keys) ? m.keys.find((k) => typeof k === 'string' && k.startsWith('cus:')) : null;
-  if (!email || !cus) return false;
+  if (!emails.length || !cus) return null;
   const customerId = cus.slice('cus:'.length);
-  await store.put(emKey(email), { customerId });
-  const prev = (await getAccount(store, email)) || { pwVersion: 0 };
-  await putAccount(store, email, { ...prev, customerId, ...(m.record.plan ? { plan: m.record.plan } : {}) });
-  return true;
+  let secondActive = false;
+  for (const email of emails) {
+    const old = await store.get(emKey(email));
+    if (old && typeof old.customerId === 'string' && old.customerId && old.customerId !== customerId) {
+      const rec = await store.get('cus:' + old.customerId);
+      if (rec && rec.status === 'active') secondActive = true;
+    }
+    await store.put(emKey(email), { customerId });
+    const prev = (await getAccount(store, email)) || { pwVersion: 0 };
+    await putAccount(store, email, { ...prev, customerId, ...(m.record.plan ? { plan: m.record.plan } : {}) });
+  }
+  return { secondActive };
+}
+
+// applyMembership(store, m, { mode, eventId?, created, noRevive?, alwaysLink? }) -> { applied, secondActive }. THE ONE writer of cus: / cs: + the links, used by the
+// webhook AND by the claim (t925u M1; the claim passes noRevive + alwaysLink). ORDER (F4): a key whose record carries a NEWER lastEventCreated is skipped
+// (created = event.created, or the session's created for the claim; the same second = applied). noRevive: a key whose record already has a status other than
+// 'active' is never reactivated. The links are written when something was applied, or always for the claim (the session is verified paid; links never touch a status).
+export async function applyMembership(store, m, { mode, eventId, created = null, noRevive = false, alwaysLink = false } = {}) {
+  let applied = 0;
+  for (const k of m.keys) {
+    const prev = (await store.get(k)) || {};
+    if (Number.isInteger(prev.lastEventCreated) && (created === null || created < prev.lastEventCreated)) continue;   // out of order / undated
+    if (noRevive && typeof prev.status === 'string' && prev.status !== 'active') continue;
+    await store.put(k, { ...prev, ...m.record, mode, ...(eventId ? { lastEventId: eventId } : {}), ...(created !== null ? { lastEventCreated: created } : {}) });
+    applied++;
+  }
+  const linked = applied || alwaysLink ? await linkPayment(store, m) : null;
+  return { applied, secondActive: !!(linked && linked.secondActive) };
 }

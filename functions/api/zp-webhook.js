@@ -12,7 +12,7 @@
  * customer.subscription.updated, customer.subscription.deleted, charge.refunded. 404 when PAY.enabled is false.
  */
 import { LIMITS, PAY, resolveMode } from '../../shared/zp-pay-config.js';
-import { linkPayment, openStore } from '../../shared/zp-member-store.js';
+import { applyMembership, emailsOf, openStore } from '../../shared/zp-member-store.js';
 import { fail, hostOf, json, modeInvalid, notFound, providerFor, readBody } from '../_lib/zp-pay-wire.js';
 
 export async function onRequestPost({ request, env }) {
@@ -33,20 +33,15 @@ export async function onRequestPost({ request, env }) {
   const created = Number.isInteger(event.created) ? event.created : null;
   try {
     if (await store.has('evt:' + event.id)) return json(env, 200, { received: true, duplicate: true });
-    let applied = 0;
-    for (const k of m.keys) {
-      const prev = (await store.get(k)) || {};
-      if (Number.isInteger(prev.lastEventCreated) && (created === null || created < prev.lastEventCreated)) continue; // out of order / undated
-      await store.put(k, { ...prev, ...m.record, mode: resolveMode(env), lastEventId: event.id, ...(created !== null ? { lastEventCreated: created } : {}) });
-      applied++;
-    }
-    if (applied) await linkPayment(store, m);   // t789u/t793u: the em:<email> index + the account's customerId/plan, in the same pass as cus:/cs: (never touches pw)
+    // t925u: the write (cus:/cs: + em:<email> + acct customerId/plan, for the Checkout email AND the applicant email; never pw) is ONE shared function, the claim uses it too
+    const { applied, secondActive } = await applyMembership(store, m, { mode: resolveMode(env), eventId: event.id, created });
+    if (secondActive) { try { console.warn(JSON.stringify({ evt: 'zp-webhook', secondActiveCustomer: 1 })); } catch (_) { /* counts only, never an address */ } }
     await store.put('evt:' + event.id, { at: Date.now() });
     if (!applied) return json(env, 200, { received: true, ignored: true, stale: true });
   } catch (_) {
     return fail(env, 500); // Stripe retries non-2xx deliveries
   }
   // pt880u: the person paid, so the hour-20 "trial ends" email (scheduled at approve) is cancelled. Best effort: never changes the answer.
-  try { if (m.record && typeof m.record.email === 'string') await (await import('../../shared/zp-trial-reminder.js')).cancelTrialReminder(env, m.record.email); } catch (_) { /* never fail the webhook */ }
+  try { const { cancelTrialReminder } = await import('../../shared/zp-trial-reminder.js'); for (const e of emailsOf(m)) await cancelTrialReminder(env, e); } catch (_) { /* never fail the webhook */ }   // t925u: both emails
   return json(env, 200, { received: true });
 }
