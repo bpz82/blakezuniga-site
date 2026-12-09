@@ -398,8 +398,10 @@ export function mountVinylVault(host, opts) {
     let pop = null, popImg, popTitle, popYear, popTrack, btns, copyBtn, spinBtn, fb, copyTimer = 0, lastCell = null, cur = null;
     // t921u: ONE account control under the buttons. It exists only when GET /api/vault/me answers ok (probed once, on the first popup); no API (today's
     // GitHub Pages site) = it stays hidden and the popup is exactly as before. The sheet (vault-account.js) is import()ed only when it is tapped.
+    // SIGN_IN_LABEL is THE one copy of the control's words: the sheet's title is handed this same value (openSignIn opts.title), never retyped there.
+    const SIGN_IN_LABEL = 'Sign in to rate & comment';
     let acct = null, acctBtn, acctSheet = null, acctHandle = null;
-    const paintAcct = () => { acctBtn.textContent = acct.signedIn ? (acct.username ? '@' + acct.username : 'Signed in') : 'Sign in to rate & comment'; acctBtn.hidden = false; };
+    const paintAcct = () => { acctBtn.textContent = acct.signedIn ? (acct.username ? '@' + acct.username : 'Signed in') : SIGN_IN_LABEL; acctBtn.hidden = false; };
     const probeAcct = async () => {
       try {
         const r = await fetch('/api/vault/me', { credentials: 'same-origin', signal: ctl ? ctl.signal : undefined });
@@ -413,6 +415,7 @@ export function mountVinylVault(host, opts) {
       try {
         const m = await import('./vault-account.js');
         acctHandle = m.openSignIn(root, {
+          title: SIGN_IN_LABEL,
           onSignedIn: (u) => { acct = { ...acct, signedIn: true, username: u.username }; paintAcct(); },
           onClose: () => { acctSheet = null; acctHandle = null; try { acctBtn.focus({ preventScroll: true }); } catch (_) { /* ignore */ } },
         });

@@ -4,7 +4,8 @@
  *
  * CONTRACT
  *   import { openSignIn } from './vault-account.js';
- *   const h = openSignIn(hostEl, { onSignedIn?, onClose? });   // -> { close() }
+ *   const h = openSignIn(hostEl, { title, onSignedIn?, onClose? });   // -> { close() }
+ *     title                      the first step's heading (the caller's SIGN_IN_LABEL: one copy of the words, in vinyl-vault.js)
  *     onSignedIn({ username })   called once the email code is proven (and the username, if the account had none, is saved)
  *     onClose()                  called once when the sheet goes away (any reason)
  * Never throws; no window globals are created (Cloudflare's own `turnstile` object is only read); no secrets (the public Turnstile site key comes from
@@ -103,7 +104,7 @@ export function openSignIn(hostEl, opts) {
       back.hidden = false;
       back.textContent = 'Back';
       if (next === 'email') {
-        title.textContent = 'Sign in to rate & comment';
+        title.textContent = o.title || '';   // the words come from the caller (vinyl-vault.js SIGN_IN_LABEL), so they live in one file
         field.type = 'email'; field.autocomplete = 'email'; field.inputMode = 'email'; field.removeAttribute('maxlength');
         field.placeholder = 'Email'; field.setAttribute('aria-label', 'Email');
         field2.hidden = false; field2.type = 'text'; field2.autocomplete = 'username'; field2.inputMode = 'text'; field2.value = '';
