@@ -1,0 +1,25 @@
+t921u-vv-motion mutation run: each line injects ONE bug into a fresh copy of the tree and runs checks/t921u-vv-motion.mjs there (expected: exit 1)
+RED  mutation 1: startViewTransition is never used (always the FLIP path)  -> exit 1  first failing: FAIL VT open: tapping a cover calls document.startViewTransition exactly once and uses no transform animation
+RED  mutation 2: the view-transition-name is never cleared after the movement  -> exit 1  first failing: FAIL VT open: after the movement both names and the injected <style> are gone :: 1
+RED  mutation 3: the view-transition-name is the same on every open (not unique)  -> exit 1  first failing: FAIL VT: the view-transition-name is unique per open/close (3 transitions, 3 different names) :: vv-m0,vv-m0,vv-m0
+RED  mutation 4: the View Transition overlay blocks input (pointer-events:none dropped)  -> exit 1  first failing: FAIL VT open: the overlay is pointer-events:none and runs 200 ms for this name, so no input is blocked :: ["::view-transition{}::view-transition-group
+RED  mutation 5: prefers-reduced-motion is ignored  -> exit 1  first failing: FAIL reduced motion: open makes no transition, no animation, no inline override; the popup is shown at once
+RED  mutation 6: the popup waits for the 200 ms FLIP before showing (not usable at once)  -> exit 1  first failing: FAIL FLIP open: no startViewTransition in this browser, and the popup is shown synchronously (usable at once)
+RED  mutation 7: an off-screen cell still morphs on open  -> exit 1  first failing: FAIL VT open with the tapped cell off screen: no transition, popup shown synchronously
+RED  mutation 8: close does not pass taps through while it moves (pointer-events kept)  -> exit 1  first failing: FAIL FLIP close: the popup stays up while it moves but passes taps through (pointer-events none), and it is logically closed (history entry given back
+RED  mutation 9: the FLIP close never hides the popup (onfinish dropped)  -> exit 1  first failing: FAIL FLIP close: when the movement ends the popup hides, pointer-events is restored, the inline pop-in override is cleared, focus is on the tapped cel
+RED  mutation 10: opening pushes TWO history entries  -> exit 1  first failing: FAIL history: opening pushed exactly one entry (index 0 -> 1) with a hash-free state, URL unchanged
+RED  mutation 11: Back (popstate) does not close the popup  -> exit 1  first failing: FAIL Back (popstate) closes the popup; no extra entry; index back at 0
+RED  mutation 12: X / Escape / backdrop leave their history entry behind  -> exit 1  first failing: FAIL FLIP close: the popup stays up while it moves but passes taps through (pointer-events none), and it is logically closed (history entry given back
+RED  mutation 13: focus is not returned to the tapped cell on close  -> exit 1  first failing: FAIL VT close: focus returns to the tapped cell
+RED  mutation 14: the scroll position is not restored on close  -> exit 1  first failing: FAIL Back: focus returns to the tapped cell and the scroll position is restored (300)
+RED  mutation 15: a popup opened right after a close is killed by the echo of that close (no deferral)  -> exit 1  first failing: FAIL reduced motion: Discover open/close is instant, one history entry then given back
+RED  mutation 16: Discover does not push its history entry  -> exit 1  first failing: FAIL Discover with VT available: no shared element, so no transition; popup shown at once; ONE history entry
+RED  mutation 17: the first screen is 13 covers, not 12  -> exit 1  first failing: FAIL every cover after the first 12 is loading=lazy :: 1 not lazy
+RED  mutation 18: the first screen is not made eager (all lazy)  -> exit 1  first failing: FAIL the first 12 covers, in the order shown, are loading=eager
+RED  mutation 19: covers decode synchronously  -> exit 1  first failing: FAIL every cover has decoding=async and keeps its 300x300 size attributes
+RED  mutation 20: the scroll listener stops being passive  -> exit 1  first failing: FAIL the scroll-hide listener is registered and passive
+RED  mutation 21: a look rule changes at rest (grid goes to 3 columns)  -> exit 1  first failing: FAIL CSS vs 9c3ebd3: all 55 rules are still present and byte-identical (none changed, none removed) :: .vv-grid {display:grid;grid-template-columns:re
+RED  mutation 22: a look rule is removed (the card shadow)  -> exit 1  first failing: FAIL CSS vs 9c3ebd3: all 55 rules are still present and byte-identical (none changed, none removed) :: .vv-card {position:relative;width:min(100%,340p
+RED  mutation 23: a new look rule is added on another selector (.vv-cover opacity)  -> exit 1  first failing: FAIL CSS vs 9c3ebd3: only added rules are .vv-cell content-visibility / contain-intrinsic-size / overflow-clip inside @supports, nothing else :: @supp
+23 of 23 injected bugs turned the check red

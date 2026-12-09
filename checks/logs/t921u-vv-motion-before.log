@@ -1,0 +1,62 @@
+FAIL apps/vinyl-vault/vv-motion.js exists and exports morph / inView / flipKeyframes / prefersReduced
+FAIL VT open: tapping a cover calls document.startViewTransition exactly once and uses no transform animation
+FAIL VT open: the tapped grid cover carries a unique view-transition-name when the old state is captured; the popup cover does not yet
+FAIL block 1 crashed :: Cannot read properties of undefined (reading 'ran')
+PASS VT open with the tapped cell off screen: no transition, popup shown synchronously
+FAIL VT close with the cell off screen: plain fade (a transition with no names), popup hidden after
+FAIL VT close when the cell scrolled out meanwhile: fade, no names
+FAIL Discover with VT available: no shared element, so no transition; popup shown at once; ONE history entry
+FAIL Discover: "Pull Another Record" while open adds no history entry
+PASS startViewTransition throws: the popup still opens (once) and the names are cleared
+PASS startViewTransition throws: close still closes
+PASS FLIP open: no startViewTransition in this browser, and the popup is shown synchronously (usable at once)
+FAIL FLIP open: the card is animated from the tapped cover (translate/scale about the cover centre) to rest in 200 ms; the backdrop fades in
+FAIL FLIP open: the card's own pop-in is off for this open; nothing is left on the cover
+FAIL FLIP close: the card animates BACK into the same cell (first frame is rest, last is the cell position), forwards
+FAIL FLIP close: the popup stays up while it moves but passes taps through (pointer-events none), and it is logically closed (history entry given back) :: {"index":0,"length":1,"ours":false}
+FAIL block 5 crashed :: Cannot read properties of undefined (reading 'finish')
+PASS reduced motion: open makes no transition, no animation, no inline override; the popup is shown at once
+PASS reduced motion: close is instant too (hidden synchronously, no animation)
+FAIL reduced motion: Discover open/close is instant, one history entry then given back
+PASS no startViewTransition and no animate: the popup just shows (and hides) instantly
+PASS no motion features: close is instant
+PASS history: starts at index 0, length 1
+FAIL history: open pushes ONE entry; the state is an object (no hash), the URL is unchanged
+FAIL Back (popstate) closes the popup; no extra entry; index back at 0
+FAIL Back: focus returns to the tapped cell and the scroll position is restored (300)
+FAIL Forward onto the stale entry with the popup shut does not reopen it
+FAIL history: X closes the popup and gives the entry back (index 0 -> 0), the page is not left, no stray popstate reopens it
+FAIL history: Escape closes the popup and gives the entry back (index 0 -> 0), the page is not left, no stray popstate reopens it
+FAIL history: backdrop closes the popup and gives the entry back (index 0 -> 0), the page is not left, no stray popstate reopens it
+FAIL history: 5 open/close cycles never grow the history (length stays 2) and end at index 0
+FAIL Discover pushes the same single entry
+FAIL Discover: Back closes it and focus returns to the Discover button
+FAIL close then reopen before the history echo of our own back() lands: the new popup stays open and holds exactly one entry
+FAIL ...and Back then closes that popup (index 0)
+PASS unmount with a popup open gives the history entry back (index 0)
+FAIL a second X on a closed popup does not pop another entry
+PASS grid has more than 12 covers (so the lazy half is real) :: 111
+FAIL the first 12 covers, in the order shown, are loading=eager
+PASS every cover after the first 12 is loading=lazy :: 0 not lazy
+PASS every cover has decoding=async and keeps its 300x300 size attributes
+FAIL Sort A-Z: the first 12 of the NEW order are eager too, none beyond are made eager that were not already
+PASS the popup cover decodes async
+PASS the scroll-hide listener is registered and passive
+PASS no touch / wheel / pointermove listeners anywhere in the app, and none non-passive on window
+PASS CSS vs 9c3ebd3: all 55 rules are still present and byte-identical (none changed, none removed)
+PASS CSS vs 9c3ebd3: the .vv-pop rules (2) are identical at rest
+PASS CSS vs 9c3ebd3: the .vv-card rules (4) are identical at rest
+PASS CSS vs 9c3ebd3: the .vv-grid rules (3) are identical at rest
+PASS CSS vs 9c3ebd3: the .vv-cell rules (6) are identical at rest
+PASS CSS vs 9c3ebd3: only added rules are .vv-cell content-visibility / contain-intrinsic-size / overflow-clip inside @supports, nothing else
+PASS CSS vs 9c3ebd3: an added property never overrides one the old .vv-cell rule set
+PASS CSS vs 4eb241e: all 55 rules are still present and byte-identical (none changed, none removed)
+PASS CSS vs 4eb241e: the .vv-pop rules (2) are identical at rest
+PASS CSS vs 4eb241e: the .vv-card rules (4) are identical at rest
+PASS CSS vs 4eb241e: the .vv-grid rules (3) are identical at rest
+PASS CSS vs 4eb241e: the .vv-cell rules (6) are identical at rest
+PASS CSS vs 4eb241e: only added rules are .vv-cell content-visibility / contain-intrinsic-size / overflow-clip inside @supports, nothing else
+PASS CSS vs 4eb241e: an added property never overrides one the old .vv-cell rule set
+FAIL CSS: cells get content-visibility:auto + contain-intrinsic-size (auto, matching the square cell) behind @supports, with the clip widened so the cover shadow / focus ring are not cut :: missing
+PASS the injected <style> is the CSS parsed above (no second stylesheet in the app)
+FAIL t921u-vv-motion: 31/61 assertions
