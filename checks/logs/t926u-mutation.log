@@ -1,0 +1,86 @@
+# t926u mutation proof (each row: check exit code on the mutated tree; every listed check must be non-zero)
+CLEAN copy: t468u-launch-no-zp exit=0
+CLEAN copy: t479u-vv-seo exit=0
+CLEAN copy: t495u-bz-seo-ai exit=0
+CLEAN copy: t802u-vv-remove-three exit=0
+CLEAN copy: t926u-zp-tile-flip exit=0
+MUT extra byte in widgets.js
+    t479u-vv-seo=1 [FAIL f. widgets.js equals baseline + t845u hunks only]
+    t495u-bz-seo-ai=1 [FAIL D. widgets.js equals baseline + t845u hunks only]
+    t802u-vv-remove-three=1 [- widgets.js equals 92ef57b + t845u hunks only]
+MUT extra byte in widget-ids.js
+    t479u-vv-seo=1 [FAIL f. widget-ids.js equals baseline + t845u hunks only]
+    t495u-bz-seo-ai=1 [FAIL D. widget-ids.js equals baseline + t845u hunks only]
+    t802u-vv-remove-three=1 [- widget-ids.js equals 92ef57b + t845u hunks only]
+MUT extra byte in harness.js
+    t479u-vv-seo=1 [FAIL f. harness.js equals baseline + t845u hunks only]
+    t495u-bz-seo-ai=1 [FAIL D. harness.js equals baseline + t845u hunks only]
+    t802u-vv-remove-three=1 [- harness.js equals 92ef57b + t845u hunks only]
+MUT extra byte in chrome.css
+    t479u-vv-seo=1 [FAIL f. chrome.css equals baseline + t845u hunks only]
+    t495u-bz-seo-ai=1 [FAIL D. chrome.css equals baseline + t845u hunks only]
+    t802u-vv-remove-three=1 [- chrome.css equals 92ef57b + t845u hunks only]
+MUT edited hunk: sameTab true -> false in widgets.js
+    t479u-vv-seo=1 [FAIL f. widgets.js equals baseline + t845u hunks only]
+    t495u-bz-seo-ai=1 [FAIL D. widgets.js equals baseline + t845u hunks only]
+    t802u-vv-remove-three=1 [- widgets.js equals 92ef57b + t845u hunks only]
+    t926u-zp-tile-flip=1 [FAIL B5. the ZP tile is same-tab: no target, no rel]
+MUT edited hunk: harness sameTab === true -> !== false
+    t479u-vv-seo=1 [FAIL f. harness.js equals baseline + t845u hunks only]
+    t495u-bz-seo-ai=1 [FAIL D. harness.js equals baseline + t845u hunks only]
+    t802u-vv-remove-three=1 [- harness.js equals 92ef57b + t845u hunks only]
+    t926u-zp-tile-flip=1 [FAIL B7. Curl Tapes tile stays new-tab: <a href=https://thecurltapes.com target=_blank rel="noopener noreferre]
+MUT edited hunk: chrome.css Flip top 16px -> 17px
+    t479u-vv-seo=1 [FAIL f. chrome.css equals baseline + t845u hunks only]
+    t495u-bz-seo-ai=1 [FAIL D. chrome.css equals baseline + t845u hunks only]
+    t802u-vv-remove-three=1 [- chrome.css equals 92ef57b + t845u hunks only]
+    t926u-zp-tile-flip=1 [FAIL A4. #flip effective top equals #zg-home and #zg-walk-help-btn effective top (same value) — flip max(17px,]
+MUT edited hunk: tile href typed as a literal URL
+    t479u-vv-seo=1 [FAIL f. widgets.js equals baseline + t845u hunks only]
+    t495u-bz-seo-ai=1 [FAIL D. widgets.js equals baseline + t845u hunks only]
+    t802u-vv-remove-three=1 [- widgets.js equals 92ef57b + t845u hunks only]
+    t926u-zp-tile-flip=1 [FAIL B17. the zp origin string is typed in exactly one source file (shared/zp-origin.js) among the page module]
+MUT unrelated edit in chrome.css (font-size 15px -> 16px on #zg-home)
+    t479u-vv-seo=1 [FAIL f. chrome.css equals baseline + t845u hunks only]
+    t495u-bz-seo-ai=1 [FAIL D. chrome.css equals baseline + t845u hunks only]
+    t802u-vv-remove-three=1 [- chrome.css equals 92ef57b + t845u hunks only]
+MUT unrelated edit in harness.js (TAP_PX 10 -> 11)
+    t479u-vv-seo=1 [FAIL f. harness.js equals baseline + t845u hunks only]
+    t495u-bz-seo-ai=1 [FAIL D. harness.js equals baseline + t845u hunks only]
+    t802u-vv-remove-three=1 [- harness.js equals 92ef57b + t845u hunks only]
+MUT unrelated edit in widgets.js (MAILTO address)
+    t479u-vv-seo=1 [FAIL f. widgets.js equals baseline + t845u hunks only]
+    t495u-bz-seo-ai=1 [FAIL D. widgets.js equals baseline + t845u hunks only]
+    t802u-vv-remove-three=1 [- widgets.js equals 92ef57b + t845u hunks only]
+MUT unrelated edit in widget-ids.js (RETIRED loses an id)
+    t479u-vv-seo=1 [FAIL f. widget-ids.js equals baseline + t845u hunks only]
+    t495u-bz-seo-ai=1 [FAIL D. widget-ids.js equals baseline + t845u hunks only]
+    t802u-vv-remove-three=1 [- widget-ids.js equals 92ef57b + t845u hunks only]
+MUT second ZP tile registered (dup entry in widgets array)
+    t468u-launch-no-zp=1 [FAIL widgets.js: the ZP tile function is declared once and listed once, one ZP title — calls 3, titles 1]
+    t479u-vv-seo=1 [FAIL f. widgets.js equals baseline + t845u hunks only]
+    t495u-bz-seo-ai=1 [FAIL D. widgets.js equals baseline + t845u hunks only]
+    t802u-vv-remove-three=1 [- widgets.js equals 92ef57b + t845u hunks only]
+    t926u-zp-tile-flip=1 [FAIL B16. exactly one ZP widget in widgets.js, and its def is { same-tab https landingUrl }]
+MUT second ZP tile definition (extra function with the id)
+    t468u-launch-no-zp=1 [FAIL widgets.js: the ZP tile function is declared once and listed once, one ZP title — calls 2, titles 2]
+    t479u-vv-seo=1 [FAIL f. widgets.js equals baseline + t845u hunks only]
+    t495u-bz-seo-ai=1 [FAIL D. widgets.js equals baseline + t845u hunks only]
+    t802u-vv-remove-three=1 [- widgets.js equals 92ef57b + t845u hunks only]
+MUT ZP landing page under apps/zuniga-philosophy/
+    t468u-launch-no-zp=1 [FAIL apps/zuniga-philosophy/ absent — 1 file(s): apps/zuniga-philosophy/index.html]
+    t479u-vv-seo=1 [FAIL i. no Zuniga Philosophy / layout editor / photo manager files — apps/zuniga-philosophy/index.html]
+MUT ZP landing file zuniga-philosophy/index.html
+    t468u-launch-no-zp=1 [FAIL no other ZP file (only zuniga-philosophy/icon.svg, shared/zp-home.js, shared/zp-origin.js allowed) — zuni]
+    t479u-vv-seo=1 [FAIL i. no Zuniga Philosophy / layout editor / photo manager files — zuniga-philosophy/index.html]
+MUT zp-hook.js present
+    t468u-launch-no-zp=1 [FAIL no zp-hook.js file — zp-hook.js]
+    t479u-vv-seo=1 [FAIL i. no Zuniga Philosophy / layout editor / photo manager files — zp-hook.js]
+MUT ?zp=1 hook in index.html
+    t468u-launch-no-zp=1 [FAIL index.html has no ZP hook — matched ?zp=1]
+    t479u-vv-seo=1 [FAIL f. index.html identical to baseline outside the JSON-LD block (t495u: -.seo-copy CSS line, -.seo-copy div]
+MUT ?zp=1 hook in sitemap.xml
+    t468u-launch-no-zp=1 [FAIL sitemap.xml has no ZP hook — matched ?zp=1]
+MUT other ZP file shared/zp-routes.js
+    t468u-launch-no-zp=1 [FAIL no other ZP file (only zuniga-philosophy/icon.svg, shared/zp-home.js, shared/zp-origin.js allowed) — shar]
+RESULT: every mutation FAILS every check that pins it; clean copy PASSES

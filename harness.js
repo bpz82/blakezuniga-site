@@ -114,13 +114,15 @@ function snapshot(def) {
     return reject('unmount must be a function for "' + id + '"');
   }
   let href = '';
+  let sameTab = false;
   if (def.href !== undefined && def.href !== null && def.href !== '') {
     if (!validHref(def.href)) return reject('href must be an https URL for "' + id + '"');
     href = def.href;
+    sameTab = def.sameTab === true;   // t926u: an https href opens in the same tab only when the def says sameTab: true
   }
   // amp12 (Blake t208u): optional panel:'wide' (large panel, used by Photos); anything else = the normal panel
   // intro-polish: optional href (https only) makes the tile a new-tab link and skips the in-page panel
-  return { id, title, icon: icon || '', iconSrc, href, mount, unmount: unmount || null, wide: def.panel === 'wide', full: def.panel === 'full' };
+  return { id, title, icon: icon || '', iconSrc, href, sameTab, mount, unmount: unmount || null, wide: def.panel === 'wide', full: def.panel === 'full' };
 }
 
 const ICON_SRC_RE = /^(\.\/)?[A-Za-z0-9._-]+(?:\/[A-Za-z0-9._-]+)*\.(png|webp|jpe?g|gif|svg)$/i;
@@ -170,9 +172,11 @@ function span(cls, text) {
 }
 
 function buildTile(entry) {
-  const { id, title, icon, iconSrc, href } = entry.def;
+  const { id, title, icon, iconSrc, href, sameTab } = entry.def;
   const b = href ? document.createElement('a') : document.createElement('button');
-  if (href) {
+  if (href && sameTab) {
+    b.href = href;
+  } else if (href) {
     b.href = href;
     b.target = '_blank';
     b.rel = 'noopener noreferrer';
@@ -231,6 +235,10 @@ function addTile(entry) {
   }
   const el = entry.el;
   bindRowPointer(el, () => {
+    if (entry.def.href && entry.def.sameTab) {
+      try { window.location.assign(entry.def.href); } catch (_) { /* ignore */ }
+      return;
+    }
     if (entry.def.href) {
       // Synchronous window.open inside the tap/click gesture so iOS Safari does not block the tab.
       try { window.open(entry.def.href, '_blank', 'noopener,noreferrer'); } catch (_) { /* ignore */ }

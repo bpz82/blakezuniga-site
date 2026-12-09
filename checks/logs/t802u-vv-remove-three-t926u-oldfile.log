@@ -1,0 +1,5 @@
+t802u-vv-remove-three: FAIL (3 of 188 assertions)
+  - harness.js equals 92ef57b + t845u hunks only
+  - widgets.js byte-identical to 92ef57b
+  - chrome.css equals 92ef57b + t845u hunks only
+exit 1

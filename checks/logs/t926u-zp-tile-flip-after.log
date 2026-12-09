@@ -1,0 +1,39 @@
+ok   A0. chrome.css is linked after the index.html <style> block that styles #flip (so a tie in specificity goes to chrome.css) — link@11286 style@4876
+ok   A1. #zg-home has an effective top — chrome.css: #zg-home { top: max(16px, env(safe-area-inset-top)) }
+ok   A2. #zg-walk-help-btn has an effective top — chrome.css: #zg-walk-help-btn { top: max(16px, env(safe-area-inset-top)) }
+ok   A3. #flip has an effective top — chrome.css: body #flip { top: max(16px, env(safe-area-inset-top)) }
+ok   A4. #flip effective top equals #zg-home and #zg-walk-help-btn effective top (same value) — flip max(16px, env(safe-area-inset-top)) | home max(16px, env(safe-area-inset-top)) | help max(16px, env(safe-area-inset-top))
+ok   A5. no inline style attribute on #flip can override chrome.css top (inline top absent, or chrome.css top is !important) — no inline top
+ok   A6. the index.html <style> #flip top does not win (chrome.css winner is from chrome.css) — chrome.css
+ok   A7. chrome.css declares the #flip top exactly once (no @media / second copy) — 1 declaration(s)
+ok   B1. the harness registered a zuniga-philosophy tile (exactly one) — tiles: contact, collaborative-projects, vinyl-vault, zuniga-philosophy
+ok   B2. widget-ids ACTIVE has zuniga-philosophy exactly once, not retired
+ok   B3. ZP_HOME.landingUrl is https://zp.blakezuniga.com/zuniga-philosophy/ — https://zp.blakezuniga.com/zuniga-philosophy/
+ok   B4. the ZP tile is an <a> whose href resolves to ZP_HOME.landingUrl — A https://zp.blakezuniga.com/zuniga-philosophy/
+ok   B5. the ZP tile is same-tab: no target, no rel
+ok   B6. title "Zuniga Philosophy", aria-label the same, icon svg path accepted by validIconSrc
+ok   B7. Curl Tapes tile stays new-tab: <a href=https://thecurltapes.com target=_blank rel="noopener noreferrer">
+ok   B8. tapping the ZP tile navigates the same tab (location.assign(landingUrl)) and opens no window — {"assign":["https://zp.blakezuniga.com/zuniga-philosophy/"],"open":[]}
+ok   B9. tapping the Curl Tapes tile still uses window.open(url, _blank, noopener,noreferrer) and no same-tab navigation — {"assign":[],"open":[["https://thecurltapes.com","_blank","noopener,noreferrer"]]}
+ok   B10. an https href WITHOUT sameTab:true is still new-tab (target=_blank, rel noopener noreferrer)
+ok   B11. sameTab must be the boolean true (the string "true" stays new-tab)
+ok   B12. an https href WITH sameTab:true is same-tab (no target)
+ok   B13. javascript: href is rejected
+ok   B13. javascript: href is rejected even with sameTab:true
+ok   B13. http: href is rejected
+ok   B13. http: href is rejected even with sameTab:true
+ok   B13. protocol-relative href is rejected
+ok   B13. protocol-relative href is rejected even with sameTab:true
+ok   B13. relative page path href is rejected
+ok   B13. relative page path href is rejected even with sameTab:true
+ok   B13. data: href is rejected
+ok   B13. data: href is rejected even with sameTab:true
+ok   B13. https with credentials href is rejected
+ok   B13. https with credentials href is rejected even with sameTab:true
+ok   B14. a retired id ("about") is still rejected
+ok   B15. an id that is not in ACTIVE is still rejected
+ok   B16. exactly one ZP widget in widgets.js, and its def is { same-tab https landingUrl }
+ok   B17. the zp origin string is typed in exactly one source file (shared/zp-origin.js) among the page modules
+ok   B18. the only console output during the run was the expected rejections
+PASS t926u-zp-tile-flip
+exit 0

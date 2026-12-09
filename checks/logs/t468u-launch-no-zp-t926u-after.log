@@ -1,0 +1,18 @@
+ok   apps/zuniga-philosophy/ absent
+ok   no zp-hook.js file
+ok   index.html has no ZP hook
+ok   widgets.js: the ZP tile function is declared once and listed once, one ZP title — calls 2, titles 1
+ok   widgets.js: at most one allowed ZP tile hunk set, tile id typed once — hunks 2, ids 1
+ok   widgets.js has no ZP hook
+ok   widget-ids.js: at most one allowed ZP tile hunk set, tile id typed once — hunks 1, ids 1
+ok   widget-ids.js has no ZP hook
+ok   harness.js has no ZP hook
+ok   sitemap.xml has no ZP hook
+ok   404.html has no ZP hook
+ok   chrome.js has no ZP hook
+ok   chrome.css has no ZP hook
+ok   layout-runtime.js has no ZP hook
+ok   layout/index.js has no ZP hook
+ok   no other ZP file (only zuniga-philosophy/icon.svg, shared/zp-home.js, shared/zp-origin.js allowed)
+PASS t468u-launch-no-zp
+exit 0

@@ -63,7 +63,7 @@ import { gzipSync } from 'node:zlib';
 import path from 'node:path';
 
 import { withoutRemoved as t802uMinus, isRemoved as t802uIsRemoved } from './t802u-removed-records.mjs'; // t802u: the one owner of the removed-records set
-import { equalsBasePlusT845u, applyT845uIndex, T857U_REFS, sameAfterT857u } from './t845u-allowed-diff.mjs';   // t845u MEASUREMENT CHANGE (Blake OK by name, card t852s4010)
+import { equalsBasePlusT845u, applyT845uIndex, T845U, T857U_T926U_REFS, sameAfterT857u } from './t845u-allowed-diff.mjs';   // t845u MEASUREMENT CHANGE (Blake OK by name, card t852s4010)
 
 const BASE = 'ba754aea4f2ba7b85faf1e527056f2d8336a3121';
 const SITE = 'https://blakezuniga.com/';
@@ -227,7 +227,8 @@ if (g1 && g0) {
 for (const p of ['harness.css', 'harness.js', 'widgets.js', 'chrome.css', 'chrome.js', 'amp-chrome.css', 'amp-chrome.js', 'amp-transit.css', 'widget-ids.js', 'layout-runtime.js']) {
   const b = base(p), c = existsSync(path.join(root, p)) ? readFileSync(path.join(root, p)) : null;
   // t845u MEASUREMENT CHANGE (Blake OK by name 4:05 PM ET Dec 5 2026): harness.js and chrome.css must equal the baseline plus exactly the t845u hunks (checks/t845u-allowed-diff.mjs); every other file stays byte-identical.
-  if (p === 'harness.js' || p === 'chrome.css') t(`f. ${p} equals baseline + t845u hunks only`, equalsBasePlusT845u(p, b, c));
+  // t926u MEASUREMENT CHANGE (Dec 8 2026, Blake OK by name pt926u + t925u): widgets.js and widget-ids.js join harness.js / chrome.css: baseline + exactly the T845U hunks (the ZP tile, its id, same-tab link, Flip top).
+  if (Object.hasOwn(T845U, p)) t(`f. ${p} equals baseline + t845u hunks only`, equalsBasePlusT845u(p, b, c));
   else t(`f. ${p} byte-identical to baseline`, !!b && !!c && Buffer.compare(b, c) === 0);
 }
 const noLd = (h) => h.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, '');
@@ -303,7 +304,7 @@ info(`first-paint URL references: before ${fpB.refs.length} (${fpB.files.length}
 const altRef = 'index.html:link:apps/vinyl-vault/collection.jsonld';
 const fpA2 = fpA.refs.slice(); const ai = fpA2.indexOf(altRef); if (ai >= 0) fpA2.splice(ai, 1);
 info(`t495u alternate link reference ${ai >= 0 ? 'found and excluded' : 'not present'}`);
-t('g. first-paint request references unchanged except the exact t857u self-hosting delta (T857U_REFS: removed + added, multiset; t495u alternate jsonld link excluded once)', sameAfterT857u(fpB.refs, fpA2, T857U_REFS));   // t857u PIN CHANGE: was same count + same ordered list
+t('g. first-paint request references unchanged except the exact t857u self-hosting delta (T857U_REFS: removed + added, multiset; t495u alternate jsonld link excluded once)', sameAfterT857u(fpB.refs, fpA2, T857U_T926U_REFS));   // t926u: + exactly the two ZP tile import refs (T926U_REFS); t857u PIN CHANGE: was same count + same ordered list
 t('g. vinyl-vault.js not in the first-paint module set', !fpA.files.includes('apps/vinyl-vault/vinyl-vault.js'));
 
 // ---------- h: robots ----------
@@ -319,7 +320,8 @@ const walk = (d) => {
   }
 };
 walk('');
-const banned = allFiles.filter((p) => !p.startsWith('checks/') && /(^|\/)(zuniga-philosophy\/|zp-hook\.js|layout-editor|editor\/)|photo-?manager/i.test(p));
+// t926u MEASUREMENT CHANGE (Dec 8 2026, Blake OK by name pt926u + t925u): exactly zuniga-philosophy/icon.svg (the tile icon) is allowed under zuniga-philosophy/; nothing else.
+const banned = allFiles.filter((p) => !p.startsWith('checks/') && p !== 'zuniga-philosophy/icon.svg' && /(^|\/)(zuniga-philosophy\/|zp-hook\.js|layout-editor|editor\/)|photo-?manager/i.test(p));
 t('i. no Zuniga Philosophy / layout editor / photo manager files', banned.length === 0, banned.slice(0, 6).join(', '));
 t('i. no ?zp=1 / ?edit=1 hook in index.html', !/[?&]zp=1|[?&]edit=1/.test(html));
 

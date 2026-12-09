@@ -1,0 +1,11 @@
+ok   A0. chrome.css is linked after the index.html <style> block that styles #flip (so a tie in specificity goes to chrome.css) — link@11286 style@4876
+ok   A1. #zg-home has an effective top — chrome.css: #zg-home { top: max(16px, env(safe-area-inset-top)) }
+ok   A2. #zg-walk-help-btn has an effective top — chrome.css: #zg-walk-help-btn { top: max(16px, env(safe-area-inset-top)) }
+ok   A3. #flip has an effective top — index.html <style> #1: #flip { top: calc(52px + env(safe-area-inset-top)) }
+FAIL A4. #flip effective top equals #zg-home and #zg-walk-help-btn effective top (same value) — flip calc(52px + env(safe-area-inset-top)) | home max(16px, env(safe-area-inset-top)) | help max(16px, env(safe-area-inset-top))
+ok   A5. no inline style attribute on #flip can override chrome.css top (inline top absent, or chrome.css top is !important) — no inline top
+FAIL A6. the index.html <style> #flip top does not win (chrome.css winner is from chrome.css) — index.html <style> #1
+FAIL A7. chrome.css declares the #flip top exactly once (no @media / second copy) — 0 declaration(s)
+FAIL B0. the real widget-ids.js / widgets.js / harness.js load and boot in the fake DOM — Cannot find module '/tmp/t926u-gSWw6n/shared/zp-home.js' imported from /workspace/website/zp-tile-flip-wt/.t926u-notes/before-tree/checks/t926u-zp-tile-flip.mjs
+FAIL t926u-zp-tile-flip
+exit 1

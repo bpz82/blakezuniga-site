@@ -1,0 +1,59 @@
+ok   records.json has 111 records — 111
+ok   a. vinyl-vault.js exports pure coverAlt(record)
+ok   a. all 111 records get a non-empty alt — 111/111
+ok   b. every alt has artist, album, year and exactly one family (= id % 6) — 111/111
+     family counts [Blake Zuniga, Blake Z Music, Zuniga, Zuniga Music, Blake Zuniga guitar, folk blues] = [18,19,19,17,19,19]
+ok   c. six families equal (max - min <= 2)
+     example 002: Jeff Beck – Wired (1976) vinyl record cover, from Zuniga's vinyl collection
+ok   a. grid img.alt = coverAlt(r)
+ok   a. show() sets popImg.alt = coverAlt(r)
+ok   a. no empty alt assignments left (.alt = '')
+ok   a. no other alt wording left — 2 assignments
+ok   d. sitemap.xml: no bare & (well-formed entities)
+ok   d. sitemap.xml declares the image namespace
+ok   d. homepage <url> present
+ok   d. OG image entry still present
+ok   d. all 111 covers in the image sitemap with loc, title, caption (artist, album, year, family) — 111/111
+ok   d. sitemap image count = 111 covers + OG — 112
+ok   e. apps/vinyl-vault/collection.jsonld exists and parses
+ok   e. collection.jsonld: schema.org Collection #vinyl-vault, creator #blake
+ok   e. 111 MusicAlbum entries with name, byArtist, datePublished, image, isPartOf #vinyl-vault — 111/111
+ok   e. index.html JSON-LD parses
+ok   e. existing graph (WebSite, Person #blake, MusicGroup, ProfilePage) unchanged outside the t495u Person edits
+ok   e. t495u: Person alumniOf = OrganizationRole "former member" around the unchanged baseline band node
+ok   e. t495u: every baseline Person sameAs kept (Curl Tapes about URL in apex slash form)
+ok   e. index.html has one tiny Collection node linked to #blake (no inlined albums) — 208 bytes
+ok   f. harness.css byte-identical to baseline
+FAIL f. harness.js equals baseline + t845u hunks only
+FAIL f. widgets.js byte-identical to baseline
+FAIL f. chrome.css equals baseline + t845u hunks only
+ok   f. chrome.js byte-identical to baseline
+ok   f. amp-chrome.css byte-identical to baseline
+ok   f. amp-chrome.js byte-identical to baseline
+ok   f. amp-transit.css byte-identical to baseline
+FAIL f. widget-ids.js byte-identical to baseline
+ok   f. layout-runtime.js byte-identical to baseline
+ok   f. index.html identical to baseline outside the JSON-LD block (t495u: -.seo-copy CSS line, -.seo-copy div, +alternate link)
+ok   f. vinyl-vault.js identical to baseline except comments, alt assignments and the helper block
+ok   f. helper block is pure (no fetch / import / URL / src / DOM / style)
+ok   f. vinyl-vault.js network primitives unchanged (fetch, import(), new URL, .src, preload, img) — 1,0,5,2,0,2 -> 1,0,5,2,0,2
+ok   f. index.html does not reference collection.jsonld or the build script (except the one t495u alternate link)
+ok   f. widgets.js does not reference collection.jsonld or the build script
+ok   f. harness.js does not reference collection.jsonld or the build script
+ok   f. apps/vinyl-vault/vinyl-vault.js does not reference collection.jsonld or the build script
+ok   f. 404.html does not reference collection.jsonld or the build script
+     index.html raw 342096 -> 348275 (delta 6179 B); gzip-6 106422 -> 108648 (delta 2226 B); gzip-9 106211 -> 108436 (delta 2225 B)
+ok   g. index.html gzip delta < 2304 B
+     records.json 420022 -> 394303 (delta -25719 B)
+ok   g. records equal ba754ae list minus 081/102/111 (same order, deep-equal)
+ok   g. records.json adds only id 114 after the ba754ae-minus-three list
+ok   t802u: removed ids 081, 102, 111 and their artist+album are absent from records.json
+     first-paint URL references: before 61 (22 local modules) -> after 97 (30 local modules)
+     t495u alternate link reference found and excluded
+FAIL g. first-paint request references unchanged except the exact t857u self-hosting delta (T857U_REFS: removed + added, multiset; t495u alternate jsonld link excluded once)
+ok   g. vinyl-vault.js not in the first-paint module set
+ok   h. robots.txt keeps Sitemap: https://blakezuniga.com/sitemap.xml
+FAIL i. no Zuniga Philosophy / layout editor / photo manager files — zuniga-philosophy/icon.svg
+ok   i. no ?zp=1 / ?edit=1 hook in index.html
+FAIL t479u-vv-seo (6 failing)
+exit 1

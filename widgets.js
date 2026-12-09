@@ -6,6 +6,8 @@
  * exported `widgets` list, so they do not appear on the home ring.
  */
 
+import { ZP_HOME } from './shared/zp-home.js';   // t926u: the ZP tile's destination (one owner)
+
 const CONTACT_ENDPOINT = 'https://thecurltapes.netlify.app/api/bz-contact';
 const MAILTO_FALLBACK = 'blake@blakezuniga.com';
 
@@ -284,11 +286,24 @@ function vinylVaultWidget() {
   };
 }
 
+// t926u: Zuniga Philosophy tile (Blake OK pt926u): a same-tab link to the ZP landing page on the zp host. mount is unused.
+function zunigaPhilosophyWidget() {
+  return {
+    id: 'zuniga-philosophy',
+    title: 'Zuniga Philosophy',
+    iconSrc: 'zuniga-philosophy/icon.svg',
+    href: ZP_HOME.landingUrl,
+    sameTab: true,
+    mount() { /* no in-page popup */ },
+  };
+}
+
 export const widgets = [
   contactWidget(),
   collaborativeProjectsWidget(),
   // photosWidget() retired t307u, unhooked, files kept (the 3D photo TV in photo-tv/ replaces it)
   vinylVaultWidget(),   // Vinyl Vault (Blake, 23 Nov 2026)
+  zunigaPhilosophyWidget(),   // t926u
 
 ];
 

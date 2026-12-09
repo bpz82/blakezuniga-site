@@ -95,8 +95,9 @@ body #flip:focus-visible {
   padding: 0 18px;
 }
 
-/* #flip keeps its existing top-right position (no position/top/right set here) */
+/* #flip: the index.html <style> rule #flip (1,0,0) sets position/right and a top 36px lower than Home; this rule (1,0,1) wins, so Flip lines up with #zg-home / #zg-walk-help-btn (t926u) */
 body #flip {
+  top: max(16px, env(safe-area-inset-top));
   font-size: 16px;
   padding: 0 18px;
 }

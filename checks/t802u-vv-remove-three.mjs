@@ -11,7 +11,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { REMOVED } from './t802u-removed-records.mjs'; // the one owner of the removed-records set
-import { equalsBasePlusT845u } from './t845u-allowed-diff.mjs';   // t845u MEASUREMENT CHANGE (Blake OK by name, card t852s4010)
+import { equalsBasePlusT845u, T845U } from './t845u-allowed-diff.mjs';   // t845u MEASUREMENT CHANGE (Blake OK by name, card t852s4010)
 
 const BASE = '92ef57b';
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -124,12 +124,13 @@ ok(/\b111 albums\b/.test(llms), 'llms.txt says 111 albums');
 ok(!/\b114 albums\b/.test(llms), 'llms.txt no longer says 114 albums');
 
 // ---- untouched files ----
-const frozen = ['apps/vinyl-vault/vinyl-vault.js', 'apps/vinyl-vault/build-seo.mjs', 'harness.js', 'harness.css', 'widgets.js', 'chrome.js', 'chrome.css',
+const frozen = ['apps/vinyl-vault/vinyl-vault.js', 'apps/vinyl-vault/build-seo.mjs', 'harness.js', 'harness.css', 'widgets.js', 'widget-ids.js', 'chrome.js', 'chrome.css',
   'amp-chrome.js', 'amp-chrome.css', 'amp-transit.css', 'CNAME'];
 for (const f of frozen) {
   let eq = false;
   // t845u MEASUREMENT CHANGE (Blake OK by name 4:05 PM ET Dec 5 2026): harness.js and chrome.css must equal the baseline plus exactly the t845u hunks (checks/t845u-allowed-diff.mjs); every other file stays byte-identical.
-  const t845 = f === 'harness.js' || f === 'chrome.css';
+  // t926u MEASUREMENT CHANGE (Dec 8 2026, Blake OK by name pt926u + t925u): widgets.js and widget-ids.js join harness.js / chrome.css (baseline + exactly the T845U hunks).
+  const t845 = Object.hasOwn(T845U, f);
   try { const cur = readFileSync(path.join(root, f)), b0 = base(f); eq = t845 ? equalsBasePlusT845u(f, b0, cur) : Buffer.compare(cur, b0) === 0; } catch (e) { /* missing */ }
   ok(eq, f + (t845 ? ' equals ' + BASE + ' + t845u hunks only' : ' byte-identical to ' + BASE));
 }
