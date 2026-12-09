@@ -71,7 +71,7 @@ const CURSOR = /^(\d{1,16})\.(cmt_[0-9a-f]{32})$/;
 // plain text only: tabs/newlines become a space, control, zero-width and bidi characters are removed, runs of spaces collapse, then trim
 export function cleanText(raw) {
   if (typeof raw !== 'string' || raw.length > COMMUNITY.rawMax) return null;
-  return raw.replace(/[\t\r\n\u2028\u2029]+/g, ' ')
+  return raw.toWellFormed().replace(/[\t\r\n\u2028\u2029]+/g, ' ')
     .replace(/[\u0000-\u001F\u007F-\u009F\u00AD\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u206F\uFEFF\uFFF9-\uFFFB]/g, '')
     .normalize('NFC').replace(/ {2,}/g, ' ').trim();
 }
@@ -158,7 +158,7 @@ export async function summary(a = {}) {
     const page = rows.slice(0, COMMUNITY.pageSize);
     const last = page[page.length - 1];
     return res(200, {
-      ok: true, record_key: a.record_key, avg, count, mine, owner,
+      ok: true, record_key: a.record_key, avg, count, mine, owner, commentMax: COMMUNITY.commentMax,
       comments: page.map((r) => commentView(r, user && user.id)),
       next: rows.length > COMMUNITY.pageSize && last ? Number(last.created_at) + '.' + last.id : null,
     });
@@ -199,19 +199,20 @@ export async function comment(a = {}) {
     const blocked = await gate(c, young ? [RATE_LIMITS.commentPerHour, RATE_LIMITS.commentNewAccount] : [RATE_LIMITS.commentPerHour], 'comment:' + user.id);
     if (blocked) return blocked;
 
-    let why = holdWord(body);
-    if (!why && young) {
-      const prior = await c.db.prepare('SELECT 1 AS x FROM comments WHERE user_id = ?1 LIMIT 1').bind(user.id).first();
-      if (!prior) why = 'first';
-    }
-    const state = why ? 'held' : 'visible';
+    // held when the text is link-like / on the blocklist (decided here), or when it is a young account's FIRST comment. That last test is made INSIDE the insert
+    // (NOT EXISTS on the same table), so three parallel first comments cannot all pass it. The state that was stored is read back below.
+    const why = holdWord(body);
     const id = 'cmt_' + randomHex(16);
     const at = c.now();
     await c.db.batch([
-      c.db.prepare('INSERT INTO comments (id, record_key, user_id, body, created_at, state) VALUES (?1, ?2, ?3, ?4, ?5, ?6)').bind(id, a.record_key, user.id, body, at, state),
-      c.db.prepare("INSERT INTO mod_log (at, comment_id, actor, action, from_state, to_state, detail) VALUES (?1, ?2, ?3, 'create', NULL, ?4, ?5)").bind(at, id, user.id, state, why),
+      c.db.prepare("INSERT INTO comments (id, record_key, user_id, body, created_at, state) SELECT ?1, ?2, ?3, ?4, ?5, CASE WHEN ?6 IS NOT NULL OR (?7 = 1 AND NOT EXISTS (SELECT 1 FROM comments WHERE user_id = ?3)) THEN 'held' ELSE 'visible' END")
+        .bind(id, a.record_key, user.id, body, at, why, young ? 1 : 0),
+      c.db.prepare("INSERT INTO mod_log (at, comment_id, actor, action, from_state, to_state, detail) SELECT ?2, id, ?3, 'create', NULL, state, CASE WHEN ?4 IS NOT NULL THEN ?4 WHEN state = 'held' THEN 'first' END FROM comments WHERE id = ?1")
+        .bind(id, at, user.id, why),
     ]);
-    return res(200, { ok: true, comment: { id, username: user.username, at, body, state, mine: true }, ...(why ? { message: COPY.held } : {}) });
+    const stored = await c.db.prepare('SELECT state FROM comments WHERE id = ?1').bind(id).first();
+    const state = stored ? stored.state : 'held';
+    return res(200, { ok: true, comment: { id, username: user.username, at, body, state, mine: true }, ...(state === 'held' ? { message: COPY.held } : {}) });
   } catch (_) {
     return unavailable();
   }
@@ -220,7 +221,7 @@ export async function comment(a = {}) {
 // ---------------- report ----------------
 export async function report(a = {}) {
   try {
-    const o = await open(a, 'user');
+    const o = await open(a, 'named');   // a name is required: throwaway nameless accounts must not be able to hide other people's comments
     if (o.response) return o.response;
     const { c, user } = o;
     if (typeof a.comment_id !== 'string' || !COMMENT_ID.test(a.comment_id)) return fail(400, COPY.badRequest);
@@ -239,7 +240,8 @@ export async function report(a = {}) {
     if (blocked) return blocked;
 
     const at = c.now();
-    // the 3rd distinct reporter hides it. Only reports AFTER the owner's last approve/restore count, so a restored comment is not hidden again by one more report.
+    // the 3rd distinct reporter hides it. Only reports AFTER the owner's last approve/restore count, so a restored comment is not hidden again by one more report
+    // (and it is one report per person, so after a restore it takes 3 NEW reporters).
     const due = "state = 'visible' AND (SELECT COUNT(*) FROM reports r WHERE r.comment_id = ?1 AND r.at > COALESCE((SELECT MAX(m.at) FROM mod_log m WHERE m.comment_id = ?1 AND m.action IN ('approve', 'restore')), 0)) >= ?2";
     let out;
     try {
@@ -294,15 +296,15 @@ export async function deleteOwn(a = {}) {
   }
 }
 
-// log + update in ONE batch with the SAME guard (id, state in `from`, and the author when given), so a lost race changes nothing and logs nothing. -> true when it changed
+// log + update in ONE batch with the SAME guard (id, the author when given, state in `from`), so a lost race changes nothing and logs nothing. -> true when it changed
+// Every ?N below is used (no gaps): the log binds [id, at, actor, action, to, author, ...from]; the update binds [id, to, author, ...from].
 async function stateChange(c, id, from, to, actor, action, authorId) {
-  const marks = from.map((_, i) => '?' + (i + 5)).join(', ');
-  const guard = 'id = ?1 AND state IN (' + marks + ') AND (?4 IS NULL OR user_id = ?4)';
+  const marks = (first) => from.map((_, i) => '?' + (i + first)).join(', ');
   const at = c.now();
   const out = await c.db.batch([
-    c.db.prepare('INSERT INTO mod_log (at, comment_id, actor, action, from_state, to_state, detail) SELECT ?2, id, ?3, ?' + (from.length + 5) + ', state, ?' + (from.length + 6) + ', NULL FROM comments WHERE ' + guard)
-      .bind(id, at, actor, authorId, ...from, action, to),
-    c.db.prepare('UPDATE comments SET state = ?' + (from.length + 5) + ' WHERE ' + guard).bind(id, at, actor, authorId, ...from, to),
+    c.db.prepare('INSERT INTO mod_log (at, comment_id, actor, action, from_state, to_state, detail) SELECT ?2, id, ?3, ?4, state, ?5, NULL FROM comments WHERE id = ?1 AND (?6 IS NULL OR user_id = ?6) AND state IN (' + marks(7) + ')')
+      .bind(id, at, actor, action, to, authorId, ...from),
+    c.db.prepare('UPDATE comments SET state = ?2 WHERE id = ?1 AND (?3 IS NULL OR user_id = ?3) AND state IN (' + marks(4) + ')').bind(id, to, authorId, ...from),
   ]);
   return Number(out[1].meta.changes) === 1;
 }
