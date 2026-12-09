@@ -40,7 +40,7 @@ export class El {
 
 export function install(win = {}) {
   const head = new El('head');
-  const document = { createElement: (t) => new El(t), head, activeElement: null, execCommand: () => false };
+  const document = { createElement: (t) => new El(t), createElementNS: (ns, t) => { const e = new El(t); e.namespaceURI = ns; return e; }, head, activeElement: null, execCommand: () => false };
   const wl = {};
   // a browser-like history: entries + index (history.length does not shrink on back(), as in a browser); back() is async like a real traversal and fires popstate
   const hist = { entries: [{ state: null }], index: 0, get length() { return this.entries.length; }, get state() { return this.entries[this.index].state; },

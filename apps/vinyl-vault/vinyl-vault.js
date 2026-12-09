@@ -19,6 +19,7 @@
  *  edge swipe close the popup; the panel itself still adds none. The open/close movement lives in vv-motion.js.)
  */
 import { morph } from './vv-motion.js';
+import { icon } from './vv-icons.js';
 
 // Cover grain (Blake t405u: the SVG feTurbulence + overlay grain was invisible on iPhone Safari): a small baked RGBA noise PNG
 // (white/black specks, alpha ~ |noise|, so it is mean-neutral), static, normal blend at .18, clipped by the cover's rounded overflow.
@@ -97,6 +98,17 @@ const CSS = `
 /* t921u piece 3 (added rules only): off-screen cells are not laid out or painted. content-visibility:auto implies paint containment, which would clip the cover's
    shadow and the focus ring at the cell edge, so the clip is widened to hold them (overflow:clip + overflow-clip-margin); browsers that cannot do both get none of it. */
 @supports (content-visibility:auto) and (overflow-clip-margin:24px){.vv-cell{content-visibility:auto;contain-intrinsic-size:auto 160px auto 210px;overflow:clip;overflow-clip-margin:24px}}
+/* t936u H10 "Reel to Reel" (added rules only): the popup's four service/copy buttons are 44px circles in one centred row; the sign-in control is a full-width pill.
+   The colours are named once, on the root class (.vv). */
+.vv{--vv-coral:#ff6b5a;--vv-ink:#251719;--vv-rim:#ae786e;--vv-pill:#cc8c80}
+.vv-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;margin-top:14px}
+.vv-actions .vv-only{flex:0 0 100%}
+.vv-ico{flex:0 0 44px;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;background:var(--vv-coral);color:var(--vv-ink);border-color:var(--vv-rim)}
+.vv-ico:hover{background:var(--vv-coral);border-color:var(--vv-coral);box-shadow:0 0 0 1px var(--vv-coral)}
+.vv-ico svg{display:block;width:22px;height:22px}
+.vv-signin{width:100%;margin:14px 0 9px;background:transparent;border-color:var(--vv-pill)}
+.vv-signin:hover{background:transparent;box-shadow:inset 0 0 0 1px var(--vv-coral)}
+.vv-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 `;
 
 // safe relative image path: segments start with a letter/digit, so no "..", no ".", no scheme, no leading slash
@@ -408,7 +420,7 @@ export function mountVinylVault(host, opts) {
 
     // ---- popup (built on first use; serves both a record tap and Discover & Listen) ----
     const SERVICES = [['Spotify', 'spotify'], ['Apple Music', 'apple'], ['YouTube', 'youtube']];
-    let pop = null, popCard, popCov, popImg, popTitle, popYear, popTrack, btns, copyBtn, spinBtn, fb, copyTimer = 0, lastCell = null, cur = null;
+    let pop = null, popCard, popCov, popImg, popTitle, popYear, popTrack, btns, copyBtn, copyIcon, checkIcon, copyStatus, spinBtn, fb, copyTimer = 0, lastCell = null, cur = null;
     // t921u: ONE account control under the buttons. It exists only when GET /api/vault/me answers ok (probed once, on the first popup); no API (today's
     // GitHub Pages site) = it stays hidden and the popup is exactly as before. The sheet (vault-account.js) is import()ed only when it is tapped.
     // SIGN_IN_LABEL is THE one copy of the control's words: the sheet's title is handed this same value (openSignIn opts.title), never retyped there.
@@ -476,13 +488,19 @@ export function mountVinylVault(host, opts) {
       popTitle.style.fontWeight = '400';
       popYear = el('p', 'vv-y');
       popTrack = el('p', 'vv-track');
-      copyBtn = el('button', 'vv-btn vv-copy', 'Copy');
+      // t936u: Copy is a 44px circle with the Copy mark (aria-label "Copy"); doCopy flips it to the check mark and says "Copied" in the status line
+      copyBtn = el('button', 'vv-btn vv-ico');
       copyBtn.type = 'button';
       copyBtn.addEventListener('click', doCopy);
+      copyIcon = icon('copy');
+      checkIcon = icon('check');
+      copyStatus = el('span', 'vv-sr');
+      copyStatus.setAttribute('role', 'status');
+      resetCopy();
       spinBtn = el('button', 'vv-btn vv-spin', 'Pull Another Record');
       spinBtn.type = 'button';
       spinBtn.addEventListener('click', () => spin(spinBtn));
-      acctBtn = el('button', 'vv-btn vv-spin');
+      acctBtn = el('button', 'vv-btn vv-spin vv-signin');
       acctBtn.type = 'button';
       acctBtn.hidden = true;
       acctBtn.addEventListener('click', openAcct);
@@ -491,7 +509,7 @@ export function mountVinylVault(host, opts) {
       fb.readOnly = true;
       fb.hidden = true;
       fb.setAttribute('aria-label', 'Selected text, press copy on your keyboard');
-      btns = el('div', 'vv-btns');
+      btns = el('div', 'vv-actions');
       popCov = el('div', 'vv-cover');
       popCov.append(popImg);
       card.append(popCov, x, popTitle, popYear, popTrack, btns, spinBtn, acctBtn, fb);
@@ -554,29 +572,27 @@ export function mountVinylVault(host, opts) {
       popTrack.hidden = !track;
       // only services with a working link get a button. All three missing: the vinyl-only line. Some missing: one "Not on X" line each.
       // Copy always shows when anything is missing.
-      const items = [];
-      const notes = [];
+      const items = [];   // the circles, in one row (Spotify, Apple Music, YouTube, then Copy)
+      const notes = [];   // the sentences, each on its own line under the row
       const tl = (discover && track && r.trackLinks[track]) || {};
       for (const [label, key] of SERVICES) {
         let href = tl[key] || r[key];
         if (!href) { notes.push(el('p', 'vv-only', 'Not on ' + label + ' \u2014 try searching it by name.')); continue; }
-        const a = el('a', 'vv-btn', label);
+        const a = el('a', 'vv-btn vv-ico');
+        a.setAttribute('aria-label', label);
+        a.append(icon(key));
         a.href = href;
         a.target = '_blank';
         a.rel = 'noopener noreferrer';
         items.push(a);
       }
-      const missing = notes.length > 0;
-      if (missing) {
-        if (items.length === 1) items[0].classList.add('vv-wide');
-        if (!items.length) items.push(el('p', 'vv-only', "This one's only on vinyl \u2014 try searching it by name."));
-        else items.push(...notes);
-      }
-      copyBtn.classList.toggle('vv-wide', missing);
-      items.push(copyBtn);
+      items.push(copyBtn, copyStatus);
+      if (notes.length === SERVICES.length) items.push(el('p', 'vv-only', "This one's only on vinyl \u2014 try searching it by name."));
+      else items.push(...notes);
       btns.replaceChildren(...items);
       spinBtn.hidden = !discover;
-      copyBtn.textContent = 'Copy';
+      clearTimeout(copyTimer);
+      resetCopy();
       fb.hidden = true;
       pop.dataset.id = r.id;
       pop.dataset.mode = discover ? 'discover' : 'record';
@@ -639,10 +655,19 @@ export function mountVinylVault(host, opts) {
     window.addEventListener('popstate', onPop);
     cleanups.push(() => window.removeEventListener('popstate', onPop));
     cleanups.push(() => { clearTimeout(backTimer); if (pushed) { pushed = false; try { if (history.state && history.state.vvPop) history.back(); } catch (_) { /* ignore */ } } });
+    // t936u: the Copy circle has no text. Idle = the copy mark + aria-label "Copy". Copied = the check mark + aria-label "Copied" + the words "Copied" in a
+    // visually hidden status line (screen readers hear it), for the same 1.8 s as before, then back to idle.
+    function resetCopy() {
+      copyBtn.setAttribute('aria-label', 'Copy');
+      copyBtn.replaceChildren(copyIcon);
+      copyStatus.textContent = '';
+    }
     function showCopied() {
-      copyBtn.textContent = 'Copied';
+      copyBtn.setAttribute('aria-label', 'Copied');
+      copyBtn.replaceChildren(checkIcon);
+      copyStatus.textContent = 'Copied';
       clearTimeout(copyTimer);
-      copyTimer = setTimeout(() => { if (copyBtn) copyBtn.textContent = 'Copy'; }, 1800);
+      copyTimer = setTimeout(() => { if (copyBtn) resetCopy(); }, 1800);
     }
     async function doCopy() {
       if (!cur) return;
