@@ -148,7 +148,7 @@ export function mountCommunity(box, opts) {
     const avg = S.count > 0 && typeof S.avg === 'number';
     big.hidden = !avg;
     big.textContent = avg ? S.avg.toFixed(1) : '';
-    tail.textContent = avg ? words.slice(big.textContent.length) : words;   // the words are ratingLine's, whole: "8.3" then " / 10 · 3 ratings", or "Be the first to rate" / "1 rating"
+    tail.textContent = avg ? words.slice(big.textContent.length) : words;   // the words are exactly ratingLine's: the number, then the rest of its sentence; or its words alone when there is no average
     segs.forEach((g, i) => {
       const f = avg ? Math.max(0, Math.min(1, S.avg - (lo - 1) - i)) : 0;
       g.className = 'vv-cm-seg' + (f >= 1 ? ' vv-cm-full' : f > 0 ? ' vv-cm-part' : '');
