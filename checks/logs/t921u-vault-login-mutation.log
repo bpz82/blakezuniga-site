@@ -1,0 +1,7 @@
+t921u-vault-login mutation test (Dec 8 2026): each line is one deliberate bug put into a COPY of the tree (/tmp/vv-mut); the check must exit 1. The real tree was not touched.
+outbox-or        (outbox when EITHER preview flag is set)                     -> exit 1 (8 FAIL lines)
+plain-code       (the 6-digit code stored as-is instead of an HMAC)           -> exit 1 (8 FAIL lines)
+tries-6          (6 wrong tries allowed per code)                             -> exit 1 (5 FAIL lines)
+no-origin-check  (Functions accept any Origin / none)                         -> exit 1 (6 FAIL lines)
+log-update       (a code path that UPDATEs auth_log after the INSERT)         -> exit 1 (4 FAIL lines)
+rl-4             (4 code requests per email instead of 3)                     -> exit 1 (9 FAIL lines)
