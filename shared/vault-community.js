@@ -41,8 +41,8 @@ export const COMMUNITY = Object.freeze({
 // the ONE copy of every sentence this module sends (account sentences are reused from shared/vault-account.js)
 export const COPY = Object.freeze({
   badRecord: "We couldn't find that record.",
-  badScore: 'Pick a score from 1 to 10.',
-  badComment: 'Comments are 1 to 500 characters.',
+  badScore: `Pick a score from ${COMMUNITY.scoreMin} to ${COMMUNITY.scoreMax}.`,
+  badComment: `Comments are 1 to ${COMMUNITY.commentMax} characters.`,
   badRequest: ACCOUNT_COPY.badRequest,
   needName: 'Pick a username first.',
   notFound: 'That comment is gone.',
@@ -158,7 +158,7 @@ export async function summary(a = {}) {
     const page = rows.slice(0, COMMUNITY.pageSize);
     const last = page[page.length - 1];
     return res(200, {
-      ok: true, record_key: a.record_key, avg, count, mine, owner, commentMax: COMMUNITY.commentMax,
+      ok: true, record_key: a.record_key, avg, count, mine, owner, commentMax: COMMUNITY.commentMax, scoreMin: COMMUNITY.scoreMin, scoreMax: COMMUNITY.scoreMax,
       comments: page.map((r) => commentView(r, user && user.id)),
       next: rows.length > COMMUNITY.pageSize && last ? Number(last.created_at) + '.' + last.id : null,
     });

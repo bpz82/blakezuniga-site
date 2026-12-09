@@ -1,0 +1,124 @@
+PASS migration 0002 exists, is additive only (no DROP / ALTER / DELETE) and a ROLLBACK note sits next to it
+PASS the database itself refuses a rating of 0 or 11, a bad comment state, and a second report by the same person
+PASS record ids: the wire validates against apps/vinyl-vault/records.json itself (111 ids, same set; no second list in code)
+PASS limits live in the ONE frozen shared/rate-limit.js config: comments 10/h + 3 per new account day, ratings 120/h, reports 3 new-account then 20/day
+PASS rate: signed out -> 401 and nothing written
+PASS rate: a signed-in account WITHOUT a username -> 403
+PASS rate: scores outside 1..10 or not whole numbers are 400 (0, 11, -1, 5.5, "7", null, NaN, Infinity, [7], true)
+PASS rate: 1 and 10 are accepted; re-rating by the same user UPDATES (one row per user per record)
+PASS average is hidden below 3 ratings (count shown, avg null)
+PASS average appears at 3 ratings: (10 + 8 + 9) / 3 = 9.0, to one decimal
+PASS rounding to one decimal, halves up: 33 / 4 = 8.25 -> 8.3; the caller sees their own score as mine, the public does not
+PASS averageOf unit cases: 25/3 -> 8.3, 26/3 -> 8.7, 31/4 -> 7.8, 169/20 -> 8.5, 28/3 -> 9.3; under 3 ratings -> null
+PASS ratings are per record: the other record is untouched
+PASS record_key must be one of the 111 ids: anything else is 400 for summary, rate and comment, and writes nothing
+PASS without a record id list the operations fail closed (503), never "allow everything"
+PASS comment: signed out -> 401; no username -> 403
+PASS comment: empty / blank / over 500 characters / not text / only invisible characters -> 400
+PASS comment: exactly 500 characters is fine (a guitar emoji counts as one character)
+PASS comment: control, zero-width and bidi characters are stripped, whitespace folded, ends trimmed
+PASS comment: a lone UTF-16 surrogate in the text is made well-formed (stored text is valid, never a 503)
+PASS an old account's clean comment is visible at once, with its username (never an email) and no id of the user
+PASS hold rules (link-like text): URLs, www, bare domains, "(dot)", emails and full-width look-alikes are held
+PASS hold rules (blocklist): listed words and phrases are held, whole words only, any case and spacing
+PASS hold rules: ordinary comments are NOT held (no false alarms on "Vol.2", "it.me", "Classic")
+PASS comment(): link text -> held with the "will show once checked" message; blocklist -> held; plain -> visible
+PASS a young (< 24 h) account's FIRST comment is held even when clean; its second clean comment is visible
+PASS parallel first comments from one new account: exactly one is held, the others are visible (no check-then-insert race)
+PASS an account older than 24 h: the first clean comment is visible
+PASS held comments are invisible to the public and to other users
+PASS the author sees their own held comment, marked held and mine; the owner sees every held comment
+PASS another author does not see someone else's held comment; the author of another one does not see it either
+PASS report: signed out -> 401; own comment -> 400; a held comment cannot be reported by others (404); unknown / malformed id -> 404 / 400
+PASS report: a signed-in account WITHOUT a username cannot report (403, nothing written): throwaway accounts cannot hide comments
+PASS one report per person per comment: the second report by the same user adds nothing
+PASS two different reporters do not hide it
+PASS the 3rd different reporter hides it: state hidden, mod_log actor 'auto', from visible to hidden
+PASS a hidden comment is gone from the public list, from its author, and shows only to the owner (marked hidden)
+PASS a hidden comment cannot be reported again (404)
+PASS after the owner restores it, ONE new report does not hide it again
+PASS after a restore, 3 new reporters hide it again (second mod_log auto_hide row)
+PASS moderate: a member -> 403 (also the comment's own author); signed out -> 401; the state does not change
+PASS moderate: a bad action or id is 400, an unknown comment 404 (owner)
+PASS owner approve: held -> visible, now public; a second approve is 409
+PASS owner hide: visible -> hidden, gone from the public list; hiding a held comment works too
+PASS owner restore: hidden -> visible; restoring a visible comment is 409
+PASS every owner action is in mod_log with the owner as actor, in order: create, approve, hide, restore
+PASS deleteOwn: someone else (even the owner) -> 403, signed out -> 401, unknown -> 404; nothing changes
+PASS deleteOwn: the author hides their own comment (soft: the row stays, state hidden), mod_log actor = the author, a repeat is harmless
+PASS mod_log is append-only: the DATABASE refuses UPDATE and DELETE
+PASS one comment = ONE D1 batch holding both the comments INSERT and the mod_log INSERT; one hide = ONE batch with the mod_log INSERT and the comments UPDATE
+PASS if the mod_log write fails, the comment is not stored and the state does not change (503): change and log are one unit
+PASS comments: 10 per hour for an older account; the 11th is 429 with Retry-After
+PASS comments: an hour later it works again
+PASS comments: only 3 in the first 24 h of an account (the 4th is 429 although the hourly limit is 10)
+PASS comments: after the first day that cap is gone
+PASS ratings: 120 per hour per user; the 121st is 429 with Retry-After and the 120th change is stored
+PASS ratings: an hour later it works again
+PASS reports: a new account may send 3 in its first 24 h; the 4th is 429
+PASS reports: an older account gets 20 a day; the 21st is 429
+PASS reports: the next day it works again
+PASS pagination: 20 + 20 + 5 comments, newest first, no repeats and none missing, cursor ends with null
+PASS pagination: ties on the same instant keep a stable order across pages (id descending inside one instant)
+PASS pagination: a malformed cursor is 400 (never reaches SQL)
+PASS GET /api/vault/record?r=<id>: 200 JSON, Cache-Control no-store, public (no cookie, no Origin needed)
+PASS record: an unknown / missing record id and a bad cursor are 400
+PASS record: POST is 405 (Allow: GET); the POST routes answer GET with 405 (Allow: POST)
+PASS POST routes reject a cross-origin / missing Origin (403), a wrong content type (415) and an oversize body (413); nothing is written
+PASS POST /api/vault/rate with the session cookie stores the rating for THAT user
+PASS a string score is 400, no cookie is 401, extra fields (user_id, role) are ignored: the rating belongs to the cookie's user
+PASS comment, report and delete-comment work over HTTP (comment by the cookie user, report by another, delete by the author) :: 200 200 200 httpuser_22 httpuser_22
+PASS moderate over HTTP: a member is 403 even when the body claims role "owner"; the owner (role set by the operator) is 200
+PASS no HTTP path sets a role: the only users with role owner are the one the operator set; no module or wire writes users.role
+PASS D1 outage: every route (and every operation) answers a clean 503 JSON, never a thrown error or a 200
+PASS a missing VAULT_TOKEN_SECRET or VAULT_DB is also 503
+PASS no SQL DELETE against comments, ratings or reports anywhere in the code (source) or in anything the run executed
+PASS every statement the run issued that WRITES mod_log is an INSERT (and there were some)
+PASS the community code never logs (no console in the module, the wire or the client) and did not during the run
+PASS the client never uses innerHTML / insertAdjacentHTML / document.write / eval, and defines no window globals
+PASS the module exports exactly the six operations plus its config and pure helpers
+PASS relative times and the rating line wording
+PASS a failing /api/vault/record leaves the section hidden
+PASS XSS: a comment body and a username with HTML are shown as TEXT (no img / script / b element is created, nothing is set through innerHTML)
+PASS the section shows the rating line, ten buttons 1..10 (two rows of five), a comment box and Post
+PASS signed out: tapping score 7 opens the sign-in sheet and sends no rating
+PASS after sign-in the tapped score is applied (POST rate with that record and score 7), square 7 is the highlighted one, the line updates
+PASS the comment box limit comes from the server (commentMax), not from the client
+PASS signed in WITHOUT a username: tapping a score opens the sheet (at the name step) instead of dead-ending on a 403, and sends nothing
+PASS once the name is saved the tapped score (4) is applied
+PASS signed out: Post opens the sign-in sheet, sends nothing and KEEPS the draft in the box
+PASS after sign-in the draft is posted, appears at the top of the list as the user's own, and the box is empty
+PASS a refused rating rolls back: the previous square is highlighted again and the server's sentence is shown
+PASS optimistic: the tapped square is highlighted BEFORE the server answers
+PASS and stays when the server accepts (line updated from the server)
+PASS a refused comment rolls back: the row disappears, the words return to the box, the sentence is shown
+PASS a held comment shows "Waiting for review" to its author and the server's thank-you note
+PASS rows: Report only on others' comments, Delete only on your own
+PASS a refused Delete puts the comment back where it was
+PASS an accepted Delete removes the comment from the list
+PASS a failed Report rolls back to "Report" (not marked Reported)
+PASS an accepted Report marks that comment "Reported" (disabled)
+PASS when the report is the 3rd and the server hides the comment, it leaves the list for an ordinary user
+PASS the owner sees Approve on held, Restore on hidden, Hide on held and visible
+PASS Approve sends {comment_id, action:"approve"}; the row is no longer waiting for review
+PASS a refused moderation rolls back and shows the sentence
+PASS switching record: a late answer for the previous record never overwrites the new one
+PASS "More comments" shows only while the server gives a cursor
+PASS "More comments" fetches with the cursor, appends the page after the first, and hides itself at the end
+PASS (test copy) the edits to the one COMMUNITY config applied
+PASS real server sentences are unchanged
+PASS server sentences follow the config: bounds 2..7 and max 280 give "2 to 7" and "1 to 280" :: Pick a score from 2 to 7. | Comments are 1 to 280 characters.
+PASS summary sends scoreMin, scoreMax and commentMax from COMMUNITY :: [1,10]
+PASS (test copy) summary follows the config: 2, 7, 280 :: {"ok":true,"record_key":"001","avg":7.8,"count":6,"mine":null,"owner":false,"commentMax":280,"scoreMin":2,"scoreMax":7,"
+PASS (test copy) the client builds squares 2..7 from the server values :: 2,3,4,5,6,7
+PASS (test copy) the label reads "Rate 3 out of 7" and the line uses " / 7 · "
+PASS (test copy) the comment box limit follows the server (280)
+PASS a new summary rebuilds the squares (real values: 1..10, "Rate 10 out of 10")
+PASS vault-api exports failText: status 0 -> OFFLINE, message -> message, none -> "Please try again."
+PASS a message-less error renders "Please try again." (client, via failText) :: Please try again.
+PASS a status-0 call renders the OFFLINE sentence (client, via failText) :: Couldn't reach Vinyl Vault. Try again.
+PASS (test copy) changing the fallback in vault-api.js alone changes what the client shows :: Give it another go.
+PASS vault-community.js and vault-account.js hold no copy of the fallback; both use failText
+PASS no typed score bounds in the client ("/ 10", "out of 10", 1..10 list) and none in the server sentences
+PASS nothing was logged by any community code during the whole run
+PASS t921u-vault-community

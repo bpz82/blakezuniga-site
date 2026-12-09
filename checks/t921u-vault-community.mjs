@@ -382,7 +382,7 @@ const tick = async (k = 12) => { for (let i = 0; i < k; i++) await new Promise((
 const R = (status, body) => new Response(typeof body === 'string' ? body : JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 {
   const cid = (c) => 'cmt_' + String(c).padStart(32, '0');
-  const mkSummary = (over = {}) => ({ ok: true, record_key: K1, avg: 8.4, count: 37, mine: null, owner: false, commentMax: 500, next: null, comments: [], ...over });
+  const mkSummary = (over = {}) => ({ ok: true, record_key: K1, avg: 8.4, count: 37, mine: null, owner: false, commentMax: 500, scoreMin: 1, scoreMax: 10, next: null, comments: [], ...over });
   const calls = [];
   let handlers = {};
   Dom.install({});
@@ -412,7 +412,7 @@ const R = (status, body) => new Response(typeof body === 'string' ? body : JSON.
   void make;
 
   t('relative times and the rating line wording', Client.relTime(1000, 1000 + 20e3) === 'just now' && Client.relTime(0, 5 * 60e3) === '5m ago' && Client.relTime(0, 3 * H) === '3h ago' && Client.relTime(0, 2 * D) === '2d ago' && Client.relTime(0, 120 * D) === '4mo ago' && Client.relTime(0, 800 * D) === '2y ago'
-    && Client.ratingLine(null, 0) === 'Be the first to rate' && Client.ratingLine(null, 1) === '1 rating' && Client.ratingLine(null, 2) === '2 ratings' && Client.ratingLine(8.4, 37) === '8.4 / 10 · 37 ratings' && Client.ratingLine(9, 5) === '9.0 / 10 · 5 ratings');
+    && Client.ratingLine(null, 0) === 'Be the first to rate' && Client.ratingLine(null, 1) === '1 rating' && Client.ratingLine(null, 2) === '2 ratings' && Client.ratingLine(8.4, 37, 10) === '8.4 / 10 · 37 ratings' && Client.ratingLine(9, 5, 10) === '9.0 / 10 · 5 ratings' && Client.ratingLine(3, 4, 7) === '3.0 / 7 · 4 ratings');
 
   // -- load, hidden until the data arrives, hidden for good when the API fails
   handlers = { record: () => R(503, { ok: false }) };
@@ -520,6 +520,76 @@ const R = (status, body) => new Response(typeof body === 'string' ? body : JSON.
   t('"More comments" fetches with the cursor, appends the page after the first, and hides itself at the end', calls.some((c) => c.u.includes('cursor=' + encodeURIComponent(nextCur))) && order2() === 'first page|second page' && btn('More comments')[0].hidden === true);
   function order2() { return find((e) => e.tagName === 'P' && e.className === 'vv-only').map((e) => e.textContent).join('|'); }
   h.destroy();
+}
+
+// ================= 15. one value, one file (p2 review must-fix): score bounds, comment length, the failure fallback =================
+{
+  const { mkdtempSync, mkdirSync, cpSync, writeFileSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const dir = mkdtempSync(path.join(tmpdir(), 'vv-p2fix-'));
+  mkdirSync(path.join(dir, 'apps/vinyl-vault'), { recursive: true });
+  cpSync(path.join(ROOT, 'shared'), path.join(dir, 'shared'), { recursive: true });
+  for (const f of readdirSync(path.join(ROOT, 'apps/vinyl-vault'))) if (f.endsWith('.js')) cpSync(path.join(ROOT, 'apps/vinyl-vault', f), path.join(dir, 'apps/vinyl-vault', f));
+  const edit = (rel, from, to) => { const f = path.join(dir, rel); const src = readFileSync(f, 'utf8'); writeFileSync(f, src.replace(from, to)); return src.includes(from); };
+  const e1 = edit('shared/vault-community.js', 'scoreMin: 1,', 'scoreMin: 2,');
+  const e2 = edit('shared/vault-community.js', 'scoreMax: 10,', 'scoreMax: 7,');
+  const e3 = edit('shared/vault-community.js', 'commentMax: 500,', 'commentMax: 280,');
+  const e4 = edit('apps/vinyl-vault/vault-api.js', "'Please try again.'", "'Give it another go.'");
+  t('(test copy) the edits to the one COMMUNITY config applied', e1 && e2 && e3);
+  const tUrl = (rel) => import(pathToFileURL(path.join(dir, rel)).href);
+  const T = await tUrl('shared/vault-community.js');
+
+  t('real server sentences are unchanged', C.COPY.badScore === 'Pick a score from 1 to 10.' && C.COPY.badComment === 'Comments are 1 to 500 characters.');
+  t('server sentences follow the config: bounds 2..7 and max 280 give "2 to 7" and "1 to 280"', T.COPY.badScore === 'Pick a score from 2 to 7.' && T.COPY.badComment === 'Comments are 1 to 280 characters.', T.COPY.badScore + ' | ' + T.COPY.badComment);
+  const real = await summary(null, K1);
+  t('summary sends scoreMin, scoreMax and commentMax from COMMUNITY', real.body.scoreMin === C.COMMUNITY.scoreMin && real.body.scoreMax === C.COMMUNITY.scoreMax && real.body.commentMax === C.COMMUNITY.commentMax, JSON.stringify([real.body.scoreMin, real.body.scoreMax]));
+  const ts = await T.summary({ ...W.base, recordKeys: RK, record_key: K1 });
+  t('(test copy) summary follows the config: 2, 7, 280', ts.body.scoreMin === 2 && ts.body.scoreMax === 7 && ts.body.commentMax === 280, JSON.stringify(ts.body).slice(0, 120));
+
+  const saveFetch = globalThis.fetch;
+  const hs = { record: () => R(200, ts.body) };
+  globalThis.fetch = async (url, init = {}) => { const u = String(url).replace(/^.*\/api\/vault\//, ''); const hh = hs[u.split('?')[0]]; return hh ? hh(init.body ? JSON.parse(init.body) : null, u) : R(404, ''); };
+  const D2 = Dom.install({});
+  const acct2 = { signedIn: true, username: 'zed' };
+  const sqOf = (b) => b.all((e) => e.tagName === 'BUTTON' && /^\d+$/.test(e.textContent));
+  const noteOf = (b) => b.all((e) => e.getAttribute && e.getAttribute('role') === 'status')[0];
+  const TCl = await tUrl('apps/vinyl-vault/vault-community.js');
+  const box2 = D2.document.createElement('div');
+  const h2 = TCl.mountCommunity(box2, { account: () => acct2, signIn() {} });
+  h2.setRecord(K1); await tick();
+  const sqs = sqOf(box2);
+  t('(test copy) the client builds squares 2..7 from the server values', sqs.map((b) => b.textContent).join(',') === '2,3,4,5,6,7', sqs.map((b) => b.textContent).join(','));
+  t('(test copy) the label reads "Rate 3 out of 7" and the line uses " / 7 · "', sqs.length > 1 && sqs[1].getAttribute('aria-label') === 'Rate 3 out of 7' && TCl.ratingLine(5.5, 4, 7) === '5.5 / 7 · 4 ratings');
+  t('(test copy) the comment box limit follows the server (280)', box2.all((e) => e.tagName === 'INPUT')[0].maxLength === 280);
+  hs.record = () => R(200, real.body);
+  h2.setRecord(K1); await tick();
+  const sq10 = sqOf(box2);
+  t('a new summary rebuilds the squares (real values: 1..10, "Rate 10 out of 10")', sq10.length === 10 && sq10[9].getAttribute('aria-label') === 'Rate 10 out of 10');
+
+  const Api = await imp('apps/vinyl-vault/vault-api.js');
+  const TApi = await tUrl('apps/vinyl-vault/vault-api.js');
+  t('vault-api exports failText: status 0 -> OFFLINE, message -> message, none -> "Please try again."', typeof Api.failText === 'function' && Api.failText({ status: 0, body: {} }) === Api.OFFLINE && Api.failText({ status: 400, body: { message: 'No.' } }) === 'No.' && Api.failText({ status: 500, body: {} }) === 'Please try again.' && Api.failText({ status: 500 }) === 'Please try again.');
+  hs.record = () => R(200, real.body);
+  hs.rate = () => R(500, {});
+  const box3 = D2.document.createElement('div');
+  const h3 = Client.mountCommunity(box3, { account: () => acct2, signIn() {} });
+  h3.setRecord(K1); await tick();
+  await sqOf(box3)[2].click(); await tick();
+  t('a message-less error renders "Please try again." (client, via failText)', !!noteOf(box3) && noteOf(box3).textContent === 'Please try again.', noteOf(box3) && noteOf(box3).textContent);
+  const okFetch = globalThis.fetch;
+  globalThis.fetch = async (u, i) => { if (String(u).includes('/rate')) throw new Error('offline'); return okFetch(u, i); };
+  await sqOf(box3)[3].click(); await tick();
+  t('a status-0 call renders the OFFLINE sentence (client, via failText)', !!noteOf(box3) && noteOf(box3).textContent === Api.OFFLINE, noteOf(box3) && noteOf(box3).textContent);
+  globalThis.fetch = okFetch;
+  const box4 = D2.document.createElement('div');
+  const h4 = TCl.mountCommunity(box4, { account: () => acct2, signIn() {} });
+  h4.setRecord(K1); await tick();
+  await sqOf(box4)[0].click(); await tick();
+  t('(test copy) changing the fallback in vault-api.js alone changes what the client shows', e4 && typeof TApi.failText === 'function' && TApi.failText({ status: 1, body: {} }) === 'Give it another go.' && !!noteOf(box4) && noteOf(box4).textContent === 'Give it another go.', noteOf(box4) && noteOf(box4).textContent);
+  const noPaste = (rel) => !/Please try again|status === 0 \? OFFLINE/.test(read(rel));
+  t('vault-community.js and vault-account.js hold no copy of the fallback; both use failText', noPaste('apps/vinyl-vault/vault-community.js') && noPaste('apps/vinyl-vault/vault-account.js') && /failText/.test(read('apps/vinyl-vault/vault-community.js')) && /failText/.test(read('apps/vinyl-vault/vault-account.js')));
+  t('no typed score bounds in the client ("/ 10", "out of 10", 1..10 list) and none in the server sentences', !/\[1, 2, 3|\/ 10|out of 10/.test(read('apps/vinyl-vault/vault-community.js')) && !/'[^']*\b1 to (10|500)\b/.test(read('shared/vault-community.js')));
+  globalThis.fetch = saveFetch;
 }
 
 // ================= end =================

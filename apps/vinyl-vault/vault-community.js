@@ -16,9 +16,8 @@
  * shared/vault-community.js behind functions/api/vault/{record,rate,comment,report,moderate,delete-comment}.js.
  * Updates are optimistic (the tap shows at once) and roll back, with the server's sentence, when the server says no.
  */
-import { OFFLINE, call, el } from './vault-api.js';
+import { call, el, failText } from './vault-api.js';
 
-const SCORES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 const MIN = 60 * 1000;
 
 // "just now" / "5m ago" / "3h ago" / "2d ago" / "4mo ago" / "1y ago"
@@ -31,10 +30,10 @@ export function relTime(at, now) {
   if (d < 365 * 24 * 60 * MIN) return Math.floor(d / (30 * 24 * 60 * MIN)) + 'mo ago';
   return Math.floor(d / (365 * 24 * 60 * MIN)) + 'y ago';
 }
-export function ratingLine(avg, count) {
+export function ratingLine(avg, count, scoreMax) {
   if (!count) return 'Be the first to rate';
   const noun = count === 1 ? ' rating' : ' ratings';
-  return typeof avg === 'number' ? avg.toFixed(1) + ' / 10 · ' + count + noun : count + noun;
+  return typeof avg === 'number' ? avg.toFixed(1) + ' / ' + scoreMax + ' · ' + count + noun : count + noun;
 }
 
 export function mountCommunity(box, opts) {
@@ -46,14 +45,20 @@ export function mountCommunity(box, opts) {
   const line = el('p', 'vv-y');
   const squares = el('div', 'vv-btns');
   squares.style.gridTemplateColumns = 'repeat(5, minmax(0, 1fr))';   // layout only: ten scores as two rows of five, each a full-size tap target
-  const sq = SCORES.map((n) => {
-    const b = el('button', 'vv-btn', String(n));
-    b.type = 'button';
-    b.setAttribute('aria-label', 'Rate ' + n + ' out of 10');
-    b.addEventListener('click', () => rateTap(n));
-    return b;
-  });
-  squares.append(...sq);
+  let sq = [], lo = 0, hi = 0;   // the squares and their bounds come from the server's scoreMin/scoreMax (shared/vault-community.js owns them)
+  function buildSquares(min, max) {
+    if (min === lo && max === hi) return;
+    lo = min; hi = max;
+    sq = [];
+    for (let n = min; n <= max; n++) {
+      const b = el('button', 'vv-btn', String(n));
+      b.type = 'button';
+      b.setAttribute('aria-label', 'Rate ' + n + ' out of ' + max);
+      b.addEventListener('click', () => rateTap(n));
+      sq.push(b);
+    }
+    squares.replaceChildren(...sq);
+  }
   const field = el('input', 'vv-search');
   field.type = 'text';
   // field.maxLength is set from the server's commentMax when a record loads (shared/vault-community.js owns the limit; the section stays hidden until then)
@@ -75,13 +80,12 @@ export function mountCommunity(box, opts) {
   const say = (text) => { note.textContent = text || ''; note.hidden = !text; };
   const account = () => { try { return (o.account && o.account()) || {}; } catch (_) { return {}; } };
   const askSignIn = () => { try { if (o.signIn) o.signIn(); } catch (_) { /* ignore */ } };
-  const fail = (r) => (r.status === 0 ? OFFLINE : (r.body && r.body.message) || 'Please try again.');
 
   // ---- painting (state -> DOM; every user string goes through textContent) ----
   function paintTop() {
-    line.textContent = ratingLine(S.avg, S.count);
+    line.textContent = ratingLine(S.avg, S.count, hi);
     sq.forEach((b, i) => {
-      const on = S.mine === SCORES[i];
+      const on = S.mine === lo + i;
       b.classList.toggle('vv-copy', on);
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
@@ -131,11 +135,12 @@ export function mountCommunity(box, opts) {
     if (!k) return false;
     const r = await call('record?r=' + encodeURIComponent(k) + (cursor ? '&cursor=' + encodeURIComponent(cursor) : ''));
     if (dead || g !== gen) return false;
-    if (r.status !== 200 || !r.body || r.body.ok !== true) { if (cursor) say(fail(r)); return false; }
+    if (r.status !== 200 || !r.body || r.body.ok !== true) { if (cursor) say(failText(r)); return false; }
     const b = r.body;
     if (cursor) S = { ...S, comments: S.comments.concat(b.comments || []), next: b.next || null };
     else S = { avg: b.avg, count: b.count || 0, mine: b.mine, comments: b.comments || [], next: b.next || null, owner: !!b.owner };
     if (typeof b.commentMax === 'number') field.maxLength = b.commentMax;
+    if (Number.isInteger(b.scoreMin) && Number.isInteger(b.scoreMax) && b.scoreMax >= b.scoreMin) buildSquares(b.scoreMin, b.scoreMax);
     paint();
     box.hidden = false;
     return true;
@@ -153,7 +158,7 @@ export function mountCommunity(box, opts) {
     if (g === gen) rateBusy = false;   // a stale answer (record switched) must not clear a newer call's flag
     if (dead || g !== gen) return;
     if (r.status === 200 && r.body.ok) { S.mine = r.body.mine; S.avg = r.body.avg; S.count = r.body.count; paintTop(); return; }
-    S.mine = before; paintTop(); say(fail(r));
+    S.mine = before; paintTop(); say(failText(r));
   }
 
   // ---- posting ----
@@ -178,7 +183,7 @@ export function mountCommunity(box, opts) {
     }
     S.comments = S.comments.filter((c) => c !== draft);   // rolled back; the words go back into the box
     if (!field.value) field.value = text;
-    paintList(); say(fail(r));
+    paintList(); say(failText(r));
   }
   post.addEventListener('click', postTap);
   field.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); postTap(); } });
@@ -196,7 +201,7 @@ export function mountCommunity(box, opts) {
       paintList();
       return;
     }
-    reported.delete(c.id); paintList(); say(fail(r));
+    reported.delete(c.id); paintList(); say(failText(r));
   }
   async function deleteTap(c) {
     const g = gen, at = S.comments.indexOf(c);
@@ -205,7 +210,7 @@ export function mountCommunity(box, opts) {
     const r = await call('delete-comment', { comment_id: c.id });
     if (dead || g !== gen) return;
     if (r.status === 200 && r.body.ok) return;
-    S.comments.splice(Math.min(at, S.comments.length), 0, c); paintList(); say(fail(r));
+    S.comments.splice(Math.min(at, S.comments.length), 0, c); paintList(); say(failText(r));
   }
   async function modTap(c, action) {
     const g = gen, before = c.state;
@@ -213,7 +218,7 @@ export function mountCommunity(box, opts) {
     const r = await call('moderate', { comment_id: c.id, action });
     if (dead || g !== gen) return;
     if (r.status === 200 && r.body.ok) { c.state = r.body.state; paintList(); return; }
-    c.state = before; paintList(); say(fail(r));
+    c.state = before; paintList(); say(failText(r));
   }
   more.addEventListener('click', async () => {
     if (!S.next || more.disabled) return;

@@ -134,7 +134,7 @@ try {
     t(`record API ${label}: the popup is the piece-1 popup (control only, no community section visible)`, stripCtl(o.shown) === ref0.shown && /rate &amp; comment|rate & comment/.test(o.shown) && !/Add a comment|ratings?<|Be the first/.test(o.shown), '');
     o.h.unmount();
   }
-  const summary = { ok: true, record_key: '001', avg: 8.4, count: 37, mine: null, owner: false, next: null, comments: [{ id: 'cmt_' + 'a'.repeat(32), username: 'blakefan', at: Date.now() - 3 * 3600e3, body: 'Great <b>record</b>', state: 'visible', mine: false }] };
+  const summary = { ok: true, record_key: '001', avg: 8.4, count: 37, mine: null, owner: false, commentMax: 500, scoreMin: 1, scoreMax: 10, next: null, comments: [{ id: 'cmt_' + 'a'.repeat(32), username: 'blakefan', at: Date.now() - 3 * 3600e3, body: 'Great <b>record</b>', state: 'visible', mine: false }] };
   const o = await run(mine, { me: meOk, rec: () => R(200, summary) });
   const card = o.pop.children[0];
   const ctlIdx = card.children.findIndex((c) => c.textContent === 'Sign in to rate & comment');

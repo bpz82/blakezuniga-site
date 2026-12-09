@@ -14,7 +14,7 @@
  * from vinyl-vault.js's CSS, which lives next to hostEl); this file adds no CSS. Steps: email (+ optional username, + Turnstile) -> 6-digit code -> username
  * (only when the account has none). The server is shared/vault-account.js behind functions/api/vault/*.
  */
-import { OFFLINE, call, el } from './vault-api.js';   // the helpers both lazy modules share (one copy)
+import { call, el, failText } from './vault-api.js';   // the helpers both lazy modules share (one copy)
 
 const TURNSTILE_SRC = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 
@@ -124,15 +124,15 @@ export function openSignIn(hostEl, opts) {
           const r = await call('code', { email: addr, username: field2.value.trim() || undefined, turnstileToken: token });
           resetWidget();
           if (r.status === 200) { email = addr; show('code'); return; }
-          say(r.status === 0 ? OFFLINE : r.body.suggestion ? 'Did you mean ' + r.body.suggestion + '?' : r.body.message || 'Please try again.');
+          say(r.status !== 0 && r.body.suggestion ? 'Did you mean ' + r.body.suggestion + '?' : failText(r));
         } else if (step === 'code') {
           const r = await call('verify', { email, code: field.value.trim() });
           if (r.status === 200 && r.body.signedIn) { if (r.body.needsUsername) show('username'); else fin(r.body.username); return; }
-          say(r.status === 0 ? OFFLINE : r.body.message || 'Please try again.');
+          say(failText(r));
         } else {
           const r = await call('username', { username: field.value.trim() });
           if (r.status === 200) { fin(r.body.username); return; }
-          say(r.status === 0 ? OFFLINE : r.body.message || 'Please try again.');
+          say(failText(r));
         }
       } finally {
         setBusy(false);

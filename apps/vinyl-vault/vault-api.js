@@ -6,9 +6,12 @@
  *   el(tag, className?, text?)      -> element (text via textContent only)
  *   call(path, body?)               -> { status, body }   GET when body is undefined, else a JSON POST; same origin, cookies sent; never throws (status 0 = unreachable)
  *   OFFLINE                          the one "could not reach" sentence
+ *   failText(r)                      the sentence to show for a failed call r: OFFLINE when unreachable, else the server's message, else the generic try-again sentence
  */
 export const API = '/api/vault/';
 export const OFFLINE = "Couldn't reach Vinyl Vault. Try again.";
+
+export const failText = (r) => (r.status === 0 ? OFFLINE : (r.body && r.body.message) || 'Please try again.');
 
 export function el(tag, cls, text) {
   const e = document.createElement(tag);
