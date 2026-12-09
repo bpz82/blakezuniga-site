@@ -1,0 +1,37 @@
+PASS reference 9c3ebd3 vinyl-vault.js is readable with git (else this tree stands in for it)
+PASS API 404 (GitHub Pages today): popup (4 records/modes) is identical to 9c3ebd3
+PASS API network error: popup (4 records/modes) is identical to 9c3ebd3
+PASS API 200 but HTML (a dev server): popup (4 records/modes) is identical to 9c3ebd3
+PASS API 503 {ok:false}: popup (4 records/modes) is identical to 9c3ebd3
+PASS API 200 {ok:false}: popup (4 records/modes) is identical to 9c3ebd3
+PASS API 500 empty: popup (4 records/modes) is identical to 9c3ebd3
+PASS API missing: no "Sign in" text anywhere visible in the popup
+PASS API missing: the mount makes NO /api/vault request and does not fetch vault-account.js :: GET /apps/vinyl-vault/records.json
+PASS API missing: opening the popup makes exactly ONE extra request (GET /api/vault/me), never vault-account.js :: GET /apps/vinyl-vault/records.json | GET /api/vault/me
+PASS API missing: the probe happens once (a second tap does not repeat it)
+PASS API ok, signed out: exactly one "Sign in to rate & comment" button, a .vv-btn, visible
+PASS API ok: the control sits in the card BELOW the service buttons (.vv-btns) and the Copy button
+PASS API ok: apart from that one control the popup equals 9c3ebd3
+PASS API ok, signed in: the control reads "@blakefan"
+PASS API ok, signed in: tapping the name opens nothing (piece 2 owns it) and loads no module
+PASS API ok, signed in without a username: the control reads "Signed in"
+PASS sheet: not present before the tap
+PASS sheet: opens on the tap, inside the Vinyl Vault root, as a .vv-pop dialog
+PASS sheet: built only from classes the existing Vinyl Vault CSS already defines (no new design)
+PASS sheet: the Turnstile widget is rendered with the key the API gave, and its script is requested only now (or already present)
+PASS sheet: step 1 asks for the email (and an optional username) and offers "Email me a code"
+PASS sheet: a typo email shows the server suggestion and stays on step 1
+PASS sheet: step 1 POSTs email + username + the Turnstile token to /api/vault/code :: {"email":"me@example.org","username":"Fresh_Name","turnstileToken":"tok-1"}
+PASS sheet: the Turnstile widget is reset after the attempt
+PASS sheet: step 2 is the 6-digit code: one-time-code, numeric keypad, 6 chars
+PASS sheet: a wrong code shows the generic message and stays on step 2
+PASS sheet: a right code for an account without a name moves to step 3 (username)
+PASS sheet: a taken name shows the server message and stays on step 3
+PASS sheet: saving the name closes the sheet and the popup control reads "@zed_9"
+PASS sheet: every request went to /api/vault/* (same origin, no secrets in the module)
+PASS Escape with the sheet open does not close the record popup (the sheet owns it)
+PASS Escape on the sheet closes only the sheet; a second Escape closes the popup
+PASS sheet: an account that already has a name signs in without step 3 and the control shows @oldhand
+PASS sheet: vault-account.js defines no window globals
+PASS t921u-vault-popup-unchanged
+exit 0

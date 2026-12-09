@@ -1,0 +1,15 @@
+t921u: the same registered checks on the t921u tip. NONE was edited, loosened or retargeted. Full outputs were kept under /tmp/vvlogs/*-tip.log.
+t453u-vinyl-bar-hide exit 0
+t458u-vv-discover-cover exit 0
+t475u-vv-fullscreen exit 0
+t479u-vv-seo exit 1   FAIL f. vinyl-vault.js identical to baseline except comments, alt assignments and the helper block
+                      FAIL f. vinyl-vault.js network primitives unchanged (fetch, import(), new URL, .src, preload, img) -- 1,0,5,2,0,2 -> 2,2,5,2,0,2
+t495u-bz-seo-ai exit 1   FAIL D. apps/vinyl-vault/vinyl-vault.js byte-identical to baseline
+t545u-vv-edgar-winter exit 0
+t802u-removed-records exit 0
+t802u-vv-remove-three exit 1   FAIL apps/vinyl-vault/vinyl-vault.js byte-identical to 92ef57b (1 of 188 assertions)
+t857u-load-budget exit 0
+t845u-allowed-diff exit 0
+t845u-slow-phone-first-content exit 0
+CAUSE of all four red lines: the one requested hook in apps/vinyl-vault/vinyl-vault.js (fetch GET /api/vault/me + import('./vault-account.js') + one control). The pins say
+"vinyl-vault.js is byte-identical / has no new fetch or import()". They need a MEASUREMENT CHANGE (checker bylaw 2) that Blake must OK by name; NOT done here.

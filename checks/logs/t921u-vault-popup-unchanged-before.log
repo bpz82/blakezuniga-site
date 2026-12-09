@@ -1,0 +1,20 @@
+FAIL reference 9c3ebd3 vinyl-vault.js is readable with git (else this tree stands in for it) :: no git history here
+PASS API 404 (GitHub Pages today): popup (4 records/modes) is identical to 9c3ebd3
+PASS API network error: popup (4 records/modes) is identical to 9c3ebd3
+PASS API 200 but HTML (a dev server): popup (4 records/modes) is identical to 9c3ebd3
+PASS API 503 {ok:false}: popup (4 records/modes) is identical to 9c3ebd3
+PASS API 200 {ok:false}: popup (4 records/modes) is identical to 9c3ebd3
+PASS API 500 empty: popup (4 records/modes) is identical to 9c3ebd3
+PASS API missing: no "Sign in" text anywhere visible in the popup
+PASS API missing: the mount makes NO /api/vault request and does not fetch vault-account.js :: GET /apps/vinyl-vault/records.json
+FAIL API missing: opening the popup makes exactly ONE extra request (GET /api/vault/me), never vault-account.js :: GET /apps/vinyl-vault/records.json
+FAIL API missing: the probe happens once (a second tap does not repeat it)
+FAIL API ok, signed out: exactly one "Sign in to rate & comment" button, a .vv-btn, visible
+FAIL API ok: the control sits in the card BELOW the service buttons (.vv-btns) and the Copy button
+FAIL API ok: apart from that one control the popup equals 9c3ebd3
+FAIL API ok, signed in: the control reads "@blakefan"
+FAIL section (2) ran to the end :: Cannot read properties of undefined (reading 'click')
+PASS sheet: not present before the tap
+FAIL section (3) ran to the end :: Cannot read properties of undefined (reading 'click')
+FAIL t921u-vault-popup-unchanged (9 failing)
+exit 1

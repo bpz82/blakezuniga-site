@@ -1,0 +1,12 @@
+t921u: the registered Vinyl Vault checks run on 9c3ebd3 (this branch before any change), Node v24.22.1, Dec 8 2026. Full outputs were kept under /tmp/vvlogs/*-base.log.
+t453u-vinyl-bar-hide exit 0
+t458u-vv-discover-cover exit 0
+t475u-vv-fullscreen exit 0
+t479u-vv-seo exit 0
+t495u-bz-seo-ai exit 0
+t545u-vv-edgar-winter exit 0
+t802u-removed-records exit 0
+t802u-vv-remove-three exit 0
+t857u-load-budget exit 0
+t845u-allowed-diff exit 0
+t845u-slow-phone-first-content exit 0

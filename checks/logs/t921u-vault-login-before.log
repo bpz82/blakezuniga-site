@@ -1,0 +1,3 @@
+FAIL the Vault modules, shim and Pages Functions load :: Cannot find module '/tmp/vv-before-9c3ebd3/shared/vault-account.js' imported from /tmp/vv-before-9c3ebd3/checks/t921u-vault-login.mjs
+FAIL t921u-vault-login (1 failing)
+exit 1

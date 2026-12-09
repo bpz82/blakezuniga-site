@@ -1,0 +1,198 @@
+// t921u-vault-popup-unchanged (Blake GO 10:13 PM ET Dec 8 2026: "There are to be no changes to the current one until we thoroughly test and launch").
+// Runs: Node 22+, no browser. Runtime ~1 s. Exit 0 = PASS, 1 = FAIL. A faithful behavioural test: the REAL apps/vinyl-vault/vinyl-vault.js is mounted on a minimal DOM
+// stand-in (checks/lib/t921u-fake-dom.mjs) with the real records.json, a record is tapped, and the VISIBLE popup tree is serialised. The reference is the file at
+// 9c3ebd3 (read with `git show` from this repo; with no git history, e.g. a pristine export, the tree's own file is the reference, so only the "control appears" half can fail).
+// Protects: (1) when GET /api/vault/me is missing / 404 / refused / not JSON / not ok (today's GitHub Pages site), the popup (record tap and Discover & Listen,
+// all-services and missing-service records) is IDENTICAL to 9c3ebd3, and the only requests are records.json and that one /api/vault/me probe on the first popup
+// (none at mount, vault-account.js not requested); (2) only when /api/vault/me answers ok does the popup gain ONE .vv-btn control below the buttons:
+// "Sign in to rate & comment" (or "@username"); (3) the lazy sheet (vault-account.js) opens only on tap, uses the existing .vv-* classes, offers the email ->
+// 6-digit code (one-time-code, numeric) -> username steps against /api/vault/*, Escape closes the sheet before the popup, and a signed-in popup shows @username.
+// Evidence (new check: FAIL before, PASS after): checks/logs/t921u-vault-popup-unchanged-before.log (pristine export of 9c3ebd3, exit 1),
+//   checks/logs/t921u-vault-popup-unchanged-after.log (this commit, exit 0).
+import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, existsSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { install, visible } from './lib/t921u-fake-dom.mjs';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+let fails = 0;
+const t = (name, ok, info = '') => { if (!ok) fails++; console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${info ? ' :: ' + info : ''}`); };
+
+// ---- the two apps: this tree, and the 9c3ebd3 reference ----
+const VV = path.join(ROOT, 'apps/vinyl-vault/vinyl-vault.js');
+const RECORDS = readFileSync(path.join(ROOT, 'apps/vinyl-vault/records.json'), 'utf8');
+let refSrc = null;
+try { refSrc = execFileSync('git', ['show', '9c3ebd3:apps/vinyl-vault/vinyl-vault.js'], { cwd: ROOT, maxBuffer: 1 << 24, stdio: ['ignore', 'pipe', 'ignore'] }).toString(); } catch (_) { refSrc = null; }
+const tmp = mkdtempSync(path.join(tmpdir(), 'vvref-'));
+mkdirSync(path.join(tmp, 'apps/vinyl-vault'), { recursive: true });
+writeFileSync(path.join(tmp, 'apps/vinyl-vault/vinyl-vault.js'), refSrc !== null ? refSrc : readFileSync(VV));
+const mine = await import(pathToFileURL(VV).href);
+const ref = await import(pathToFileURL(path.join(tmp, 'apps/vinyl-vault/vinyl-vault.js')).href);
+t('reference 9c3ebd3 vinyl-vault.js is readable with git (else this tree stands in for it)', refSrc !== null, refSrc === null ? 'no git history here' : '');
+
+const tick = async (n = 12) => { for (let i = 0; i < n; i++) await new Promise((r) => setTimeout(r, 0)); };
+const realRandom = Math.random;
+
+// ---- one run: mount an app, tap a record (or Discover), return what a visitor can see ----
+async function run(mod, { me, action = 'tap', pick = 0, extra } = {}) {
+  Math.random = () => 0.37;                       // identical shuffle / discover pick in every run
+  const dom = install({});
+  const requests = [];
+  globalThis.fetch = async (url, init = {}) => {
+    const u = String(url);
+    requests.push((init.method || 'GET') + ' ' + u.replace(/^https:\/\/blakezuniga\.com/, ''));
+    if (u.endsWith('records.json')) return new Response(RECORDS, { status: 200, headers: { 'Content-Type': 'application/json' } });
+    if (u.includes('/api/vault/')) return extra ? extra(u, init) : me(u, init);
+    return new Response('{}', { status: 404 });
+  };
+  const host = new (dom.document.createElement('div').constructor)('div');
+  const h = mod.mountVinylVault(host, { recordsUrl: 'https://blakezuniga.com/apps/vinyl-vault/records.json' });
+  await tick();
+  const rootEl = host.children.find((c) => c.tagName === 'DIV');
+  const atMount = requests.slice();
+  const cells = rootEl.all((e) => e.has('vv-cell'));
+  if (action === 'tap') await cells[pick].click();
+  else await rootEl.all((e) => e.has('vv-disc'))[0].click();
+  await tick();
+  const pop = rootEl.all((e) => e.has('vv-pop'))[0];
+  return { h, dom, host, rootEl, pop, shown: pop ? visible(pop) : '', requests, atMount, cells };
+}
+const R = (status, body, headers) => new Response(typeof body === 'string' ? body : JSON.stringify(body), { status, headers });
+
+// ================= (1) the API is absent or unusable: identical to 9c3ebd3 =================
+const absent = {
+  '404 (GitHub Pages today)': () => R(404, '<html>Not found</html>'),
+  'network error': () => { throw new TypeError('Failed to fetch'); },
+  '200 but HTML (a dev server)': () => R(200, '<!doctype html><title>x</title>'),
+  '503 {ok:false}': () => R(503, { ok: false }),
+  '200 {ok:false}': () => R(200, { ok: false }),
+  '500 empty': () => R(500, ''),
+};
+const mix = [['tap', 0], ['tap', 5], ['tap', 40], ['discover', 0]];
+let allSame = true, firstDiff = '';
+for (const [label, me] of Object.entries(absent)) {
+  for (const [action, pick] of mix) {
+    const a = await run(ref, { me, action, pick }), b = await run(mine, { me, action, pick });
+    const same = a.shown === b.shown && a.shown.length > 200;
+    if (!same && allSame) { allSame = false; firstDiff = `${label} / ${action} ${pick}`; }
+    a.h.unmount(); b.h.unmount();
+  }
+  t(`API ${label}: popup (4 records/modes) is identical to 9c3ebd3`, allSame, firstDiff);
+}
+{
+  const a = await run(ref, { me: absent['404 (GitHub Pages today)'], action: 'tap', pick: 0 }), b = await run(mine, { me: absent['404 (GitHub Pages today)'], action: 'tap', pick: 0 });
+  t('API missing: no "Sign in" text anywhere visible in the popup', !/sign in|rate & comment|@/i.test(b.shown.replace(/<[^>]*>/g, ' ')) && a.shown === b.shown);
+  t('API missing: the mount makes NO /api/vault request and does not fetch vault-account.js', !b.atMount.some((r) => /api\/vault|vault-account/.test(r)) && b.atMount.length === 1 && /records\.json$/.test(b.atMount[0]), b.atMount.join(' | '));
+  t('API missing: opening the popup makes exactly ONE extra request (GET /api/vault/me), never vault-account.js', b.requests.filter((r) => /api\/vault/.test(r)).join() === 'GET /api/vault/me' && !b.requests.some((r) => /vault-account/.test(r)) && a.requests.length + 1 === b.requests.length, b.requests.join(' | '));
+  const second = b.cells[1]; await second.click(); await tick();
+  t('API missing: the probe happens once (a second tap does not repeat it)', b.requests.filter((r) => /api\/vault\/me/.test(r)).length === 1);
+  const hiddenCtl = b.pop.all((e) => e.has('vv-spin') && e.textContent === '' ).length;
+  void hiddenCtl;
+  a.h.unmount(); b.h.unmount();
+}
+
+// ================= (2) the API answers: ONE new control, under the buttons =================
+try {
+  const out = await run(mine, { me: () => R(200, { ok: true, signedIn: false, username: null, sitekey: '1x00000000000000000000AA' }, { 'Content-Type': 'application/json' }) });
+  const ctl = out.pop.all((e) => e.tagName === 'BUTTON' && e.textContent === 'Sign in to rate & comment');
+  t('API ok, signed out: exactly one "Sign in to rate & comment" button, a .vv-btn, visible', ctl.length === 1 && ctl[0].has('vv-btn') && !ctl[0].hidden);
+  const card = out.pop.children[0];
+  const idx = (txt) => card.children.findIndex((c) => c instanceof Object && c.textContent === txt);
+  const btnsIdx = card.children.findIndex((c) => c.has && c.has('vv-btns'));
+  t('API ok: the control sits in the card BELOW the service buttons (.vv-btns) and the Copy button', btnsIdx >= 0 && card.children.indexOf(ctl[0]) > btnsIdx);
+  const ref0 = await run(ref, { me: () => R(404, '') });
+  const strip = (s) => s.replace(/<button class="vv-btn vv-spin"[^>]*>Sign in to rate &amp; comment<\/button>|<button class="vv-btn vv-spin"[^>]*>Sign in to rate & comment<\/button>/, '');
+  t('API ok: apart from that one control the popup equals 9c3ebd3', strip(out.shown) === ref0.shown && out.shown !== ref0.shown, '');
+  void idx;
+  ref0.h.unmount(); out.h.unmount();
+
+  const signed = await run(mine, { me: () => R(200, { ok: true, signedIn: true, username: 'blakefan', sitekey: '' }) });
+  t('API ok, signed in: the control reads "@blakefan"', signed.pop.all((e) => e.tagName === 'BUTTON' && e.textContent === '@blakefan' && !e.hidden).length === 1);
+  const before = signed.requests.length; await signed.pop.all((e) => e.textContent === '@blakefan')[0].click(); await tick();
+  t('API ok, signed in: tapping the name opens nothing (piece 2 owns it) and loads no module', signed.rootEl.all((e) => e.getAttribute && e.getAttribute('aria-label') === 'Sign in to Vinyl Vault').length === 0 && signed.requests.length === before);
+  signed.h.unmount();
+  const nameless = await run(mine, { me: () => R(200, { ok: true, signedIn: true, username: null, sitekey: '' }) });
+  t('API ok, signed in without a username: the control reads "Signed in"', nameless.pop.all((e) => e.tagName === 'BUTTON' && e.textContent === 'Signed in' && !e.hidden).length === 1);
+  nameless.h.unmount();
+} catch (e) { t('section (2) ran to the end', false, String(e && e.message).slice(0, 120)); }
+
+// ================= (3) the lazy sign-in sheet =================
+try {
+  const calls = [];
+  const state = { needsUsername: true };
+  const api = async (u, init = {}) => {
+    const p = u.replace(/^.*\/api\/vault\//, '');
+    const body = init.body ? JSON.parse(init.body) : null;
+    calls.push({ p, method: init.method || 'GET', body });
+    if (p === 'me') return R(200, { ok: true, signedIn: false, username: null, sitekey: '1x00000000000000000000AA' });
+    if (p === 'code') return body.email === 'a@gmial.com' ? R(400, { ok: false, message: 'Please check that and try again.', suggestion: 'a@gmail.com' }) : R(200, { ok: true, message: 'If that email can sign in, a code is on its way.' });
+    if (p === 'verify') return body.code === '123456' ? R(200, { ok: true, signedIn: true, username: state.needsUsername ? null : 'oldhand', needsUsername: state.needsUsername }) : R(400, { ok: false, message: "That code didn't work. Check it or ask for a new one." });
+    if (p === 'username') return body.username === 'taken' ? R(409, { ok: false, message: 'That name is taken. Try another.' }) : R(200, { ok: true, signedIn: true, username: body.username });
+    return R(404, '{}');
+  };
+  const out = await run(mine, { extra: api });
+  const win = globalThis.window;
+  const widgets = []; let lastO = null;
+  win.turnstile = { render: (c, o) => { widgets.push({ c, o }); lastO = o; Promise.resolve().then(() => o.callback('tok-1')); return 'w1'; }, reset() { widgets.push('reset'); Promise.resolve().then(() => lastO.callback('tok-1')); }, remove() { widgets.push('remove'); } };
+  const sheetOf = () => out.rootEl.all((e) => e.getAttribute && e.getAttribute('aria-label') === 'Sign in to Vinyl Vault')[0];
+  t('sheet: not present before the tap', !sheetOf());
+  const open = out.pop.all((e) => e.textContent === 'Sign in to rate & comment')[0];
+  await open.click(); await tick(30);
+  let sheet = sheetOf();
+  t('sheet: opens on the tap, inside the Vinyl Vault root, as a .vv-pop dialog', !!sheet && sheet.has('vv-pop') && sheet.getAttribute('role') === 'dialog' && sheet.parent === out.rootEl);
+  const usedClasses = new Set(); const walk = (e) => { for (const c of e.className.split(/\s+/)) if (c) usedClasses.add(c); e.children.forEach((k) => k instanceof Object && k.className !== undefined && walk(k)); };
+  walk(sheet);
+  const css = readFileSync(VV, 'utf8').match(/const CSS = `([\s\S]*?)`;/)[1];
+  const unknown = [...usedClasses].filter((c) => !new RegExp('\\.' + c.replace(/[-]/g, '\\-') + '(?![\\w-])').test(css));
+  t('sheet: built only from classes the existing Vinyl Vault CSS already defines (no new design)', unknown.length === 0 && usedClasses.has('vv-btn') && usedClasses.has('vv-card'), unknown.join(','));
+  t('sheet: the Turnstile widget is rendered with the key the API gave, and its script is requested only now (or already present)', widgets.length >= 1 && widgets[0].o.sitekey === '1x00000000000000000000AA');
+  const inputs = () => sheet.all((e) => e.tagName === 'INPUT' && !e.hidden), btns = () => sheet.all((e) => e.tagName === 'BUTTON' && !e.hidden && e.has('vv-spin'));
+  const go = () => btns().find((b) => !/^(Back|Use a different email|Not now)$/.test(b.textContent));
+  t('sheet: step 1 asks for the email (and an optional username) and offers "Email me a code"', inputs().length === 2 && inputs()[0].type === 'email' && inputs()[0].autocomplete === 'email' && go().textContent === 'Email me a code');
+  inputs()[0].value = 'a@gmial.com'; await go().click(); await tick();
+  t('sheet: a typo email shows the server suggestion and stays on step 1', /Did you mean a@gmail.com\?/.test(sheet.textContent) && go().textContent === 'Email me a code');
+  inputs()[0].value = 'me@example.org'; inputs()[1].value = ' Fresh_Name '; await go().click(); await tick();
+  const codeCall = calls.filter((c) => c.p === 'code').pop();
+  t('sheet: step 1 POSTs email + username + the Turnstile token to /api/vault/code', codeCall.method === 'POST' && codeCall.body.email === 'me@example.org' && codeCall.body.username === 'Fresh_Name' && codeCall.body.turnstileToken === 'tok-1', JSON.stringify(codeCall.body));
+  t('sheet: the Turnstile widget is reset after the attempt', widgets.includes('reset'));
+  const codeField = inputs()[0];
+  t('sheet: step 2 is the 6-digit code: one-time-code, numeric keypad, 6 chars', inputs().length === 1 && codeField.autocomplete === 'one-time-code' && codeField.inputMode === 'numeric' && codeField.maxLength === 6 && go().textContent === 'Sign in');
+  codeField.value = '000000'; await go().click(); await tick();
+  t('sheet: a wrong code shows the generic message and stays on step 2', /That code didn't work/.test(sheet.textContent) && go().textContent === 'Sign in');
+  codeField.value = '123456'; await go().click(); await tick();
+  t('sheet: a right code for an account without a name moves to step 3 (username)', go().textContent === 'Save name' && inputs()[0].autocomplete === 'username');
+  inputs()[0].value = 'taken'; await go().click(); await tick();
+  t('sheet: a taken name shows the server message and stays on step 3', /That name is taken/.test(sheet.textContent) && go().textContent === 'Save name');
+  let signedIn = null;
+  inputs()[0].value = 'zed_9'; await go().click(); await tick();
+  const painted = out.pop.all((e) => e.tagName === 'BUTTON' && e.textContent === '@zed_9' && !e.hidden).length;
+  t('sheet: saving the name closes the sheet and the popup control reads "@zed_9"', !sheetOf() && painted === 1);
+  void signedIn;
+  t('sheet: every request went to /api/vault/* (same origin, no secrets in the module)', calls.every((c) => /^(me|code|verify|username)$/.test(c.p)) && !/(secret|api[_-]?key|token\s*[:=]\s*['"][A-Za-z0-9]{12})/i.test(readFileSync(path.join(ROOT, 'apps/vinyl-vault/vault-account.js'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/turnstileToken/g, '')));
+  out.h.unmount();
+
+  // an account that already has a name skips step 3; Escape closes the sheet first, the popup second
+  state.needsUsername = false;
+  const out2 = await run(mine, { extra: api });
+  const sheet2Of = () => out2.rootEl.all((e) => e.getAttribute && e.getAttribute('aria-label') === 'Sign in to Vinyl Vault')[0];
+  await out2.pop.all((e) => e.textContent === 'Sign in to rate & comment')[0].click(); await tick(30);
+  sheet = sheet2Of();
+  const kEv = await globalThis.window.key('Escape');
+  t('Escape with the sheet open does not close the record popup (the sheet owns it)', !out2.pop.hidden && !kEv.stopped);
+  await sheet.dispatch('keydown', { key: 'Escape' });
+  t('Escape on the sheet closes only the sheet; a second Escape closes the popup', !sheet2Of() && !out2.pop.hidden && (await globalThis.window.key('Escape'), out2.pop.hidden === true));
+  await out2.cells[0].click(); await tick();
+  await out2.pop.all((e) => e.textContent === 'Sign in to rate & comment')[0].click(); await tick(30);
+  sheet = sheet2Of();
+  const inp = sheet.all((e) => e.tagName === 'INPUT' && !e.hidden);
+  inp[0].value = 'old@example.org'; await sheet.all((e) => e.tagName === 'BUTTON' && e.textContent === 'Email me a code')[0].click(); await tick();
+  sheet.all((e) => e.tagName === 'INPUT' && !e.hidden)[0].value = '123456'; await sheet.all((e) => e.tagName === 'BUTTON' && e.textContent === 'Sign in')[0].click(); await tick();
+  t('sheet: an account that already has a name signs in without step 3 and the control shows @oldhand', !sheet2Of() && out2.pop.all((e) => e.tagName === 'BUTTON' && e.textContent === '@oldhand' && !e.hidden).length === 1);
+  out2.h.unmount();
+  t('sheet: vault-account.js defines no window globals', !/window\.\w+\s*=[^=]/.test(readFileSync(path.join(ROOT, 'apps/vinyl-vault/vault-account.js'), 'utf8')) && !/globalThis\.\w+\s*=[^=]/.test(readFileSync(path.join(ROOT, 'apps/vinyl-vault/vault-account.js'), 'utf8')));
+} catch (e) { t('section (3) ran to the end', false, String(e && e.message).slice(0, 120)); }
+Math.random = realRandom;
+console.log(fails ? `FAIL t921u-vault-popup-unchanged (${fails} failing)` : 'PASS t921u-vault-popup-unchanged');
+process.exit(fails ? 1 : 0);

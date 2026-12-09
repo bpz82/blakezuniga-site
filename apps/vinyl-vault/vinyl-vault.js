@@ -396,6 +396,29 @@ export function mountVinylVault(host, opts) {
     // ---- popup (built on first use; serves both a record tap and Discover & Listen) ----
     const SERVICES = [['Spotify', 'spotify'], ['Apple Music', 'apple'], ['YouTube', 'youtube']];
     let pop = null, popImg, popTitle, popYear, popTrack, btns, copyBtn, spinBtn, fb, copyTimer = 0, lastCell = null, cur = null;
+    // t921u: ONE account control under the buttons. It exists only when GET /api/vault/me answers ok (probed once, on the first popup); no API (today's
+    // GitHub Pages site) = it stays hidden and the popup is exactly as before. The sheet (vault-account.js) is import()ed only when it is tapped.
+    let acct = null, acctBtn, acctSheet = null, acctHandle = null;
+    const paintAcct = () => { acctBtn.textContent = acct.signedIn ? (acct.username ? '@' + acct.username : 'Signed in') : 'Sign in to rate & comment'; acctBtn.hidden = false; };
+    const probeAcct = async () => {
+      try {
+        const r = await fetch('/api/vault/me', { credentials: 'same-origin', signal: ctl ? ctl.signal : undefined });
+        const j = r.ok ? await r.json() : null;
+        if (!dead && j && j.ok === true) { acct = j; paintAcct(); }
+      } catch (_) { /* no API: nothing changes */ }
+    };
+    const openAcct = async () => {
+      if (acctSheet || (acct && acct.signedIn)) return;
+      acctSheet = true;
+      try {
+        const m = await import('./vault-account.js');
+        acctHandle = m.openSignIn(root, {
+          onSignedIn: (u) => { acct = { ...acct, signedIn: true, username: u.username }; paintAcct(); },
+          onClose: () => { acctSheet = null; acctHandle = null; try { acctBtn.focus({ preventScroll: true }); } catch (_) { /* ignore */ } },
+        });
+      } catch (_) { acctSheet = null; }
+    };
+    cleanups.push(() => { try { if (acctHandle) acctHandle.close(); } catch (_) { /* ignore */ } });
     const buildPop = () => {
       pop = el('div', 'vv-pop');
       pop.hidden = true;
@@ -420,6 +443,10 @@ export function mountVinylVault(host, opts) {
       spinBtn = el('button', 'vv-btn vv-spin', 'Pull Another Record');
       spinBtn.type = 'button';
       spinBtn.addEventListener('click', () => spin(spinBtn));
+      acctBtn = el('button', 'vv-btn vv-spin');
+      acctBtn.type = 'button';
+      acctBtn.hidden = true;
+      acctBtn.addEventListener('click', openAcct);
       fb = el('input', 'vv-fb');
       fb.type = 'text';
       fb.readOnly = true;
@@ -428,11 +455,12 @@ export function mountVinylVault(host, opts) {
       btns = el('div', 'vv-btns');
       const popCov = el('div', 'vv-cover');
       popCov.append(popImg);
-      card.append(popCov, x, popTitle, popYear, popTrack, btns, spinBtn, fb);
+      card.append(popCov, x, popTitle, popYear, popTrack, btns, spinBtn, acctBtn, fb);
       pop.append(card);
       // tap/click on the backdrop (outside the card) closes
       pop.addEventListener('click', (e) => { if (e.target === pop) closePop(); });
       root.append(pop);
+      probeAcct();
     };
     function placePop() {
       if (!pop) return;
@@ -537,7 +565,7 @@ export function mountVinylVault(host, opts) {
 
     // window-capture runs before the harness' document-capture Escape handler: Escape closes the popup first, a second Escape the panel
     const keyFn = (e) => {
-      if (e.key === 'Escape' && pop && !pop.hidden) { e.preventDefault(); e.stopPropagation(); closePop(); }
+      if (e.key === 'Escape' && pop && !pop.hidden && !acctSheet) { e.preventDefault(); e.stopPropagation(); closePop(); }
     };
     window.addEventListener('keydown', keyFn, true);
     cleanups.push(() => window.removeEventListener('keydown', keyFn, true));
