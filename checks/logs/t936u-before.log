@@ -1,0 +1,31 @@
+FAIL (i) exactly four circular controls: Spotify, Apple Music, YouTube, Copy, in that order, by aria-label
+FAIL (i) each circle is icon only: no visible text, one svg child with aria-hidden="true" and no text
+FAIL (i) the three services are links (a) with the record's https url, target=_blank rel=noopener noreferrer; Copy is a button
+PASS (i) no "Not on" sentence and no "only on vinyl" sentence on a record that has all three
+FAIL (i) the four circles are siblings in ONE row element
+FAIL (i) CSS: .vv-ico is 44px x 44px (min-height 44px) with border-radius 50%, coral fill #ff6b5a, dark icon #251719, rim #ae786e :: null
+FAIL (i) CSS: the row is centred with gap 8px; the svg is 22px :: null
+FAIL (i) tap target: 44px is at least 40px
+FAIL (i) a record missing services: only its own links get a circle, plus Copy
+FAIL (i) each missing service keeps its sentence exactly: "Not on X — try searching it by name." :: Not on Apple Music — try searching it by name. / Not on YouTube — try searching it by name.
+FAIL this section ran to its end: Cannot read properties of undefined (reading 'children')
+FAIL this section ran to its end: Cannot read properties of undefined (reading 'children')
+FAIL (ii) vv-icons.js holds the path data (five marks: Spotify, Apple Music, YouTube, Copy, check) :: paths: 0
+FAIL (ii) none of those path strings, nor an svg path/rect element, appears in any other client module
+FAIL (ii) vinyl-vault.js imports icon from ./vv-icons.js and builds with it; no innerHTML anywhere in the client
+FAIL (ii) icon(name) builds a namespaced svg with aria-hidden, null for an unknown name
+FAIL (iii) the community box is shown (composer visible although signed out)
+FAIL (iii) order inside it: composer, status line, comment list, "More comments", rating block LAST
+FAIL (iii) the composer is the comment field (input, aria-label "Your comment", maxLength from the server) then the Post button
+FAIL (iii) the rating block is: words/number line, meter, then the rail of numbered buttons
+FAIL (iii) signed out: the sign-in control ("Sign in to rate & comment") is visible and sits directly above the community box, below the circle row
+FAIL this section ran to its end: Cannot read properties of undefined (reading 'children')
+FAIL (iv) non-owner: no Report / Reported / Delete element for own, others', held or hidden comments
+FAIL this section ran to its end: Cannot read properties of undefined (reading 'all')
+FAIL this section ran to its end: Cannot read properties of undefined (reading 'all')
+FAIL this section ran to its end: Cannot read properties of undefined (reading 'children')
+FAIL (vii) step 1 (email): heading in the display-font class, two H10 fields, primary "Email me a code"
+FAIL this section ran to its end: Cannot read properties of undefined (reading 'all')
+PASS (viii) the community server files and both leftover endpoints (report, delete-comment) still exist
+PASS (viii) git diff fa11c60 shows no change under shared/ functions/ migrations/ (no git here: skipped, the existence check above stands)
+FAIL t936u-vv-h10-ui (27 failing)

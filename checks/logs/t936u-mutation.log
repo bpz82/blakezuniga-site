@@ -1,0 +1,32 @@
+t936u mutation run: each line injects ONE bug into a fresh copy of the tree and runs checks/t936u-vv-h10-ui.mjs there (expected: exit 1)
+RED  mutation 1: circles lose their round shape (border-radius 50% -> 12px)  -> exit 1  first failing: FAIL (i) CSS: .vv-ico is 44px x 44px (min-height 44px) with border-radius 50%, coral fill #ff6b5a, dark icon #251719, rim #ae786e :: {"flex":"0 0 44px
+RED  mutation 2: the circle size is 48px, not 44px  -> exit 1  first failing: FAIL (i) CSS: .vv-ico is 44px x 44px (min-height 44px) with border-radius 50%, coral fill #ff6b5a, dark icon #251719, rim #ae786e :: {"flex":"0 0 44px
+RED  mutation 3: the row is not centred  -> exit 1  first failing: FAIL (i) CSS: the row is centred with gap 8px; the svg is 22px :: {"display":"flex","flex-wrap":"wrap","align-items":"center","justify-content":"flex-
+RED  mutation 4: the svg marks lose aria-hidden  -> exit 1  first failing: FAIL (i) each circle is icon only: no visible text, one svg child with aria-hidden="true" and no text
+RED  mutation 5: a circle shows its name as visible text  -> exit 1  first failing: FAIL (i) each circle is icon only: no visible text, one svg child with aria-hidden="true" and no text
+RED  mutation 6: service links lose rel=noopener noreferrer  -> exit 1  first failing: FAIL (i) the three services are links (a) with the record's https url, target=_blank rel=noopener noreferrer; Copy is a button
+RED  mutation 7: the "Not on X" sentence changes  -> exit 1  first failing: FAIL (i) each missing service keeps its sentence exactly: "Not on X — try searching it by name." :: Not on Apple Music - try searching. / Not on YouTu
+RED  mutation 8: Copy never says Copied (status words dropped)  -> exit 1  first failing: FAIL (i) after a copy the circle shows a DIFFERENT mark (check), aria-label "Copied", and the status line says "Copied"
+RED  mutation 9: Copy never flips back to the copy mark  -> exit 1  first failing: FAIL (i) 1.8 s later it is the Copy circle again (aria-label "Copy", status empty)
+RED  mutation 10: a service path string is pasted into vinyl-vault.js  -> exit 1  first failing: FAIL (ii) none of those path strings, nor an svg path/rect element, appears in any other client module :: vinyl-vault.js
+RED  mutation 11: the sign-in control moves above the circle row  -> exit 1  first failing: FAIL (iii) signed out: the sign-in control ("Sign in to rate & comment") is visible and sits directly above the community box, below the circle row
+RED  mutation 12: the rating block comes first (before the composer)  -> exit 1  first failing: FAIL (iii) the community box is shown (composer visible although signed out)
+RED  mutation 13: a Report button comes back on others' comments  -> exit 1  first failing: FAIL (iv) non-owner: no Report / Reported / Delete element for own, others', held or hidden comments
+RED  mutation 14: a Delete button comes back on own comments  -> exit 1  first failing: FAIL (iv) non-owner: no Report / Reported / Delete element for own, others', held or hidden comments
+RED  mutation 15: the owner chips show for everyone  -> exit 1  first failing: FAIL (iv) non-owner: no Approve / Hide / Restore either
+RED  mutation 16: a comment body is set through innerHTML  -> exit 1  first failing: FAIL (ii) vinyl-vault.js imports icon from ./vv-icons.js and builds with it; no innerHTML anywhere in the client
+RED  mutation 17: the avatar carries a letter  -> exit 1  first failing: FAIL (v) the avatar is decorative: aria-hidden="true", no letters, no children
+RED  mutation 18: the byline is not stacked (username not in its own element)  -> exit 1  first failing: FAIL this section ran to its end: u.has is not a function
+RED  mutation 19: a refused rating is not rolled back  -> exit 1  first failing: FAIL (vi) a refused rating rolls back (mark returns to 3) and shows the server's sentence
+RED  mutation 20: the rating is not optimistic (waits for the server)  -> exit 1  first failing: FAIL (vi) optimistic: the tapped score (3) is marked BEFORE the server answers
+RED  mutation 21: a signed-out tap sends the rating anyway  -> exit 1  first failing: FAIL (vi) signed out: tapping a score opens the sign-in sheet and sends no rating
+RED  mutation 22: the score bounds are typed in the client (1..10), not the server's  -> exit 1  first failing: FAIL (vi) the segment count, button count, labels and limit follow the SERVER's scoreMin/scoreMax/commentMax (2..7, 280): 6 segments, "Rate 3 out of 7
+RED  mutation 23: the meter never shows a partial segment  -> exit 1  first failing: FAIL (vi) the meter has one segment per score: 8 full, the 9th partial (30%), the 10th empty
+RED  mutation 24: the "Be the first to rate" words change  -> exit 1  first failing: FAIL (vi) the words stay exactly ratingLine's: "Be the first to rate", "1 rating", "N ratings", "8.4 / 10 · 37 ratings"
+RED  mutation 25: the area injects a style on every mount (not idempotent)  -> exit 1  first failing: FAIL (v) mounting the area twice on one page still leaves ONE <style id="vv-cm-style"> (idempotent by id)
+RED  mutation 26: the sheet primary button loses its H10 class  -> exit 1  first failing: FAIL (vii) step 1 (email): heading in the display-font class, two H10 fields, primary "Email me a code"
+RED  mutation 27: the sheet primary radius is 4px, not 10px  -> exit 1  first failing: FAIL (vii) H10 rules: primary radius 10px coral #ff6b5a dark text #241516 :: {"border-radius":"4px","background":"#ff6b5a","color":"#241516"}
+RED  mutation 28: the sheet wording changes ("Save name" -> "Save")  -> exit 1  first failing: FAIL (vii) step 3 (username): primary "Save name", ghost "Not now", heading "Pick a username"
+RED  mutation 29: a server file is touched (shared/vault-community.js)  -> exit 1  first failing: FAIL (viii) git diff fa11c60 shows no change under shared/ functions/ migrations/ (no git here: skipped, the existence check above stands) :: shared/v
+RED  mutation 30: the report endpoint file is removed from the tree (emptied)  -> exit 1  first failing: FAIL (viii) git diff fa11c60 shows no change under shared/ functions/ migrations/ (no git here: skipped, the existence check above stands) :: function
+30 of 30 injected bugs turned the check red
