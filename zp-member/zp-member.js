@@ -6,8 +6,9 @@
  *                  PATHS.cancel (the notes page). Anything else (other site, //host, javascript:, a second query) -> PATHS.cancel.
  *                  The page carries the TEST MODE banner in its HTML.
  *   success        GET /api/zp-claim?session_id=... (sets the HttpOnly access cookie) -> "You're in." + a link to the notes.
- *                  After the claim attempt (success or failure) ?session_id= is stripped from the address bar / history with
- *                  history.replaceState (zp-pay5 F2), other params and the hash kept.
+ *                  t925u (H2): the claim logic (retry with backoff on 402 / 5xx / network, which answer is which state, the new copy) is
+ *                  shared/zp-claim-flow.js. ?session_id= is stripped from the address bar / history with history.replaceState (zp-pay5 F2,
+ *                  other params and the hash kept) ONLY after success; on 'confirming' / 'cannot' it stays so Retry or a refresh can claim again.
  *   notes          t787u: the member landing page; t803u: the 58fa965 notebook (Ask, Feed, Books): zp-notes-page.js. The library comes from GET PATHS.library.
  * The pages are shells: no note text ships in any static file (the notes come only from the gated API). Text is set with
  * textContent / text nodes only. No globals. The title face is loaded through shared/assets.js loadFont (its one owner); its family name is
@@ -18,6 +19,7 @@
  */
 import { PATHS, PAY_CANCEL_PARAM, PRODUCT_NAME, planById, priceLabel, safeCancelPath } from '../shared/zp-pay-config.js';
 import { loadFont } from '../shared/assets.js';
+import { CLAIM_FLOW, claimWithRetry } from '../shared/zp-claim-flow.js';
 import { installTheme, ZP_FONT } from '../shared/zp-theme.js';
 
 try { installTheme(document, { surface: 'pay' }); } catch (_) { /* the static token node already paints the light theme */ }
@@ -53,23 +55,37 @@ async function mockCheckout() {
 
 async function success() {
   const id = params.get('session_id') || '';
-  try {
-    const res = await fetch('/api/zp-claim?session_id=' + encodeURIComponent(id), { credentials: 'same-origin' });
-    const j = res.ok ? await res.json() : null;
-    if (j && j.member === true) {
-      const plan = planById(j.plan);
+  const text = $('zpm-failed-text'), more = $('zpm-failed-more'), retry = $('zpm-retry');
+  const cannotText = text.textContent;   // the page's own sentence, "This payment could not be confirmed."
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const paint = (state) => {   // 'confirming' (payment likely received) or 'cannot' (the original sentence + don't pay again); both keep the session id
+    show('zpm-failed');
+    const C = CLAIM_FLOW.copy;
+    if (state === 'confirming') { text.textContent = C.confirming; more.textContent = C.confirmingMore; retry.textContent = C.retry; }
+    else { text.textContent = cannotText; more.textContent = C.cannotMore; }
+    more.hidden = false;
+    retry.hidden = state !== 'confirming';
+    retry.disabled = false;
+  };
+  const attempt = async () => {
+    retry.disabled = true;
+    const r = await claimWithRetry({ id, fetchImpl: (u, o) => fetch(u, o), sleep, onWait: () => { paint('confirming'); retry.disabled = true; } });
+    if (r.state === 'in') {
+      show('zpm-failed', false);
+      const plan = planById(r.body.plan);
       $('zpm-plan').textContent = plan ? PRODUCT_NAME + ' - ' + plan.label + ', ' + priceLabel(plan.id) + '.' : '';
       show('zpm-in');
+      try { // strip ?session_id= from the address bar / history only after a successful claim (other params + hash kept)
+        const u = new URL(location.href);
+        u.searchParams.delete('session_id');
+        history.replaceState(history.state, '', u.pathname + u.search + u.hash);
+      } catch (_) { /* old browser: the id stays in the address bar */ }
       return;
     }
-  } catch (_) { /* falls through */ } finally {
-    try { // strip ?session_id= from the address bar / history after the claim attempt (other params + hash kept)
-      const u = new URL(location.href);
-      u.searchParams.delete('session_id');
-      history.replaceState(history.state, '', u.pathname + u.search + u.hash);
-    } catch (_) { /* old browser: the id stays in the address bar */ }
-  }
-  show('zpm-failed');
+    paint(r.state);
+  };
+  retry.addEventListener('click', attempt);
+  await attempt();
 }
 
 async function notes() {
