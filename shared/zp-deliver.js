@@ -135,7 +135,7 @@ export async function deliverApplicationReceived({ applicant, env, template, fet
 // ---- Blake Dec 6 2026 (finish and launch ZP): EMAIL 2 ('approved') and the OWNER notice. Both build their links on the REQUEST origin when
 // shared/zp-pay-config.js originAllowed says so (an allowed test or production deployment gets links on its own origin), else on linkOriginFor(env).
 // t893u (deliverability): on the PRODUCTION deployment (linkOriginFor(env) is the live origin) the request origin is
-// ignored and every link/image is on https://zp.blakezuniga.com, even when the request arrived on a *.pages.dev alias. Test/preview deployments
+// ignored and every link/image is on the production origin ZP_ORIGIN (shared/zp-origin.js), even when the request arrived on a *.pages.dev alias. Test/preview deployments
 // (flag absent) keep the request-origin rule above unchanged.
 export const linkBase = (env, origin) => {
   const configured = linkOriginFor(env);
