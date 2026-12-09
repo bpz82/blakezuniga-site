@@ -11,10 +11,26 @@
  *     onClose()                  called once when the sheet goes away (any reason)
  * Never throws; no window globals are created (Cloudflare's own `turnstile` object is only read); no secrets (the public Turnstile site key comes from
  * GET /api/vault/me). The sheet is built from the EXISTING Vinyl Vault look only (.vv-pop / .vv-card / .vv-x / .vv-t / .vv-y / .vv-fb / .vv-btn / .vv-spin
- * from vinyl-vault.js's CSS, which lives next to hostEl); this file adds no CSS. Steps: email (+ optional username, + Turnstile) -> 6-digit code -> username
+ * from vinyl-vault.js's CSS, which lives next to hostEl); t936u: plus its own ONE <style id="vv-sh-style"> (the H10 look of the fields and buttons, injectStyle in vault-api.js). Steps: email (+ optional username, + Turnstile) -> 6-digit code -> username
  * (only when the account has none). The server is shared/vault-account.js behind functions/api/vault/*.
  */
-import { call, el, failText } from './vault-api.js';   // the helpers both lazy modules share (one copy)
+import { call, el, failText, injectStyle } from './vault-api.js';   // the helpers both lazy modules share (one copy)
+
+// H10 "Reel to Reel" look for the sheet (t936u). This module owns its CSS: ONE <style id="vv-sh-style"> in the popup's shadow root, the colours named once on .vv-sheet.
+// Higher specificity than the popup's own .vv-btn / .vv-fb / .vv-t rules, so the sheet never depends on rule order.
+const CSS = `
+.vv-sheet{--sh-coral:#ff6b5a;--sh-ink:#241516;--sh-text:#f4ecea;--sh-field:#2a1d21;--sh-field-edge:#82625e}
+.vv-sheet .vv-sh-title{margin:12px 2px 0;font:400 34px/1.05 "Zuniga Mission",system-ui,sans-serif;text-transform:uppercase;letter-spacing:.04em;color:var(--sh-text)}
+.vv-sheet .vv-sh-field{min-height:46px;padding:9px 12px;border:1px solid var(--sh-field-edge);border-radius:18px 5px;background:var(--sh-field);color:var(--sh-text);font:16px/1.3 system-ui,sans-serif}
+.vv-sheet .vv-sh-field::placeholder{color:#c7b3af;opacity:1}
+.vv-sheet .vv-sh-field:focus-visible,.vv-sheet .vv-sh-btn:focus-visible{outline:2px solid var(--sh-coral);outline-offset:2px}
+.vv-sheet .vv-sh-btn{border:1px solid transparent;font:14px/1.15 "Zuniga Mission",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase}
+.vv-sheet .vv-sh-btn:hover{box-shadow:inset 0 0 0 1px var(--sh-coral)}
+.vv-sheet .vv-sh-primary{border-radius:10px;background:var(--sh-coral);color:var(--sh-ink)}
+.vv-sheet .vv-sh-primary:hover{background:var(--sh-coral)}
+.vv-sheet .vv-sh-ghost{border-radius:6px;background:transparent;color:var(--sh-text)}
+.vv-sheet .vv-sh-ghost:hover{background:transparent}
+`;
 
 const TURNSTILE_SRC = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 
@@ -46,7 +62,8 @@ export function openSignIn(hostEl, opts) {
     try { if (typeof o.onClose === 'function') o.onClose(); } catch (_) { /* ignore */ }
   };
   try {
-    pop = el('div', 'vv-pop');
+    pop = el('div', 'vv-pop vv-sheet');
+    injectStyle(hostEl, 'vv-sh-style', CSS);
     pop.setAttribute('role', 'dialog');
     pop.setAttribute('aria-modal', 'true');
     pop.setAttribute('aria-label', 'Sign in to Vinyl Vault');
@@ -55,16 +72,15 @@ export function openSignIn(hostEl, opts) {
     x.type = 'button';
     x.setAttribute('aria-label', 'Close');
     x.addEventListener('click', close);
-    const title = el('h3', 'vv-t');
-    title.style.fontWeight = '400';
+    const title = el('h3', 'vv-t vv-sh-title');
     const msg = el('p', 'vv-y');
     msg.setAttribute('role', 'status');
-    const field = el('input', 'vv-fb');
-    const field2 = el('input', 'vv-fb');
+    const field = el('input', 'vv-fb vv-sh-field');
+    const field2 = el('input', 'vv-fb vv-sh-field');
     const widget = el('div');
-    const go = el('button', 'vv-btn vv-spin');
+    const go = el('button', 'vv-btn vv-spin vv-sh-btn vv-sh-primary');
     go.type = 'button';
-    const back = el('button', 'vv-btn vv-spin');
+    const back = el('button', 'vv-btn vv-spin vv-sh-btn vv-sh-ghost');
     back.type = 'button';
     card.append(x, title, msg, field, field2, widget, go, back);
     pop.append(card);
