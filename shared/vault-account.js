@@ -87,7 +87,7 @@ export const sessionFromCookie = (header) => {
   return null;
 };
 const cookieFor = (id, maxAgeS) => VAULT.cookieName + '=' + id + '; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=' + maxAgeS;
-const isUnique = (e) => /UNIQUE constraint failed/i.test(String((e && e.message) || e));
+export const isUnique = (e) => /UNIQUE constraint failed/i.test(String((e && e.message) || e));
 
 // uniform 6 digits (rejection sampling: no modulo bias)
 function randomCode() {
@@ -123,8 +123,18 @@ async function logEvent(c, event, f = {}) {
 }
 
 const userBySession = async (c, id) => c.db.prepare(
-  'SELECT u.id AS id, u.username AS username, u.role AS role FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.id_hash = ?1 AND s.expires_at > ?2',
+  'SELECT u.id AS id, u.username AS username, u.role AS role, u.created_at AS createdAt FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.id_hash = ?1 AND s.expires_at > ?2',
 ).bind(await sessionHashOf(c, id), c.now()).first();
+
+// THE one session lookup for every Vault module (shared/vault-community.js uses it; nothing else reads cookies or sessions):
+// { c: null } when the service is unusable (no secret / no DB), else { c, user } where user = { id, username, role, createdAt } | null (no / unknown / expired session).
+// c is the module context ({ db, now, limiter, secret, env }); a D1 failure throws, so callers keep their own try/catch -> 503.
+export async function sessionUser(a = {}) {
+  const c = ctxOf(a);
+  if (!c) return { c: null, user: null };
+  const user = typeof a.session === 'string' && a.session ? await userBySession(c, a.session) : null;
+  return { c, user: user || null };
+}
 
 // ---------------- requestCode {email, username?, turnstileToken} ----------------
 export async function requestCode(a = {}) {

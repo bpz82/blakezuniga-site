@@ -23,6 +23,13 @@ export const RATE_LIMITS = Object.freeze({
   codePerEmail: Object.freeze({ limit: 3, windowMs: 15 * MIN }),     // code requests per email (same as the ZP sign-in links)
   codePerIp: Object.freeze({ limit: 10, windowMs: 15 * MIN }),       // code requests per client IP (same as the ZP sign-in links)
   signupPerIp: Object.freeze({ limit: 5, windowMs: 60 * MIN }),      // new accounts per client IP per hour
+  // community (piece 2). Keys are the user id. An account is "new" for its first 24 hours (communityNewAccountMs).
+  commentPerHour: Object.freeze({ limit: 10, windowMs: 60 * MIN }),            // comments per user per hour
+  commentNewAccount: Object.freeze({ limit: 3, windowMs: 24 * 60 * MIN }),     // comments in an account's first 24 h
+  ratingPerHour: Object.freeze({ limit: 120, windowMs: 60 * MIN }),            // ratings (and changes of mind) per user per hour
+  reportNewAccount: Object.freeze({ limit: 3, windowMs: 24 * 60 * MIN }),      // reports in an account's first 24 h
+  reportPerDay: Object.freeze({ limit: 20, windowMs: 24 * 60 * MIN }),         // reports per user per day once the account is older
+  communityNewAccountMs: 24 * 60 * MIN,                                        // how long an account counts as new (also: first-comment hold)
   verifyTriesPerCode: 5,                                             // wrong tries that burn one code (a count, not a time span: the code row holds it)
   maxBuckets: 5000,                                                  // memory store only: most buckets held at once, oldest dropped first
 });
