@@ -395,7 +395,7 @@ export function mountVinylVault(host, opts) {
 
     // ---- popup (built on first use; serves both a record tap and Discover & Listen) ----
     const SERVICES = [['Spotify', 'spotify'], ['Apple Music', 'apple'], ['YouTube', 'youtube']];
-    let pop = null, popImg, popTitle, popYear, popTrack, btns, copyBtn, spinBtn, fb, copyTimer = 0, lastCell = null, cur = null;
+    let pop = null, popCard, popImg, popTitle, popYear, popTrack, btns, copyBtn, spinBtn, fb, copyTimer = 0, lastCell = null, cur = null;
     // t921u: ONE account control under the buttons. It exists only when GET /api/vault/me answers ok (probed once, on the first popup); no API (today's
     // GitHub Pages site) = it stays hidden and the popup is exactly as before. The sheet (vault-account.js) is import()ed only when it is tapped.
     // SIGN_IN_LABEL is THE one copy of the control's words: the sheet's title is handed this same value (openSignIn opts.title), never retyped there.
@@ -406,21 +406,44 @@ export function mountVinylVault(host, opts) {
       try {
         const r = await fetch('/api/vault/me', { credentials: 'same-origin', signal: ctl ? ctl.signal : undefined });
         const j = r.ok ? await r.json() : null;
-        if (!dead && j && j.ok === true) { acct = j; paintAcct(); }
+        if (!dead && j && j.ok === true) { acct = j; paintAcct(); syncComm(); }
       } catch (_) { /* no API: nothing changes */ }
     };
     const openAcct = async () => {
-      if (acctSheet || (acct && acct.signedIn)) return;
+      if (acctSheet || (acct && acct.signedIn && acct.username)) return;
       acctSheet = true;
       try {
         const m = await import('./vault-account.js');
         acctHandle = m.openSignIn(root, {
           title: SIGN_IN_LABEL,
-          onSignedIn: (u) => { acct = { ...acct, signedIn: true, username: u.username }; paintAcct(); },
+          start: acct && acct.signedIn ? 'username' : 'email',   // signed in but nameless (they skipped it): straight to the name step
+          onSignedIn: (u) => { acct = { ...acct, signedIn: true, username: u.username }; paintAcct(); if (commH) commH.signedIn(); },
           onClose: () => { acctSheet = null; acctHandle = null; try { acctBtn.focus({ preventScroll: true }); } catch (_) { /* ignore */ } },
         });
       } catch (_) { acctSheet = null; }
     };
+    // t921u piece 2: the rating + comments section, below the account control. Lazy like the sheet: vault-community.js is import()ed only when a popup
+    // shows a record AND /api/vault/me answered ok; it stays hidden until /api/vault/record answers, so a failing API leaves the popup as it was.
+    let commBox = null, commH = null, commLoading = false;
+    const syncComm = async () => {
+      if (!acct || !cur || !pop || pop.hidden || dead) return;
+      if (!commH) {
+        if (commLoading) return;
+        commLoading = true;
+        try {
+          const m = await import('./vault-community.js');
+          if (dead) return;
+          commBox = el('div');
+          commBox.hidden = true;
+          popCard.insertBefore(commBox, fb);
+          commH = m.mountCommunity(commBox, { account: () => acct || {}, signIn: openAcct });
+        } catch (_) { commBox = null; commH = null; }
+        commLoading = false;
+        if (!commH) return;
+      }
+      if (cur && !pop.hidden) commH.setRecord(cur.id);
+    };
+    cleanups.push(() => { try { if (commH) commH.destroy(); } catch (_) { /* ignore */ } });
     cleanups.push(() => { try { if (acctHandle) acctHandle.close(); } catch (_) { /* ignore */ } });
     const buildPop = () => {
       pop = el('div', 'vv-pop');
@@ -459,6 +482,7 @@ export function mountVinylVault(host, opts) {
       const popCov = el('div', 'vv-cover');
       popCov.append(popImg);
       card.append(popCov, x, popTitle, popYear, popTrack, btns, spinBtn, acctBtn, fb);
+      popCard = card;
       pop.append(card);
       // tap/click on the backdrop (outside the card) closes
       pop.addEventListener('click', (e) => { if (e.target === pop) closePop(); });
@@ -523,6 +547,7 @@ export function mountVinylVault(host, opts) {
       if (!wasOpen) {
         try { (discover ? spinBtn : pop.querySelector('.vv-x')).focus({ preventScroll: true }); } catch (_) { /* ignore */ }
       }
+      syncComm();
     }
     // Discover & Listen: random record from the loaded catalog + one track from its verified `tracks` list (never invented)
     function spin(opener) {

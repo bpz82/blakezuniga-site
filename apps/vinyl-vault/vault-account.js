@@ -4,8 +4,9 @@
  *
  * CONTRACT
  *   import { openSignIn } from './vault-account.js';
- *   const h = openSignIn(hostEl, { title, onSignedIn?, onClose? });   // -> { close() }
+ *   const h = openSignIn(hostEl, { title, start?, onSignedIn?, onClose? });   // -> { close() }
  *     title                      the first step's heading (the caller's SIGN_IN_LABEL: one copy of the words, in vinyl-vault.js)
+ *     start                      'username' opens straight on the pick-a-username step (a signed-in account with no name yet); default 'email'
  *     onSignedIn({ username })   called once the email code is proven (and the username, if the account had none, is saved)
  *     onClose()                  called once when the sheet goes away (any reason)
  * Never throws; no window globals are created (Cloudflare's own `turnstile` object is only read); no secrets (the public Turnstile site key comes from
@@ -13,27 +14,9 @@
  * from vinyl-vault.js's CSS, which lives next to hostEl); this file adds no CSS. Steps: email (+ optional username, + Turnstile) -> 6-digit code -> username
  * (only when the account has none). The server is shared/vault-account.js behind functions/api/vault/*.
  */
-const API = '/api/vault/';
+import { OFFLINE, call, el } from './vault-api.js';   // the helpers both lazy modules share (one copy)
+
 const TURNSTILE_SRC = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-
-function el(tag, cls, text) {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text !== undefined) e.textContent = text;
-  return e;
-}
-
-async function call(path, body) {
-  const init = body === undefined ? { credentials: 'same-origin' } : { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
-  try {
-    const r = await fetch(API + path, init);
-    let j = null;
-    try { j = await r.json(); } catch (_) { j = null; }
-    return { status: r.status, body: j || {} };
-  } catch (_) {
-    return { status: 0, body: {} };
-  }
-}
 
 // the one lazy script load of the Cloudflare widget (only when a sheet opens)
 function loadTurnstile() {
@@ -141,15 +124,15 @@ export function openSignIn(hostEl, opts) {
           const r = await call('code', { email: addr, username: field2.value.trim() || undefined, turnstileToken: token });
           resetWidget();
           if (r.status === 200) { email = addr; show('code'); return; }
-          say(r.status === 0 ? "Couldn't reach Vinyl Vault. Try again." : r.body.suggestion ? 'Did you mean ' + r.body.suggestion + '?' : r.body.message || 'Please try again.');
+          say(r.status === 0 ? OFFLINE : r.body.suggestion ? 'Did you mean ' + r.body.suggestion + '?' : r.body.message || 'Please try again.');
         } else if (step === 'code') {
           const r = await call('verify', { email, code: field.value.trim() });
           if (r.status === 200 && r.body.signedIn) { if (r.body.needsUsername) show('username'); else fin(r.body.username); return; }
-          say(r.status === 0 ? "Couldn't reach Vinyl Vault. Try again." : r.body.message || 'Please try again.');
+          say(r.status === 0 ? OFFLINE : r.body.message || 'Please try again.');
         } else {
           const r = await call('username', { username: field.value.trim() });
           if (r.status === 200) { fin(r.body.username); return; }
-          say(r.status === 0 ? "Couldn't reach Vinyl Vault. Try again." : r.body.message || 'Please try again.');
+          say(r.status === 0 ? OFFLINE : r.body.message || 'Please try again.');
         }
       } finally {
         setBusy(false);
@@ -160,7 +143,7 @@ export function openSignIn(hostEl, opts) {
     field2.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
     back.addEventListener('click', () => { if (step === 'username') fin(null); else show('email'); });
     cleanups.push(() => { try { if (widgetId !== null && window.turnstile) window.turnstile.remove(widgetId); } catch (_) { /* ignore */ } });
-    show('email');
+    show(o.start === 'username' ? 'username' : 'email');
 
     // the Turnstile widget: only now (the sheet is open), key from the API
     (async () => {
