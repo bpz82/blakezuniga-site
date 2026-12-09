@@ -5,6 +5,10 @@
  * never reaches the static app (these routes are the only thing that runs for /api/vault/*).
  */
 import { COPY, VAULT, sessionFromCookie } from '../../shared/vault-account.js';
+// THE one source of the valid record ids: apps/vinyl-vault/records.json itself, bundled by wrangler at deploy (no copied id list anywhere). Piece 2's
+// operations validate record_key against this Set (passed in as recordKeys). Cost: the file is bundled once (~0.4 MB) and parsed on a cold start.
+import RECORDS from '../../apps/vinyl-vault/records.json' with { type: 'json' };
+export const RECORD_KEYS = new Set(RECORDS.map((r) => r.id));
 
 const BASE = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Robots-Tag': 'noindex' };
 
@@ -42,8 +46,11 @@ export async function readPost(request) {
 export const clientIp = (request) => request.headers.get('CF-Connecting-IP') || 'unknown';
 export const sessionOf = (request) => sessionFromCookie(request.headers.get('Cookie'));
 
-// op = one function of shared/vault-account.js. withBody: POST with a JSON body (code, verify, username); else no body (me, logout).
-export async function handle(context, op, { post = true, body = true } = {}) {
+// op = one operation of shared/vault-account.js or shared/vault-community.js. post: a POST (else a GET). body: the POST carries a JSON body (else only the Origin is checked).
+// fields: the only input names the operation reads, each with its type ('string' | 'number'): nothing else from the body / query ever reaches the owner.
+// query: GET only, { inputName: 'query-param' }.
+const ACCOUNT_FIELDS = Object.freeze({ email: 'string', username: 'string', code: 'string', turnstileToken: 'string' });
+export async function handle(context, op, { post = true, body = true, fields = ACCOUNT_FIELDS, query = null } = {}) {
   const { request, env } = context;
   try {
     let input = {};
@@ -51,20 +58,22 @@ export async function handle(context, op, { post = true, body = true } = {}) {
       if (body) {
         const p = await readPost(request);
         if (p.response) return p.response;
-        input = p.body;
+        input = pick(p.body, fields);
       } else {
         const origin = request.headers.get('Origin');
         if (origin === null || origin !== new URL(request.url).origin) return fail(403, COPY.badRequest);
       }
+    } else if (query) {
+      const params = new URL(request.url).searchParams;
+      for (const [name, param] of Object.entries(query)) { const v = params.get(param); if (v !== null && v.length <= 200) input[name] = v; }
     }
-    return answer(await op({ ...pick(input), env, ip: clientIp(request), session: sessionOf(request) }));
+    return answer(await op({ ...input, env, ip: clientIp(request), session: sessionOf(request), recordKeys: RECORD_KEYS }));
   } catch (_) {
     return fail(503, COPY.unavailable);
   }
 }
-// only the fields the operations read, only as strings: nothing else from the body ever reaches the owner
-const pick = (b) => {
+const pick = (b, fields) => {
   const out = {};
-  for (const k of ['email', 'username', 'code', 'turnstileToken']) if (typeof b[k] === 'string') out[k] = b[k];
+  for (const [k, type] of Object.entries(fields)) if (typeof b[k] === type) out[k] = b[k];
   return out;
 };
