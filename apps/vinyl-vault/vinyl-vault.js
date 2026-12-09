@@ -15,8 +15,10 @@
  * logs console.warn('[vinyl-vault] ...') and returns a working { unmount }. Malformed rows are skipped (never crash).
  * Cover paths are validated (relative, no "..", no scheme) and resolved against records.json's folder; links must be http(s).
  * unmount() aborts the fetch, removes listeners and empties `el`. Self-contained: CSS is injected here, no secrets, no other requests.
- * (onBack is accepted for contract parity with photos.js; the app adds no history entries, so it is not needed.)
+ * (onBack is accepted for contract parity with photos.js. t921u piece 3: while a popup is open the app holds ONE history entry, so Back / the iOS
+ *  edge swipe close the popup; the panel itself still adds none. The open/close movement lives in vv-motion.js.)
  */
+import { morph } from './vv-motion.js';
 
 // Cover grain (Blake t405u: the SVG feTurbulence + overlay grain was invisible on iPhone Safari): a small baked RGBA noise PNG
 // (white/black specks, alpha ~ |noise|, so it is mean-neutral), static, normal blend at .18, clipped by the cover's rounded overflow.
@@ -92,6 +94,9 @@ const CSS = `
 .vv-fb[hidden],.vv-y[hidden],.vv-track[hidden],.vv-spin[hidden],.vv-btn[hidden]{display:none}
 @keyframes vv-pop{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){.vv-cover{transition:none}.vv-cell:hover .vv-cover{transform:none}.vv-card{animation:none}}
+/* t921u piece 3 (added rules only): off-screen cells are not laid out or painted. content-visibility:auto implies paint containment, which would clip the cover's
+   shadow and the focus ring at the cell edge, so the clip is widened to hold them (overflow:clip + overflow-clip-margin); browsers that cannot do both get none of it. */
+@supports (content-visibility:auto) and (overflow-clip-margin:24px){.vv-cell{content-visibility:auto;contain-intrinsic-size:auto 160px auto 210px;overflow:clip;overflow-clip-margin:24px}}
 `;
 
 // safe relative image path: segments start with a letter/digit, so no "..", no ".", no scheme, no leading slash
@@ -306,13 +311,14 @@ export function mountVinylVault(host, opts) {
 
     // one cell per record (Map: record -> cell, so filtering and sorting never depend on positions)
     const cells = new Map();
+    const imgs = new Map();
     for (const r of list) {
       const b = el('button', 'vv-cell');
       b.type = 'button';
       b.dataset.id = r.id;
       b.setAttribute('aria-label', r.artist + ' — ' + r.album);
       const img = document.createElement('img');
-      img.loading = 'lazy';
+      img.loading = 'lazy';   // the first screen is made eager below, once the order is known
       img.decoding = 'async';
       img.alt = coverAlt(r);
       img.width = 300;
@@ -323,11 +329,16 @@ export function mountVinylVault(host, opts) {
       b.append(cov, el('span', 'vv-a', r.artist), el('span', 'vv-b', r.album));
       b.addEventListener('click', () => show(r, '', false, b));
       cells.set(r, b);
+      imgs.set(r, img);
     }
     // one flat grid, no letter sections; the order is set below (shuffled on load, A–Z on request)
     const grid = el('div', 'vv-grid');
     const shuffled = shuffle(list);
     grid.append(...shuffled.map((r) => cells.get(r)));
+    // t921u piece 3: the first screen (the first 12 in the order shown) loads eagerly, everything after it lazily; decoding is async for all
+    const FIRST_SCREEN = 12;
+    const eagerFirst = (order) => { for (let i = 0; i < order.length && i < FIRST_SCREEN; i++) imgs.get(order[i]).loading = 'eager'; };
+    eagerFirst(shuffled);
     const empty = el('p', 'vv-msg', 'No records match.');
     empty.setAttribute('role', 'status');
     empty.hidden = true;
@@ -389,13 +400,15 @@ export function mountVinylVault(host, opts) {
     sortBtn.addEventListener('click', () => {
       az = !az;
       sortBtn.textContent = az ? 'Shuffle' : 'Sort A-Z';
-      grid.replaceChildren(...(az ? sortRecords(list) : shuffled).map((r) => cells.get(r)));
+      const order = az ? sortRecords(list) : shuffled;
+      grid.replaceChildren(...order.map((r) => cells.get(r)));
+      eagerFirst(order);
       filter();
     });
 
     // ---- popup (built on first use; serves both a record tap and Discover & Listen) ----
     const SERVICES = [['Spotify', 'spotify'], ['Apple Music', 'apple'], ['YouTube', 'youtube']];
-    let pop = null, popCard, popImg, popTitle, popYear, popTrack, btns, copyBtn, spinBtn, fb, copyTimer = 0, lastCell = null, cur = null;
+    let pop = null, popCard, popCov, popImg, popTitle, popYear, popTrack, btns, copyBtn, spinBtn, fb, copyTimer = 0, lastCell = null, cur = null;
     // t921u: ONE account control under the buttons. It exists only when GET /api/vault/me answers ok (probed once, on the first popup); no API (today's
     // GitHub Pages site) = it stays hidden and the popup is exactly as before. The sheet (vault-account.js) is import()ed only when it is tapped.
     // SIGN_IN_LABEL is THE one copy of the control's words: the sheet's title is handed this same value (openSignIn opts.title), never retyped there.
@@ -479,7 +492,7 @@ export function mountVinylVault(host, opts) {
       fb.hidden = true;
       fb.setAttribute('aria-label', 'Selected text, press copy on your keyboard');
       btns = el('div', 'vv-btns');
-      const popCov = el('div', 'vv-cover');
+      popCov = el('div', 'vv-cover');
       popCov.append(popImg);
       card.append(popCov, x, popTitle, popYear, popTrack, btns, spinBtn, acctBtn, fb);
       popCard = card;
@@ -502,10 +515,34 @@ export function mountVinylVault(host, opts) {
     }
     window.addEventListener('resize', placePop);
     cleanups.push(() => window.removeEventListener('resize', placePop));
+    // t921u piece 3: isOpen is the logical state (pop.hidden follows it, one frame or one 200 ms movement later); ver orders the deferred DOM changes
+    let isOpen = false, pushed = false, ver = 0, moving = null, scrollAt = 0, backs = 0, wantPush = false, backTimer = 0;
+    const cellCover = () => (lastCell && lastCell.querySelector ? lastCell.querySelector('.vv-cover') : null);
+    const clipRect = () => { try { return scroller.getBoundingClientRect(); } catch (_) { return null; } };
+    const settle = () => { if (moving) { const m = moving; moving = null; m.cancel(); } };   // a pending close finishes before anything else opens
+    // ONE history entry (same URL, an object state, no hash) per open popup. Our own history.back() lands a moment later: a popup opened in that gap waits
+    // for its echo before pushing, so the echo can neither close the new popup nor eat its entry (1 s fallback if the browser never answers).
+    function pushEntry() {
+      if (backs > 0) { wantPush = true; return; }
+      try { if (window.history && history.pushState) { history.pushState({ vvPop: 1 }, ''); pushed = true; } } catch (_) { pushed = false; }
+    }
+    function giveBack() {
+      if (!pushed) return;
+      pushed = false;
+      try {
+        if (history.state && history.state.vvPop) {
+          backs = 1;
+          history.back();
+          clearTimeout(backTimer);
+          backTimer = setTimeout(() => { backs = 0; if (wantPush && isOpen) pushEntry(); wantPush = false; }, 1000);
+        }
+      } catch (_) { backs = 0; }
+    }
     function show(r, track, discover, opener) {
       if (!pop) buildPop();
       placePop();
-      const wasOpen = !pop.hidden;
+      settle();
+      const wasOpen = isOpen;
       cur = r;
       if (opener && !wasOpen) lastCell = opener === spinBtn ? lastCell : opener;
       popImg.src = r.cover;
@@ -543,11 +580,20 @@ export function mountVinylVault(host, opts) {
       fb.hidden = true;
       pop.dataset.id = r.id;
       pop.dataset.mode = discover ? 'discover' : 'record';
-      pop.hidden = false;
-      if (!wasOpen) {
-        try { (discover ? spinBtn : pop.querySelector('.vv-x')).focus({ preventScroll: true }); } catch (_) { /* ignore */ }
-      }
-      syncComm();
+      if (wasOpen) { syncComm(); return; }
+      isOpen = true;
+      scrollAt = scroller.scrollTop || 0;
+      pushEntry();
+      const v = ++ver;
+      moving = morph({
+        dir: 'open', src: discover ? null : cellCover(), dst: popCov, card: popCard, pop, clip: clipRect(), win: window, doc: document,
+        change: () => {
+          if (v !== ver) return;   // closed again before the frame came
+          pop.hidden = false;
+          try { (discover ? spinBtn : pop.querySelector('.vv-x')).focus({ preventScroll: true }); } catch (_) { /* ignore */ }
+          syncComm();
+        },
+      });
     }
     // Discover & Listen: random record from the loaded catalog + one track from its verified `tracks` list (never invented)
     function spin(opener) {
@@ -562,12 +608,37 @@ export function mountVinylVault(host, opts) {
     }
     disc.addEventListener('click', () => spin(disc));
     function closePop() {
-      if (!pop || pop.hidden) return;
-      pop.hidden = true;
+      if (!pop || !isOpen) return;
+      settle();
+      isOpen = false;
       cur = null;
       clearTimeout(copyTimer);
+      const v = ++ver;
+      const record = pop.dataset.mode === 'record';
+      wantPush = false;
+      giveBack();   // X / Escape / backdrop give the history entry back; Back already took it (onPop clears pushed first)
+      moving = morph({
+        dir: 'close', src: record ? cellCover() : null, dst: popCov, card: popCard, pop, clip: clipRect(), win: window, doc: document,
+        change: () => {
+          if (v !== ver) return;   // opened again meanwhile: that open owns the popup now
+          pop.hidden = true;
+          popCard.style.animation = '';
+          if (moving) moving = null;
+        },
+      });
       try { if (lastCell) lastCell.focus({ preventScroll: true }); } catch (_) { /* ignore */ }
+      try { if ((scroller.scrollTop || 0) !== scrollAt) scroller.scrollTop = scrollAt; } catch (_) { /* ignore */ }
     }
+    // Back / iOS edge swipe: the entry is gone, so close the popup. (Forward onto a stale entry with the popup shut does nothing.)
+    const onPop = () => {
+      if (backs > 0) { backs = 0; clearTimeout(backTimer); if (wantPush && isOpen) pushEntry(); wantPush = false; return; }   // the echo of our own back()
+      let ours = false;
+      try { ours = !!(history.state && history.state.vvPop); } catch (_) { /* ignore */ }
+      if (isOpen && !ours) { pushed = false; closePop(); }
+    };
+    window.addEventListener('popstate', onPop);
+    cleanups.push(() => window.removeEventListener('popstate', onPop));
+    cleanups.push(() => { clearTimeout(backTimer); if (pushed) { pushed = false; try { if (history.state && history.state.vvPop) history.back(); } catch (_) { /* ignore */ } } });
     function showCopied() {
       copyBtn.textContent = 'Copied';
       clearTimeout(copyTimer);
@@ -593,7 +664,7 @@ export function mountVinylVault(host, opts) {
 
     // window-capture runs before the harness' document-capture Escape handler: Escape closes the popup first, a second Escape the panel
     const keyFn = (e) => {
-      if (e.key === 'Escape' && pop && !pop.hidden && !acctSheet) { e.preventDefault(); e.stopPropagation(); closePop(); }
+      if (e.key === 'Escape' && pop && isOpen && !acctSheet) { e.preventDefault(); e.stopPropagation(); closePop(); }
     };
     window.addEventListener('keydown', keyFn, true);
     cleanups.push(() => window.removeEventListener('keydown', keyFn, true));
