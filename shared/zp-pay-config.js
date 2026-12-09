@@ -4,7 +4,7 @@
  * the browser (shared/zp-join.js, zp-member/zp-member.js read the plan table and the display strings) and from Pages Functions.
  *
  * Prices: $100 a month (subscription) and $500 lifetime (one-time); they replace every earlier ZP price idea. The Stripe Checkout Session
- * uses the Stripe Price that carries the plan's lookupKey (created once in Stripe TEST mode); shared/zp-pay-provider-stripe.js fetches it
+ * uses the Stripe Price that carries the plan's lookupKey (created once per Stripe mode, test and live, with the same lookup keys); shared/zp-pay-provider-stripe.js fetches it
  * by lookup key and VERIFIES its amount / currency / interval / livemode against amountCents here before any session is created.
  * The lookupKey is an ID (a name), never an amount. Display strings ('$100 a month', 'Join Monthly - $100', ...) are derived from
  * amountCents by priceLabel / joinLabel only.
@@ -12,17 +12,19 @@
  * POP-OUT SWITCHES (edit this file):
  *   PAY.enabled  false => the Join buttons do not mount and /api/zp-checkout, /api/zp-webhook, /api/zp-claim, /api/zp-mock-pay
  *                return 404. The notes gate (/api/zp-notes, /api/zp-session) keeps working for trial and existing member tokens.
- *   PAY.mode     'mock' (default: the mock Stripe layer, no keys, no money) | 'stripe' (real Stripe API in TEST mode). The Pages env
+ *   PAY.mode     'mock' (default: the mock Stripe layer, no keys, no money) | 'stripe' (real Stripe API; test or live, see allowLive). The Pages env
  *                var ZP_PAY_MODE may override it, but ONLY to exactly 'mock' or 'stripe'; any other set value ('Stripe', 'stripe ',
  *                'MOCK', ...) is 'invalid' and every pay + gate route answers 503 (fail closed, zp-pay5 F1a).
  *   Mock mode's public MOCK_ONLY secrets (shared/zp-pay-provider-mock.js) are used ONLY when the request host is a dev host
  *                (isMockOnlyDevHost: ORIGINS.mockOnlyDev); on any other host mock mode needs ZP_TOKEN_SECRET / STRIPE_WEBHOOK_SECRET.
- *   PAY.allowLive false => in stripe mode only sk_test_ / rk_test_ keys are accepted; a live key gets 503. Flipping this needs an
- *                edit here (deliberately not an env var), so this build can only ever run Stripe test keys.
+ *   PAY.allowLive true => in stripe mode accepts sk_test_ / rk_test_ AND sk_live_ / rk_live_ keys (t911u, Blake: live payments on).
+ *                false => test keys only (a live key gets 503). Deliberately not an env var. When true the MODE comes from the key in
+ *                env.STRIPE_SECRET_KEY and every Price, Checkout Session and webhook event must carry the SAME livemode (fail closed;
+ *                shared/zp-pay-provider-stripe.js keyMode is the one reader of the key prefixes).
  */
 import { ZP_MAIL } from './zp-mail.js'; // combined preview: the name of the token-signing secret has ONE owner, ZP_MAIL.envTokenSecretName
 
-export const PAY = Object.freeze({ enabled: true, mode: 'mock', allowLive: false });
+export const PAY = Object.freeze({ enabled: true, mode: 'mock', allowLive: true });
 
 export const PRODUCT_NAME = 'Zuniga Philosophy';
 
@@ -44,7 +46,7 @@ export const WEBHOOK_EVENTS = Object.freeze([
 
 // Pages secrets / bindings, by NAME only (Blake adds the values in the Pages dashboard; nothing is ever written in code)
 export const ENV_NAMES = Object.freeze({
-  stripeSecretKey: 'STRIPE_SECRET_KEY', // sk_test_... (stripe mode only)
+  stripeSecretKey: 'STRIPE_SECRET_KEY', // sk_test_... or sk_live_... (stripe mode only; its prefix sets the expected livemode)
   stripeSecretKeyTest: 'STRIPE_SECRET_KEY_TEST', // local dev tools only (tools/zp-stripe-price-check.mjs): preferred over STRIPE_SECRET_KEY
   stripeWebhookSecret: 'STRIPE_WEBHOOK_SECRET', // the endpoint's signing secret, whsec_... (stripe mode only)
   tokenSecret: ZP_MAIL.envTokenSecretName, // the name is typed once, in shared/zp-mail.js. >= TOKEN_SECRET_MIN chars; REQUIRED in stripe mode, optional in mock mode

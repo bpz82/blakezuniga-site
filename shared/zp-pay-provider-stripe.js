@@ -12,7 +12,7 @@
  *
  * PRICES (STEP 1): each plan's Stripe Price is found by its lookup key (PLANS[plan].lookupKey in shared/zp-pay-config.js:
  *   GET /v1/prices?lookup_keys[]=<key>&active=true&expand[]=data.product) and VERIFIED against the config before any session:
- *   exactly one Price, livemode false, active, the same lookup key, unit_amount === amountCents, currency, and the interval
+ *   exactly one Price, livemode === the key's mode, active, the same lookup key, unit_amount === amountCents, currency, and the interval
  *   (monthly: recurring.interval 'month', interval_count 1) or one_time (lifetime: recurring null). Any mismatch or a missing
  *   Price -> PayError(503, code 'price-mismatch'): no session, no inline price_data fallback. The Session then uses
  *   line_items[0][price] = <resolved id>, quantity 1. The module-level cache holds the resolved Price ID only (never an amount).
@@ -23,8 +23,11 @@
  * Google Pay / Link on hosted Checkout automatically (turn them on in Dashboard > Settings > Payment methods). Apple Pay on
  * Stripe-HOSTED Checkout needs no Apple Pay domain verification (the page is on checkout.stripe.com).
  * The origin is the REQUEST URL's origin (functions/api/zp-checkout.js) and must pass originAllowed(origin, 'stripe').
- * TEST MODE (guard): only sk_test_ / rk_test_ keys unless PAY.allowLive is edited to true; a session or event with livemode true is
- * refused too (claim 403, checkout 403, webhook 400).
+ * MODE (guard, t911u): keyMode(env key) is the ONE reader of the key prefixes: sk_/rk_ + test_ -> 'test', live_ -> 'live' (live keys
+ * only while PAY.allowLive is true). The expected livemode = (keyMode === 'live'). A Price, a Checkout Session and a retrieved session
+ * must carry exactly that livemode (a live key never uses a test object and vice versa; checkout 503 price-mismatch / 403, claim 403).
+ * A webhook event must carry the livemode of the env key; with no usable STRIPE_SECRET_KEY the webhook answers 503 (fail closed: the
+ * mode cannot be known). Mock mode is unchanged: mock events are livemode false only.
  * Webhook verification = the Stripe scheme exactly: header 't=<unix ts>,v1=<hex HMAC-SHA256(secret, "<ts>.<raw body>")>' (several
  * v1 allowed), |now - t| <= TTL.webhookToleranceS (300 s), constant-time compare, THEN JSON.parse. The secret is the whole
  * whsec_... string as UTF-8 (Stripe's documented key). The mock provider uses THESE functions.
@@ -38,12 +41,13 @@ export class PayError extends Error {
   constructor(status, message, code) { super(message); this.status = status; if (code) this.code = code; }
 }
 
-export const isTestKey = (k) => typeof k === 'string' && /^(sk|rk)_test_/.test(k);
-const keyOk = (k) => isTestKey(k) || (PAY.allowLive === true && /^(sk|rk)_live_/.test(k));
+export const keyMode = (k) => (typeof k !== 'string' ? null : /^(sk|rk)_test_/.test(k) ? 'test' : /^(sk|rk)_live_/.test(k) ? 'live' : null);
+export const isTestKey = (k) => keyMode(k) === 'test';
+const keyOk = (k) => isTestKey(k) || (PAY.allowLive === true && keyMode(k) === 'live');
 function stripeKey(env) {
   const k = env ? env[ENV_NAMES.stripeSecretKey] : undefined;
   if (typeof k !== 'string' || !k) throw new PayError(503, ENV_NAMES.stripeSecretKey + ' missing');
-  if (!keyOk(k)) throw new PayError(503, ENV_NAMES.stripeSecretKey + ' refused: test keys only');
+  if (!keyOk(k)) throw new PayError(503, ENV_NAMES.stripeSecretKey + ' refused: not an accepted Stripe key');
   return k;
 }
 function assertStripe(env) {
@@ -54,14 +58,14 @@ export const isSessionId = sessionIdOk;
 const priceIdOk = (id) => typeof id === 'string' && /^price_[A-Za-z0-9_]{1,250}$/.test(id);
 
 /* ---------------- prices: lookup by key, verify against the config, cache the ID ---------------- */
-const priceCache = new Map(); // plan lookupKey -> resolved Price id (ids only; a cache of ids, never of amounts)
+const priceCache = new Map(); // mode + plan lookupKey -> resolved Price id (ids only; a cache of ids, never of amounts)
 export function _resetPriceCacheForTests() { priceCache.clear(); }
 
 // pure: null when the Stripe Price matches the plan in the config, else a short reason (never a key, never the whole object)
-export function priceMismatch(plan, p) {
+export function priceMismatch(plan, p, live = false) {
   if (!plan || !p || typeof p !== 'object' || p.object !== 'price') return 'not a price';
   if (!priceIdOk(p.id)) return 'id';
-  if (p.livemode !== false) return 'livemode';
+  if (p.livemode !== (live === true)) return 'livemode';
   if (p.active !== true) return 'inactive';
   if (p.lookup_key !== plan.lookupKey) return 'lookup key';
   if (p.unit_amount !== plan.amountCents) return 'amount';
@@ -78,7 +82,9 @@ export function priceMismatch(plan, p) {
 
 // the Price id for a plan: cached, else GET by lookup key + verify (any failure -> PayError 503 'price-mismatch', no session)
 export async function resolvePrice(key, plan, f) {
-  const cached = priceCache.get(plan.lookupKey);
+  const live = keyMode(key) === 'live';
+  const ck = (live ? 'live:' : 'test:') + plan.lookupKey;
+  const cached = priceCache.get(ck);
   if (cached) return cached;
   const q = new URLSearchParams();
   q.append('lookup_keys[]', plan.lookupKey);
@@ -87,9 +93,9 @@ export async function resolvePrice(key, plan, f) {
   const res = await f(STRIPE_API + '/prices?' + q.toString(), { method: 'GET', headers: { Authorization: 'Bearer ' + key } });
   const j = await stripeJson(res);
   if (!Array.isArray(j.data) || j.data.length !== 1) throw new PayError(503, 'price missing or ambiguous', 'price-mismatch');
-  const why = priceMismatch(plan, j.data[0]);
+  const why = priceMismatch(plan, j.data[0], live);
   if (why) throw new PayError(503, 'price mismatch: ' + why, 'price-mismatch');
-  priceCache.set(plan.lookupKey, j.data[0].id);
+  priceCache.set(ck, j.data[0].id);
   return j.data[0].id;
 }
 
@@ -137,7 +143,7 @@ export async function createCheckoutSession(env, { plan, origin, email, cancelPa
     body: checkoutForm(plan, origin, email, CLIENT_REF_PREFIX + randomHex(12), priceId, cancelPath).toString(),
   });
   const j = await stripeJson(res);
-  if (j.livemode !== false && PAY.allowLive !== true) throw new PayError(403, 'live session refused');
+  if (j.livemode !== (keyMode(key) === 'live')) throw new PayError(403, 'session livemode does not match the key');
   if (typeof j.id !== 'string' || typeof j.url !== 'string' || !j.url.startsWith(PATHS.stripeCheckoutPrefix)) throw new PayError(502, 'unexpected checkout session');
   return { id: j.id, url: j.url };
 }
@@ -148,7 +154,7 @@ export async function retrieveSession(env, id, deps = {}) {
   const key = stripeKey(env);
   const f = deps.fetch || globalThis.fetch;
   const s = await stripeJson(await f(STRIPE_API + '/checkout/sessions/' + encodeURIComponent(id), { method: 'GET', headers: { Authorization: 'Bearer ' + key } }));
-  if (s.livemode !== false && PAY.allowLive !== true) throw new PayError(403, 'live session refused');
+  if (s.livemode !== (keyMode(key) === 'live')) throw new PayError(403, 'session livemode does not match the key');
   return {
     paid: s.payment_status === 'paid' && s.status === 'complete',
     plan: s.metadata && typeof s.metadata.plan === 'string' ? s.metadata.plan : null,
@@ -179,7 +185,8 @@ export function sessionMatchesPlan(o, plan) {
 const asBytes = (raw) => (raw instanceof Uint8Array ? raw : utf8(raw));
 export const signedPayload = (ts, raw) => concat(utf8(String(ts) + '.'), asBytes(raw));
 
-export async function verifyStripeSignature(raw, header, secret, now = Date.now(), toleranceS = TTL.webhookToleranceS) {
+// expectLive: the livemode the event must carry (default false: mock mode and test keys)
+export async function verifyStripeSignature(raw, header, secret, now = Date.now(), toleranceS = TTL.webhookToleranceS, expectLive = false) {
   if (typeof secret !== 'string' || !secret) throw new PayError(503, 'webhook secret missing');
   if (typeof header !== 'string' || !header || header.length > 4096) throw new PayError(400, 'no signature');
   let t = null;
@@ -201,7 +208,7 @@ export async function verifyStripeSignature(raw, header, secret, now = Date.now(
   let ev;
   try { ev = JSON.parse(utf8Decode(asBytes(raw))); } catch (_) { throw new PayError(400, 'body is not JSON'); }
   if (!ev || typeof ev !== 'object' || typeof ev.id !== 'string' || !/^evt_[A-Za-z0-9_]{1,250}$/.test(ev.id) || typeof ev.type !== 'string' || !ev.data || typeof ev.data.object !== 'object' || !ev.data.object) throw new PayError(400, 'not a Stripe event');
-  if (ev.livemode !== false && PAY.allowLive !== true) throw new PayError(400, 'live event refused');
+  if (ev.livemode !== (expectLive === true)) throw new PayError(400, 'event livemode does not match the key');
   return ev;
 }
 
@@ -209,7 +216,8 @@ export async function verifyWebhook(raw, header, env, now = Date.now()) {
   assertStripe(env);
   const secret = env ? env[ENV_NAMES.stripeWebhookSecret] : undefined;
   if (typeof secret !== 'string' || !secret) throw new PayError(503, ENV_NAMES.stripeWebhookSecret + ' missing');
-  return verifyStripeSignature(raw, header, secret, now);
+  const key = stripeKey(env); // no usable key -> 503: the expected livemode is derived from it, so without it nothing is accepted
+  return verifyStripeSignature(raw, header, secret, now, TTL.webhookToleranceS, keyMode(key) === 'live');
 }
 
 /* ---------------- Stripe event -> membership record (pure; the mock provider uses this too) ---------------- */
