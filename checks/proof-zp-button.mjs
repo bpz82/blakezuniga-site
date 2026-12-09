@@ -239,7 +239,7 @@ const bothRedir = async (url, method, status, loc, label) => {
 // 2. the crawl: everything a ZP page / email needs
 const exists = (f) => fs.existsSync(path.join(root, f)) && fs.statSync(path.join(root, f)).isFile();
 const listDir = (d, o = []) => { for (const e of fs.readdirSync(path.join(root, d), { withFileTypes: true })) { const p = d ? d + '/' + e.name : e.name; if (e.isDirectory()) listDir(p, o); else o.push(p); } return o; };
-const seeds = [...listDir('zuniga-philosophy'), ...listDir('zp-member'), ...listDir('zp-chat'), ...listDir('shared').filter((f) => /^zp-/.test(path.posix.basename(f))), ...listDir('emails').filter((f) => /^emails\/zp-/.test(f))];
+const seeds = [...listDir('zuniga-philosophy'), ...listDir('zp-member'), ...listDir('zp-chat'), ...listDir('shared').filter((f) => /^zp-/.test(path.posix.basename(f))), ...listDir('emails').filter((f) => /^emails\/zp-/.test(f)), ...listDir('emails/img').filter((f) => /^emails\/img\/zp-/.test(f))];   // t895u retarget (Blake 5:31 PM ET Dec 8 2026, route fix: ZP_ROUTES.prefixes gains exactly '/emails/img/zp-'): the Email 1 highlight PNG (emails/img/zp-*) is ZP surface, served next on the zp host
 const reached = new Map();
 {
   const queue = seeds.map((s) => [s, 'seed']);
@@ -394,7 +394,14 @@ for (const junk of ['', 'not a url', undefined, null]) ok(isNext(rf(junk, 'GET')
     // Blake OK 12:17 PM ET Dec 5 2026 (card t842s3962): EXACTLY these 12 files (the 11:14 AM strays), nothing else
     'checks/proof-zp-accept-gate.mjs', 'checks/proof-zp-apply-shell.mjs', 'checks/proof-zp-chat-member.mjs', 'checks/proof-zp-email1.mjs', 'checks/proof-zp-funnel-fixes.mjs', 'checks/proof-zp-pwtoggle.mjs', 'checks/proof-zp-sending.mjs', 'checks/t721u-zp-chat.mjs', 'shared/zp-chat-member.js', 'shared/zp-password-toggle.css', 'shared/zp-password-toggle.js', 'shared/zp-signin-form.js', 'tools/zp-mint-member-token.mjs',
     // Blake OK 12:36 PM ET Dec 5 2026 (card t842s3967): the 13th stray, the CSS generator for the one eye CSS source
-    'tools/build-zp-password-toggle-css.mjs']);   // + Blake OK 9:48 AM ET Dec 5 2026: zp-origin fix, sha re-pin, typist retargets, the four widgets.js retargets
+    'tools/build-zp-password-toggle-css.mjs',
+    // t895u retarget (production port, Blake OK 'Okay all 3' 5:25 PM ET Dec 8 2026: the test tip preview-zp-funnel merged into production): EXACTLY these 51 (50 + checks/proof-zp-deliverability-t893u.mjs, Blake OK "add it" 7:51 PM ET Dec 8 2026) files (the funnel / Email 1-2 / owner-notice / Ask / highlight work), nothing else; any other changed tracked file still fails
+    'checks/proof-zp-apply-addon.mjs', 'checks/proof-zp-approve-funnel.mjs', 'checks/proof-zp-ask-tweaks-t868u.mjs', 'checks/proof-zp-book-headings-t884u.mjs', 'checks/proof-zp-deliverability-t893u.mjs', 'checks/proof-zp-gold-gif.mjs', 'checks/proof-zp-light-chat.mjs', 'checks/proof-zp-light-pay.mjs', 'checks/proof-zp-light.mjs', 'checks/proof-zp-no-entry-without-approve.mjs', 'checks/proof-zp-no-price.mjs', 'checks/proof-zp-prelaunch-t880u.mjs', 'checks/proof-zp-price-owner.mjs', 'checks/proof-zp-route-img-t888u.mjs', 'checks/t640u-allowlist.json',
+    'emails/img/zp-highlight-rockefeller@2x.png', 'emails/zp-24h-access-preview.html', 'emails/zp-24h-access.render.mjs', 'emails/zp-application-received-preview.html', 'emails/zp-application-received.html', 'emails/zp-approved-preview.html', 'emails/zp-approved.html', 'emails/zp-approved.render.mjs', 'emails/zp-highlight.mjs', 'emails/zp-signin.html', 'emails/zp-signin.render.mjs', 'emails/zp-trial-ending.html', 'emails/zp-trial-ending.render.mjs',
+    'functions/_lib/zp-highlight-alt.js', 'functions/api/zp-approve.js', 'functions/api/zp-webhook.js',
+    'shared/zp-access-offer.js', 'shared/zp-applications.js', 'shared/zp-approve-token.js', 'shared/zp-chat-ui.css', 'shared/zp-chat-ui.js', 'shared/zp-join.js', 'shared/zp-owner.js', 'shared/zp-theme.js', 'shared/zp-trial-reminder.js',
+    'tools/build-zp-email-highlight.mjs', 'tools/stage-zp-chat-verify.mjs', 'tools/zp-invite.mjs', 'tools/zp-og-app-browser.mjs',
+    'zp-chat/index.html', 'zp-member/mock-checkout/index.html', 'zp-member/notes/app/zp-app.css', 'zp-member/notes/app/zuniga-philosophy.js', 'zp-member/success/index.html', 'zp-member/zp-member.css', 'zuniga-philosophy/index.html']);   // + Blake OK 9:48 AM ET Dec 5 2026: zp-origin fix, sha re-pin, typist retargets, the four widgets.js retargets
   const stray = dn.filter((f) => !allowedTracked.has(f) && !f.startsWith('checks/logs/'));
   ok(stray.length === 0, '(g) tracked files changed vs 0004246 are only widgets.js, harness.js, checks/REGISTRY.md, the Dec 5 9:48 AM ET approved zp-origin set and the Dec 5 11:14 AM ET approved chat-gate / funnel-fixes / password-eye set (untracked new: shared/zp-home.js, shared/zp-origin.js, functions/_middleware.js, the check); stray: ' + stray.join(', '));
 }

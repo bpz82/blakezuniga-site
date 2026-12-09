@@ -226,7 +226,9 @@ const FAKE_KEY = 're_' + 'abcdefghijklmnopqrstuvwx';
 const SECRET = 's'.repeat(40);
 const APPLY = { phone: GOOD.phone, email: 'alex@example.com', name: 'Alex Doe', paragraph: GOOD.paragraph };
 const assets = (served) => ({ fetch: async (u) => { const p = new URL(String(u)).pathname; served.push(p); const f = path.join(root, p.replace(/^\//, '') + '.html'); if (!/^\/emails\/[a-z0-9-]+$/.test(p) || !fs.existsSync(f)) return new Response('no', { status: 404 }); return new Response(fs.readFileSync(f, 'utf8'), { status: 200 }); } });
-const envOf = (extra = {}) => ({ RESEND_API_KEY: FAKE_KEY, ZP_TOKEN_SECRET: SECRET, ...extra });
+// t895u retarget: apply now stores the application FIRST in a durable ZP_MEMBERS KV (Dec 6 2026 funnel; no store = 503 by design), so the fake env binds a durable fake KV (get / put, a fresh Map per env).
+const fakeKv = () => { const m = new Map(); return { get: async (k) => (m.has(k) ? m.get(k) : null), put: async (k, v) => { m.set(k, v); } }; };
+const envOf = (extra = {}) => ({ RESEND_API_KEY: FAKE_KEY, ZP_TOKEN_SECRET: SECRET, ZP_MEMBERS: fakeKv(), ...extra });
 async function post(body, env, status = 200) {
   const calls = [];
   const prev = globalThis.fetch;
@@ -244,13 +246,14 @@ else {
   const served = [];
   const a = await post(APPLY, envOf({ ASSETS: assets(served) }));
   t('apply POST -> 200 {ok:true, message}', a.status === 200 && !!a.json && a.json.ok === true && typeof a.json.message === 'string', `${a.status}`);
-  t('EXACTLY ONE fetch, to the provider (api.resend.com)', a.calls.length === 1 && a.calls[0].url === 'https://api.resend.com/emails', `${a.calls.length} calls`);
+  // t895u retarget (Dec 6 funnel): after Email 1 the owner notice is the second and last provider call; Email 1 is call 0 and is what every row below reads
+  t('EXACTLY TWO fetches, both to the provider (api.resend.com): Email 1 first, then the owner notice', a.calls.length === 2 && a.calls.every((c) => c.url === 'https://api.resend.com/emails') && JSON.parse(a.calls[0].init.body).to.join() === 'alex@example.com' && /^New Zuniga Philosophy application/.test(JSON.parse(a.calls[1].init.body).subject), `${a.calls.length} calls`);
   const b = a.calls[0] ? JSON.parse(a.calls[0].init.body) : { html: '', text: '', to: [], subject: '' };
   const originPrev = ZM.linkOriginFor({});
   t('the function read the Email 1 template (not the 24-hour one)', served.includes('/emails/zp-application-received') && !served.includes('/emails/zp-24h-access'), served.join(','));
-  t("subject === 'Zuniga Philosophy' (the Email 1 owner's SUBJECT)", b.subject === 'Zuniga Philosophy' && b.subject === R1.SUBJECT, b.subject);
+  t("subject === 'We received your Zuniga Philosophy application' (the Email 1 owner's SUBJECT; pt880u, Blake Dec 8 2026, was 'Zuniga Philosophy')", b.subject === 'We received your Zuniga Philosophy application' && b.subject === R1.SUBJECT, b.subject);
   t('to is exactly the applicant (live mode)', ZM.ZP_MAIL.live === true && JSON.stringify(b.to) === JSON.stringify(['alex@example.com']), JSON.stringify(b.to));
-  const paras = ['Thank you so much for your interest in Zuniga Philosophy.', 'Blake reviews every applicant personally.', 'If he has any questions regarding your submission, you may get a call, text or email.'];
+  const paras = ['Thank you so much for your interest in Zuniga Philosophy.', 'Blake reviews every applicant personally.', 'If he has any questions regarding your submission, you may get a call, text or email. If you need anything while waiting, just reply to this email.'];   // t895u retarget (pt880u): the third paragraph gained the reply line
   const parts = textOf(b.html);
   t("html: h1 is 'Alex,' and the three exact paragraphs follow", parts.length === 4 && parts[0] === 'Alex,' && paras.every((p, i) => parts[i + 1] === p), JSON.stringify(parts));
   t('html: the gold title GIF and the signature are on the link origin (preview origin, no live flag)', b.html.includes(`src="${originPrev}/${R1.HERO.path}"`) && b.html.includes(`src="${originPrev}/${R1.SIGNATURE.path}"`), originPrev);
@@ -261,7 +264,9 @@ else {
   t('html has none of PLACEHOLDER / 24-hour / access_url / zp-member / {{ / a token link / a price', banned.every((s) => !b.html.includes(s)), banned.filter((s) => b.html.includes(s)).join(', '));
   t('html and text hold no token-looking string', !/[A-Za-z0-9_-]{30,}\.[A-Za-z0-9_-]{20,}/.test(b.html + b.text));
   t('text part present: the greeting and the three paragraphs of the html, blank-line separated, no tags', typeof b.text === 'string' && b.text.length > 0 && b.text === parts.join('\n\n') && !/<[a-z]/i.test(b.text), JSON.stringify(b.text));
-  const expect = R1.renderApplicationReceived(tpl, { name: 'Alex Doe' }, { heroUrl: originPrev + '/' + R1.HERO.path, signatureUrl: originPrev + '/' + R1.SIGNATURE.path });
+  // t895u retarget (pt880u): the shipped render also carries the highlight picture, its path from emails/zp-highlight.mjs and its alt quote from functions/_lib/zp-highlight-alt.js (the same two owners the sender reads)
+  const HL = await imp('emails/zp-highlight.mjs'), HLQ = await imp('functions/_lib/zp-highlight-alt.js');
+  const expect = R1.renderApplicationReceived(tpl, { name: 'Alex Doe' }, { heroUrl: originPrev + '/' + R1.HERO.path, signatureUrl: originPrev + '/' + R1.SIGNATURE.path, highlightUrl: originPrev + '/' + HL.HIGHLIGHT.path, highlightText: await HLQ.highlightQuote() });
   t('html is byte-identical to renderApplicationReceived(template from disk, the applicant, same opts): the shipped email IS the approved render', b.html === expect);
   const key = keyOf(a);
   t('idempotency key matches ^[A-Za-z0-9_.:-]{8,200}$ and has the zp-received- shape', /^[A-Za-z0-9_.:-]{8,200}$/.test(key) && /^zp-received-[0-9a-f]{16}$/.test(key), key);

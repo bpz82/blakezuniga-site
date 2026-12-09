@@ -286,7 +286,8 @@ for (const f of [FN, ...SHARED_NEW, RENDER, EMAIL, PREVIEW, WELCOME]) t(`no secr
 // no env' row above (env is a Proxy that throws on any access) proves it at run time.
 t('function: no process.env and no bracket read of env outside comments', !/process\.env|\[\s*['"]env['"]\s*\]/.test(fnCode));
 t('function: no fetch( call outside comments', !/\bfetch\s*\(/.test(fnCode));
-t('function: no console output of the submission', !/console\.(log|info|warn|error|debug)/.test(fnCode));
+// t895u retarget (Blake Dec 6 2026; proof-zp-approve-funnel pins "the failure is logged as a count line only"): the ONE console call allowed is the exact owner-notice count line (no address, token, link, subject or body); any other console call, or any other text in that call, fails.
+t('function: no console output of the submission (the one exact owner-notice count line aside)', !/console\.(log|info|warn|error|debug)/.test(fnCode.replace("console.warn('zp-apply: owner notice not sent (1)');", '')) && fnCode.split("console.warn('zp-apply: owner notice not sent (1)');").length === 2);
 t('function: no KV / D1 / R2 / Resend / Twilio call', !/\bDB\b|\bKV\b|\bR2\b|resend|twilio|\.prepare\(|\.bind\(|\.sendEmail\(/i.test(fnCode));
 t('form: no localStorage / sessionStorage / cookie writes', !/localStorage|sessionStorage|document\.cookie/.test(strip(rd('shared/zp-apply-form.js'))));
 t('form: no console output (no values logged)', !/console\./.test(strip(rd('shared/zp-apply-form.js'))));

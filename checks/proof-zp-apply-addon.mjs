@@ -321,10 +321,11 @@ else {
   t('t640u: the sending switch line is found exactly once in the owner (temp copy)', countOf(offMailSrc, 'sending: true,') === 1);
   fs.writeFileSync(path.join(offTree, 'shared/zp-mail.js'), offMailSrc.replace('sending: true,', 'sending: false,'));
   const sendRun = spawnSync(process.execPath, ['--import', guardUrl, path.join(offTree, CLI), '--emails', 'good@example.com', '--send'], { cwd: offTree, encoding: 'utf8', env: { PATH: process.env.PATH || '' } });
-  t('--send refuses (sending off, temp copy): exit 3 and prints not wired', sendRun.status === 3 && /not wired/.test(sendRun.stderr), `exit ${sendRun.status}`);
+  // t895u retarget (Blake Dec 6 2026, the 24-hour CLI send is retired): --send exits 3 with the one retired line in every mode (was: 'not wired' / 'missing key')
+  t('--send refuses (sending off, temp copy): exit 3 and prints the one retired line', sendRun.status === 3 && sendRun.stderr.trim() === 'retired: approve from the owner email (Email 2)', `exit ${sendRun.status}`);
   fs.rmSync(offTree, { recursive: true, force: true });
   const sendShipped = run(['--emails', 'good@example.com', '--send']);
-  t('--send on the shipped tree with no provider key in env: exit 3, prints missing key, no network call', sendShipped.status === 3 && /missing key/.test(sendShipped.stderr) && !/NETWORK/.test(sendShipped.stderr), `exit ${sendShipped.status} ${sendShipped.stderr.slice(0, 80)}`);
+  t('--send on the shipped tree with no provider key in env: exit 3, prints the one retired line (t895u retarget, was: missing key), no network call', sendShipped.status === 3 && sendShipped.stderr.trim() === 'retired: approve from the owner email (Email 2)' && !/NETWORK/.test(sendShipped.stderr), `exit ${sendShipped.status} ${sendShipped.stderr.slice(0, 80)}`);
   const noList = run([]);
   t('no list at all (and no stdin) -> usage, exit 2 or a usable error', noList.status === 2 || noList.status === 1, `exit ${noList.status}`);
   fs.rmSync(guardDir, { recursive: true, force: true });

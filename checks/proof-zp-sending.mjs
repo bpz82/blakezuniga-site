@@ -83,6 +83,8 @@ const env = (over = {}) => ({
   RESEND_API_KEY: FAKE_KEY,
   ZP_TOKEN_SECRET: FAKE_SECRET,
   ZP_ADMIN_TOKEN: FAKE_ADMIN,
+  // t895u retarget (Dec 6 funnel): apply stores the application FIRST in a durable ZP_MEMBERS KV (no store = 503 by design), so the fake env binds a durable fake KV (a fresh Map per env()).
+  ZP_MEMBERS: (() => { const m = new Map(); return { get: async (k) => (m.has(k) ? m.get(k) : null), put: async (k, v) => { m.set(k, v); } }; })(),
   // pt836u retarget C1 (Blake OK 11:14 AM ET Dec 5 2026; was: fetch: async () => new Response(templateText(), ...) for ANY path): the same fake binding,
   // now path-aware: it serves the template that was asked for (clean URL /emails/<name> -> emails/<name>.html), so Email 1 (apply) and the 24-hour email (invite) each get their own.
   ASSETS: { fetch: async (u) => new Response(rd('emails/' + new URL(String(u)).pathname.split('/').pop() + '.html'), { status: 200 }) },
@@ -146,7 +148,8 @@ async function main() {
       }
     };
     walk(root);
-    t('the test address appears exactly once in the repo code (shared/zp-mail.js)', hits.length === 1 && hits[0] === 'shared/zp-mail.js:1', hits.join(', '));
+    // t895u retarget (Blake Dec 6 2026, owner notice): the same address is also typed ONCE, on purpose, as the owner-notice default in shared/zp-owner.js (OWNER.email; its header comment says why it is not read from the mail test list). Exactly these two files, one occurrence each; any third place or a second one fails.
+    t('the test address appears exactly once in shared/zp-mail.js (the test-mode guard) and exactly once in shared/zp-owner.js (the owner-notice default), nowhere else', hits.slice().sort().join() === 'shared/zp-mail.js:1,shared/zp-owner.js:1', hits.join(', '));
   }
 
   // =============================================================== 2. tokens (goal e)
@@ -297,8 +300,9 @@ async function main() {
     const AS = await applyFn(root);
     spyFetch();
     const sa = await post(AS, APPLY_BODY, env());
-    t('shipped (live): apply POST for Alex Doe -> 200 and EXACTLY ONE fetch to the one provider URL', sa.status === 200 && sa.json.ok === true && calls.length === 1 && calls[0].url === 'https://api.resend.com/emails', `${sa.status} calls=${calls.length}`);
-    if (calls.length === 1) {
+    // t895u retarget (Dec 6 funnel): Email 1 to the applicant, then the owner notice: EXACTLY TWO fetches, both to the one provider URL; Email 1 is calls[0] and every row below reads it
+    t('shipped (live): apply POST for Alex Doe -> 200 and EXACTLY TWO fetches (Email 1, then the owner notice) to the one provider URL', sa.status === 200 && sa.json.ok === true && calls.length === 2 && calls.every((c) => c.url === 'https://api.resend.com/emails') && JSON.stringify(bodyOf(calls[0]).to) === JSON.stringify(['alex@example.com']) && /^New Zuniga Philosophy application/.test(bodyOf(calls[1]).subject), `${sa.status} calls=${calls.length}`);
+    if (calls.length === 2) {
       const sb = bodyOf(calls[0]);
       t('shipped (live): from is fromLive and to is exactly the applicant (never the test address)', sb.from === FROM_LIVE && JSON.stringify(sb.to) === JSON.stringify(['alex@example.com']), sb.from);
       t('shipped (live): no [TEST for ...] subject prefix and no test banner in html or text', !sb.subject.includes('[TEST') && !sb.html.includes('TEST MODE') && !sb.text.includes('TEST MODE'), sb.subject);
@@ -308,8 +312,8 @@ async function main() {
     const A = await applyFn(tree);
     spyFetch();
     const a = await post(A, APPLY_BODY, env());
-    t('b: test mode (temp tree): apply POST for Alex Doe -> 200, and EXACTLY ONE fetch', a.status === 200 && a.json.ok === true && calls.length === 1, `${a.status} calls=${calls.length}`);
-    if (calls.length === 1) {
+    t('b: test mode (temp tree): apply POST for Alex Doe -> 200, and EXACTLY TWO fetches (Email 1, then the owner notice; t895u retarget)', a.status === 200 && a.json.ok === true && calls.length === 2 && calls.every((c) => c.url === 'https://api.resend.com/emails' && JSON.stringify(bodyOf(c).to) === JSON.stringify([TEST_ADDR])), `${a.status} calls=${calls.length}`);
+    if (calls.length === 2) {
       const c = calls[0];
       const b = bodyOf(c);
       t('b: the one call goes to https://api.resend.com/emails with Authorization Bearer <the fake key>', c.url === 'https://api.resend.com/emails' && c.init.headers.Authorization === 'Bearer ' + FAKE_KEY);
@@ -321,8 +325,8 @@ async function main() {
       // Was: "b: html has 'Hi Alex,' and the test banner names the intended address" / "b: the html has an access link with ?t= (the token)" /
       // "b: the token verifies with the fake secret, kind access, name Alex, exp - iat = 24 h" / "b: the personal snippet is quoted (its first words) but the
       // whole paragraph is not" / "b: the plain-text alternative has the greeting and the same link" / idempotency /^zp-access-/ / response row (+ no tok).
-      const E1 = ['Thank you so much for your interest in Zuniga Philosophy.', 'Blake reviews every applicant personally.', 'If he has any questions regarding your submission, you may get a call, text or email.'];
-      t("b: html greets 'Alex,' (Email 1 h1) with the three approved paragraphs in order; subject is exactly '[TEST for alex@example.com] Zuniga Philosophy' (in test mode the intended address is named in the subject prefix; Email 1 has no banner)", b.html.includes('>Alex,</h1>') && b.subject.startsWith('[TEST for alex@example.com] ') && b.subject === '[TEST for alex@example.com] Zuniga Philosophy' && E1.every((p, i) => b.html.includes(p) && (i === 0 || b.html.indexOf(E1[i - 1]) < b.html.indexOf(p))), b.subject);
+      const E1 = ['Thank you so much for your interest in Zuniga Philosophy.', 'Blake reviews every applicant personally.', 'If he has any questions regarding your submission, you may get a call, text or email. If you need anything while waiting, just reply to this email.'];   // t895u retarget (pt880u): the third paragraph gained the reply line
+      t("b: html greets 'Alex,' (Email 1 h1) with the three approved paragraphs in order; subject is exactly '[TEST for alex@example.com] We received your Zuniga Philosophy application' (pt880u subject; in test mode the intended address is named in the subject prefix; Email 1 has no banner)", b.html.includes('>Alex,</h1>') && b.subject.startsWith('[TEST for alex@example.com] ') && b.subject === '[TEST for alex@example.com] We received your Zuniga Philosophy application' && E1.every((p, i) => b.html.includes(p) && (i === 0 || b.html.indexOf(E1[i - 1]) < b.html.indexOf(p))), b.subject);
       t('b: the html has NO access link and no token (Email 1 carries none), and no PLACEHOLDER / left-over {{ / 24-hour wording in html or text', !b.html.includes('?t=') && !/access_url|zp-member/.test(b.html) && !/PLACEHOLDER|\{\{|\b24[- ]?hours?\b/i.test(b.html + b.text));
       t('b: no token anywhere in html or text', !/[A-Za-z0-9_-]{30,}\.[A-Za-z0-9_-]{20,}/.test(b.html + b.text));
       t("b: the applicant's paragraph is not in the html or text", !b.html.includes('I write songs late at night') && !b.text.includes('I write songs late at night'));
@@ -479,10 +483,11 @@ async function main() {
     const cli = (dir, args, envObj, pre) => spawnSync(process.execPath, [...(pre ? ['--import', pathToFileURL(pre).href] : []), path.join(dir, 'tools/zp-invite.mjs'), ...args], { cwd: dir, encoding: 'utf8', env: envObj });
     const TREE_OFF = makeTree('cli-off', SEND_OFF);
     const shipped = cli(TREE_OFF, ['--emails', 'maya@example.com', '--send'], { PATH: process.env.PATH || '' });
-    t('sending off (temp tree): --send exits 3 with a one-line reason (sending off)', shipped.status === 3 && /not wired/.test(shipped.stderr) && /sending is off/.test(shipped.stderr), `${shipped.status} ${shipped.stderr.trim()}`);
+    // t895u retarget (Blake Dec 6 2026, the 24-hour CLI send is retired): --send exits 3 with the one retired line, the same in every mode, and sends nothing
+    t('sending off (temp tree): --send exits 3 with the one-line reason (retired: approve from the owner email (Email 2))', shipped.status === 3 && shipped.stderr.trim() === 'retired: approve from the owner email (Email 2)', `${shipped.status} ${shipped.stderr.trim()}`);
     const TREE_C = makeTree('cli', TEST_MODE);
     const nokey = cli(TREE_C, ['--emails', 'maya@example.com', '--send'], { PATH: process.env.PATH || '' });
-    t('sending on (test mode), no key or secret -> exit 3 (missing key), no key value printed', nokey.status === 3 && /missing key/.test(nokey.stderr) && !nokey.stdout.includes(FAKE_KEY), `${nokey.status}`);
+    t('sending on (test mode), no key or secret -> exit 3 (retired line; t895u retarget, was: missing key), no key value printed', nokey.status === 3 && nokey.stderr.trim() === 'retired: approve from the owner email (Email 2)' && !nokey.stdout.includes(FAKE_KEY), `${nokey.status}`);
     // the send, through a preload that replaces fetch (no network): one call to the provider, to the test address
     const logPath = path.join(TREE_C, 'fetch-log.jsonl');
     const pre = path.join(TREE_C, 'trap-fetch.mjs');
@@ -495,7 +500,7 @@ async function main() {
     ].join('\n'));
     const sent = cli(TREE_C, ['--emails', 'maya@example.com,sam@example.org', '--send'], { PATH: process.env.PATH || '', RESEND_API_KEY: FAKE_KEY, ZP_TOKEN_SECRET: FAKE_SECRET }, pre);
     const lines = fs.existsSync(logPath) ? fs.readFileSync(logPath, 'utf8').trim().split('\n').map((l) => JSON.parse(l)) : [];
-    t('test mode + key + secret: the CLI sends two invites through the same core (2 calls, both to the test address)', sent.status === 0 && lines.length === 2 && lines.every((l) => JSON.stringify(l.to) === JSON.stringify([TEST_ADDR]) && l.url === 'https://api.resend.com/emails' && l.auth === 'Bearer ' + FAKE_KEY), `exit ${sent.status} calls=${lines.length} ${sent.stderr.slice(0, 120)}`);
+    t('test mode + key + secret: the CLI --send is retired: exit 3, the retired line, ZERO provider calls (t895u retarget, was: two invites through the same core)', sent.status === 3 && lines.length === 0 && sent.stderr.trim() === 'retired: approve from the owner email (Email 2)', `exit ${sent.status} calls=${lines.length} ${sent.stderr.slice(0, 120)}`);
     t('the CLI output names no key and no token', !sent.stdout.includes(FAKE_KEY) && !sent.stdout.includes(FAKE_SECRET) && !sent.stdout.includes('?t='));
   }
 
@@ -543,7 +548,11 @@ async function main() {
   t("no literal bearer token ('Bearer ' + a literal) in code", codeFiles.every((f) => !/Bearer [A-Za-z0-9_-]{8,}/.test(rd(f))));
   // the CLI (tools/) prints its own table by design; the server-side files never log
   const SERVER = NEW_MAIL.filter((f) => !f.startsWith('tools/'));
-  t('no console in the server send modules, the functions or the renderer (no recipient, subject or body logged)', SERVER.every((f) => !/console\./.test(codeOf(f))), SERVER.filter((f) => /console\./.test(codeOf(f))).join(', '));
+  // t895u retarget (Blake Dec 6 2026, proof-zp-approve-funnel row "the failure is logged as a count line only"): the ONE console call allowed is the owner-notice failure count line in functions/api/zp-apply.js, matched EXACTLY (no address, token, link, subject or body); every other server file has none, and any second call or other text fails.
+  const ONE_LINE = "console.warn('zp-apply: owner notice not sent (1)')";
+  const consoleCalls = (f) => codeOf(f).match(/console\.[a-z]+\([^;\n]*\)(?=;)/g) || [];
+  const consoleBad = SERVER.filter((f) => (f === 'functions/api/zp-apply.js' ? consoleCalls(f).join('|') !== ONE_LINE || (codeOf(f).match(/console\./g) || []).length !== 1 : /console\./.test(codeOf(f))));
+  t('no console in the server send modules, the functions or the renderer (no recipient, subject or body logged), except the ONE exact owner-notice count line in functions/api/zp-apply.js', consoleBad.length === 0 && SERVER.includes('functions/api/zp-apply.js'), consoleBad.join(', '));
   t('no localStorage, no sessionStorage, no window.__ in the new files', NEW_MAIL.every((f) => !/localStorage|sessionStorage|window\.__/.test(rd(f))));
   t('env names: RESEND_API_KEY and ZP_TOKEN_SECRET appear in code only in shared/zp-mail.js', ['RESEND_API_KEY', 'ZP_TOKEN_SECRET'].every((n) => codeFiles.filter((f) => countOf(codeOf(f), n) > 0).join(',') === 'shared/zp-mail.js'), codeFiles.filter((f) => /RESEND_API_KEY|ZP_TOKEN_SECRET/.test(codeOf(f))).join(', '));
   t('env name ZP_ADMIN_TOKEN appears in code only in functions/api/zp-invite.js', codeFiles.filter((f) => codeOf(f).includes('ZP_ADMIN_TOKEN')).join(',') === 'functions/api/zp-invite.js');
