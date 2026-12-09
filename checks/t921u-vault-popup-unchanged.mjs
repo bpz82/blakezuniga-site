@@ -7,6 +7,8 @@
 // (none at mount, vault-account.js not requested); (2) only when /api/vault/me answers ok does the popup gain ONE .vv-btn control below the buttons:
 // "Sign in to rate & comment" (or "@username"); (3) the lazy sheet (vault-account.js) opens only on tap, uses the existing .vv-* classes, offers the email ->
 // 6-digit code (one-time-code, numeric) -> username steps against /api/vault/*, Escape closes the sheet before the popup, and a signed-in popup shows @username.
+// PIECE 2 (t921u) extends it as a MEASUREMENT CHANGE (nothing loosened): /api/vault/record is answered separately from /api/vault/me (404 unless a test supplies it), and
+// section (2b) asserts the new community section (see below). Fail-before for 2b: checks/logs/t921u-vault-popup-unchanged-p2-before.log (tip 4eb241e); pass-after: ...-p2-after.log.
 // Evidence (new check: FAIL before, PASS after): checks/logs/t921u-vault-popup-unchanged-before.log (pristine export of 9c3ebd3, exit 1),
 //   checks/logs/t921u-vault-popup-unchanged-after.log (this commit, exit 0).
 import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, existsSync } from 'node:fs';
@@ -36,7 +38,7 @@ const tick = async (n = 12) => { for (let i = 0; i < n; i++) await new Promise((
 const realRandom = Math.random;
 
 // ---- one run: mount an app, tap a record (or Discover), return what a visitor can see ----
-async function run(mod, { me, action = 'tap', pick = 0, extra } = {}) {
+async function run(mod, { me, action = 'tap', pick = 0, extra, rec } = {}) {
   Math.random = () => 0.37;                       // identical shuffle / discover pick in every run
   const dom = install({});
   const requests = [];
@@ -44,6 +46,7 @@ async function run(mod, { me, action = 'tap', pick = 0, extra } = {}) {
     const u = String(url);
     requests.push((init.method || 'GET') + ' ' + u.replace(/^https:\/\/blakezuniga\.com/, ''));
     if (u.endsWith('records.json')) return new Response(RECORDS, { status: 200, headers: { 'Content-Type': 'application/json' } });
+    if (u.includes('/api/vault/record')) return rec ? rec(u, init) : new Response('', { status: 404 });   // piece 2: the community read; absent unless a test supplies it
     if (u.includes('/api/vault/')) return extra ? extra(u, init) : me(u, init);
     return new Response('{}', { status: 404 });
   };
@@ -117,6 +120,42 @@ try {
   t('API ok, signed in without a username: the control reads "Signed in"', nameless.pop.all((e) => e.tagName === 'BUTTON' && e.textContent === 'Signed in' && !e.hidden).length === 1);
   nameless.h.unmount();
 } catch (e) { t('section (2) ran to the end', false, String(e && e.message).slice(0, 120)); }
+
+// ================= (2b) piece 2 (t921u, MEASUREMENT CHANGE: this check is extended, nothing loosened): the community section =================
+// With /api/vault/me ok but /api/vault/record failing, the popup is the piece-1 popup (control only). With record ok, ONE section appears below the control
+// (rating line, ten score buttons, comment box, Post), built only from existing classes, and apart from that control + section the popup equals 9c3ebd3.
+try {
+  const meOk = () => R(200, { ok: true, signedIn: false, username: null, sitekey: '' });
+  const ref0 = await run(ref, { me: () => R(404, '') });
+  const stripCtl = (s) => s.replace(/<button class="vv-btn vv-spin"[^>]*>Sign in to rate &amp; comment<\/button>|<button class="vv-btn vv-spin"[^>]*>Sign in to rate & comment<\/button>/, '');
+  const recFail = { '404': () => R(404, ''), '503 {ok:false}': () => R(503, { ok: false }), '200 {ok:false}': () => R(200, { ok: false }), 'network error': () => { throw new TypeError('Failed to fetch'); }, 'not JSON': () => R(200, '<html>') };
+  for (const [label, rec] of Object.entries(recFail)) {
+    const o = await run(mine, { me: meOk, rec });
+    t(`record API ${label}: the popup is the piece-1 popup (control only, no community section visible)`, stripCtl(o.shown) === ref0.shown && /rate &amp; comment|rate & comment/.test(o.shown) && !/Add a comment|ratings?<|Be the first/.test(o.shown), '');
+    o.h.unmount();
+  }
+  const summary = { ok: true, record_key: '001', avg: 8.4, count: 37, mine: null, owner: false, next: null, comments: [{ id: 'cmt_' + 'a'.repeat(32), username: 'blakefan', at: Date.now() - 3 * 3600e3, body: 'Great <b>record</b>', state: 'visible', mine: false }] };
+  const o = await run(mine, { me: meOk, rec: () => R(200, summary) });
+  const card = o.pop.children[0];
+  const ctlIdx = card.children.findIndex((c) => c.textContent === 'Sign in to rate & comment');
+  const secIdx = card.children.findIndex((c) => c.all && c.tagName === 'DIV' && !c.has('vv-btns') && !c.has('vv-cover') && c.all((e) => e.has('vv-search')).length === 1);
+  t('API ok + record ok: ONE community section sits right below the account control and above the hidden copy field', ctlIdx >= 0 && secIdx === ctlIdx + 1 && !card.children[secIdx].hidden);
+  const sec = card.children[secIdx];
+  t('section: rating line "8.4 / 10 · 37 ratings", ten buttons 1..10, a .vv-search comment box, a Post .vv-btn, the comment as plain text',
+    sec.textContent.includes('8.4 / 10 · 37 ratings') && sec.all((e) => e.tagName === 'BUTTON' && /^(?:[1-9]|10)$/.test(e.textContent)).length === 10
+    && sec.all((e) => e.tagName === 'INPUT' && e.has('vv-search')).length === 1 && sec.all((e) => e.tagName === 'BUTTON' && e.textContent === 'Post' && e.has('vv-btn')).length === 1
+    && sec.textContent.includes('Great <b>record</b>') && sec.all((e) => e.tagName === 'B').length === 0);
+  const used = new Set(); const walk = (e) => { for (const c of e.className.split(/\s+/)) if (c) used.add(c); e.children.forEach((k) => k instanceof Object && k.className !== undefined && walk(k)); };
+  walk(sec);
+  const css = readFileSync(VV, 'utf8').match(/const CSS = `([\s\S]*?)`;/)[1];
+  const unknownCls = [...used].filter((c) => !new RegExp('\\.' + c.replace(/[-]/g, '\\-') + '(?![\\w-])').test(css));
+  t('section: built only from classes the existing Vinyl Vault CSS already defines (no new design)', unknownCls.length === 0 && used.has('vv-btn') && used.has('vv-search'), unknownCls.join(','));
+  const kept = card.children.slice(); card.children = card.children.filter((c) => c !== sec && c.textContent !== 'Sign in to rate & comment');
+  t('API ok + record ok: apart from the control and the section the popup equals 9c3ebd3', visible(o.pop) === ref0.shown && ref0.shown.length > 200);
+  card.children = kept;
+  t('requests: records.json, ONE /api/vault/me, ONE record read for the tapped record, nothing else', o.requests.filter((r) => /api\/vault/.test(r)).join() === 'GET /api/vault/me,GET /api/vault/record?r=' + o.pop.dataset.id, o.requests.join(' | '));
+  ref0.h.unmount(); o.h.unmount();
+} catch (e) { t('section (2b) ran to the end', false, String(e && e.message).slice(0, 160)); }
 
 // ================= (3) the lazy sign-in sheet =================
 try {

@@ -23,15 +23,27 @@ class Stmt {
   }
 }
 
+// migrationPath: one migration file, or an array of them applied in order (piece 2 passes 0001 then 0002).
 export function createD1Shim(migrationPath) {
   const raw = new DatabaseSync(':memory:');
   raw.exec('PRAGMA foreign_keys = ON');
-  raw.exec(readFileSync(migrationPath, 'utf8'));
+  for (const m of Array.isArray(migrationPath) ? migrationPath : [migrationPath]) raw.exec(readFileSync(m, 'utf8'));
   const shim = {
     raw,
     down: false,
     guard() { if (shim.down) throw new Error('D1 unavailable'); },
     prepare(sql) { return new Stmt(shim, sql); },
+    // D1 batch: the statements run in order inside ONE transaction; any failure rolls ALL of them back and throws. Returns one result per statement.
+    async batch(stmts) {
+      shim.guard();
+      raw.exec('BEGIN');
+      try {
+        const out = [];
+        for (const st of stmts) { const r = raw.prepare(st.sql).run(...st.args); out.push({ success: true, meta: { changes: Number(r.changes), last_row_id: Number(r.lastInsertRowid) } }); }
+        raw.exec('COMMIT');
+        return out;
+      } catch (e) { try { raw.exec('ROLLBACK'); } catch (_) { /* already rolled back */ } throw e; }
+    },
     all(sql, ...args) { return raw.prepare(sql).all(...args).map((r) => ({ ...r })); },   // sync, for the check's own reads
   };
   return shim;

@@ -1,0 +1,18 @@
+t921u-vault-community mutation run: each line injects ONE bug into a fresh copy of the tree and runs checks/t921u-vault-community.mjs there (expected: exit 1)
+RED  mutation 1: rating accepts a non-whole score (5.5)  -> exit 1  first failing: FAIL rate: scores outside 1..10 or not whole numbers are 400 (0, 11, -1, 5.5, "7", null, NaN, Infinity, [7], true) :: 5.5:200 7:200 undefined:503 NaN:
+RED  mutation 2: average shown from 2 ratings instead of 3  -> exit 1  first failing: FAIL average is hidden below 3 ratings (count shown, avg null)
+RED  mutation 3: a young account's first comment is no longer held  -> exit 1  first failing: FAIL a young (< 24 h) account's FIRST comment is held even when clean; its second clean comment is visible
+RED  mutation 4: 2 reports hide a comment instead of 3  -> exit 1  first failing: FAIL two different reporters do not hide it
+RED  mutation 5: moderate no longer checks the owner role  -> exit 1  first failing: FAIL moderate: a member -> 403 (also the comment's own author); signed out -> 401; the state does not change
+RED  mutation 6: deleteOwn no longer checks the author  -> exit 1  first failing: FAIL deleteOwn: someone else (even the owner) -> 403, signed out -> 401, unknown -> 404; nothing changes
+RED  mutation 7: the blocklist is ignored  -> exit 1  first failing: FAIL hold rules (blocklist): listed words and phrases are held, whole words only, any case and spacing :: Buy VIAGRA now | best casino ever | CLICK   
+RED  mutation 8: auto-hide logs the wrong actor  -> exit 1  first failing: FAIL the 3rd different reporter hides it: state hidden, mod_log actor 'auto', from visible to hidden
+RED  mutation 9: held comments are visible to everybody  -> exit 1  first failing: FAIL held comments are invisible to the public and to other users
+RED  mutation 10: any string is accepted as a record_key  -> exit 1  first failing: FAIL record_key must be one of the 111 ids: anything else is 400 for summary, rate and comment, and writes nothing :: summary:zzz:200 rate:zzz:200 com
+RED  mutation 11: comment limit is 11 an hour instead of 10  -> exit 1  first failing: FAIL limits live in the ONE frozen shared/rate-limit.js config: comments 10/h + 3 per new account day, ratings 120/h, reports 3 new-account then 20/da
+RED  mutation 12: deleteOwn hard-deletes the row  -> exit 1  first failing: FAIL deleteOwn: the author hides their own comment (soft: the row stays, state hidden), mod_log actor = the author, a repeat is harmless
+RED  mutation 13: the client puts the comment body in through innerHTML  -> exit 1  first failing: FAIL the client never uses innerHTML / insertAdjacentHTML / document.write / eval, and defines no window globals
+RED  mutation 14: the client does not roll back a refused rating  -> exit 1  first failing: FAIL a refused rating rolls back: the previous square is highlighted again and the server's sentence is shown
+RED  mutation 15: the migration lets the same person report twice  -> exit 1  first failing: FAIL the database itself refuses a rating of 0 or 11, a bad comment state, and a second report by the same person
+RED  mutation 16: mod_log loses its append-only triggers  -> exit 1  first failing: FAIL mod_log is append-only: the DATABASE refuses UPDATE and DELETE
+16 of 16 injected bugs turned the check red

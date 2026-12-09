@@ -1,0 +1,23 @@
+t921u piece 2: every registered Vinyl Vault check run in three trees (this tip, 4eb241e = piece 1 tip, 9c3ebd3 = LIVE). NONE was edited, loosened or retargeted.
+Method: .vv-notes/run-registered.mjs runs each checks/<name>.mjs inside its own tree (git archive of that commit; the tip is the worktree) with the same Node; full outputs in .vv-notes/regruns/<name>.<tree>.log.
+(The t921u-* rows in the 9c3ebd3 column are "not present" there: that tree predates them; their fail-before logs are the *-before.log files.)
+
+check                              tip        4eb241e    9c3ebd3
+t453u-vinyl-bar-hide               PASS       PASS       PASS
+t458u-vv-discover-cover            PASS       PASS       PASS
+t475u-vv-fullscreen                PASS       PASS       PASS
+t479u-vv-seo                       FAIL (2)   FAIL (2)   PASS
+t495u-bz-seo-ai                    FAIL (1)   FAIL (1)   PASS
+t545u-vv-edgar-winter              PASS       PASS       PASS
+t802u-removed-records              PASS       PASS       PASS
+t802u-vv-remove-three              FAIL (1)   FAIL (1)   PASS
+t845u-allowed-diff                 PASS       PASS       PASS
+t845u-slow-phone-first-content     PASS       PASS       PASS
+t857u-load-budget                  PASS       PASS       PASS
+t921u-vault-login                  PASS       PASS       n/a
+t921u-vault-popup-unchanged        PASS       PASS       n/a
+
+CHANGED vs 4eb241e (by name): none. Same three red checks, same assertions.
+RED vs 9c3ebd3 (by name): t479u-vv-seo, t495u-bz-seo-ai, t802u-vv-remove-three. Cause (unchanged since piece 1): they pin vinyl-vault.js as byte-identical / by fetch + import() count,
+and Blake's requested popup hook adds fetch + import() sites. Piece 2 adds more of the same hook: t479u's "network primitives" line moved from 2,2,5,2,0,2 (4eb241e) to 2,4,5,2,0,2 (tip).
+Each needs a MEASUREMENT CHANGE Blake OKs by name; not done here.
