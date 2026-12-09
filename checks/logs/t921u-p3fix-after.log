@@ -1,0 +1,260 @@
+PASS migration 0002 exists, is additive only (no DROP / ALTER / DELETE) and a ROLLBACK note sits next to it
+PASS the database itself refuses a rating of 0 or 11, a bad comment state, and a second report by the same person
+PASS record ids: the wire validates against apps/vinyl-vault/records.json itself (111 ids, same set; no second list in code)
+PASS limits live in the ONE frozen shared/rate-limit.js config: comments 10/h + 3 per new account day, ratings 120/h, reports 3 new-account then 20/day
+PASS rate: signed out -> 401 and nothing written
+PASS rate: a signed-in account WITHOUT a username -> 403
+PASS rate: scores outside 1..10 or not whole numbers are 400 (0, 11, -1, 5.5, "7", null, NaN, Infinity, [7], true)
+PASS rate: 1 and 10 are accepted; re-rating by the same user UPDATES (one row per user per record)
+PASS average is hidden below 3 ratings (count shown, avg null)
+PASS average appears at 3 ratings: (10 + 8 + 9) / 3 = 9.0, to one decimal
+PASS rounding to one decimal, halves up: 33 / 4 = 8.25 -> 8.3; the caller sees their own score as mine, the public does not
+PASS averageOf unit cases: 25/3 -> 8.3, 26/3 -> 8.7, 31/4 -> 7.8, 169/20 -> 8.5, 28/3 -> 9.3; under 3 ratings -> null
+PASS ratings are per record: the other record is untouched
+PASS record_key must be one of the 111 ids: anything else is 400 for summary, rate and comment, and writes nothing
+PASS without a record id list the operations fail closed (503), never "allow everything"
+PASS comment: signed out -> 401; no username -> 403
+PASS comment: empty / blank / over 500 characters / not text / only invisible characters -> 400
+PASS comment: exactly 500 characters is fine (a guitar emoji counts as one character)
+PASS comment: control, zero-width and bidi characters are stripped, whitespace folded, ends trimmed
+PASS comment: a lone UTF-16 surrogate in the text is made well-formed (stored text is valid, never a 503)
+PASS an old account's clean comment is visible at once, with its username (never an email) and no id of the user
+PASS hold rules (link-like text): URLs, www, bare domains, "(dot)", emails and full-width look-alikes are held
+PASS hold rules (blocklist): listed words and phrases are held, whole words only, any case and spacing
+PASS hold rules: ordinary comments are NOT held (no false alarms on "Vol.2", "it.me", "Classic")
+PASS comment(): link text -> held with the "will show once checked" message; blocklist -> held; plain -> visible
+PASS a young (< 24 h) account's FIRST comment is held even when clean; its second clean comment is visible
+PASS parallel first comments from one new account: exactly one is held, the others are visible (no check-then-insert race)
+PASS an account older than 24 h: the first clean comment is visible
+PASS held comments are invisible to the public and to other users
+PASS the author sees their own held comment, marked held and mine; the owner sees every held comment
+PASS another author does not see someone else's held comment; the author of another one does not see it either
+PASS report: signed out -> 401; own comment -> 400; a held comment cannot be reported by others (404); unknown / malformed id -> 404 / 400
+PASS report: a signed-in account WITHOUT a username cannot report (403, nothing written): throwaway accounts cannot hide comments
+PASS one report per person per comment: the second report by the same user adds nothing
+PASS two different reporters do not hide it
+PASS the 3rd different reporter hides it: state hidden, mod_log actor 'auto', from visible to hidden
+PASS a hidden comment is gone from the public list, from its author, and shows only to the owner (marked hidden)
+PASS a hidden comment cannot be reported again (404)
+PASS after the owner restores it, ONE new report does not hide it again
+PASS after a restore, 3 new reporters hide it again (second mod_log auto_hide row)
+PASS moderate: a member -> 403 (also the comment's own author); signed out -> 401; the state does not change
+PASS moderate: a bad action or id is 400, an unknown comment 404 (owner)
+PASS owner approve: held -> visible, now public; a second approve is 409
+PASS owner hide: visible -> hidden, gone from the public list; hiding a held comment works too
+PASS owner restore: hidden -> visible; restoring a visible comment is 409
+PASS every owner action is in mod_log with the owner as actor, in order: create, approve, hide, restore
+PASS deleteOwn: someone else (even the owner) -> 403, signed out -> 401, unknown -> 404; nothing changes
+PASS deleteOwn: the author hides their own comment (soft: the row stays, state hidden), mod_log actor = the author, a repeat is harmless
+PASS mod_log is append-only: the DATABASE refuses UPDATE and DELETE
+PASS one comment = ONE D1 batch holding both the comments INSERT and the mod_log INSERT; one hide = ONE batch with the mod_log INSERT and the comments UPDATE
+PASS if the mod_log write fails, the comment is not stored and the state does not change (503): change and log are one unit
+PASS comments: 10 per hour for an older account; the 11th is 429 with Retry-After
+PASS comments: an hour later it works again
+PASS comments: only 3 in the first 24 h of an account (the 4th is 429 although the hourly limit is 10)
+PASS comments: after the first day that cap is gone
+PASS ratings: 120 per hour per user; the 121st is 429 with Retry-After and the 120th change is stored
+PASS ratings: an hour later it works again
+PASS reports: a new account may send 3 in its first 24 h; the 4th is 429
+PASS reports: an older account gets 20 a day; the 21st is 429
+PASS reports: the next day it works again
+PASS pagination: 20 + 20 + 5 comments, newest first, no repeats and none missing, cursor ends with null
+PASS pagination: ties on the same instant keep a stable order across pages (id descending inside one instant)
+PASS pagination: a malformed cursor is 400 (never reaches SQL)
+PASS GET /api/vault/record?r=<id>: 200 JSON, Cache-Control no-store, public (no cookie, no Origin needed)
+PASS record: an unknown / missing record id and a bad cursor are 400
+PASS record: POST is 405 (Allow: GET); the POST routes answer GET with 405 (Allow: POST)
+PASS POST routes reject a cross-origin / missing Origin (403), a wrong content type (415) and an oversize body (413); nothing is written
+PASS POST /api/vault/rate with the session cookie stores the rating for THAT user
+PASS a string score is 400, no cookie is 401, extra fields (user_id, role) are ignored: the rating belongs to the cookie's user
+PASS comment, report and delete-comment work over HTTP (comment by the cookie user, report by another, delete by the author) :: 200 200 200 httpuser_22 httpuser_22
+PASS moderate over HTTP: a member is 403 even when the body claims role "owner"; the owner (role set by the operator) is 200
+PASS no HTTP path sets a role: the only users with role owner are the one the operator set; no module or wire writes users.role
+PASS D1 outage: every route (and every operation) answers a clean 503 JSON, never a thrown error or a 200
+PASS a missing VAULT_TOKEN_SECRET or VAULT_DB is also 503
+PASS no SQL DELETE against comments, ratings or reports anywhere in the code (source) or in anything the run executed
+PASS every statement the run issued that WRITES mod_log is an INSERT (and there were some)
+PASS the community code never logs (no console in the module, the wire or the client) and did not during the run
+PASS the client never uses innerHTML / insertAdjacentHTML / document.write / eval, and defines no window globals
+PASS the module exports exactly the six operations plus its config and pure helpers
+PASS relative times and the rating line wording
+PASS a failing /api/vault/record leaves the section hidden
+PASS XSS: a comment body and a username with HTML are shown as TEXT (no img / script / b element is created, nothing is set through innerHTML)
+PASS the section shows the rating line, ten buttons 1..10 (two rows of five), a comment box and Post
+PASS signed out: tapping score 7 opens the sign-in sheet and sends no rating
+PASS after sign-in the tapped score is applied (POST rate with that record and score 7), square 7 is the highlighted one, the line updates
+PASS the comment box limit comes from the server (commentMax), not from the client
+PASS signed in WITHOUT a username: tapping a score opens the sheet (at the name step) instead of dead-ending on a 403, and sends nothing
+PASS once the name is saved the tapped score (4) is applied
+PASS signed out: Post opens the sign-in sheet, sends nothing and KEEPS the draft in the box
+PASS after sign-in the draft is posted, appears at the top of the list as the user's own, and the box is empty
+PASS a refused rating rolls back: the previous square is highlighted again and the server's sentence is shown
+PASS optimistic: the tapped square is highlighted BEFORE the server answers
+PASS and stays when the server accepts (line updated from the server)
+PASS a refused comment rolls back: the row disappears, the words return to the box, the sentence is shown
+PASS a held comment shows "Waiting for review" to its author and the server's thank-you note
+PASS rows: Report only on others' comments, Delete only on your own
+PASS a refused Delete puts the comment back where it was
+PASS an accepted Delete removes the comment from the list
+PASS a failed Report rolls back to "Report" (not marked Reported)
+PASS an accepted Report marks that comment "Reported" (disabled)
+PASS when the report is the 3rd and the server hides the comment, it leaves the list for an ordinary user
+PASS the owner sees Approve on held, Restore on hidden, Hide on held and visible
+PASS Approve sends {comment_id, action:"approve"}; the row is no longer waiting for review
+PASS a refused moderation rolls back and shows the sentence
+PASS switching record: a late answer for the previous record never overwrites the new one
+PASS "More comments" shows only while the server gives a cursor
+PASS "More comments" fetches with the cursor, appends the page after the first, and hides itself at the end
+PASS (test copy) the edits to the one COMMUNITY config applied
+PASS real server sentences are unchanged
+PASS server sentences follow the config: bounds 2..7 and max 280 give "2 to 7" and "1 to 280" :: Pick a score from 2 to 7. | Comments are 1 to 280 characters.
+PASS summary sends scoreMin, scoreMax and commentMax from COMMUNITY :: [1,10]
+PASS (test copy) summary follows the config: 2, 7, 280 :: {"ok":true,"record_key":"001","avg":7.8,"count":6,"mine":null,"owner":false,"commentMax":280,"scoreMin":2,"scoreMax":7,"
+PASS (test copy) the client builds squares 2..7 from the server values :: 2,3,4,5,6,7
+PASS (test copy) the label reads "Rate 3 out of 7" and the line uses " / 7 · "
+PASS (test copy) the comment box limit follows the server (280)
+PASS a new summary rebuilds the squares (real values: 1..10, "Rate 10 out of 10")
+PASS vault-api exports failText: status 0 -> OFFLINE, message -> message, none -> "Please try again."
+PASS a message-less error renders "Please try again." (client, via failText) :: Please try again.
+PASS a status-0 call renders the OFFLINE sentence (client, via failText) :: Couldn't reach Vinyl Vault. Try again.
+PASS (test copy) changing the fallback in vault-api.js alone changes what the client shows :: Give it another go.
+PASS vault-community.js and vault-account.js hold no copy of the fallback; both use failText
+PASS no typed score bounds in the client ("/ 10", "out of 10", 1..10 list) and none in the server sentences
+PASS p3fix: the comment field (class vv-search) has style width 100%, so it spans the popup card instead of its ~20-char intrinsic width :: width="100%"
+PASS p3fix: the comment field still sets marginTop 10px (look otherwise unchanged)
+PASS p3fix: the .vv-search rule in vinyl-vault.js is byte-identical to the pinned text (the grid search bar is untouched)
+PASS nothing was logged by any community code during the whole run
+PASS t921u-vault-community
+exit t921u-vault-community: 0
+PASS apps/vinyl-vault/vv-motion.js exists and exports morph / inView / flipKeyframes / prefersReduced
+PASS inView: a sized rect overlapping the panel is in view; off-screen, 0x0 (filtered-out cell) and a missing rect are not
+PASS flipKeyframes: the card is moved/scaled about the popup cover centre so the covers coincide, then rests (transform none, opacity 1) :: [{"transformOrigin":"170px 170px","transform":"translate(-110px,-176px) scale(0.5128205128205128)","opacity":0},{"transformOrigin":"170px 170px","transform":"none","opacity":1}]
+PASS morph: the caller's change() runs exactly once on every path, including when the movement throws :: calls=2
+PASS VT open: tapping a cover calls document.startViewTransition exactly once and uses no transform animation
+PASS VT open: the tapped grid cover carries a unique view-transition-name when the old state is captured; the popup cover does not yet
+PASS VT open: in the update callback the name moves to the popup cover (not on both)
+PASS VT open: the popup is shown and focused (X) within the frame, before the 200 ms movement ends: usable immediately
+PASS VT open: the overlay is pointer-events:none and runs 200 ms for this name, so no input is blocked :: ["::view-transition{pointer-events:none}::view-transition-group(root),::view-transition-group(vv-m1),::view-transition-old(vv-m1),::view-transition-new(vv-m1){animation-duration:200ms}"]
+PASS VT open: the card's own pop-in is switched off for this open so it cannot fight the cover (inline only; the CSS rule is untouched)
+PASS VT open: after the movement both names and the injected <style> are gone :: 0
+PASS history: opening pushed exactly one entry (index 0 -> 1) with a hash-free state, URL unchanged
+PASS VT close: X calls startViewTransition; the POPUP cover carries the name at capture (reverse of open)
+PASS VT close: in the callback the name moves to the SAME grid cell's cover and the popup hides
+PASS VT close: focus returns to the tapped cell
+PASS VT close: names cleared after
+PASS VT: the view-transition-name is unique per open/close (3 transitions, 3 different names) :: vv-m1,vv-m2,vv-m3
+PASS VT: styleLog ends with no view-transition-name left on any element
+PASS p3fix: while transition 1 is unfinished, the close transition name sits on the grid cover :: vv-m6
+PASS p3fix: the late clear() of transition 1 does NOT remove transition 2 name :: after=vv-m6
+PASS p3fix: when transition 2 finishes, its own clear still removes its name and the <style> :: 0
+PASS VT open with the tapped cell off screen: no transition, popup shown synchronously
+PASS VT close with the cell off screen: plain fade (a transition with no names), popup hidden after
+PASS VT close when the cell scrolled out meanwhile: fade, no names
+PASS Discover with VT available: no shared element, so no transition; popup shown at once; ONE history entry
+PASS Discover: "Pull Another Record" while open adds no history entry
+PASS startViewTransition throws: the popup still opens (once) and the names are cleared
+PASS startViewTransition throws: close still closes
+PASS FLIP open: no startViewTransition in this browser, and the popup is shown synchronously (usable at once)
+PASS FLIP open: the card is animated from the tapped cover (translate/scale about the cover centre) to rest in 200 ms; the backdrop fades in :: [{"transformOrigin":"170px 170px","transform":"translate(-110px,-176px) scale(0.5128205128205128)","opacity":0},{"transformOrigin":"170px 170px","transform":"none","opacity":1}]
+PASS FLIP open: the card's own pop-in is off for this open; nothing is left on the cover
+PASS FLIP close: the card animates BACK into the same cell (first frame is rest, last is the cell position), forwards
+PASS FLIP close: the popup stays up while it moves but passes taps through (pointer-events none), and it is logically closed (history entry given back) :: {"index":0,"length":2,"ours":false}
+PASS FLIP close: when the movement ends the popup hides, pointer-events is restored, the inline pop-in override is cleared, focus is on the tapped cell
+PASS FLIP: opening again while a close is still moving settles the close first; exactly one popup, shown, showing the new record
+PASS FLIP: after that, closing still ends hidden
+PASS FLIP close with the cell off screen: a plain fade of the popup only
+PASS FLIP close off screen: hidden after the fade
+PASS reduced motion: open makes no transition, no animation, no inline override; the popup is shown at once
+PASS reduced motion: close is instant too (hidden synchronously, no animation)
+PASS reduced motion: Discover open/close is instant, one history entry then given back
+PASS no startViewTransition and no animate: the popup just shows (and hides) instantly
+PASS no motion features: close is instant
+PASS history: starts at index 0, length 1
+PASS history: open pushes ONE entry; the state is an object (no hash), the URL is unchanged
+PASS Back (popstate) closes the popup; no extra entry; index back at 0
+PASS Back: focus returns to the tapped cell and the scroll position is restored (300)
+PASS Forward onto the stale entry with the popup shut does not reopen it
+PASS history: X closes the popup and gives the entry back (index 1 -> 0), the page is not left, no stray popstate reopens it
+PASS history: Escape closes the popup and gives the entry back (index 1 -> 0), the page is not left, no stray popstate reopens it
+PASS history: backdrop closes the popup and gives the entry back (index 1 -> 0), the page is not left, no stray popstate reopens it
+PASS history: 5 open/close cycles never grow the history (length stays 2) and end at index 0
+PASS Discover pushes the same single entry
+PASS Discover: Back closes it and focus returns to the Discover button
+PASS close then reopen before the history echo of our own back() lands: the new popup stays open and holds exactly one entry
+PASS ...and Back then closes that popup (index 0)
+PASS unmount with a popup open gives the history entry back (index 0)
+PASS a second X on a closed popup does not pop another entry
+PASS grid has more than 12 covers (so the lazy half is real) :: 111
+PASS the first 12 covers, in the order shown, are loading=eager
+PASS every cover after the first 12 is loading=lazy :: 0 not lazy
+PASS every cover has decoding=async and keeps its 300x300 size attributes
+PASS Sort A-Z: the first 12 of the NEW order are eager too, none beyond are made eager that were not already
+PASS the popup cover decodes async
+PASS the scroll-hide listener is registered and passive
+PASS no touch / wheel / pointermove listeners anywhere in the app, and none non-passive on window
+PASS CSS vs 9c3ebd3: all 55 rules are still present and byte-identical (none changed, none removed)
+PASS CSS vs 9c3ebd3: the .vv-pop rules (2) are identical at rest
+PASS CSS vs 9c3ebd3: the .vv-card rules (4) are identical at rest
+PASS CSS vs 9c3ebd3: the .vv-grid rules (3) are identical at rest
+PASS CSS vs 9c3ebd3: the .vv-cell rules (6) are identical at rest
+PASS CSS vs 9c3ebd3: only added rules are .vv-cell content-visibility / contain-intrinsic-size / overflow-clip inside @supports, nothing else
+PASS CSS vs 9c3ebd3: an added property never overrides one the old .vv-cell rule set
+PASS CSS vs 4eb241e: all 55 rules are still present and byte-identical (none changed, none removed)
+PASS CSS vs 4eb241e: the .vv-pop rules (2) are identical at rest
+PASS CSS vs 4eb241e: the .vv-card rules (4) are identical at rest
+PASS CSS vs 4eb241e: the .vv-grid rules (3) are identical at rest
+PASS CSS vs 4eb241e: the .vv-cell rules (6) are identical at rest
+PASS CSS vs 4eb241e: only added rules are .vv-cell content-visibility / contain-intrinsic-size / overflow-clip inside @supports, nothing else
+PASS CSS vs 4eb241e: an added property never overrides one the old .vv-cell rule set
+PASS CSS: cells get content-visibility:auto + contain-intrinsic-size (auto, matching the square cell) behind @supports, with the clip widened so the cover shadow / focus ring are not cut :: @supports (content-visibility:auto) and (overflow-clip-margin:24px) > .vv-cell
+PASS the injected <style> is the CSS parsed above (no second stylesheet in the app)
+PASS t921u-vv-motion: 82/82 assertions
+exit t921u-vv-motion: 0
+PASS reference 9c3ebd3 vinyl-vault.js is readable with git (else this tree stands in for it)
+PASS API 404 (GitHub Pages today): popup (4 records/modes) is identical to 9c3ebd3
+PASS API network error: popup (4 records/modes) is identical to 9c3ebd3
+PASS API 200 but HTML (a dev server): popup (4 records/modes) is identical to 9c3ebd3
+PASS API 503 {ok:false}: popup (4 records/modes) is identical to 9c3ebd3
+PASS API 200 {ok:false}: popup (4 records/modes) is identical to 9c3ebd3
+PASS API 500 empty: popup (4 records/modes) is identical to 9c3ebd3
+PASS API missing: no "Sign in" text anywhere visible in the popup
+PASS API missing: the mount makes NO /api/vault request and does not fetch vault-account.js :: GET /apps/vinyl-vault/records.json
+PASS API missing: opening the popup makes exactly ONE extra request (GET /api/vault/me), never vault-account.js :: GET /apps/vinyl-vault/records.json | GET /api/vault/me
+PASS API missing: the probe happens once (a second tap does not repeat it)
+PASS API ok, signed out: exactly one "Sign in to rate & comment" button, a .vv-btn, visible
+PASS API ok: the control sits in the card BELOW the service buttons (.vv-btns) and the Copy button
+PASS API ok: apart from that one control the popup equals 9c3ebd3
+PASS API ok, signed in: the control reads "@blakefan"
+PASS API ok, signed in: tapping the name opens nothing (piece 2 owns it) and loads no module
+PASS API ok, signed in without a username: the control reads "Signed in"
+PASS record API 404: the popup is the piece-1 popup (control only, no community section visible)
+PASS record API 503 {ok:false}: the popup is the piece-1 popup (control only, no community section visible)
+PASS record API 200 {ok:false}: the popup is the piece-1 popup (control only, no community section visible)
+PASS record API network error: the popup is the piece-1 popup (control only, no community section visible)
+PASS record API not JSON: the popup is the piece-1 popup (control only, no community section visible)
+PASS API ok + record ok: ONE community section sits right below the account control and above the hidden copy field
+PASS section: rating line "8.4 / 10 · 37 ratings", ten buttons 1..10, a .vv-search comment box, a Post .vv-btn, the comment as plain text
+PASS section: built only from classes the existing Vinyl Vault CSS already defines (no new design)
+PASS API ok + record ok: apart from the control and the section the popup equals 9c3ebd3
+PASS requests: records.json, ONE /api/vault/me, ONE record read for the tapped record, nothing else :: GET /apps/vinyl-vault/records.json | GET /api/vault/me | GET /api/vault/record?r=096
+PASS sheet: not present before the tap
+PASS sheet: opens on the tap, inside the Vinyl Vault root, as a .vv-pop dialog
+PASS sheet: built only from classes the existing Vinyl Vault CSS already defines (no new design)
+PASS sheet: the Turnstile widget is rendered with the key the API gave, and its script is requested only now (or already present)
+PASS sheet: step 1 asks for the email (and an optional username) and offers "Email me a code"
+PASS sheet: a typo email shows the server suggestion and stays on step 1
+PASS sheet: step 1 POSTs email + username + the Turnstile token to /api/vault/code :: {"email":"me@example.org","username":"Fresh_Name","turnstileToken":"tok-1"}
+PASS sheet: the Turnstile widget is reset after the attempt
+PASS sheet: step 2 is the 6-digit code: one-time-code, numeric keypad, 6 chars
+PASS sheet: a wrong code shows the generic message and stays on step 2
+PASS sheet: a right code for an account without a name moves to step 3 (username)
+PASS sheet: a taken name shows the server message and stays on step 3
+PASS sheet: saving the name closes the sheet and the popup control reads "@zed_9"
+PASS sheet: every request went to /api/vault/* (same origin, no secrets in the module)
+PASS Escape with the sheet open does not close the record popup (the sheet owns it)
+PASS Escape on the sheet closes only the sheet; a second Escape closes the popup
+PASS sheet: an account that already has a name signs in without step 3 and the control shows @oldhand
+PASS sheet: vault-account.js defines no window globals
+PASS p3fix: in a copy with no .git the check runs to its summary line (no ERR_MODULE_NOT_FOUND / crash) with 40+ assertions passing and only the git-reference ones failing :: exit 1 pass=43 fails=FAIL reference 9c3ebd3 vinyl-vault.js is readable with git ( | FAIL API missing: opening the popup makes exactly ONE extra  
+PASS t921u-vault-popup-unchanged
+exit t921u-vault-popup-unchanged: 0

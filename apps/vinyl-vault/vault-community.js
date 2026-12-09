@@ -66,6 +66,7 @@ export function mountCommunity(box, opts) {
   field.setAttribute('aria-label', 'Your comment');
   field.autocomplete = 'off';
   field.style.marginTop = '10px';
+  field.style.width = '100%';   // .vv-search only fills a flex row (flex:1 1 220px); here it is a block child, so it needs the width itself (.vv * is border-box)
   const post = el('button', 'vv-btn vv-spin', 'Post');
   post.type = 'button';
   const note = el('p', 'vv-y');

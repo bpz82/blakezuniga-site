@@ -11,7 +11,7 @@
 // section (2b) asserts the new community section (see below). Fail-before for 2b: checks/logs/t921u-vault-popup-unchanged-p2-before.log (tip 4eb241e); pass-after: ...-p2-after.log.
 // Evidence (new check: FAIL before, PASS after): checks/logs/t921u-vault-popup-unchanged-before.log (pristine export of 9c3ebd3, exit 1),
 //   checks/logs/t921u-vault-popup-unchanged-after.log (this commit, exit 0).
-import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, existsSync, readdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { tmpdir } from 'node:os';
@@ -30,6 +30,8 @@ try { refSrc = execFileSync('git', ['show', '9c3ebd3:apps/vinyl-vault/vinyl-vaul
 const tmp = mkdtempSync(path.join(tmpdir(), 'vvref-'));
 mkdirSync(path.join(tmp, 'apps/vinyl-vault'), { recursive: true });
 writeFileSync(path.join(tmp, 'apps/vinyl-vault/vinyl-vault.js'), refSrc !== null ? refSrc : readFileSync(VV));
+// no git: this tree's vinyl-vault.js stands in; it imports ./vv-motion.js and lazily loads vault-*.js, so every sibling module goes alongside it
+if (refSrc === null) for (const f of readdirSync(path.dirname(VV))) if (f.endsWith('.js') && f !== 'vinyl-vault.js') writeFileSync(path.join(tmp, 'apps/vinyl-vault', f), readFileSync(path.join(path.dirname(VV), f)));
 const mine = await import(pathToFileURL(VV).href);
 const ref = await import(pathToFileURL(path.join(tmp, 'apps/vinyl-vault/vinyl-vault.js')).href);
 t('reference 9c3ebd3 vinyl-vault.js is readable with git (else this tree stands in for it)', refSrc !== null, refSrc === null ? 'no git history here' : '');
@@ -232,6 +234,20 @@ try {
   out2.h.unmount();
   t('sheet: vault-account.js defines no window globals', !/window\.\w+\s*=[^=]/.test(readFileSync(path.join(ROOT, 'apps/vinyl-vault/vault-account.js'), 'utf8')) && !/globalThis\.\w+\s*=[^=]/.test(readFileSync(path.join(ROOT, 'apps/vinyl-vault/vault-account.js'), 'utf8')));
 } catch (e) { t('section (3) ran to the end', false, String(e && e.message).slice(0, 120)); }
+// p3fix: this check must also run in a pristine export with no .git (vinyl-vault.js imports ./vv-motion.js, which the fallback copy has to carry along)
+if (!process.env.T921U_NOGIT_CHILD) {
+  const ex = mkdtempSync(path.join(tmpdir(), 'vvexport-'));
+  mkdirSync(path.join(ex, 'checks/lib'), { recursive: true });
+  mkdirSync(path.join(ex, 'apps/vinyl-vault'), { recursive: true });
+  for (const f of ['checks/t921u-vault-popup-unchanged.mjs', 'checks/lib/t921u-fake-dom.mjs', 'apps/vinyl-vault/vinyl-vault.js', 'apps/vinyl-vault/vv-motion.js', 'apps/vinyl-vault/vault-account.js', 'apps/vinyl-vault/vault-api.js', 'apps/vinyl-vault/vault-community.js', 'apps/vinyl-vault/records.json']) writeFileSync(path.join(ex, f), readFileSync(path.join(ROOT, f)));
+  let code = 0, out = '';
+  try { out = execFileSync(process.execPath, [path.join(ex, 'checks/t921u-vault-popup-unchanged.mjs')], { cwd: ex, env: { ...process.env, T921U_NOGIT_CHILD: '1', GIT_DIR: path.join(ex, '.no-such-git') }, stdio: ['ignore', 'pipe', 'pipe'], timeout: 120000 }).toString(); } catch (e) { code = e.status || 1; out = String(e.stderr || '') + String(e.stdout || ''); }
+  // with no git history the tree's own file stands in for 9c3ebd3, so the two assertions that need a DIFFERENT reference (reference readable; the one extra /me request vs the reference) may fail by design;
+  // what must not happen is a crash (ERR_MODULE_NOT_FOUND for ./vv-motion.js): the check has to run to its summary line with the other assertions passing
+  const fl = out.split('\n').filter((l) => /^FAIL /.test(l) && !/^FAIL t921u-vault-popup-unchanged/.test(l));
+  const okLines = out.split('\n').filter((l) => /^PASS /.test(l)).length;
+  t('p3fix: in a copy with no .git the check runs to its summary line (no ERR_MODULE_NOT_FOUND / crash) with 40+ assertions passing and only the git-reference ones failing', !existsSync(path.join(ex, '.git')) && !/ERR_MODULE_NOT_FOUND|Error:/.test(out) && /^(PASS|FAIL) t921u-vault-popup-unchanged/m.test(out) && okLines >= 40 && fl.every((l) => /reference 9c3ebd3|ONE extra request/.test(l)), 'exit ' + code + ' pass=' + okLines + ' fails=' + fl.map((l) => l.slice(0, 60)).join(' | ') + ' ' + (/ERR_MODULE_NOT_FOUND[^\n]*/.exec(out) || [''])[0].slice(0, 120));
+}
 Math.random = realRandom;
 console.log(fails ? `FAIL t921u-vault-popup-unchanged (${fails} failing)` : 'PASS t921u-vault-popup-unchanged');
 process.exit(fails ? 1 : 0);

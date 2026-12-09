@@ -47,7 +47,9 @@ function viaTransition(o, shared) {
   style.textContent = '::view-transition{pointer-events:none}::view-transition-group(root),::view-transition-group(' + name + '),::view-transition-old(' + name
     + '),::view-transition-new(' + name + '){animation-duration:' + MOTION_MS + 'ms}';
   d.head.append(style);
-  const clear = () => { try { if (from) from.style.removeProperty('view-transition-name'); if (to) to.style.removeProperty('view-transition-name'); style.remove(); } catch (_) { /* ignore */ } };
+  // a late clear() from an earlier transition must not wipe a newer one's name on the same cover: remove a name only if it is still this transition's own
+  const drop = (el) => { if (el && el.style.getPropertyValue('view-transition-name') === name) el.style.removeProperty('view-transition-name'); };
+  const clear = () => { try { drop(from); drop(to); style.remove(); } catch (_) { /* ignore */ } };
   let t = null;
   try {
     if (from) from.style.setProperty('view-transition-name', name);

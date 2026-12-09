@@ -121,6 +121,28 @@ await section('block 1', async () => {
   w.h.unmount();
   w.m.off();
 });
+await section('p3fix stale clear', async () => {
+  // a late clear() from an EARLIER transition (its finished resolves late) must not remove a NEWER transition's name from the same cover
+  const w = await mount({ vt: true, animate: true });
+  const pending = [];
+  globalThis.document.startViewTransition = (cb) => {
+    let done; const finished = new Promise((r) => { done = r; });
+    pending.push(done);
+    setTimeout(async () => { await cb(); }, 0);
+    return { finished, ready: Promise.resolve(), skipTransition() {} };
+  };
+  const cov = w.cover(3);
+  await w.cells[3].click(); await sleep(2);               // open: transition 1, its name is on the popup cover
+  await w.x().click(); await sleep(2);                    // close: transition 2, its name is now on the grid cover
+  const before = nameOf(w.m.names(), cov);
+  t('p3fix: while transition 1 is unfinished, the close transition name sits on the grid cover', /^vv-m\d+$/.test(before || ''), String(before));
+  pending[0](); await sleep(2);                           // transition 1 finishes late
+  t('p3fix: the late clear() of transition 1 does NOT remove transition 2 name', nameOf(w.m.names(), cov) === before, 'after=' + nameOf(w.m.names(), cov));
+  pending[1](); await sleep(2);
+  t('p3fix: when transition 2 finishes, its own clear still removes its name and the <style>', w.m.names().length === 0 && globalThis.document.head.children.length === 0, String(w.m.names().length));
+  w.h.unmount();
+  w.m.off();
+});
 await section('block 2', async () => {
   // off-screen cell: open = instant (no transition); close = a plain fade (a transition with NO shared names)
   const w = await mount({ vt: true, animate: true });

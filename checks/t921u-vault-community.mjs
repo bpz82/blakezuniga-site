@@ -592,6 +592,20 @@ const R = (status, body) => new Response(typeof body === 'string' ? body : JSON.
   globalThis.fetch = saveFetch;
 }
 
+// ================= p3 fix: the comment field spans its section (t921u-p3fix) =================
+{
+  const d = Dom.install({});
+  const cbox = d.document.createElement('div');
+  Client.mountCommunity(cbox, { account: () => null, signIn() {} });
+  const fld = cbox.all((e) => e.tagName === 'INPUT')[0];
+  t('p3fix: the comment field (class vv-search) has style width 100%, so it spans the popup card instead of its ~20-char intrinsic width', !!fld && fld.className.split(' ').includes('vv-search') && fld.style.width === '100%', fld ? 'width=' + JSON.stringify(fld.style.width) : 'no input');
+  t('p3fix: the comment field still sets marginTop 10px (look otherwise unchanged)', !!fld && fld.style.marginTop === '10px');
+  const css = read('apps/vinyl-vault/vinyl-vault.js');
+  const rule = css.match(/\n\.vv-search\{[^}]*\}/);
+  const PINNED = '\n.vv-search{display:block;flex:1 1 220px;min-width:0;margin:0;padding:12px 16px;min-height:46px;color:#f4ecea;background:rgba(255,255,255,.07);\n  border:1px solid rgba(255,255,255,.2);border-radius:999px;font:16px/1.3 "Zuniga Mission",system-ui,sans-serif;letter-spacing:.04em;\n  outline:none;-webkit-appearance:none;appearance:none}';
+  t('p3fix: the .vv-search rule in vinyl-vault.js is byte-identical to the pinned text (the grid search bar is untouched)', !!rule && rule[0] === PINNED, rule ? '' : 'rule not found');
+}
+
 // ================= end =================
 t('nothing was logged by any community code during the whole run', logged.length === 0, logged.slice(0, 2).join(' | '));
 finish();
