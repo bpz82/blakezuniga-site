@@ -7,6 +7,7 @@
  *   call(path, body?)               -> { status, body }   GET when body is undefined, else a JSON POST; same origin, cookies sent; never throws (status 0 = unreachable)
  *   OFFLINE                          the one "could not reach" sentence
  *   failText(r)                      the sentence to show for a failed call r: OFFLINE when unreachable, else the server's message, else the generic try-again sentence
+ *   injectStyle(near, id, css)       (t936u) put ONE <style id> with css into the shadow root that holds `near` (the page head when there is none); a second call with the same id does nothing
  */
 export const API = '/api/vault/';
 export const OFFLINE = "Couldn't reach Vinyl Vault. Try again.";
@@ -30,4 +31,16 @@ export async function call(path, body) {
   } catch (_) {
     return { status: 0, body: {} };
   }
+}
+
+// the lazy modules own their CSS (the popup lives in a shadow root, so the rules must be in that root's styles): one <style> per id, added once
+export function injectStyle(near, id, css) {
+  let root = null;
+  try { root = near && near.getRootNode ? near.getRootNode() : null; } catch (_) { root = null; }
+  const parent = root && root !== document && root.append ? root : document.head;
+  if (Array.from(parent.children || []).some((c) => c.id === id)) return;
+  const st = document.createElement('style');
+  st.id = id;
+  st.textContent = css;
+  parent.append(st);
 }
