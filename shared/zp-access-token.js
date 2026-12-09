@@ -164,7 +164,7 @@ export async function verifyPayToken(token, secret, now, expectedPlan) {
   if (p.k !== PAY_KIND) return bad('kind');
   if (typeof p.h !== 'string' || !/^[0-9a-f]{16}$/.test(p.h)) return bad('shape');
   if (typeof p.n !== 'string' || p.n.length > 40) return bad('shape');
-  if (p.e !== undefined && (typeof p.e !== 'string' || !p.e || p.e.length > 254 || (await emailHash(p.e)) !== p.h)) return bad('shape');   // t925u: optional email; when present it must hash to h
+  if (p.e !== undefined && (typeof p.e !== 'string' || !p.e || p.e.length > 254 || p.e !== normEmail(p.e) || (await emailHash(p.e)) !== p.h)) return bad('shape');   // t925u: optional email; when present it must hash to h
   if (!planById(p.pl)) return bad('plan');
   if (expectedPlan !== undefined && p.pl !== expectedPlan) return bad('plan');
   if (!Number.isInteger(p.iat) || !Number.isInteger(p.exp) || p.exp - p.iat !== TTL.payLinkS) return bad('shape');

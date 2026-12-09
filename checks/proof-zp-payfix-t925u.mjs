@@ -9,9 +9,9 @@
 //   H3  a second /api/zp-pay or /api/zp-checkout for an ACTIVE member creates NO Checkout Session (monthly->monthly and monthly->lifetime).
 //   M1  the claim alone (no webhook) is enough for sign-in with the email (one shared writer; never revives a canceled record; never touches pw).
 // Usage: node checks/proof-zp-payfix-t925u.mjs [root]  (root = a tree to measure; default the repo root). Exit 0 = all pass.
-// FAIL-BEFORE / PASS-AFTER (recorded Dec 8 2026): against a clean f888d50 tree (`node checks/proof-zp-payfix-t925u.mjs <git archive of f888d50>`) 23 pass, 29 fail
+// FAIL-BEFORE / PASS-AFTER (recorded Dec 8 2026): against a clean f888d50 tree (`node checks/proof-zp-payfix-t925u.mjs <git archive of f888d50>`) 24 pass, 29 fail
 //   (exit 1: no customer_email / applicant metadata, applicant sign-in 403 'access ended', a second Session created for an active member, no second-customer
-//   warning, the claim writes nothing, no claim-flow module / retry / states); against the t925u tree 52/52 pass (exit 0).
+//   warning, the claim writes nothing, no claim-flow module / retry / states); against the t925u tree 53/53 pass (exit 0).
 import net from 'node:net';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -248,6 +248,19 @@ console.log('== M1. the claim alone records the payment (no webhook)');
   const c = await withFetch(fk, () => call(H['zp-claim'], 'GET', ZPO + '/api/zp-claim?session_id=cs_test_proofFake0001', env));
   const rec = await store.get('cus:cus_proofM1');
   ok('(M1) a claim never revives a canceled / newer record (cus: stays canceled)', !!rec && rec.status === 'canceled', `claim ${c.status} status ${rec && rec.status}`);
+}
+
+{
+  // a late claim of an OLDER session never repoints em: at a canceled customer (customer A canceled, customer B active, the person reopens A's success url)
+  const env = mkEnv();
+  const store = MS.openStore(env);
+  await store.put('cus:cus_proofM1', { plan: 'monthly', email: 'again@example.com', status: 'canceled', lastEventCreated: nowS + 5 });
+  await store.put('cus:cus_B', { plan: 'monthly', email: 'again@example.com', status: 'active', lastEventCreated: nowS + 10 });
+  await store.put('em:again@example.com', { customerId: 'cus_B' });
+  const fk = fakeStripe({ metadata: { plan: 'monthly', applicant_email: 'again@example.com' }, customer_details: { email: 'again@example.com' } });
+  await withFetch(fk, () => call(H['zp-claim'], 'GET', ZPO + '/api/zp-claim?session_id=cs_test_proofFake0001', env));
+  const mo = await MS.memberOf(store, 'again@example.com');
+  ok('(M1) a late claim of an older (canceled) customer\'s session leaves em: on the active customer: the member stays active', mo.active === true && mo.customerId === 'cus_B', JSON.stringify(mo));
 }
 
 console.log('== H2. the success page: retry, state per status, session_id kept until success');

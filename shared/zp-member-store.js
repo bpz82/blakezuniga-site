@@ -166,16 +166,23 @@ export async function linkPayment(store, m) {
 // applyMembership(store, m, { mode, eventId?, created, noRevive?, alwaysLink? }) -> { applied, secondActive }. THE ONE writer of cus: / cs: + the links, used by the
 // webhook AND by the claim (t925u M1; the claim passes noRevive + alwaysLink). ORDER (F4): a key whose record carries a NEWER lastEventCreated is skipped
 // (created = event.created, or the session's created for the claim; the same second = applied). noRevive: a key whose record already has a status other than
-// 'active' is never reactivated. The links are written when something was applied, or always for the claim (the session is verified paid; links never touch a status).
+// 'active' is never reactivated. The links are written when the cus: record was applied, or (alwaysLink, the claim) when it was skipped but is active.
 export async function applyMembership(store, m, { mode, eventId, created = null, noRevive = false, alwaysLink = false } = {}) {
-  let applied = 0;
+  let applied = 0, cusApplied = false;
   for (const k of m.keys) {
     const prev = (await store.get(k)) || {};
     if (Number.isInteger(prev.lastEventCreated) && (created === null || created < prev.lastEventCreated)) continue;   // out of order / undated
     if (noRevive && typeof prev.status === 'string' && prev.status !== 'active') continue;
     await store.put(k, { ...prev, ...m.record, mode, ...(eventId ? { lastEventId: eventId } : {}), ...(created !== null ? { lastEventCreated: created } : {}) });
     applied++;
+    if (k.startsWith('cus:')) cusApplied = true;
   }
-  const linked = applied || alwaysLink ? await linkPayment(store, m) : null;
+  let link = cusApplied;   // the links follow the CUSTOMER record: a cs: key alone (an older session) never repoints em: at a customer whose record was skipped
+  if (!link && alwaysLink) {   // the claim after the webhook / a newer event: link only while that customer is ACTIVE (never repoint em: at a canceled / refunded customer)
+    const ck = m.keys.find((k) => k.startsWith('cus:'));
+    const rec = ck ? await store.get(ck) : null;
+    link = !!rec && rec.status === 'active';
+  }
+  const linked = link ? await linkPayment(store, m) : null;
   return { applied, secondActive: !!(linked && linked.secondActive) };
 }
