@@ -1,0 +1,24 @@
+// wrangler.jsonc (t921u): the Cloudflare Pages PREVIEW project "vinyl-vault-preview" for the Vinyl Vault community build. Never the live site.
+// Secrets are NOT here. The operator sets them once (each command asks for the value; never paste one into chat or a file):
+//   npx wrangler pages secret put VAULT_TOKEN_SECRET --project-name vinyl-vault-preview     (32+ random characters)
+//   npx wrangler pages secret put TURNSTILE_SECRET   --project-name vinyl-vault-preview     (preview: Cloudflare's test secret is allowed; see shared/turnstile.js)
+//   (RESEND_API_KEY is NOT needed in the preview: VAULT_MAIL_OUTBOX writes the code mail to the D1 table mail_outbox instead.)
+// The production project must NOT set VAULT_PREVIEW or VAULT_MAIL_OUTBOX.
+{
+  "name": "vinyl-vault-preview",
+  "compatibility_date": "2026-12-01",
+  "pages_build_output_dir": ".",
+  "d1_databases": [
+    {
+      "binding": "VAULT_DB",
+      "database_name": "vinyl-vault-preview",
+      "database_id": "REPLACE_AT_DEPLOY",
+      "migrations_dir": "migrations/vault"
+    }
+  ],
+  "vars": {
+    "VAULT_PREVIEW": "1",
+    "VAULT_MAIL_OUTBOX": "1",
+    "TURNSTILE_SITEKEY": "1x00000000000000000000AA"
+  }
+}
