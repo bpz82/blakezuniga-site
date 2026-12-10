@@ -103,6 +103,17 @@ const empty = await R.createRecognizer({ embedder: F.fakeEmbedder(), index }).re
 t('a photo with no sleeves returns an empty list, not an error', Array.isArray(empty.sleeves) && empty.sleeves.length === 0);
 t('createRecognizer refuses to run without an embedder or index', (() => { try { R.createRecognizer({}); return false; } catch { return true; } })());
 t('catalog helpers: text only (no network at import), "Volume 2" is not "Volume One", Santana ~ Carlos Santana but Steely Dan !~ Dan Seals', X.titleNumbers('Volume One') === '1' && X.titleNumbers('Vol. 2') === '2' && X.artistCompatible('Santana', 'Carlos Santana') && !X.artistCompatible('Steely Dan', 'Dan Seals') && X.bestTextMatch([{ album: 'Attention! Black Sabbath! Volume 2', artist: 'Black Sabbath' }], 'Black Sabbath', 'Attention! Black Sabbath Volume One', 0.5, { strict: true }) === null);
+// (G) round 3 decision path (pure functions, the same code recognize() runs): OCR text naming the runner-up flips a near-tie but not a clear winner;
+// a near-tie is reported 'unknown' under unknownMargin; a clear winner below tAccept is still accepted through the margin term.
+try {
+  const E = [{ artist: 'Led Zeppelin', album: 'IV' }, { artist: 'Nilsson', album: 'The Point' }], cfg = { ...R.RECOGNIZER_DEFAULTS, wText: 0.1, unknownMargin: 0.05, wMargin: 3, tAccept: 0.9 };
+  const tie = R.fuseText([{ i: 1, score: 0.70 }, { i: 0, score: 0.66 }], 'LED ZEPPELIN IV', E, cfg), far = R.fuseText([{ i: 1, score: 0.90 }, { i: 0, score: 0.60 }], 'LED ZEPPELIN IV', E, cfg);
+  t('OCR tie-break: cover text flips a near-tie, never a clear winner, and no text changes nothing', tie[0].i === 0 && far[0].i === 1 && R.fuseText([{ i: 1, score: 0.7 }], '', E, cfg)[0].i === 1);
+  t('near-tie kept sleeve is reported unknown; a clear one is not', R.statusOf({ s1: 0.8, s2: 0.78 }, cfg) === 'unknown' && R.statusOf({ s1: 0.8, s2: 0.6 }, cfg) === 'check');
+  const q = (x) => [[x, 0], [x + 10, 0], [x + 10, 10], [x, 10]], mk = (x, s1, s2) => ({ i: x, c: { quad: q(x * 100), score: 0.5, look: 0.5 }, ts: 0.5, top: [{ i: x, score: s1 }], s1, s2 });
+  const d = R.decideSleeves([], [mk(0, 0.7, 0.5), mk(1, 0.85, 0.84)], cfg);
+  t('margin accept: a clear winner at 0.70 is kept, a near-tie at 0.85 is not', d.kept.length === 1 && d.kept[0].i === 0);
+} catch (e) { t('round 3 decision path (fuseText / statusOf / decideSleeves) runs', false, String(e && e.message).slice(0, 120)); }
 void W;
 globalThis.fetch = realFetch;
 finish();

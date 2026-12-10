@@ -23,6 +23,12 @@ export const RECOGNIZER_DEFAULTS = Object.freeze({
   wThumb: 0.5,             // fusion weight of the thumbnail cosine next to the embedding cosine
   tAccept: 0.7,            // fused score needed to call a candidate a sleeve of a known album
   tConfident: 0.95, tMargin: 0.05,   // confident = fused score high AND clear of the runner-up
+  wMargin: 0,              // accept score = s1 + wMargin * (s1 - s2): a clear winner may sit lower, a near-tie must sit higher (round 3, chosen on DEV)
+  wText: 0.1, ocrMargin: 0.1,   // OCR tie-break: only when ocr is injected and a kept sleeve's winner is within ocrMargin of the runner-up, each top-k score
+                                // gains wText * textSim(cover text, artist + album). NOT tuned: the offline DEV harness wires no OCR.
+  rerankInsets: Object.freeze([]), rerankMargin: 0.1, maxRerank: 4,   // multi-crop rerank: up to maxRerank near-tie candidates (margin < rerankMargin) are re-embedded at
+                                // these extra insets and their averaged embedding re-searched (off when empty; chosen on DEV)
+  unknownMargin: 0,        // a kept sleeve whose winner is this close to the runner-up is reported 'unknown' (its suggestions are still offered)
   overlapIoU: 0.3,         // two kept sleeves may overlap less than this (stacks overlap a little)
   sameIdIoU: 0.12,         // two candidates with the SAME top-1 album and any real overlap are one sleeve
   unknownMinLook: 0.6, unknownMinScore: 0.7, maxUnknown: 3,   // a below-threshold quad this "sleeve-like" (finder appearance + score) is offered as an unknown album
@@ -48,24 +54,30 @@ export function chooseForEmbed(pre, cfg = RECOGNIZER_DEFAULTS) {
 }
 
 /** Pure: index status of a kept sleeve. */
-export function statusOf(s, cfg = RECOGNIZER_DEFAULTS) { return s.s1 >= cfg.tConfident && s.s1 - s.s2 >= cfg.tMargin ? 'confident' : 'check'; }
+export function statusOf(s, cfg = RECOGNIZER_DEFAULTS) { if (s.s1 - s.s2 < cfg.unknownMargin && s.s1 < cfg.tConfident) return 'unknown'; return s.s1 >= cfg.tConfident && s.s1 - s.s2 >= cfg.tMargin ? 'confident' : 'check'; }
 
 /** Pure: which embedded candidates become known-album sleeves (kept) and which strong-looking quads become unknown-album sleeves.
  * scored: [{...pre item, top:[{i,score}], s1, s2}]. Exported so the offline tuner replays exactly this code. */
 export function decideSleeves(pre, scored, cfg = RECOGNIZER_DEFAULTS) {
-  const kept = [];
-  for (const s of scored.filter((x) => x.s1 >= cfg.tAccept).sort((a, b) => b.s1 - a.s1)) {
+  const kept = [], acc = (x) => x.s1 + cfg.wMargin * (x.s1 - x.s2);
+  for (const s of scored.filter((x) => acc(x) >= cfg.tAccept).sort((a, b) => acc(b) - acc(a))) {
     const dup = kept.some((k) => { const iou = quadIoU(s.c.quad, k.c.quad, 4); return iou >= cfg.overlapIoU || (iou >= cfg.sameIdIoU && k.top[0].i === s.top[0].i); });
     if (!dup) kept.push(s);
   }
   // unknown (not-in-index) sleeves: a strong-looking quad that matched nothing well (embedded below the accept bar, or never worth a model run because
   // no catalog thumbnail resembles it) and overlaps nothing already kept. Capped so a cluttered table cannot flood the review list.
   const unknown = [], scoredOf = new Map(scored.map((x) => [x.i, x]));
-  for (const x of pre.filter((p) => { const sc = scoredOf.get(p.i); return (!sc || sc.s1 < cfg.tAccept) && p.c.look >= cfg.unknownMinLook && p.c.score >= cfg.unknownMinScore; }).sort((a, b) => b.c.score - a.c.score)) {
+  for (const x of pre.filter((p) => { const sc = scoredOf.get(p.i); return (!sc || acc(sc) < cfg.tAccept) && p.c.look >= cfg.unknownMinLook && p.c.score >= cfg.unknownMinScore; }).sort((a, b) => b.c.score - a.c.score)) {
     if (unknown.length >= cfg.maxUnknown) break;
     if (![...kept, ...unknown].some((k) => quadIoU(x.c.quad, k.c.quad, 4) >= 0.1)) unknown.push({ ...x, vec: scoredOf.get(x.i)?.vec || null, top: scoredOf.get(x.i)?.top || null });
   }
   return { kept, unknown };
+}
+
+/** Pure: OCR tie-break. top: [{i, score}] best first; text: words read from the cover. Re-sorted copy with score += wText * textSim(text, artist album). */
+export function fuseText(top, text, entries, cfg = RECOGNIZER_DEFAULTS) {
+  if (!text || !cfg.wText) return top;
+  return top.map((m) => ({ ...m, score: m.score + cfg.wText * textSim(text, entries[m.i].artist + ' ' + entries[m.i].album) })).sort((a, b) => b.score - a.score);
 }
 
 export function createRecognizer({ embedder, index, finder = findSleeveCandidates, ocr = null, fetchFn = null, decodeImage = null, now = () => Date.now(), config = {}, finderOptions = {} } = {}) {
@@ -109,10 +121,23 @@ export function createRecognizer({ embedder, index, finder = findSleeveCandidate
     t = now(); const vecs = chosen.length ? await embedder.embed(chosen.map((x) => x.crop)) : []; const embedMs = now() - t; stats.embedded = vecs.length;
     t = now();
     const scored = chosen.map((x, k) => { const top = searchIndex(index, { vec: vecs[k], thumb: x.th }, cfg.topK, { wThumb: cfg.wThumb }); return { ...x, vec: vecs[k], top, s1: top[0]?.score ?? 0, s2: top[1]?.score ?? 0 }; });
+    if (cfg.rerankInsets.length) {   // near-ties: a few extra crops of the same quad, averaged embedding, search again
+      const near = scored.filter((x) => x.s1 - x.s2 < cfg.rerankMargin).sort((a, b) => b.s1 - a.s1).slice(0, cfg.maxRerank);
+      if (near.length) {
+        const crops = near.flatMap((x) => cfg.rerankInsets.map((f) => warpQuadToSquare(img, insetQuad(x.c.quad, f), cfg.cropSize))), t1 = now(), ev = await embedder.embed(crops), R = cfg.rerankInsets.length;
+        stats.embedded += ev.length; stats.rerankMs = now() - t1;
+        near.forEach((x, k) => { const v = Float32Array.from(x.vec); for (let r = 0; r < R; r++) { const e = ev[k * R + r]; for (let d = 0; d < v.length; d++) v[d] += e[d]; } for (let d = 0; d < v.length; d++) v[d] /= R + 1; const top = searchIndex(index, { vec: v, thumb: x.th }, cfg.topK, { wThumb: cfg.wThumb }); Object.assign(x, { top, s1: top[0]?.score ?? 0, s2: top[1]?.score ?? 0 }); });
+      }
+    }
     if (dbg) for (const x of pre) { const s = scored.find((y) => y.i === x.i); dbg.push({ quad: x.c.quad, finderScore: x.c.score, look: x.c.look, thumb: x.ts, embedded: !!s, s1: s ? s.s1 : null, top1: s ? s.top[0].i : null, ...(cfg.debug === 'full' ? { th: Array.from(x.th), vec: s ? Array.from(s.vec) : null } : {}) }); }
     const { kept, unknown } = decideSleeves(pre, scored, cfg);
+    // OCR tie-break for near-ties only (never for a confident match, so a clear index hit still reads no text and makes no call)
+    if (ocr && cfg.wText > 0) for (const s of kept) {
+      if (statusOf(s, cfg) === 'confident' || s.s1 - s.s2 >= cfg.ocrMargin) continue;
+      try { const t0 = now(), text = await ocr(s.crop); stats.ocrMs += now() - t0; const top = fuseText(s.top, text, index.entries, cfg); if (top !== s.top) { s.top = top; s.s1 = top[0].score; s.s2 = top[1]?.score ?? 0; s.ocrFused = true; } } catch { /* OCR failure: keep the image ranking */ }
+    }
     const matchMs = now() - t, sleeves = [];
-    for (const s of kept) sleeves.push({ box: quadBBox(s.c.quad).map(Math.round), quad: s.c.quad, candidates: s.top.map(cand), confidence: Math.round(confidenceOf(s.s1, s.s2, cfg) * 1e3) / 1e3, status: statusOf(s, cfg), via: 'index' });
+    for (const s of kept) sleeves.push({ box: quadBBox(s.c.quad).map(Math.round), quad: s.c.quad, candidates: s.top.map(cand), confidence: Math.round(confidenceOf(s.s1, s.s2, cfg) * 1e3) / 1e3, status: s.ocrFused && statusOf(s, cfg) === 'confident' ? 'check' : statusOf(s, cfg), via: s.ocrFused ? 'index+ocr' : 'index', ...(statusOf(s, cfg) === 'unknown' ? { fallback: 'type-it' } : {}) });
     for (const s of unknown) {
       let live = null; try { if (ocr && fetchFn && decodeImage) { const v = s.vec || (await embedder.embed([s.crop]))[0]; live = await liveLookup(s.crop, v, stats); } } catch { live = null; }
       const best = live?.cands?.[0];
