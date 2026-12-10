@@ -7,7 +7,7 @@ import { downscaleToMax, orderQuad, polyArea, quadBBox, quadIoU } from './geomet
 
 export const FINDER_DEFAULTS = Object.freeze({
   maxEdge: 480,            // analysis resolution (long edge)
-  extraScales: Object.freeze([]), extraScaleWeight: 1,   // extra analysis long edges (multi-scale; chosen on DEV) and the score weight of their quads
+  extraScales: Object.freeze([]), extraScaleWeight: 1, extraScaleOptions: Object.freeze({}),   // extra analysis long edges (multi-scale; chosen on DEV), the score weight of their quads, lighter options for them
   maxLines: 70,
   linkAngles: Object.freeze([0.2, 0.4]),  // edge pixels chain only if their gradient directions agree within ~11 deg (tight pass) / ~23 deg (loose pass)
   minSegPixels: 10, minSegLength: 12,
@@ -267,7 +267,7 @@ function proposeAtScale(img, o, maxEdge) {
 export function findSleeveCandidates(img, options = {}) {
   const o = { ...FINDER_DEFAULTS, ...options };
   const scales = [o.maxEdge, ...(o.extraScales || [])], step = Math.max(1, 3 * Math.max(img.width, img.height) / o.maxEdge);
-  const cands = scales.flatMap((m, si) => proposeAtScale(img, si ? { ...o, debugOut: null } : o, m).map((c) => (si ? { ...c, score: c.score * o.extraScaleWeight } : c))).sort((a, b) => b.score - a.score);
+  const cands = scales.flatMap((m, si) => proposeAtScale(img, si ? { ...o, ...o.extraScaleOptions, debugOut: null } : o, m).map((c) => (si ? { ...c, score: c.score * o.extraScaleWeight } : c))).sort((a, b) => b.score - a.score);
   const kept = [];
   for (const c of cands) {
     const bb = quadBBox(c.quad); let dup = false;

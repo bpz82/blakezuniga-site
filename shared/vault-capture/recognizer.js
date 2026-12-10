@@ -15,20 +15,21 @@ import { itunesSearchAlbums, textSim } from './catalog.js';
 
 export const RECOGNIZER_DEFAULTS = Object.freeze({
   maxCandidates: 40,       // finder quads considered (cheap: warp + thumbnail only)
-  maxEmbed: 12,            // finder quads that reach the neural model (the cost knob; chosen on DEV)
+  maxEmbed: 16,            // finder quads that reach the neural model (the cost knob; round 3 on DEV: 12 -> 16, +1.1 pt top-1, ~+19% box CPU)
   chooseIoU: 0.6,          // a quad overlapping an already chosen one this much is not embedded again
   orderMix: 0.8,           // ordering of quads for the model: (1-mix)*thumbnail evidence + mix*finder score
   tThumbMin: 0.3,          // a quad whose best thumbnail match is below this never reaches the model
   cropSize: 224, inset: 0.02,
   wThumb: 0.5,             // fusion weight of the thumbnail cosine next to the embedding cosine
-  tAccept: 0.7,            // fused score needed to call a candidate a sleeve of a known album
+  tAccept: 0.9,            // accept score (s1 + wMargin * margin) needed to call a candidate a sleeve of a known album (round 3 on DEV)
   tConfident: 0.95, tMargin: 0.05,   // confident = fused score high AND clear of the runner-up
-  wMargin: 0,              // accept score = s1 + wMargin * (s1 - s2): a clear winner may sit lower, a near-tie must sit higher (round 3, chosen on DEV)
+  tFloor: 0.6,              // ...but never below this fused score, however clear the margin (round 3)
+  wMargin: 3,              // accept score = s1 + wMargin * (s1 - s2): a clear winner may sit lower, a near-tie must sit higher (round 3, chosen on DEV)
   wText: 0.1, ocrMargin: 0.1,   // OCR tie-break: only when ocr is injected and a kept sleeve's winner is within ocrMargin of the runner-up, each top-k score
                                 // gains wText * textSim(cover text, artist + album). NOT tuned: the offline DEV harness wires no OCR.
   rerankInsets: Object.freeze([]), rerankMargin: 0.1, maxRerank: 4,   // multi-crop rerank: up to maxRerank near-tie candidates (margin < rerankMargin) are re-embedded at
                                 // these extra insets and their averaged embedding re-searched (off when empty; chosen on DEV)
-  unknownMargin: 0,        // a kept sleeve whose winner is this close to the runner-up is reported 'unknown' (its suggestions are still offered)
+  unknownMargin: 0.05,     // a kept sleeve whose winner is this close to the runner-up is reported 'unknown' (its suggestions are still offered)
   overlapIoU: 0.3,         // two kept sleeves may overlap less than this (stacks overlap a little)
   sameIdIoU: 0.12,         // two candidates with the SAME top-1 album and any real overlap are one sleeve
   unknownMinLook: 0.6, unknownMinScore: 0.7, maxUnknown: 3,   // a below-threshold quad this "sleeve-like" (finder appearance + score) is offered as an unknown album
@@ -59,7 +60,7 @@ export function statusOf(s, cfg = RECOGNIZER_DEFAULTS) { if (s.s1 - s.s2 < cfg.u
 /** Pure: which embedded candidates become known-album sleeves (kept) and which strong-looking quads become unknown-album sleeves.
  * scored: [{...pre item, top:[{i,score}], s1, s2}]. Exported so the offline tuner replays exactly this code. */
 export function decideSleeves(pre, scored, cfg = RECOGNIZER_DEFAULTS) {
-  const kept = [], acc = (x) => x.s1 + cfg.wMargin * (x.s1 - x.s2);
+  const kept = [], acc = (x) => (x.s1 < cfg.tFloor ? -Infinity : x.s1 + cfg.wMargin * (x.s1 - x.s2));
   for (const s of scored.filter((x) => acc(x) >= cfg.tAccept).sort((a, b) => acc(b) - acc(a))) {
     const dup = kept.some((k) => { const iou = quadIoU(s.c.quad, k.c.quad, 4); return iou >= cfg.overlapIoU || (iou >= cfg.sameIdIoU && k.top[0].i === s.top[0].i); });
     if (!dup) kept.push(s);
