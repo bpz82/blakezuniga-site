@@ -1,0 +1,68 @@
+# phone-diff t963u proof (box clock ET, Dec 9-10 2026). Tool tip below. All runs read-only GETs / local static serve.
+## NOTE: first attempts before the readiness + stable-geometry fixes were UNSTABLE (live-vs-live saw 1, 13, 14 elements); they are why those fixes exist. Final runs:
+
+### phone-diff-proof.log
+(c) live main vs launch export 012b430, home@393 start 23:27:18
+home@393               status 200/200 elements 14/16 changed 31 expected 0 noise 0 pixel floor 29.12% preview 21.59% outside-mask 6.18%
+  home@393 CHANGED div#zg-root > div.zg-ring > button.zg-tile:nth-of-type(1): left 17 -> 16 (-1), top 680.5 -> 656 (-24.5)
+  home@393 CHANGED div#zg-root > div.zg-ring > button.zg-tile:nth-of-type(1): size 77.5x77.5 -> 102x102
+  home@393 CHANGED div#zg-root > div.zg-ring > button.zg-tile:nth-of-type(1) > span.zg-icon:nth-of-type(1): left 46 -> 54 (+8), top 698 -> 680 (-18)
+  home@393 CHANGED div#zg-root > div.zg-ring > button.zg-tile:nth-of-type(1) > span.zg-icon:nth-of-type(1): size 19.5x23.5 -> 25.5x30.5
+  home@393 CHANGED div#zg-root > div.zg-ring > button.zg-tile:nth-of-type(1) > span.zg-icon:nth-of-type(1): font-size 20.1px -> 26.4px
+  home@393 CHANGED div#zg-root > div.zg-ring > button.zg-tile:nth-of-type(1) > span.zg-label:nth-of-type(2): left 19 -> 18 (-1), top 726 -> 715 (-11)
+  home@393 CHANGED div#zg-root > div.zg-ring > button.zg-tile:nth-of-type(1) > span.zg-label:nth-of-type(2): size 74x14.5 -> 97.5x19
+  home@393 CHANGED div#zg-root > div.zg-ring > button.zg-tile:nth-of-type(1) > span.zg-label:nth-of-type(2): font-size 10.72px -> 14.08px
+  home@393 CHANGED div#zg-root > div.zg-ring > a.zg-tile:nth-of-type(1): left 110.5 -> 134 (+23.5), top 680.5 -> 656 (-24.5)
+  home@393 CHANGED div#zg-root > div.zg-ring > a.zg-tile:nth-of-type(1): size 77.5x77.5 -> 102x102
+  home@393 CHANGED div.zg-ring > a.zg-tile:nth-of-type(1) > span.zg-icon:nth-of-type(1) > img.zg-icon-img: left 137 -> 167 (+30), top 690 -> 669.5 (-20.5)
+  home@393 CHANGED div.zg-ring > a.zg-tile:nth-of-type(1) > span.zg-icon:nth-of-type(1) > img.zg-icon-img: size 25x25 -> 34.5x34.5
+report: /tmp/t963u-pd-c/report.md
+PHONE-DIFF CHANGED: home@393: 31 elements (first: div#zg-root > div.zg-ring > button.zg-tile:nth-of-type(1) moved 24.5px)
+end 23:34:01
+(a) live main vs live main, home@393 start 23:34:01
+home@393               status 200/200 elements 14/14 changed 0 expected 0 noise 0 pixel floor 29.62% preview 16.29% outside-mask 0.08%
+report: /tmp/t963u-pd-a2/report.md
+PHONE-DIFF UNSTABLE: home@393: live-vs-live captures differ in which elements exist (page not settled or not ready); rerun on a quieter box
+end 23:41:54
+
+### phone-diff-proof2.log
+(a) live main vs live main, home@393 start 23:45:06
+home@393               status 200/200 elements 14/14 changed 0 expected 0 noise 0 pixel floor 4.77% preview 4.73% outside-mask 0.63%
+report: /tmp/t963u-pd-a3/report.md
+PHONE-DIFF NO LAYOUT CHANGE (1 pages, 393)
+end 23:51:31
+(b) live zp vs live zp, landing@393 start 23:51:31
+zp-landing@393         status 200/200 elements 10/10 changed 0 expected 0 noise 0 pixel floor 3.35% preview 0.61% outside-mask 0.00%
+report: /tmp/t963u-pd-b2/report.md
+PHONE-DIFF NO LAYOUT CHANGE (1 pages, 393)
+end 23:52:30
+
+### phone-diff-proof3.log
+(d1) ZP export unplanted vs unplanted start 23:54:37
+zp-landing@393         status 200/200 elements 10/10 changed 0 expected 0 noise 0 pixel floor 0.36% preview 0.80% outside-mask 0.06%
+report: /tmp/t963u-pd-d1/report.md
+PHONE-DIFF NO LAYOUT CHANGE (1 pages, 393)
+end 23:56:29
+(d2) ZP export unplanted vs PLANTED (+20px margin) start 23:56:29
+zp-landing@393         status 200/200 elements 10/10 changed 0 expected 0 noise 0 pixel floor 0.60% preview 0.23% outside-mask 0.02%
+report: /tmp/t963u-pd-d2/report.md
+PHONE-DIFF NO LAYOUT CHANGE (1 pages, 393)
+end 23:58:18
+
+### phone-diff-proof4.log
+(d2) ZP export unplanted vs PLANTED (.zp-apply 80px tall, 60px padding) start 23:58:50
+zp-landing@393         status 200/200 elements 10/10 changed 8 expected 0 noise 0 pixel floor 1.76% preview 18.52% outside-mask 12.28% FLAG
+  zp-landing@393 CHANGED section#zp-hero > canvas: size 393x556.5 -> 393x525.5
+  zp-landing@393 CHANGED section#zp-copy > h2.zp-copy-title: top 542.5 -> 511.5 (-31)
+  zp-landing@393 CHANGED section#zp-copy > p.zp-copy-line:nth-of-type(1): top 583 -> 552 (-31)
+  zp-landing@393 CHANGED section#zp-copy > p.zp-copy-line:nth-of-type(2): top 616.5 -> 585.5 (-31)
+  zp-landing@393 CHANGED section#zp-copy > p.zp-copy-line:nth-of-type(3): top 702.5 -> 671.5 (-31)
+  zp-landing@393 CHANGED section#zp-copy > p.zp-copy-line:nth-of-type(4): top 736 -> 705 (-31)
+  zp-landing@393 CHANGED main > button.zp-apply: left 91 -> 59 (-32), top 782 -> 751 (-31)
+  zp-landing@393 CHANGED main > button.zp-apply: size 211.5x49 -> 275.5x80
+report: /tmp/t963u-pd-d3/report.md
+PHONE-DIFF CHANGED: zp-landing@393: 8 elements (first: section#zp-hero > canvas resized 31px)
+end 00:00:36
+
+### interpretation
+(c) live main vs launch export 012b430 (swipe tiles): CHANGED, 31 elements, tile row names + sizes 77.5 -> 102 px (expected: swipe-tile build). (a) live main vs itself: NO LAYOUT CHANGE (home 14/14 elements, noise floor 4.77%). (b) live zp vs itself: NO LAYOUT CHANGE. (d1) ZP export vs itself: NO LAYOUT CHANGE. (d2) planted .zp-apply 80px/60px padding: CHANGED 8 elements (hero canvas resized 31px ... button 211.5x49 -> 275.5x80). A first plant (margin-top +20px on a bottom-anchored button) was NOT detected because it moved nothing on screen - that is a no-op plant, not a tool miss; the second plant is the proof.

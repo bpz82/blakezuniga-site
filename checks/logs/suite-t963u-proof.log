@@ -1,0 +1,67 @@
+# suite.mjs proof (t963u). Box clock ET Dec 9-10 2026. Read-only GETs only.
+## plants (script: checks/logs/suite-t963u-plants.sh)
+## 1. red + SKIP + ghost + retired + unregistered in one repo
+$ node tools/suite.mjs --tree /tmp/t963u-mini --no-target
+retired (not gating, 1): proof-e-old
+WARN UNREGISTERED (1, not red; Blake decides which gate): proof-z-unregistered
+RED ghost: registered proof-d-ghost has no checks/proof-d-ghost.mjs
+FAIL proof-b-red (node, exit 1, 0 s) [run1 FAIL/1, rerun FAIL/1]: FAIL x row
+SKIP proof-c-skip (node, exit 0, 0 s): SKIP proof-c-skip (data absent)
+deploy-match: not checked (no --target)
+SUITE RED 1/4 (0.1 s) line=master@60bfe61 FAIL: proof-b-red SKIP: proof-c-skip GHOST: proof-d-ghost
+EXIT=1
+
+## 2. only the good check; target serves the same bytes
+retired (not gating, 1): proof-e-old
+deploy-match: 1/1 served files byte-identical to http://localhost:41901
+SUITE GREEN 1/1 (0.1 s) line=master@42e0753
+EXIT=0
+
+## 3. target serves a changed index.html
+retired (not gating, 1): proof-e-old
+RED DEPLOY MISMATCH index.html: http://localhost:41902/ -> 200 but sha256 ea653aa008fe != export 251aa9789397 (17 vs 17 bytes)
+deploy-match: 0/1 served files byte-identical to http://localhost:41902
+SUITE RED 1/1 (0.1 s) line=master@42e0753 DEPLOY MISMATCH: 1 path(s)
+EXIT=1
+
+## 4. no --target and no --no-target
+retired (not gating, 1): proof-e-old
+deploy-match: not checked (no --target)
+SUITE GREEN* 1/1 (0.0 s) line=master@42e0753 NOT ACCEPTED: pass --target <url> (or --no-target to accept GREEN*)
+EXIT=1
+
+## real runs, output of tools/suite.mjs (full logs in /workspace/website/checks-algorithm-t963u/rebuild/suites/*.log)
+
+### zp-live
+start 23:06:16
+FAIL t479u-vv-seo (node, exit 1, 0.3 s) [run1 FAIL/1, rerun FAIL/1]: FAIL f. harness.js byte-identical to the t564u baseline (t677u SF-7: or exactly 5689f16 + the shared/signals.js import + the one fallback hunk; t640u predicates: + optionally exactly the widthOnlyPhone import + 3 call hunks)
+FAIL t495u-bz-seo-ai (node, exit 1, 0.3 s) [run1 FAIL/1, rerun FAIL/1]: FAIL D. index.html identical to baseline outside JSON-LD except: -.seo-copy CSS line, -.seo-copy div, +alternate link
+FAIL t640u-device-one-source (browser, exit 1, 164.4 s) [run1 FAIL/1, rerun FAIL/1]: PASS (E) drift "hasTouchPoints wrapped in try/catch (throw behaviour changed)" is caught: 4 mismatch(es), e.g. navigator (none): hasTouchPoints v:false but old throws ReferenceError
+ENV t640u-orbit-direction (browser, exit null, 600.2 s) [run1 ENV/null, rerun ENV/null]: timeout 600 s
+FAIL t640u-orbit-shared (browser, exit 1, 245.2 s) [run1 FAIL/1, rerun FAIL/1]: FAIL (C) browser run: page.screenshot: Timeout 30000ms exceeded.
+ENV t640u-zp-adopts-shared (browser, exit null, 600.2 s) [run1 ENV/null, rerun ENV/null]: timeout 600 s
+SKIP t770u-zp-chat-sage (browser, exit 0, 14.9 s): SKIP (e) Sage reference leak scan (reference file absent)
+deploy-match: 650 path(s) redirect to another host (not served by this deploy; not red), e.g. amp-chrome.css, amp13/amp-hook.js, 404.html, amp-transit.css, amp13/amp-walk.js
+deploy-match: 39 path(s) answer 401/403 (member-only; bytes not readable anonymously, not compared), e.g. zp-member/notes/app/covers/atomic-habits.jpg, zp-member/notes/app/covers/38-letters-from-rockefeller-to-his-son.jpg, zp-member/notes/app/covers/atlas-shrugged.jpg, zp-member/mock-checkout/index.
+deploy-match: served-from /workspace/zp-chat-private/zp-prod-stage-t952u/site: 0/788 files differ from the git export (staging step)
+deploy-match: 99/99 served files byte-identical to https://zp.blakezuniga.com
+SUITE RED 48/55 (3746.8 s) line=preview-zp-backbtn-t952u@39fcbcb FAIL: t495u-bz-seo-ai, t479u-vv-seo, t640u-device-one-source, t640u-orbit-shared ENV: t640u-orbit-direction, t640u-zp-adopts-shared SKIP: t770u-zp-chat-sage
+EXIT=1 end 00:08:43
+
+### main-live
+start 00:08:43
+deploy-match: 682/682 served files byte-identical to https://blakezuniga.com
+SUITE GREEN 18/18 (7.6 s) line=preview-zp-tile-flip-t926u@1fb18eb
+EXIT=0 end 00:08:51
+
+### vv
+start 00:08:51
+FAIL t479u-vv-seo (node, exit 1, 0.3 s) [run1 FAIL/1, rerun FAIL/1]: FAIL f. vinyl-vault.js identical to baseline except comments, alt assignments and the helper block
+FAIL t495u-bz-seo-ai (node, exit 1, 0.2 s) [run1 FAIL/1, rerun FAIL/1]: FAIL D. apps/vinyl-vault/vinyl-vault.js byte-identical to baseline
+FAIL t802u-vv-remove-three (node, exit 1, 0.1 s) [run1 FAIL/1, rerun FAIL/1]: t802u-vv-remove-three: FAIL (1 of 188 assertions)
+deploy-match: not checked (no --target)
+SUITE RED 21/24 (6.0 s) line=preview-vv-community-p1@8ccc8a6 FAIL: t802u-vv-remove-three, t495u-bz-seo-ai, t479u-vv-seo
+EXIT=1 end 00:08:57
+
+### slide-launch
+start 00:08:57
