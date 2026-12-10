@@ -1,17 +1,18 @@
 /*
  * shared/zp-back-home.js (t952u, Blake 7:57 PM ET Dec 9 2026: "put a small back button in the top left corner of ZP ... that way we can get back to the home page").
  * THE ONE small "back to blakezuniga.com" button on every Zuniga Philosophy visitor page. Mounted by one line per page (landing zp-landing.js, the
- * success + notes pages via zp-member/zp-member.js, the chat page's inline module); no page owns markup or CSS for it.
- *   mount(doc = document)  adds ONE <a class="zp-back-home" href=ZP_ROUTES.mainOrigin + '/'> (same tab, a real link, so it works for someone who lands on
+ * success + notes pages via the members page script, the chat page's inline module); no page owns markup or CSS for it.
+ *   mountBackHome(doc = document)  adds ONE <a class="zp-back-home" href=MAIN_ORIGIN + '/'> (same tab, a real link, so it works for someone who lands on
  *                          ZP directly; not history.back) and injects <style id="zp-back-home-style"> once. Idempotent, never throws; no document -> null.
- * The main-site URL is ZP_ROUTES.mainOrigin (shared/zp-routes.js, its one owner); it is imported, never retyped. zp-routes.js is DOM-free and pulls only
- * zp-home.js / zp-origin.js, and this file is loaded only by ZP pages, so the main page's static closure never sees it.
+ * The main-site URL is MAIN_ORIGIN (shared/zp-main-origin.js, its one owner; ZP_ROUTES.mainOrigin reads the same constant); it is imported, never retyped.
+ * It is NOT read from shared/zp-routes.js: that would put the whole ZP route table (member and pay paths) into the public cover's static closure.
+ * The export is named mountBackHome (not mount) so each page's one mount line stays distinct from the page's own mount(...) call (chat) and 'mount(document)' (landing).
  * Look: only var(--zp-*) tokens (shared/zp-theme.js), styled like the quiet top-right "Sign in" (.zps-cover-btn in shared/zp-signin-form.js):
  * transparent, muted ink, stronger on hover, focus-visible outline. Fixed top-left, 44x44 tap target, safe-area aware (every ZP page has viewport-fit=cover).
  * Room (the only layout nudges, scoped here, narrow screens only where the button would otherwise sit on content): the notes header, the success mark,
  * the chat header. A modal <dialog> is in the top layer, so it always sits above the button.
  */
-import { ZP_ROUTES } from './zp-routes.js';
+import { MAIN_ORIGIN } from './zp-main-origin.js';
 
 const COPY = Object.freeze({ label: 'Back to blakezuniga.com' });
 const STYLE_ID = 'zp-back-home-style';
@@ -30,7 +31,7 @@ body[data-page="notes"] .zp-head{padding-left:max(18px, calc(env(safe-area-inset
 body.zpc-page .zpc-head{padding-left:max(0px, calc(env(safe-area-inset-left) + ${CLEAR} - var(--zpc-pad, 0px)));}`;
 }
 
-export function mount(doc = typeof document === 'undefined' ? null : document) {
+export function mountBackHome(doc = typeof document === 'undefined' ? null : document) {
   try {
     if (!doc || !doc.head || !doc.body) return null;
     const had = doc.querySelector('a.' + CLASS);

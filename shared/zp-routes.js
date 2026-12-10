@@ -14,11 +14,12 @@
  * Reader: functions/_middleware.js (the Pages adapter) only. widgets.js must NOT import this file (it would pull the table into the main page).
  */
 import { ZP_HOME } from './zp-home.js';
+import { MAIN_ORIGIN } from './zp-main-origin.js';   // t952u: the main origin has one typist (the back button reads it without loading this table)
 
 const zpHostname = new URL(ZP_HOME.origin).hostname;   // the host is read, never retyped
 
 export const ZP_ROUTES = Object.freeze({
-  mainOrigin: 'https://blakezuniga.com', // redirect target for every non-ZP path; the one typed copy in this module family (also listed in the pay return-origin list)
+  mainOrigin: MAIN_ORIGIN, // redirect target for every non-ZP path; typed once, in shared/zp-main-origin.js (also listed in the pay return-origin list)
   exact: Object.freeze([
     '/zuniga-philosophy',     // clean URL without the slash: Pages answers 308 to the landing directory
     '/zp-chat',               // same, for the chat page (zp-chat/index.html)

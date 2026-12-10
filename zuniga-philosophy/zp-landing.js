@@ -27,8 +27,8 @@ import('../shared/zp-apply-form.js').then((A) => A.mount(document)).catch((e) =>
 // it opens the email + password form as a pop-in sheet. A failed import just means no button.
 import('../shared/zp-signin-form.js').then((S) => S.mountCover(document)).catch((e) => console.warn('[zp] sign-in unavailable:', e && e.message ? e.message : e));
 
-// t952u back button (shared/zp-back-home.js): the one mount line. A small chevron fixed top-left linking to blakezuniga.com; it moves no cover element. A failed import just means no button.
-import('../shared/zp-back-home.js').then((B) => B.mount(document)).catch((e) => console.warn('[zp] back button unavailable:', e && e.message ? e.message : e));
+// t952u back button (shared/zp-back-home.js): one mount line, fixed top-left, moves no cover element; a failed import = no button.
+import('../shared/zp-back-home.js').then((B) => B.mountBackHome(document)).catch((e) => console.warn('[zp] back button unavailable:', e && e.message ? e.message : e));
 
 const LOAD_TIMEOUT_MS = 12000;
 const FONT_WAIT_MS = 2500; // first frame waits this long for the title font
