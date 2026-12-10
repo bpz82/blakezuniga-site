@@ -149,3 +149,6 @@ T857U_TAGS.removed.push(...T965U_TAGS.removed); T857U_TAGS.added.push(...T965U_T
 // layout/doc.js is not itself pinned by any check (no allowed hunks needed); the only first-paint delta is its one import specifier. amp13/* is not first paint (amp.js / amp.skin.js / shared/skin.js add no first-paint ref).
 export const T965U_B2_REFS = { removed: [], added: ["layout/doc.js:import:../shared/assets.js"] };
 T857U_T926U_REFS.removed.push(...T965U_B2_REFS.removed); T857U_T926U_REFS.added.push(...T965U_B2_REFS.added);
+
+// t965u VV (WB-65, the Vinyl Vault tile link; goes live only with Blake's yes + the vault CNAME): exact widgets.js hunk, same strictness.
+T845U['widgets.js'].push(["    iconSrc: 'apps/vinyl-vault/icon.svg',\n    panel: 'full',", "    iconSrc: 'apps/vinyl-vault/icon.svg',\n    href: 'https://vault.blakezuniga.com/',   // WB-65: the tile opens the hosted vault\n    sameTab: true,   // same tab, like the ZP tile (t926u)\n    panel: 'full',"]);

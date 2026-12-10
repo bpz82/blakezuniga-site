@@ -259,6 +259,8 @@ function vinylVaultWidget() {
     title: 'Vinyl Vault',
     icon: '◉',
     iconSrc: 'apps/vinyl-vault/icon.svg',
+    href: 'https://vault.blakezuniga.com/',   // WB-65: the tile opens the hosted vault
+    sameTab: true,   // same tab, like the ZP tile (t926u)
     panel: 'full',
     async mount(el, api) {
       gone = false;
