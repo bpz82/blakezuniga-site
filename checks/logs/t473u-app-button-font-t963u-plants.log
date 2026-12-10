@@ -1,0 +1,28 @@
+
+=== ROUND 2 (R1/PREV = the version in HEAD before round 2: for t468u the round-1 conversion; for t473u the launch original, because the round-1 t473u conversion was dropped by the rebase; NEW = round-2 file) ===
+plant-1: R1/PREV FAIL(exit 1) [FAIL phone tile size formula still vw * 0.225, clamp 56..100 | FAIL (1)]  ||  NEW FAIL(exit 1) [FAIL sweep 2653 widths (every integer 100..2600 + 0.05 steps 596..604) through harness.js: tier switches exactly at 600, size = clamp(round(vw*coef)), monotonic inside a tier, side margin 16 / 24 | FAIL (1)]
+   (harness.js: phone coefficient 0.225 -> 0.2251 (no anchor width moves; 331 px 74 -> 75))
+plant-2: R1/PREV FAIL(exit 1) [FAIL desktop tile size formula still vw * 0.168, clamp 106..129 | FAIL (1)]  ||  NEW FAIL(exit 1) [FAIL sweep 2653 widths (every integer 100..2600 + 0.05 steps 596..604) through harness.js: tier switches exactly at 600, size = clamp(round(vw*coef)), monotonic inside a tier, side margin 16 / 24 | FAIL (1)]
+   (harness.js: desktop coefficient 0.168 -> 0.1681 (735 px 123 -> 124))
+plant-3: R1/PREV FAIL(exit 1) [FAIL phone breakpoint still vw < 600 (t640u predicates: or widthOnlyPhone(vw) from shared/device.js, body exactly `return vw < 600;`, evaluated equal to vw < 600, and never shadowed) | FAIL (1)]  ||  NEW FAIL(exit 1) [FAIL sweep 2653 widths (every integer 100..2600 + 0.05 steps 596..604) through harness.js: tier switches exactly at 600, size = clamp(round(vw*coef)), monotonic inside a tier, side margin 16 / 24 | FAIL (1)]
+   (harness.js: harness.js local phone cutoff 599.75 (size tier) instead of the shared 600)
+plant-4: R1/PREV FAIL(exit 1) [FAIL phone breakpoint still vw < 600 (t640u predicates: or widthOnlyPhone(vw) from shared/device.js, body exactly `return vw < 600;`, evaluated equal to vw < 600, and never shadowed) | FAIL (1)]  ||  NEW FAIL(exit 1) [FAIL sweep 2653 widths (every integer 100..2600 + 0.05 steps 596..604) through harness.js: tier switches exactly at 600, size = clamp(round(vw*coef)), monotonic inside a tier, side margin 16 / 24 | FAIL (1)]
+   (harness.js: harness.js side-margin cutoff 599.75)
+plant-5: R1/PREV FAIL(exit 1) [FAIL phone breakpoint still vw < 600 (t640u predicates: or widthOnlyPhone(vw) from shared/device.js, body exactly `return vw < 600;`, evaluated equal to vw < 600, and never shadowed) | FAIL (1)]  ||  NEW FAIL(exit 1) [FAIL sweep 2653 widths (every integer 100..2600 + 0.05 steps 596..604) through harness.js: tier switches exactly at 600, size = clamp(round(vw*coef)), monotonic inside a tier, side margin 16 / 24 | FAIL (1)]
+   (harness.js: phone side margin 16 -> 17)
+plant-6: R1/PREV FAIL(exit 1) [FAIL phone tile size formula still vw * 0.225, clamp 56..100 | FAIL (1)]  ||  NEW FAIL(exit 1) [FAIL tile size at 17 anchor widths (56..100 below 600, 106..129 from 600) = 200:56 240:56 320:72 360:81 393:88 430:97 445:100 599:100 599.5:100 600:106 601:106 630:106 700:118 768:129 1024:129 1280:129 1920:129 | FAIL sw]
+   (harness.js: phone floor 56 -> 50 (only below 249 px))
+plant-7: R1/PREV FAIL(exit 1) [FAIL desktop tile size formula still vw * 0.168, clamp 106..129 | FAIL (1)]  ||  NEW FAIL(exit 1) [FAIL tile size at 17 anchor widths (56..100 below 600, 106..129 from 600) = 200:56 240:56 320:72 360:81 393:88 430:97 445:100 599:100 599.5:100 600:106 601:106 630:106 700:118 768:129 1024:129 1280:129 1920:129 | FAIL sw]
+   (harness.js: desktop cap 129 -> 130)
+plant-8: R1/PREV FAIL(exit 1) [FAIL phone breakpoint still vw < 600 (t640u predicates: or widthOnlyPhone(vw) from shared/device.js, body exactly `return vw < 600;`, evaluated equal to vw < 600, and never shadowed) | FAIL (1)]  ||  NEW FAIL(exit 1) [FAIL shared/device.js widthOnlyPhone(vw) === (vw < 600) on every integer -10..10000, every 0.01 up to 3000, NaN, +-Infinity (first miss at 2601) | FAIL (1)]
+   (shared/device.js: widthOnlyPhone exception at 2601)
+plant-9: R1/PREV FAIL(exit 1) [FAIL phone breakpoint still vw < 600 (t640u predicates: or widthOnlyPhone(vw) from shared/device.js, body exactly `return vw < 600;`, evaluated equal to vw < 600, and never shadowed) | FAIL (1)]  ||  NEW FAIL(exit 1) [FAIL shared/device.js widthOnlyPhone(vw) === (vw < 600) on every integer -10..10000, every 0.01 up to 3000, NaN, +-Infinity (first miss at 599.75) | FAIL sweep 2653 widths (every integer 100..2600 + 0.05 steps 596..604) ]
+   (shared/device.js: widthOnlyPhone cutoff 599.75)
+plant-10: R1/PREV FAIL(exit 1) [FAIL desktop 700: tile size 118px, label font-size 11.80px >= 16px | FAIL desktop 1280: tile size 129px, label font-size 12.90px >= 16px]  ||  NEW FAIL(exit 1) [FAIL desktop 700: tile size 118px, label font-size 11.80px >= 16px | FAIL desktop 1280: tile size 129px, label font-size 12.90px >= 16px]
+   (harness.css: label font-size shrunk below the 14 px phone minimum)
+plant-11: R1/PREV FAIL(exit 1) [FAIL widgets.js still has "Vinyl Vault" | FAIL (1)]  ||  NEW FAIL(exit 1) [FAIL widgets.js still has "Vinyl Vault" | FAIL (1)]
+   (widgets.js: Vinyl Vault title changed)
+plant-12: R1/PREV FAIL(exit 1) [FAIL phone breakpoint still vw < 600 (t640u predicates: or widthOnlyPhone(vw) from shared/device.js, body exactly `return vw < 600;`, evaluated equal to vw < 600, and never shadowed) | FAIL (1)]  ||  NEW PASS
+   (shared/device.js: HARMLESS comment after widthOnlyPhone body)
+plant-13: R1/PREV PASS  ||  NEW PASS
+   (harness.js: HARMLESS whitespace in the phone formula)

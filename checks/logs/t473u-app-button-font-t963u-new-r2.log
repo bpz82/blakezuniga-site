@@ -1,0 +1,26 @@
+ok   .zg-label uses var(--zg-font-title)
+ok   --zg-font-title is Zuniga Mission
+ok   real harness.js boots on the stub DOM and builds the row
+ok   tile size at 17 anchor widths (56..100 below 600, 106..129 from 600) = 200:56 240:56 320:72 360:81 393:88 430:97 445:100 599:100 599.5:100 600:106 601:106 630:106 700:118 768:129 1024:129 1280:129 1920:129
+ok   phone breakpoint at 600: width 599 / 599.5 use the phone size (<= 100), 600 / 601 the desktop size (>= 106)
+ok   shared/device.js widthOnlyPhone(vw) === (vw < 600) on every integer -10..10000, every 0.01 up to 3000, NaN, +-Infinity
+ok   sweep 2653 widths (every integer 100..2600 + 0.05 steps 596..604) through harness.js: tier switches exactly at 600, size = clamp(round(vw*coef)), monotonic inside a tier, side margin 16 / 24
+ok   parsed desktop .zg-label font-size: calc(var(--zg-size) * 0.16)
+ok   parsed phone .zg-label font-size: calc(var(--zg-size) * 0.16)
+ok   phone 393: tile size 88px, label font-size 14.08px >= 14px
+ok   phone 393: "Contact" fits in 84.3px at 14.08px (longest word, wrap at spaces ok)
+ok   phone 393: "Collaborative Projects" fits in 84.3px at 14.08px (longest word, wrap at spaces ok)
+ok   phone 393: "Vinyl Vault" fits in 84.3px at 14.08px (longest word, wrap at spaces ok)
+ok   desktop 700: tile size 118px, label font-size 18.88px >= 16px
+ok   desktop 700: "Contact" fits in 113.7px at 18.88px (longest word, wrap at spaces ok)
+ok   desktop 700: "Collaborative Projects" fits in 113.7px at 18.88px (longest word, wrap at spaces ok)
+ok   desktop 700: "Vinyl Vault" fits in 113.7px at 18.88px (longest word, wrap at spaces ok)
+ok   desktop 1280: tile size 129px, label font-size 20.64px >= 16px
+ok   desktop 1280: "Contact" fits in 124.5px at 20.64px (longest word, wrap at spaces ok)
+ok   desktop 1280: "Collaborative Projects" fits in 124.5px at 20.64px (longest word, wrap at spaces ok)
+ok   desktop 1280: "Vinyl Vault" fits in 124.5px at 20.64px (longest word, wrap at spaces ok)
+ok   widgets.js still has "Contact"
+ok   widgets.js still has "Collaborative Projects"
+ok   widgets.js still has "Vinyl Vault"
+PASS
+EXIT 0

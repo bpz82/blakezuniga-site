@@ -6,6 +6,7 @@
 // world-pose and zgWordTick assertions unchanged; t470u log pair: checks/logs/t457u-title-amp-world-t470u-before.log (FAIL on
 // 1d248ab) / -t470u-after.log (PASS)). (2) index.html's zgWordTick must hand the word tick mode 'walk' while body[data-mode] is 'amp' (the
 // page's own `mode` stays 'show' there, which made the word re-fit to the amp camera frustum), and leave show / walk unchanged.
+// t963u MEASUREMENT CHANGE: retired t452u-title-amp-size show-mode fov rows (fov 38/72/95, ratio vs home = 1) -> section (1b) below.
 // Exits nonzero on fail. Runs: Node (no browser). Runtime < 1 s.
 // Evidence (new check: FAIL before the fix, PASS after):
 //   before fix (98e4c8c): checks/logs/t457u-title-amp-world-before.log -> FAIL (exit 1)
@@ -37,6 +38,21 @@ for (const fov of [38, 72, 95]) {
   report(calls.length === 0, `place() mode amp fov ${fov}: mesh untouched (calls: ${calls.join(',') || 'none'})`);
   // t470u MEASUREMENT CHANGE: was `renderOrder === 1000` ("drawn on top like walk"); on top let the title show through the amp.
   report(mesh.renderOrder !== 1000, `place() mode amp fov ${fov}: depth-tested, not on top (renderOrder ${mesh.renderOrder}, not 1000; t470u)`);
+}
+
+// (1b) t963u MEASUREMENT CHANGE: folded from the retired t452u-title-amp-size (its 3 still-valid show-mode rows). The title's saved
+// scale is tuned for home fov 38; in show mode place() must scale by tan(fov/2)/tan(19deg) so the ON-SCREEN size matches home at any fov.
+const sizeShow = (fov) => {
+  body.dataset.mode = 'show';
+  const mesh = { scale: { x: 1, setScalar(v) { this.x = v; } }, position: { set() {} }, quaternion: { copy() {} },
+    material: null, renderOrder: 0, rotateZ() {}, updateMatrixWorld() {}, getObjectByName: () => null };
+  place(mesh, { fov, aspect: 1.5, position: { x: 0, y: 0, z: 0 }, quaternion: { x: 0, y: 0, z: 0, w: 1 } }, { cx: 0.1, cy: 0.2, s: 3.7, rz: 0, depth: 420 });
+  return mesh.scale.x / (2 * 420 * Math.tan(fov * Math.PI / 360)); // on-screen height fraction
+};
+const homeShow = sizeShow(38);
+for (const fov of [38, 72, 95]) {
+  const r = sizeShow(fov) / homeShow;
+  report(Math.abs(r - 1) <= 0.01, `place() mode show fov ${fov}: on-screen size ratio vs home = ${r.toFixed(4)} (want 1 +-1%; t452u fold)`);
 }
 
 // (2) index.html zgWordTick: amp -> walk for the word tick
