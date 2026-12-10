@@ -1,0 +1,29 @@
+ok   can read live-main records.json from git 589a2eb
+ok   records.json is a list of 111 records — 111
+ok   records equal live main 589a2eb minus 081/102/111 (same order, deep-equal), then id 114 last
+ok   t802u: removed ids 081, 102, 111 and their artist+album are absent from records.json
+ok   record 114 exists
+ok   artist is The Edgar Winter Group — "The Edgar Winter Group"
+ok   album is They Only Come Out at Night — "They Only Come Out at Night"
+ok   year is 1972 (integer) — 1972
+ok   cover path is the 114 slug — covers/114-the-edgar-winter-group-they-only-come-out-at-night.jpg
+ok   source is itunes (same as most vault covers) — itunes
+ok   copyText uses an em dash — "The Edgar Winter Group — They Only Come Out at Night"
+ok   spotify album URL is the verified album (not a search) — https://open.spotify.com/album/4CNEJF5wYGqhOYEKq8ciu8
+ok   apple album URL is the verified US album (not a search) — https://music.apple.com/us/album/they-only-come-out-at-night/157273658
+ok   youtube URL is the official album playlist (OLAK, not a search) — https://www.youtube.com/playlist?list=OLAK5uy_leM-T4nw999Gqj6jciZkx2QSkC_JvTSWE
+ok   tracks are the 10 verified titles, ending with Frankenstein — Hangin' Around | When It Comes | Alta Mira | Free Ride | Undercover Man | Round & Round | Rock 'N' Roll Boogie Woogie Blues | Autumn | We All Had a Real Good Time | Frankenstein
+ok   each track has verified Apple and Spotify deep links
+ok   Frankenstein is on the track list (the reason Blake named this record)
+ok   cover file exists under apps/vinyl-vault/covers/ — 108475 B
+ok   cover is a JPEG
+ok   cover is 600×600 (same size as the rest of the vault) — 600x600
+ok   film grain is still a CSS overlay (GRAIN_URL / grain.png), not baked into covers
+ok   collection.jsonld collectionSize is 111 — 111
+ok   collection.jsonld includes They Only Come Out at Night by The Edgar Winter Group
+ok   collection.jsonld MusicAlbum count is 111 — 111
+ok   sitemap.xml lists the new cover loc
+ok   llms.txt says the collection has 111 albums
+ok   index.html tiny Collection node has collectionSize 111
+PASS t545u-vv-edgar-winter
+EXIT 0

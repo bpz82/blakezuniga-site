@@ -1,0 +1,53 @@
+# t545u-vv-edgar-winter plants (new = checks/t545u-vv-edgar-winter.mjs, old = /tmp/t963u-old-t545u-vv-edgar-winter.mjs); 2026-12-10T03:48:41.431Z
+REAL CODE: OLD exit 0  NEW exit 0
+plant 1 [BEHAVIOR] Frankenstein removed from record 114 track list
+   change: replace in apps/vinyl-vault/records.json:       "We All Had a Real Good Time",\n      "Franke ->       "We All Had a Real Good Time"\n    ],
+   dir: /tmp/t963u-m1-t545u-vv-edgar-winter-plant-1r
+   OLD exit 1 FAIL tracks are the 10 verified titles, ending with Frankenstein — Hangin' Around | When It Comes | Alta Mira | Free Ride | Undercover Man | Round & Round | Roc // FAIL Frankenstein is on the track list (the reason Blake named this record) // FAIL t545u-vv-edgar-winter (2 failing)
+   NEW exit 1 FAIL tracks are the 10 verified titles, ending with Frankenstein — Hangin' Around | When It Comes | Alta Mira | Free Ride | Undercover Man | Round & Round | Roc // FAIL Frankenstein is on the track list (the reason Blake named this record) // FAIL t545u-vv-edgar-winter (2 failing)  => as required
+plant 2 [BEHAVIOR] index.html Collection node collectionSize 111 -> 110
+   change: replace in index.html: "collectionSize":111 -> "collectionSize":110
+   dir: /tmp/t963u-m1-t545u-vv-edgar-winter-plant-2r
+   OLD exit 1 FAIL index.html tiny Collection node has collectionSize 111 // FAIL t545u-vv-edgar-winter (1 failing)
+   NEW exit 1 FAIL index.html tiny Collection node (parsed JSON-LD) has collectionSize = records.length, creator #blake, no inlined albums — collectionSize 110 // FAIL t545u-vv-edgar-winter (1 failing)  => as required
+plant 3 [BEHAVIOR] collection.jsonld collectionSize 111 -> 110
+   change: replace in apps/vinyl-vault/collection.jsonld: "collectionSize": 111 -> "collectionSize": 110
+   dir: /tmp/t963u-m1-t545u-vv-edgar-winter-plant-3r
+   OLD exit 1 FAIL collection.jsonld collectionSize is 111 — 110 // FAIL t545u-vv-edgar-winter (1 failing)
+   NEW exit 1 FAIL collection.jsonld collectionSize = records.length — 110 // FAIL t545u-vv-edgar-winter (1 failing)  => as required
+plant 4 [BEHAVIOR] llms.txt says 110 albums
+   change: replace in llms.txt: collection of 111 albums -> collection of 110 albums
+   dir: /tmp/t963u-m1-t545u-vv-edgar-winter-plant-4r
+   OLD exit 1 FAIL llms.txt says the collection has 111 albums // FAIL t545u-vv-edgar-winter (1 failing)
+   NEW exit 1 FAIL llms.txt says the collection has records.length albums // FAIL t545u-vv-edgar-winter (1 failing)  => as required
+plant 5 [BEHAVIOR] record 050 album text edited (untouched record)
+   change: replace in apps/vinyl-vault/records.json: "album": "In Through the Out Door" -> "album": "In Through The Out Door"
+   dir: /tmp/t963u-m1-t545u-vv-edgar-winter-plant-5r
+   OLD exit 1 FAIL records equal live main 589a2eb minus 081/102/111 (same order, deep-equal), then id 114 last // FAIL t545u-vv-edgar-winter (1 failing)
+   NEW exit 1 FAIL data fingerprint: the 110 records other than 114 are unchanged (sha256 of canonical JSON) — 110: 9c4c3f0a8187 // FAIL t545u-vv-edgar-winter (1 failing)  => as required
+plant 6 [BEHAVIOR] removed record 081 comes back (record 050 turned into Kansas - Two for the Show)
+   change: replace in apps/vinyl-vault/records.json: "artist": "Led Zeppelin",\n    "album": "In Through -> "artist": "Kansas",\n    "album": "Two for the Show
+   dir: /tmp/t963u-m1-t545u-vv-edgar-winter-plant-6r
+   OLD exit 1 FAIL records equal live main 589a2eb minus 081/102/111 (same order, deep-equal), then id 114 last // FAIL t802u: removed ids 081, 102, 111 and their artist+album are absent from records.json // FAIL t545u-vv-edgar-winter (2 failing)
+   NEW exit 1 FAIL data fingerprint: the 110 records other than 114 are unchanged (sha256 of canonical JSON) — 110: 3b17738dd767 // FAIL t802u: removed ids 081, 102, 111 and their artist+album are absent from records.json // FAIL t545u-vv-edgar-winter (2 failing)  => as required
+plant 7 [BEHAVIOR] cover of record 060 is not a JPEG
+   change: write apps/vinyl-vault/covers/060-lorde-solar-power.jpg
+   dir: /tmp/t963u-m1-t545u-vv-edgar-winter-plant-7r
+   OLD exit 0 
+   NEW exit 1 FAIL every cover file exists and is a real JPEG of about 600x600 (within 10 px; id 114 is checked at exactly 600x600 below) — 060 // FAIL t545u-vv-edgar-winter (1 failing)  => as required
+plant 8 [BEHAVIOR] record 114 spotify album link becomes a search URL
+   change: replace in apps/vinyl-vault/records.json: "spotify": "https://open.spotify.com/album/4CNEJF5 -> "spotify": "https://open.spotify.com/search/Edgar%
+   dir: /tmp/t963u-m1-t545u-vv-edgar-winter-plant-8r
+   OLD exit 1 FAIL spotify album URL is the verified album (not a search) — https://open.spotify.com/search/Edgar%20Winter // FAIL t545u-vv-edgar-winter (1 failing)
+   NEW exit 1 FAIL every service link that is present is https and not a search URL — 114 // FAIL spotify album URL is the verified album (not a search) — https://open.spotify.com/search/Edgar%20Winter // FAIL t545u-vv-edgar-winter (2 failing)  => as required
+plant 9 [BEHAVIOR] record 003 gets duplicate id 002
+   change: replace in apps/vinyl-vault/records.json:     "id": "003", ->     "id": "002",
+   dir: /tmp/t963u-m1-t545u-vv-edgar-winter-plant-9r
+   OLD exit 1 FAIL records equal live main 589a2eb minus 081/102/111 (same order, deep-equal), then id 114 last // FAIL t545u-vv-edgar-winter (1 failing)
+   NEW exit 1 FAIL data fingerprint: the 110 records other than 114 are unchanged (sha256 of canonical JSON) — 110: 2994103be04a // FAIL every record has an id; ids are unique and ascending // FAIL t545u-vv-edgar-winter (2 failing)  => as required
+plant 10 [HARMLESS] HARMLESS: comment added to vinyl-vault.js and harness.js (old and new both pass)
+   change: append to apps/vinyl-vault/vinyl-vault.js | append to harness.js
+   dir: /tmp/t963u-m1-t545u-vv-edgar-winter-plant-10r
+   OLD exit 0 
+   NEW exit 0   => as required
+SUMMARY: behavior plants all FAIL in NEW: true; harmless (OLD 0 / NEW 0); real-code NEW exit 0
