@@ -12,6 +12,7 @@ import { neonLevel, NEON_DELAY_MS } from './neon-flicker.js';
 import { inlaySign } from './sign-inlay.js';
 import { steadyPanel } from './panel-pose.js';
 import { createSlideshowQueue } from './slideshow-order.js';
+import { viewportOf } from '../layout/doc.js';
 
 const now = () => Math.round(performance.now());
 const reduced = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -779,7 +780,7 @@ export async function mountPhotoTV(opts) {
     const bakePanel = () => {
       const c = refCam();
       const L = window.__homeLayout || {}, P = L.panel || {}, N = L.neon;
-      const D = P.depth || 600, th = Math.tan(c.fov * Math.PI / 360), Hv = 2 * D * th, Wv = Hv * c.aspect, ph = innerWidth < 600 || innerWidth < innerHeight;
+      const D = P.depth || 600, th = Math.tan(c.fov * Math.PI / 360), Hv = 2 * D * th, Wv = Hv * c.aspect, ph = viewportOf(innerWidth, innerHeight) === 'phone';
       let w = P.w != null ? Wv * P.w : Wv * (ph ? 0.96 : 0.5), h = P.h != null ? Hv * P.h : w * SCR_H / SCR_W;
       if (P.w == null || P.h == null) { const hm = Hv * (ph ? 0.4 : 0.56); if (h > hm) { h = hm; w = h * SCR_W / SCR_H; } }
       fw.set(0, 0, -1).applyQuaternion(c.quaternion); up.set(0, 1, 0).applyQuaternion(c.quaternion); rt.set(1, 0, 0).applyQuaternion(c.quaternion);
