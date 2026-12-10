@@ -6,6 +6,7 @@
 // then fades after AUTO_MS or on the first walk / look / jump input, so it never sits on the Explore title.
 // Dismiss: x button, or Escape while the mouse is free (Esc while the mouse is captured only frees it). A small "?" (next to Home) reopens it.
 
+import { coarseNow } from './shared/device.js';
 const OLD_KEY = 'zg-walk-help-dismissed'; // retired: only removed, never read or written
 const AUTO_MS = 6000; // auto-fade delay
 const GRACE_MS = 400; // ignore input this soon after opening (the tap that entered Explore / fly-in tail)
@@ -13,8 +14,7 @@ const MOVE_KEYS = new Set(['w', 'a', 's', 'd', 'W', 'A', 'S', 'D', 'ArrowUp', 'A
 
 function init() {
   // Phone card ONLY when the primary pointer is coarse. 'ontouchstart' alone (touch-capable desktops, forced in tests) is NOT phone.
-  const mq = window.matchMedia ? matchMedia('(pointer: coarse)') : null;
-  const isTouch = () => (mq ? mq.matches : 'ontouchstart' in window);
+  const isTouch = coarseNow();
   try { localStorage.removeItem(OLD_KEY); } catch (_) { /* storage blocked: fine */ }
 
   const card = document.createElement('div');

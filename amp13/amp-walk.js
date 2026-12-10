@@ -45,6 +45,7 @@ const DEFAULT_BOX = {
 };
 
 // Guitar walk feel, scaled to the amp (local inches; world = inches x3).
+import { touchInput } from '../shared/device.js';
 const CLR_BACK = 0.5;                               // amp13 (Blake t214u) 13b: extra eye height (in) over the rear face
 const EYE = 0.7;                                    // eye above the tolex (2.1 world units)
 const WALK_FOV = 72;
@@ -58,7 +59,7 @@ const LOOK_DAMP = GUITAR_WALK.LOOK_DAMP, UP_DAMP = 12;   // 1/s; UP_DAMP settles
 const SENS_TOUCH = GUITAR_WALK.SENS_TOUCH, SENS_MOUSE = GUITAR_WALK.SENS_MOUSE;   // amp9: one mouse sens (locked or drag), like the guitar
 const PITCH_MAX = GUITAR_WALK.PITCH_MAX;            // amp9: was 80° (1.396); the guitar clamps at ±1.35
 // amp9 (Blake t188u): same touch test as the guitar (site1-amp9/index.html line 1658)
-const isTouch = () => { try { return !!((window.matchMedia && matchMedia('(pointer: coarse)').matches) || 'ontouchstart' in window); } catch (_) { return false; } };
+const isTouch = () => touchInput();
 const DEAD = 0.12;
 const JUMP_V = 3.4, GRAV = 16;                      // small hop (~0.36 in)
 const FLY_MS = 1400;

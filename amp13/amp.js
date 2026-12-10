@@ -60,6 +60,7 @@
  * black bakelite. The raised white inlay follows the crown.
  */
 import * as THREE from '../vendor/three/build/three.module.min.js';
+import { phoneTier, lightSlotCoarse } from '../shared/device.js';
 
 export const AMP_ID = 'amp';
 
@@ -162,7 +163,7 @@ const lerp = (a, b, t) => a + (b - a) * clamp01(t);
 const smooth = t => { t = clamp01(t); return t * t * (3 - 2 * t); };
 
 // amp10 (Blake t196u) 10d: same device class test as the page (coarse pointer or small screen)
-const AMP10_PHONE = (() => { try { return matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window || Math.min(screen.width, screen.height) < 600; } catch (_) { return false; } })();
+const AMP10_PHONE = phoneTier();
 
 function defaultBase() {
   return new URL('./assets/', import.meta.url).href;
@@ -2492,8 +2493,7 @@ export async function mountAmp(scene, camera, renderer, opts = {}) {
         ? factoryOrGroup({
           scale: worldScaleOf(root),
           color: PILOT_COLOR,
-          pointLight: opts.pilotLight ?? !(typeof matchMedia === 'function'
-            && matchMedia('(pointer: coarse)').matches)
+          pointLight: opts.pilotLight ?? !lightSlotCoarse()
         })
         : factoryOrGroup;
     } catch (error) {
