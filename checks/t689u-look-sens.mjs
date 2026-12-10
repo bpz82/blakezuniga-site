@@ -132,7 +132,8 @@ async function lookByRun(tree, mode, touch, dx, dy) {
   const lsFile = path.join(tree, 'shared/look-sens.js');
   const ls = fs.existsSync(lsFile) ? (await import(pathToFileURL(lsFile).href)).default : undefined;
   const body = `${c.sens}\n${c.lookBy}\nlookBy(${dx}, ${dy}, ${touch});\nreturn mode === 'walk' ? { yaw: P.yaw, pitch: P.pitch } : { yaw: showYaw, pitch: showPitch };`;
-  return new Function('L', 'document', 'mode', 'FLY', 'P', 'showYaw', 'showPitch', 'showT', body)(ls, { body: { dataset: { mode: 'guitar' } } }, mode, { active: false }, { yaw: 0, pitch: 0 }, 0, 0, 0);
+  const al = (c.src.match(/^import ([A-Za-z_$][\w$]*) from '\.\/shared\/look-sens\.js';$/m) || [])[1] || 'L';
+  return new Function(al, 'document', 'mode', 'FLY', 'P', 'showYaw', 'showPitch', 'showT', body)(ls, { body: { dataset: { mode: 'guitar' } } }, mode, { active: false }, { yaw: 0, pitch: 0 }, 0, 0, 0);
 }
 for (const mode of ['show', 'walk']) for (const touch of [true, false]) {
   const base = await lookByRun(baseTree, mode, touch, 100, 40);
@@ -143,7 +144,27 @@ for (const mode of ['show', 'walk']) for (const touch of [true, false]) {
   ok(bc.pitch === cc.pitch, `(b) ${mode} ${touch ? 'touch' : 'mouse'}: pitch clamp unchanged (${f(bc.pitch, 3)} -> ${f(cc.pitch, 3)})`);
 }
 { const c = cutLookBy(root);
-  ok(c.sens && /\bL\.touch/.test(c.sens) && /\bL\.mouse/.test(c.sens) && /^import L from '\.\/shared\/look-sens\.js';$/m.test(c.src), `(b) index.html reads SENS_* from the shared module: ${c.sens && c.sens.slice(0, 70)}`);
+  const im = c.src.match(/^import ([A-Za-z_$][\w$]*) from '\.\/shared\/look-sens\.js';$/m), al = im && im[1];
+  ok(c.sens && al && new RegExp('^const SENS_TOUCH = ' + al.replace(/\$/g, '\\$') + '\\.touch, SENS_MOUSE = ' + al.replace(/\$/g, '\\$') + '\\.mouse;').test(c.sens), `(b) index.html reads SENS_* from the shared module via import alias ${al}: ${c.sens && c.sens.slice(0, 70)}`);
+}
+// (e) every inline <script type="module"> of index.html parses (an alias colliding with a top-level const is a SyntaxError, which nothing else here would see),
+// and the import alias is not otherwise declared in the module script that holds the import.
+{ const src = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const re = /<script type="module">([\s\S]*?)<\/script>/g; let m, n = 0; const tmpDir = path.join(process.cwd(), '.parse-tmp', 'e-' + process.pid);
+  fs.mkdirSync(tmpDir, { recursive: true });
+  const al = (src.match(/^import ([A-Za-z_$][\w$]*) from '\.\/shared\/look-sens\.js';$/m) || [])[1];
+  while ((m = re.exec(src))) {
+    n++; const fp = path.join(tmpDir, 'mod' + n + '.mjs'); fs.writeFileSync(fp, m[1]);
+    let err = '';
+    try { execFileSync(process.execPath, ['--check', fp], { stdio: ['ignore', 'pipe', 'pipe'] }); } catch (e) { err = String(e.stderr || e.message).split('\n').find(l => /Error/.test(l)) || 'node --check failed'; }
+    ok(!err, `(e) index.html inline module script #${n} (${m[1].length} bytes${/lookBy/.test(m[1]) ? ', holds lookBy' : ''}) parses${err ? ': ' + err : ''}`);
+    if (al && m[1].includes("from './shared/look-sens.js'")) {
+      const decl = new RegExp('(?:\\b(?:const|let|var|function|class)\\s+' + al.replace(/\$/g, '\\$') + '(?![\\w$])|[,]\\s*' + al.replace(/\$/g, '\\$') + '\\s*=)', 'g');
+      ok(!decl.test(m[1]), `(e) the alias ${al} is not otherwise declared (const/let/var/function/class/comma-list) in the module script that imports look-sens`);
+    }
+  }
+  ok(n >= 1, `(e) found ${n} inline module scripts`);
+  fs.rmSync(tmpDir, { recursive: true, force: true }); try { fs.rmdirSync(path.join(process.cwd(), '.parse-tmp')); } catch {}   // only our own dir; the parent goes if empty
 }
 
 // ---------- (c) one value, one file ----------

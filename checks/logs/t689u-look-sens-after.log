@@ -25,14 +25,19 @@ PASS (b) index.html lookBy walker look touch: yaw x0.600000000000, pitch x0.6000
 PASS (b) walk touch: pitch clamp unchanged (-1.350 -> -1.350)
 PASS (b) index.html lookBy walker look mouse: yaw x0.600000000000, pitch x0.600000000000 of the base (0.6 +- 1e-9)
 PASS (b) walk mouse: pitch clamp unchanged (-1.350 -> -1.350)
-PASS (b) index.html reads SENS_* from the shared module: const SENS_TOUCH = LOOK_SENS.touch, SENS_MOUSE = LOOK_SENS.mouse;   //
+PASS (b) index.html reads SENS_* from the shared module via import alias J: const SENS_TOUCH = J.touch, SENS_MOUSE = J.mouse;
+PASS (e) index.html inline module script #1 (222046 bytes, holds lookBy) parses
+PASS (e) the alias J is not otherwise declared (const/let/var/function/class/comma-list) in the module script that imports look-sens
+PASS (e) index.html inline module script #2 (787 bytes) parses
+PASS (e) index.html inline module script #3 (109811 bytes) parses
+PASS (e) found 3 inline module scripts
 PASS (c) amp13/amp-walk.js touch follows the shared module (number x2 in a temp copy -> yaw x2.000002775)
 PASS (c) amp13/amp-walk.js mouse follows the shared module (number x2 in a temp copy -> yaw x2.000005779)
 PASS (c) amp10/amp-walk.js touch follows the shared module (number x2 in a temp copy -> yaw x2.000002775)
 PASS (c) amp10/amp-walk.js mouse follows the shared module (number x2 in a temp copy -> yaw x2.000005779)
 PASS (c) index.html lookBy touch follows the shared module (x2.000000000000 for a doubled number)
 PASS (c) index.html lookBy mouse follows the shared module (x2.000000000000 for a doubled number)
-PASS (c) tree scan looked at 75 text files (sanity: > 20)
+PASS (c) tree scan looked at 74 text files (sanity: > 20)
 PASS (c) the pre-change literals (.0048 / .0026) are in no non-check, non-vendor file of the tree
 PASS (c) the new literals (.00288 / .00156) are in no file but shared/look-sens.js
 PASS (c) shared/look-sens.js holds the two new numbers (.00288, .00156)
