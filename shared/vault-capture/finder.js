@@ -297,5 +297,5 @@ export function findSleeveCandidates(img, options = {}) {
     return { quad: base && o.latticeSnap === false ? base.quad : c.quad, score: base ? base.score : 0.5 * mid * f.look, support: base ? base.support : 0, contrast: f.contrast, activity: f.activity, look: f.look, lattice: [c.i, c.j], proposed: !base };
   });
   const others = plain.filter((c) => !cells.some((k) => quadIoU(c.quad, k.quad, step) >= 0.2)).slice(0, o.latticeOthers);
-  return [...cells, ...others].sort((a, b) => b.score - a.score);
+  return [...cells, ...others].sort((a, b) => b.score - a.score).slice(0, o.maxCandidates);   // grid completion never returns more than the caller asked for (GPT review t976u)
 }

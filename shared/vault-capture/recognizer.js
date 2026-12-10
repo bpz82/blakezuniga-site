@@ -53,10 +53,17 @@ export function chooseForEmbed(pre, cfg = RECOGNIZER_DEFAULTS) {
   const rank = (x) => (1 - cfg.orderMix) * x.ts + cfg.orderMix * Math.min(1, x.c.score), order = pre.filter((x) => x.ts >= cfg.tThumbMin).sort((a, b) => rank(b) - rank(a)), chosen = [];
   // adaptive budget (t976u): a real photo holds 20-24 sleeves, a fixed 16 can never reach them all. The budget follows how many DISTINCT plausible quads the finder
   // sees (finder score >= budgetMinScore), never below maxEmbed and never above maxEmbedCap (the CPU bound). maxEmbedCap <= maxEmbed switches this off.
-  const cap = Math.max(cfg.maxEmbed, cfg.maxEmbedCap || 0), picked = [];
-  for (const x of order) { if (picked.length >= cap) break; if (picked.some((k) => quadIoU(x.c.quad, k.c.quad, 4) >= cfg.chooseIoU)) continue; picked.push(x); }
-  const budget = cap > cfg.maxEmbed ? Math.min(cap, Math.max(cfg.maxEmbed, picked.filter((x) => x.c.score >= cfg.budgetMinScore).length)) : cfg.maxEmbed;
-  for (const x of picked) { if (chosen.length >= budget) break; chosen.push(x); }
+  const cap = Math.max(cfg.maxEmbed, cfg.maxEmbedCap || 0), distinct = [];
+  if (cap <= cfg.maxEmbed) {   // fixed budget (round 3), unchanged: the first maxEmbed distinct quads in mixed-rank order
+    for (const x of order) { if (distinct.length >= cfg.maxEmbed) break; if (distinct.some((k) => quadIoU(x.c.quad, k.c.quad, 4) >= cfg.chooseIoU)) continue; distinct.push(x); }
+    return distinct;
+  }
+  // adaptive budget (GPT review t976u): dedup the WHOLE list (the finder caps it at maxCandidates), count the DISTINCT plausible quads (finder score >= budgetMinScore) in it,
+  // and select plausible quads first, so low-score junk ranked above them cannot take their slots. maxEmbedCap bounds how many are embedded (CPU).
+  for (const x of order) { if (distinct.some((k) => quadIoU(x.c.quad, k.c.quad, 4) >= cfg.chooseIoU)) continue; distinct.push(x); }
+  const plausible = distinct.filter((x) => x.c.score >= cfg.budgetMinScore), rest = distinct.filter((x) => !(x.c.score >= cfg.budgetMinScore));
+  const budget = Math.min(cap, Math.max(cfg.maxEmbed, plausible.length));
+  for (const x of [...plausible, ...rest]) { if (chosen.length >= budget) break; chosen.push(x); }
   return chosen;
 }
 

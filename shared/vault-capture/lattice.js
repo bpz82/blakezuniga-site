@@ -48,7 +48,15 @@ function fitH(pairs, S) {
   // undo the image scaling: x = S * (h0 u + h1 v + h2) / (h6 u + h7 v + 1)
   return [h[0] * S, h[1] * S, h[2] * S, h[3] * S, h[4] * S, h[5] * S, h[6], h[7], 1];
 }
-const cellQuad = (H, i, j, hs) => orderQuad([[i - hs, j - hs], [i + hs, j - hs], [i + hs, j + hs], [i - hs, j + hs]].map(([u, v]) => applyH(H, u, v)));
+const wOf = (H, u, v) => H[6] * u + H[7] * v + H[8];
+/** A cell's quad is only valid when all 4 corners lie on the SAME side of the homography's horizon (same sign of w, none ~0) and map to finite image points;
+ * otherwise the projection flips across infinity and the 'quad' is nonsense (GPT review t976u). Returns null for such cells. */
+export function cellQuad(H, i, j, hs) {
+  const c = [[i - hs, j - hs], [i + hs, j - hs], [i + hs, j + hs], [i - hs, j + hs]], ws = c.map(([u, v]) => wOf(H, u, v)), w0 = Math.max(Math.abs(H[2]), Math.abs(H[5]), 1) * 1e-9;
+  if (!ws.every((w) => Number.isFinite(w) && Math.abs(w) > w0) || !(ws.every((w) => w > 0) || ws.every((w) => w < 0))) return null;
+  const q = c.map(([u, v]) => applyH(H, u, v)); if (!q.every(([x, y]) => Number.isFinite(x) && Number.isFinite(y))) return null;
+  return orderQuad(q);
+}
 const sideOf = (q) => Math.sqrt(Math.abs(polyArea(q)));
 
 /** cands: finder candidates [{quad, score, ...}] best first. Returns {H, members:[{k,i,j,resid}], cells:[{i,j,quad,member (index into cands or -1)}], rms} or null. */
@@ -60,7 +68,7 @@ export function completeLattice(cands, width, height, options = {}) {
     const byCell = new Map();
     cands.forEach((c, k) => {
       const [u, v] = applyH(Hinv, cs[k][0], cs[k][1]), i = Math.round(u), j = Math.round(v), resid = Math.hypot(u - i, v - j); if (resid > tol) return;
-      const ratio = sideOf(c.quad) / (sideOf(cellQuad(H, i, j, hs)) || 1); if (ratio < o.sizeLo || ratio > o.sizeHi) return;
+      const cq = cellQuad(H, i, j, hs); if (!cq) return; const ratio = sideOf(c.quad) / (sideOf(cq) || 1); if (ratio < o.sizeLo || ratio > o.sizeHi) return;
       const key = i + ',' + j, cur = byCell.get(key); if (!cur || c.score > cands[cur.k].score) byCell.set(key, { k, i, j, resid });
     });
     return [...byCell.values()];
@@ -86,8 +94,10 @@ export function completeLattice(cands, width, height, options = {}) {
   const { H, mem, rms } = best, is = mem.map((m) => m.i), js = mem.map((m) => m.j);
   const i0 = Math.min(...is) - o.extend, i1 = Math.max(...is) + o.extend, j0 = Math.min(...js) - o.extend, j1 = Math.max(...js) + o.extend, byCell = new Map(mem.map((m) => [m.i + ',' + m.j, m.k]));
   const cells = [], mx = width * o.edgeMargin, my = height * o.edgeMargin;
+  // bound the scan BEFORE the loops: a bad fit can put member coordinates far apart; a grid of sleeves has at most maxCells cells
+  if (![i0, i1, j0, j1].every(Number.isFinite) || (i1 - i0 + 1) * (j1 - j0 + 1) > 4 * o.maxCells) return null;
   for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
-    const quad = cellQuad(H, i, j, hs); if (quad.some(([x, y]) => x < -mx || x > width + mx || y < -my || y > height + my)) continue;
+    const quad = cellQuad(H, i, j, hs); if (!quad || quad.some(([x, y]) => !(x >= -mx && x <= width + mx) || !(y >= -my && y <= height + my))) continue;
     cells.push({ i, j, quad, member: byCell.has(i + ',' + j) ? byCell.get(i + ',' + j) : -1 });
   }
   if (cells.length > o.maxCells) return null;

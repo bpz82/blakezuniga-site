@@ -62,4 +62,37 @@ const Fi = await imp('shared/vault-capture/finder.js'), pats = Array.from({ leng
   const capped = await run({ maxEmbedCap: 20 });
   t('(C) the cap bounds the CPU: maxEmbedCap 20 embeds 20 at most', capped.emb === 20, 'embedded ' + capped.emb);
 }
+// ---- (D) GPT review must-fixes (t976u) ----
+if (L) {
+  const conv = (q) => { let sg = 0; for (let k = 0; k < 4; k++) { const a = q[k], b = q[(k + 1) % 4], d = q[(k + 2) % 4]; sg += Math.sign((b[0] - a[0]) * (d[1] - b[1]) - (b[1] - a[1]) * (d[0] - b[0])); } return Math.abs(sg) === 4; };
+  const Hp = [150, 0, -40, 0, 150, 400, 1 / 3, 0, 1];   // horizon at u = -3
+  const ok = typeof L.cellQuad === 'function';
+  const near = ok ? L.cellQuad(Hp, 0, 0, 0.42) : null, far = ok ? L.cellQuad(Hp, -3, 0, 0.42) : 'x', nan = ok ? L.cellQuad([1, 0, 0, 0, 1, 0, 0, 0, 0], 1, 1, 0.42) : 'x';
+  t('(D) lattice cell: a normal cell is returned as a convex quad', !!near && conv(near));
+  t('(D) lattice cell crossing the projective horizon (u -0.42..0.42 around u = -3) is rejected (null)', far === null, String(far && far !== 'x' ? JSON.stringify(far.map((p) => p.map((v) => +v.toFixed(0)))) : far));
+  t('(D) lattice cell with a degenerate (w = 0) homography is rejected (null)', nan === null, String(nan && nan !== 'x' ? 'quad' : nan));
+  const wide = []; for (let j = 0; j < 5; j++) for (let i = 0; i < 4; i++) wide.push({ quad: [[100 + i * 200, 100 + j * 200], [280 + i * 200, 100 + j * 200], [280 + i * 200, 280 + j * 200], [100 + i * 200, 280 + j * 200]], score: 0.8 });
+  const W = L.completeLattice(wide, 1008, 1344, { extend: 30 }), t1 = Date.now();
+  t('(D) a member extent of 60+ rings is not scanned: completeLattice returns null quickly', W === null, (W ? 'cells=' + W.cells.length : 'null') + ' ' + (Date.now() - t1) + 'ms');
+}
+{
+  const R = await imp('shared/vault-capture/recognizer.js');
+  // 40 candidates: 16 junk (low finder score 0.05) ranked FIRST by the mixed rank (thumbnail evidence high), then 24 real sleeves (finder score 0.9)
+  const pre = [];
+  for (let k = 0; k < 16; k++) pre.push({ c: { quad: [[k * 60, 2000], [k * 60 + 50, 2000], [k * 60 + 50, 2050], [k * 60, 2050]], score: 0.05 }, ts: 0.99, tag: 'junk' });
+  for (let k = 0; k < 24; k++) pre.push({ c: { quad: [[(k % 6) * 160, Math.floor(k / 6) * 160], [(k % 6) * 160 + 150, Math.floor(k / 6) * 160], [(k % 6) * 160 + 150, Math.floor(k / 6) * 160 + 150], [(k % 6) * 160, Math.floor(k / 6) * 160 + 150]], score: 0.9 }, ts: 0.6, tag: 'sleeve' });
+  const MC = { ...R.RECOGNIZER_DEFAULTS, orderMix: 0 };   // ordering by thumbnail evidence only, so the junk ranks above the sleeves
+  const fx = R.chooseForEmbed(pre, MC), ad = R.chooseForEmbed(pre, { ...MC, maxEmbedCap: 30 });
+  const nS = ad.filter((x) => x.tag === 'sleeve').length;
+  t('(C) mixed scores: adaptive budget embeds all 24 plausible sleeves even when 16 junk quads rank above them', nS === 24 && ad.length <= 30, 'sleeves ' + nS + '/' + ad.length);
+  t('(C) mixed scores: the fixed default budget is still 16', fx.length === 16, 'embedded ' + fx.length);
+}
+{
+  const sq = []; for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) sq.push({ x: 40 + c * 190, y: 40 + r * 190, size: 100, pat: pats[r * 4 + c] });
+  const scene = F.drawScene(800, 800, sq, 3);
+  const capped = Fi.findSleeveCandidates(scene, { lattice: { latticeHalf: 0.263 }, latticeOthers: 20, maxCandidates: 8 });
+  t('(B) grid completion respects maxCandidates on the final result', capped.length <= 8, 'returned ' + capped.length + ' (max 8)');
+
+}
+
 finish();

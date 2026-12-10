@@ -50,8 +50,15 @@ export function scorePhoto(out, gtSleeves, { targets, sameAlbum, iouMin = 0.4 })
     const want = targets[g.recordId], si = match.get(gi), s = si === undefined ? null : out.sleeves[si], ids = s ? s.candidates.map((c) => c.id) : [];
     rows.push({ gi, g, want, s, ids, ok1: !!(s && want && sameAlbum(ids[0], want)), ok5: !!(s && want && ids.some((x) => sameAlbum(x, want))) });
   });
-  return { falseSleeves: out.sleeves.length - sUsed.size, rows };
+  const counts = { sleeves: rows.length, found: 0, inIndex: 0, inIndexTop1: 0, inIndexTop5: 0, top1: 0, top5: 0, foundInIndex: 0, notInIndex: 0, notInIndexFlaggedUnknown: 0 };
+  for (const { want, s, ok1, ok5 } of rows) {
+    if (s) counts.found++; if (ok1) counts.top1++; if (ok5) counts.top5++;
+    if (want) { counts.inIndex++; if (s) counts.foundInIndex++; if (ok1) counts.inIndexTop1++; if (ok5) counts.inIndexTop5++; } else { counts.notInIndex++; if (s && s.status === 'unknown') counts.notInIndexFlaggedUnknown++; }
+  }
+  return { falseSleeves: out.sleeves.length - sUsed.size, rows, counts };
 }
+/** Sum of scorePhoto() counts over several photos (so no caller adds up hits itself). */
+export function sumCounts(list) { const out = {}; for (const c of list) for (const k of Object.keys(c)) out[k] = (out[k] || 0) + c[k]; return out; }
 export function loadManifest() { return JSON.parse(readFileSync(join(CACHE, 'synthetic/manifest.json'), 'utf8')); }
 
 /** Run the recognizer over a split of the INTERIM SYNTHETIC set and score it. Missed sleeves count as wrong. */
@@ -64,12 +71,10 @@ export async function evaluate({ split, model, limit = Infinity, config = {}, fi
     const img = await loadRgba(join(CACHE, 'synthetic', p.file)), t0 = Date.now(), c0 = process.cpuUsage(), out = await rec.recognize(img); const dt = Date.now() - t0, cu = process.cpuUsage(c0);
     M.times.push(dt); M.cpuMs.push(Math.round((cu.user + cu.system) / 1000));   // process CPU time (all threads incl. native onnxruntime): load-robust box CPU, NOT phone time
     if (out.debug) debugAll.push({ photo: p.file, gt: p.sleeves.map((g) => ({ quad: g.quad, id: targets[g.recordId] })), cands: out.debug }); for (const k of Object.keys(M.stageMs)) M.stageMs[k] += out.timing[k] || 0; M.networkCalls += out.stats.networkCalls; M.predicted += out.sleeves.length;
-    const sc = scorePhoto(out, p.sleeves, { targets, sameAlbum }); M.falseSleeves += sc.falseSleeves;
+    const sc = scorePhoto(out, p.sleeves, { targets, sameAlbum }); M.falseSleeves += sc.falseSleeves; const c = sc.counts;
+    M.sleeves += c.sleeves; M.found += c.found; M.inIndexSleeves += c.inIndex; M.inIndexTop1 += c.inIndexTop1; M.unknownSleeves += c.notInIndex; M.unknownHandled += c.notInIndexFlaggedUnknown; M.top1 += c.top1; M.top5 += c.top5;
     for (const r of sc.rows) {
-      const { g, want, s, ids, ok1, ok5 } = r, rr = RECORDS.find((x) => x.id === g.recordId); M.sleeves++;
-      if (s) M.found++;
-      if (want) { M.inIndexSleeves++; if (ok1) M.inIndexTop1++; } else { M.unknownSleeves++; if (s && s.status === 'unknown') M.unknownHandled++; }
-      if (ok1) M.top1++; if (ok5) M.top5++;
+      const { g, want, s, ids, ok1, ok5 } = r, rr = RECORDS.find((x) => x.id === g.recordId);
       if (!ok1) {
         const wi = want ? index.entries.find((e) => e.id === want) : null;
         M.misses.push({ photo: p.file, recordId: g.recordId, notInIndex: !want, trueAlbum: wi ? wi.artist + ' - ' + wi.album : rr.artist + ' - ' + rr.album + (want ? '' : ' [NOT IN CATALOG INDEX]'), predicted: s ? (s.candidates[0] ? s.candidates[0].artist + ' - ' + s.candidates[0].album : '(unknown sleeve, type-it)') : '(sleeve not found)', score: s?.candidates[0]?.score ?? null, status: s ? s.status : 'missed', visible: g.visible, inTop5: ok5 });
