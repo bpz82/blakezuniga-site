@@ -1,0 +1,106 @@
+// shared/vault-capture/recognizer.js : the Vinyl Vault shelf-photo recognizer core (t947u stage 1). ES module, no window/DOM/Node globals.
+// recognize(image) = sleeve finder (classical, many candidate quads) -> warp every candidate to a square -> CHEAP verify with the thumbnail descriptor against the catalog index
+//   -> embed only the best few with the injected model -> fused (embedding + thumbnail) nearest neighbours -> overlap suppression
+//   -> per sleeve {box, quad, candidates[top 5], confidence, status}. Weak/unknown sleeves may use the injected OCR + live catalog TEXT search.
+// PRIVACY CONTRACT (asserted by checks/t947u-capture-contract.mjs with an instrumented fetch): the only network calls this file can make are catalog TEXT queries
+// (artist/album words) and public artwork GETs for candidate albums. No photo pixel, crop, embedding or OCR image is ever placed in a request or passed to any fetch.
+// Everything the core needs is injected: { embedder, index, finder?, ocr?(cropImage)->text, fetchFn?, decodeImage?(ArrayBuffer)->{data,width,height}, now? }.
+import { findSleeveCandidates } from './finder.js';
+import { warpQuadToSquare, quadBBox, quadIoU } from './geometry.js';
+import { searchIndex, searchThumb } from './index.js';
+import { thumbDescriptor } from './descriptor.js';
+import { itunesSearchAlbums, textSim } from './catalog.js';
+
+export const RECOGNIZER_DEFAULTS = Object.freeze({
+  maxCandidates: 40,       // finder quads considered (cheap: warp + thumbnail only)
+  maxEmbed: 10,            // finder quads that reach the neural model (the cost knob)
+  tThumbMin: 0.3,          // a quad whose best thumbnail match is below this never reaches the model
+  cropSize: 224, inset: 0.02,
+  wThumb: 0.5,             // fusion weight of the thumbnail cosine next to the embedding cosine
+  tAccept: 0.7,            // fused score needed to call a candidate a sleeve of a known album
+  tConfident: 0.95, tMargin: 0.05,   // confident = fused score high AND clear of the runner-up
+  overlapIoU: 0.3,         // two kept sleeves may overlap less than this (stacks overlap a little)
+  sameIdIoU: 0.12,         // two candidates with the SAME top-1 album and any real overlap are one sleeve
+  unknownMinLook: 0.6, unknownMinScore: 0.7, maxUnknown: 3,   // a below-threshold quad this "sleeve-like" (finder appearance + score) is offered as an unknown album
+  tLive: 0.8,              // live-searched artwork must embed this close to the crop to be offered
+  topK: 5, liveQueries: 3, liveResults: 6,
+  debug: false,
+});
+
+const insetQuad = (q, f) => { const cx = q.reduce((s, p) => s + p[0], 0) / 4, cy = q.reduce((s, p) => s + p[1], 0) / 4; return q.map(([x, y]) => [cx + (x - cx) * (1 - 2 * f), cy + (y - cy) * (1 - 2 * f)]); };
+const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
+
+/** Monotone in (best fused score, margin over the runner-up). 0..1. Exported so tests can assert the ordering contract. */
+export function confidenceOf(s1, s2, cfg = RECOGNIZER_DEFAULTS) {
+  return clamp01(0.7 * clamp01((s1 - cfg.tAccept) / (cfg.tConfident - cfg.tAccept + 0.1)) + 0.3 * clamp01((s1 - s2) / (cfg.tMargin * 2.5)));
+}
+
+export function createRecognizer({ embedder, index, finder = findSleeveCandidates, ocr = null, fetchFn = null, decodeImage = null, now = () => Date.now(), config = {}, finderOptions = {} } = {}) {
+  if (!embedder || !index) throw new Error('createRecognizer needs { embedder, index }');
+  const cfg = { ...RECOGNIZER_DEFAULTS, ...config }, fopts = { maxCandidates: cfg.maxCandidates, ...finderOptions };
+  const cand = (m) => { const e = index.entries[m.i]; return { source: e.source, id: e.id, artist: e.artist, album: e.album, artworkUrl: e.artworkUrl, score: Math.round(m.score * 1e4) / 1e4 }; };
+
+  // unknown / weak sleeve: read the cover text, search the catalog by TEXT, embed the candidates' public artwork, rerank by image similarity
+  async function liveLookup(cropImg, qvec, stats) {
+    if (!ocr || !fetchFn || !decodeImage) return null;
+    const t = now(), text = await ocr(cropImg); stats.ocrMs += now() - t;
+    const words = String(text || '').replace(/[^A-Za-z0-9 '&.]+/g, ' ').split(/\s+/).filter((w) => w.length > 1);
+    if (words.length < 2) return { text, cands: [] };
+    const queries = [words.slice(0, 6).join(' ')]; if (words.length > 6) queries.push(words.slice(0, 3).join(' '));
+    const found = new Map();
+    for (const q of queries.slice(0, cfg.liveQueries)) {
+      stats.networkCalls++;
+      try { for (const r of await itunesSearchAlbums(fetchFn, q, { limit: cfg.liveResults })) found.set(r.id, r); } catch { /* offline/blocked: fall through to "type it" */ }
+    }
+    const list = [...found.values()].slice(0, cfg.liveResults * 2), rerank = [];
+    for (const r of list) {
+      let decoded = null; try { stats.networkCalls++; const res = await fetchFn(r.artworkUrl, { method: 'GET' }); if (res.ok) decoded = await decodeImage(await res.arrayBuffer()); } catch { decoded = null; }
+      if (!decoded) continue;
+      const [v] = await embedder.embed([decoded]), th = thumbDescriptor(decoded), c = warpedThumb(cropImg);
+      let s = 0, u = 0; const q = qvec; for (let k = 0; k < v.length; k++) s += v[k] * q[k]; for (let k = 0; k < th.length; k++) u += th[k] * c[k];
+      rerank.push({ source: r.source, id: r.id, artist: r.artist, album: r.album, artworkUrl: r.artworkUrl, score: Math.round((0.5 * s + 0.5 * u + 0.05 * textSim(text, r.artist + ' ' + r.album)) * 1e4) / 1e4 });
+    }
+    rerank.sort((a, b) => b.score - a.score);
+    return { text, cands: rerank };
+  }
+  const warpedThumb = (im) => thumbDescriptor(im);
+
+  async function recognize(img) {
+    const T0 = now(), stats = { candidates: 0, embedded: 0, networkCalls: 0, ocrMs: 0 }, dbg = cfg.debug ? [] : null;
+    let t = now(); const found = finder(img, fopts).slice(0, cfg.maxCandidates); const findMs = now() - t; stats.candidates = found.length;
+    // cheap stage: warp + thumbnail verify every candidate
+    t = now();
+    const pre = found.map((c, i) => { const crop = warpQuadToSquare(img, insetQuad(c.quad, cfg.inset), cfg.cropSize), th = thumbDescriptor(crop), tt = searchThumb(index, th, 1)[0]; return { c, i, crop, th, ts: tt ? tt.score : 0 }; });
+    const warpMs = now() - t;
+    // pick the few worth a model run: best thumbnail evidence first, drop near-duplicates of an already chosen quad
+    const order = pre.filter((x) => x.ts >= cfg.tThumbMin).sort((a, b) => b.ts - a.ts), chosen = [];
+    for (const x of order) { if (chosen.length >= cfg.maxEmbed) break; if (chosen.some((k) => quadIoU(x.c.quad, k.c.quad, 4) >= 0.6)) continue; chosen.push(x); }
+    t = now(); const vecs = chosen.length ? await embedder.embed(chosen.map((x) => x.crop)) : []; const embedMs = now() - t; stats.embedded = vecs.length;
+    t = now();
+    const scored = chosen.map((x, k) => { const top = searchIndex(index, { vec: vecs[k], thumb: x.th }, cfg.topK, { wThumb: cfg.wThumb }); return { ...x, vec: vecs[k], top, s1: top[0]?.score ?? 0, s2: top[1]?.score ?? 0 }; });
+    if (dbg) for (const x of pre) { const s = scored.find((y) => y.i === x.i); dbg.push({ quad: x.c.quad, finderScore: x.c.score, look: x.c.look, thumb: x.ts, embedded: !!s, s1: s ? s.s1 : null, top1: s ? s.top[0].i : null }); }
+    const kept = [];
+    for (const s of scored.filter((x) => x.s1 >= cfg.tAccept).sort((a, b) => b.s1 - a.s1)) {
+      const dup = kept.some((k) => { const iou = quadIoU(s.c.quad, k.c.quad, 4); return iou >= cfg.overlapIoU || (iou >= cfg.sameIdIoU && k.top[0].i === s.top[0].i); });
+      if (!dup) kept.push(s);
+    }
+    // unknown (not-in-index) sleeves: a strong-looking quad that matched nothing well (embedded below the accept bar, or never worth a model run because
+    // no catalog thumbnail resembles it) and overlaps nothing already kept. Capped so a cluttered table cannot flood the review list.
+    const unknown = [], scoredOf = new Map(scored.map((x) => [x.i, x]));
+    for (const x of pre.filter((p) => { const sc = scoredOf.get(p.i); return (!sc || sc.s1 < cfg.tAccept) && p.c.look >= cfg.unknownMinLook && p.c.score >= cfg.unknownMinScore; }).sort((a, b) => b.c.score - a.c.score)) {
+      if (unknown.length >= cfg.maxUnknown) break;
+      if (![...kept, ...unknown].some((k) => quadIoU(x.c.quad, k.c.quad, 4) >= 0.1)) unknown.push({ ...x, vec: scoredOf.get(x.i)?.vec || null });
+    }
+    const matchMs = now() - t, sleeves = [];
+    for (const s of kept) sleeves.push({ box: quadBBox(s.c.quad).map(Math.round), quad: s.c.quad, candidates: s.top.map(cand), confidence: Math.round(confidenceOf(s.s1, s.s2, cfg) * 1e3) / 1e3, status: s.s1 >= cfg.tConfident && s.s1 - s.s2 >= cfg.tMargin ? 'confident' : 'check', via: 'index' });
+    for (const s of unknown) {
+      let live = null; try { if (ocr && fetchFn && decodeImage) { const v = s.vec || (await embedder.embed([s.crop]))[0]; live = await liveLookup(s.crop, v, stats); } } catch { live = null; }
+      const best = live?.cands?.[0];
+      if (best && best.score >= cfg.tLive) sleeves.push({ box: quadBBox(s.c.quad).map(Math.round), quad: s.c.quad, candidates: live.cands.slice(0, cfg.topK), confidence: Math.round(clamp01((best.score - cfg.tLive) / 0.1) * 1e3) / 1e3, status: 'check', via: 'live-text' });
+      else sleeves.push({ box: quadBBox(s.c.quad).map(Math.round), quad: s.c.quad, candidates: [], confidence: 0, status: 'unknown', via: 'none', fallback: 'type-it' });
+    }
+    sleeves.sort((a, b) => a.box[1] - b.box[1] || a.box[0] - b.box[0]);
+    return { sleeves, timing: { findMs, warpMs, embedMs, matchMs, ocrMs: stats.ocrMs, totalMs: now() - T0 }, stats, debug: dbg };
+  }
+  return { recognize, config: cfg };
+}
