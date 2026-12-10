@@ -1,0 +1,9 @@
+FAIL 1. shared/zp-home.js exports zpTileUrl as a function
+ok   2. ZP_HOME.landingUrl is still exactly the production landing (unchanged)
+FAIL 8. widgets.js ZP tile on the test host carries the preview landing + ?return=<test origin>  -> https://zp.blakezuniga.com/zuniga-philosophy/
+ok   9. widgets.js ZP tile on blakezuniga.com is exactly today's landingUrl
+ok   10. widgets.js ZP tile with no location is exactly today's landingUrl
+ok   11. the ZP tile is still a same-tab link (sameTab true), one ZP tile
+FAIL 12. the preview ZP origin is typed once, in shared/zp-home.js only  -> not found
+FAIL 13. shared/zp-home.js marks the table TEST-LINK ONLY and does not import zp-routes.js
+FAIL t970u-zp-tile-return (4 of 8 rows failing)

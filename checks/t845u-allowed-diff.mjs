@@ -24,8 +24,8 @@ export const T845U = {
     ["    if (entry.def.href) {\n      // Synchronous", "    if (entry.def.href && entry.def.sameTab) {\n      try { window.location.assign(entry.def.href); } catch (_) { /* ignore */ }\n      return;\n    }\n    if (entry.def.href) {\n      // Synchronous"],
   ],
   'widgets.js': [
-    ["const CONTACT_ENDPOINT", "import { ZP_HOME } from './shared/zp-home.js';   // t926u: the ZP tile's destination (one owner)\n\nconst CONTACT_ENDPOINT"],
-    ["export const widgets = [", "// t926u: Zuniga Philosophy tile (Blake OK pt926u): a same-tab link to the ZP landing page on the zp host. mount is unused.\nfunction zunigaPhilosophyWidget() {\n  return {\n    id: 'zuniga-philosophy',\n    title: 'Zuniga Philosophy',\n    iconSrc: 'zuniga-philosophy/icon.svg',\n    href: ZP_HOME.landingUrl,\n    sameTab: true,\n    mount() { /* no in-page popup */ },\n  };\n}\n\nexport const widgets = ["],
+    ["const CONTACT_ENDPOINT", "import { zpTileUrl } from './shared/zp-home.js';   // t926u: the ZP tile's destination (one owner)\n\nconst CONTACT_ENDPOINT"],
+    ["export const widgets = [", "// t926u: Zuniga Philosophy tile (Blake OK pt926u): a same-tab link to the ZP landing page on the zp host. mount is unused.\nfunction zunigaPhilosophyWidget() {\n  return {\n    id: 'zuniga-philosophy',\n    title: 'Zuniga Philosophy',\n    iconSrc: 'zuniga-philosophy/icon.svg',\n    href: zpTileUrl(globalThis.location),   // t970u: landingUrl, except on the named test host\n    sameTab: true,\n    mount() { /* no in-page popup */ },\n  };\n}\n\nexport const widgets = ["],
     ["  vinylVaultWidget(),   // Vinyl Vault (Blake, 23 Nov 2026)\n", "  vinylVaultWidget(),   // Vinyl Vault (Blake, 23 Nov 2026)\n  zunigaPhilosophyWidget(),   // t926u\n"],
   ],
   'widget-ids.js': [
@@ -211,3 +211,16 @@ T845U_INDEX.push(
 );
 export const T967U_REFS = { removed: [], added: ["index.html:import:./shared/look-sens.js"] };
 T857U_T926U_REFS.removed.push(...T967U_REFS.removed); T857U_T926U_REFS.added.push(...T967U_REFS.added);
+
+// t970u MEASUREMENT CHANGE (Blake t969u test, Dec 10 2026, two bugs: back from ZP went to the old live site; the intro replayed on back; an approved change approves its new fingerprint):
+// widgets.js: the ZP tile href is zpTileUrl(globalThis.location) (shared/zp-home.js; exactly ZP_HOME.landingUrl on every non-test host, so production behaviour is unchanged). The t926u
+// widgets hunks in T845U were edited IN PLACE (t468u reverts the ZP-tile hunk by its NEW text, so a follow-up hunk would hide it).
+// index.html: ONE import (shared/intro-seen.js), the seen-skip branch in the intro's 'wait' phase (reuses zgW.skip), and the mark call right after emit('in'). Nothing else; any other byte still fails.
+// Each OLD occurs once at its turn. First-paint delta: one static import specifier in index.html (T970U_REFS); widgets.js still imports shared/zp-home.js.
+T845U_INDEX.push(
+  ["import J from './shared/look-sens.js';\n", "import J from './shared/look-sens.js';\nimport I from './shared/intro-seen.js';\n"],
+  ["        if (introGate('in')) {\n          earlyIn = !bootReady();", "        if (bootReady() && I.seen(window)) zgW.skip();\n        else if (introGate('in')) {\n          earlyIn = !bootReady();"],
+  ["          enterPhase('in');\n          emit('in');\n", "          enterPhase('in');\n          emit('in');\n          I.mark(window);\n"],
+);
+export const T970U_REFS = { removed: [], added: ["index.html:import:./shared/intro-seen.js"] };
+T857U_T926U_REFS.removed.push(...T970U_REFS.removed); T857U_T926U_REFS.added.push(...T970U_REFS.added);

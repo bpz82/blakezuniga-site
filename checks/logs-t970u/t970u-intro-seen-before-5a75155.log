@@ -1,0 +1,17 @@
+FAIL A0. shared/intro-seen.js imports  -> Cannot find module '/tmp/x5a75155/shared/intro-seen.js' imported from /workspace/website/morning-t969u/wt/checks/t970u-intro-seen.mjs
+FAIL A11. the module has no side effect at import: no window/document/globalThis/self use, no top-level call
+FAIL B1. index.html imports shared/intro-seen.js
+FAIL B2. the seen branch is in the intro wait phase: skip first, then the normal gate, in one if / else-if chain
+FAIL B3. the seen path reuses zgW.skip (no second skip, no direct setDone in the branch)
+ok   B4. zgW.skip still guards on phase pending/done and BOOT.ready, and ends in setDone(true)
+ok   B5. setDone emits done (zg:reveal via emit(done), which clears __zgWordPending), shows the guitar, drops the intro class
+ok   B6. emit() clears window.__zgWordPending and dispatches zg:reveal for every phase incl. done
+FAIL B7. the mark is called when the in phase begins: after enterPhase(in) and emit(in), inside the gate-open branch
+FAIL B8. branch executes with stubs  -> seen branch not found in index.html
+FAIL B9. branch executes with stubs  -> seen branch not found in index.html
+FAIL B10. branch executes with stubs  -> seen branch not found in index.html
+FAIL B11. branch executes with stubs  -> seen branch not found in index.html
+FAIL B12b. branch executes with stubs  -> seen branch not found in index.html
+ok   B12. only pagehide -> releaseAll (input reset); no pageshow / unload / beforeunload handler (the page restores in its done state, nothing replays; unload would also block bfcache)
+ok   C1. no new window global: every window.__x assigned in index.html / the new modules is in the t640u baseline; no globalThis/self assignment in them
+FAIL t970u-intro-seen (11 of 16 rows failing)

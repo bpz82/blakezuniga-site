@@ -1,0 +1,26 @@
+ok   A1. one storage key named in a const
+ok   A2. a fresh sessionStorage plays (first visit / new tab)
+ok   A3. seen + navigate skips
+ok   A4. seen + back_forward skips
+ok   A5. seen + reload plays (Blake can still see it)
+ok   A6. throwing storage plays (reads and writes)
+ok   A7. markIntroSeen writes the key; the next load then skips
+ok   A8. no navigation entry / no performance (old browser) with a seen flag skips, never throws
+ok   A9. pure rule: introShouldSkip(seen, type) table
+ok   A10. default export carries the same two functions (index.html uses the one-import form)
+ok   A11. the module has no side effect at import: no window/document/globalThis/self use, no top-level call
+ok   B1. index.html imports shared/intro-seen.js
+ok   B2. the seen branch is in the intro wait phase: skip first, then the normal gate, in one if / else-if chain
+ok   B3. the seen path reuses zgW.skip (no second skip, no direct setDone in the branch)
+ok   B4. zgW.skip still guards on phase pending/done and BOOT.ready, and ends in setDone(true)
+ok   B5. setDone emits done (zg:reveal via emit(done), which clears __zgWordPending), shows the guitar, drops the intro class
+ok   B6. emit() clears window.__zgWordPending and dispatches zg:reveal for every phase incl. done
+ok   B7. the mark is called when the in phase begins: after enterPhase(in) and emit(in), inside the gate-open branch
+ok   B8. seen + BOOT ready -> only zgW.skip() (no in phase, no emit in, no mark)
+ok   B9. unseen -> normal first-visit path: enterPhase(in), emit(in), then mark
+ok   B10. seen but BOOT not ready and gate closed -> waits (nothing yet)
+ok   B11. unseen, gate closed -> waits, nothing marked
+ok   B12b. seen, BOOT not ready, gate force-opened (stalled boot failsafe) -> still plays and ends the intro normally
+ok   B12. only pagehide -> releaseAll (input reset); no pageshow / unload / beforeunload handler (the page restores in its done state, nothing replays; unload would also block bfcache)
+ok   C1. no new window global: every window.__x assigned in index.html / the new modules is in the t640u baseline; no globalThis/self assignment in them
+PASS t970u-intro-seen (25 rows)
