@@ -483,7 +483,7 @@ section('9. t807u: Feed first, and the Ask bar (one central bar, a swipe row of 
     'functions/api/zp-apply.js': 'e7fde5b1ba839cc53dfd18a8fe406f6cc4518aae8d9b12ccd216fbe0a7bca441', // 8620341 mail-on; pt836u: Email 1 on apply; t895u re-pin
     'functions/_lib/zp-highlight-alt.js': '5ca39ac55dd6774faf480a2948ed907ae14aab2a0343180573a6031190973ac1', // pt880u: Email 1 highlight quote
     'functions/api/zp-approve.js': 'aebe0aaf05a65ce6b08cf29f84d7116f6e07d268d01c00422d44080461510bb0', // Dec 6 funnel: owner Approve -> Email 2
-    'functions/api/zp-webhook.js': '40f50934dfa8b0a16aeaf52f329056100a19d16c8773eeb921cd1cc342226f0d', // funnel/trial-reminder on the production tip
+    'functions/api/zp-webhook.js': '6b4333113e2115facd40b39c8f59c9e92df1bd49952f5a7984b06e795d45f6be', // funnel/trial-reminder on the production tip; t925u RE-PIN (payfix, H1/H2/H3/M1): was 40f50934dfa8b0a16aeaf52f329056100a19d16c8773eeb921cd1cc342226f0d
     'shared/zp-join.js': '56c34a977b82c8d45796143f7d3d0820b2f0ea76785a01a84694fd8d26487428', // funnel: Join on the production tip
     'functions/api/zp-signin-link.js': 'b70b7f1357624eab9c044225378196a5e0ef22c729c6191d47dc2bbee30f5904', // 8620341 mail-on
     'shared/zp-signin.js': 'c32438ff19790853a7e4fd9c29ac56f680841ca81e8c462d1cd2b4ad60702444', // 8620341 mail-on
@@ -496,10 +496,21 @@ section('9. t807u: Feed first, and the Ask bar (one central bar, a swipe row of 
     // pt880u RE-PIN (Blake Dec 8 2026: the sign-in form's primary button text reads --zp-on-button, the oxblood button tokens): was ce002b54ec3d3aebb53e1130159c5a7003dc7ad8f00e3459422364f4d5611da5.
     'shared/zp-signin-form.js': 'e4b088fe48fee74d6cff4902b2c99af8f359e1b7069d2edeefd6e0820bd11c1b',
   };
+  // t925u (ZP payfix H1/H2/H3/M1): six more files under the untouched list changed on purpose (the seventh payfix file, shared/zp-access-token.js, is not in that list). They extend the dirty set and are pinned by sha256 so any further edit fails until re-pinned.
+  const PAYFIX = {
+    'functions/_lib/zp-pay-wire.js': '81000dbb8cff4b4252d0a4fc35bf7be87125289510739a85f449b0f1ebf72676',
+    'functions/api/zp-checkout.js': 'e3d82220c17c31afb87a33b451e2491ffaee4e340f971bc38faeb7cd0b4f875f',
+    'functions/api/zp-claim.js': '1d68ff761100d2fb826e467a7340848ac96bc0be89f55858f09412f3ca93ccc1',
+    'functions/api/zp-pay.js': 'ce9e76073a49aa36c5ad149cd637da1348bee929bae052498de9e8982b16c394',
+    'shared/zp-member-store.js': '00999557d1ef8d2fe007deffbd78bcd00dc144a3200737efc71b8b542284b94c',
+    'zp-member/zp-member.js': 'd141199b29bc6bdc1d1a77ee124735d4482c744577d1dcbb5b5d34f157886ca2',
+  };
+  const payfixNames = Object.keys(PAYFIX);
   const rebasedNames = Object.keys(REBASED);
   const shaOf = (f) => { try { return crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, f))).digest('hex'); } catch (_) { return 'missing'; } };
-  t(`unchanged vs 183f020: all ${untouched.length - rebasedNames.length} other paths (chat engine + contract + functions, sign-in form / paths / password / ZP_MEMBERS store / gate / Join / library builder) have an empty git diff; the dirty set is EXACTLY the ${rebasedNames.length} rebased files (the 7 earlier pins: the 4 original files incl. the re-pinned zp-apply.js, functions/_middleware.js, shared/zp-chat-gate.js, shared/zp-signin-form.js; plus the 4 t895u pins: functions/_lib/zp-highlight-alt.js, functions/api/zp-approve.js, functions/api/zp-webhook.js, shared/zp-join.js; Blake OK 11:14 AM ET Dec 5 2026 and Dec 8 2026)`, JSON.stringify([...dirty].sort()) === JSON.stringify([...rebasedNames].sort()), 'dirty: ' + dirty.join(','));
+  t(`unchanged vs 183f020: all ${untouched.length - rebasedNames.length - payfixNames.length} other paths (chat engine + contract + functions, sign-in form / paths / password / ZP_MEMBERS store / gate / Join / library builder) have an empty git diff; the dirty set is EXACTLY the ${rebasedNames.length + payfixNames.length} files: the ${rebasedNames.length} rebased files plus the ${payfixNames.length} t925u payfix files (functions/_lib/zp-pay-wire.js, functions/api/zp-checkout.js, zp-claim.js, zp-pay.js, shared/zp-member-store.js, zp-member/zp-member.js) (the rebased: the 7 earlier pins: the 4 original files incl. the re-pinned zp-apply.js, functions/_middleware.js, shared/zp-chat-gate.js, shared/zp-signin-form.js; plus the 4 t895u pins: functions/_lib/zp-highlight-alt.js, functions/api/zp-approve.js, functions/api/zp-webhook.js, shared/zp-join.js; Blake OK 11:14 AM ET Dec 5 2026 and Dec 8 2026)`, JSON.stringify([...dirty].sort()) === JSON.stringify([...rebasedNames, ...payfixNames].sort()), 'dirty: ' + dirty.join(','));
   t(`the ${rebasedNames.length} rebased files (8620341 mail-on x3, go-live b zp-pay-config, zp host routing middleware, chat member gate, sign-in eye) are pinned by sha256; any further edit fails until re-pinned`, rebasedNames.every((f) => shaOf(f) === REBASED[f]), rebasedNames.filter((f) => shaOf(f) !== REBASED[f]).join(','));
+  t(`the ${payfixNames.length} t925u payfix files are pinned by sha256; any further edit fails until re-pinned`, payfixNames.every((f) => shaOf(f) === PAYFIX[f]), payfixNames.filter((f) => shaOf(f) !== PAYFIX[f]).join(','));
   t('the generated suggestions endpoint is untouched (SUGGEST_API still in the contract; fetchSuggestions still in shared/zp-chat-ui.js for the default layout) and the bar layout never calls it', !CONTRACT.__err && !!CONTRACT.SUGGEST_API && /export async function fetchSuggestions/.test(UI) && /if \(barMode\) \{[\s\S]*?ctx\.api\.suggestionsReady = Promise\.resolve\(\);\s*\} else \{/.test(UI));
   // ---- the layout option: only 'bar' changes anything; the default chat keeps its structure
   const code = strip(UI);

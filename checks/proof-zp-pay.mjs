@@ -382,10 +382,12 @@ const stripeResp = (c) => {
   }
   return sessResp(c);
 };
+// t925u (H2) retarget: the checkout now answers 409 already-member for an active member, and earlier rows made reader@example.com one in the shared store; the (4 ...) rows use a FRESH never-seen email per plan so they still test a first-time 200
+const FRESH = (plan, tag) => 'fresh-' + tag + '-' + plan + '@example.com';
 for (const plan of ['monthly', 'lifetime']) {
   const fk = fakeStripe(stripeResp);
   globalThis.fetch = fk;
-  const r = await call(H['zp-checkout'], 'POST', ORIGIN_PREVIEW + '/api/zp-checkout', envStripe, { headers: { 'content-type': 'application/json' }, body: JSON.stringify({ plan, email: 'reader@example.com' }) });
+  const r = await call(H['zp-checkout'], 'POST', ORIGIN_PREVIEW + '/api/zp-checkout', envStripe, { headers: { 'content-type': 'application/json' }, body: JSON.stringify({ plan, email: FRESH(plan, 'main') }) });
   globalThis.fetch = spyFetch;
   const gets = fk.calls.filter((x) => x.method === 'GET'), posts = fk.calls.filter((x) => x.method === 'POST');
   const c = posts[0] || { form: new URLSearchParams(), headers: new Headers(), url: '' };
@@ -404,7 +406,7 @@ for (const plan of ['monthly', 'lifetime']) {
     // t787u RE-TARGET (the welcome page is gone): the member landing (notes) page, ZP_MAIL.memberHomePath. Same strictness: the exact URL.
     cancel_url: ORIGIN_PREVIEW + '/zp-member/notes/?checkout=cancelled',
     allow_promotion_codes: 'false',
-    customer_email: 'reader@example.com',
+    customer_email: FRESH(plan, 'main'),
   };
   const mism = Object.entries(want).filter(([k, v]) => f[k] !== v).map(([k, v]) => `${k}=${f[k]} (want ${v})`);
   ok(`(4 ${plan}) form fields exact (mode, line_items[0][price]=${PRICE_ID[plan]}, qty 1, metadata, success/cancel URLs, no promo codes, customer_email)`, mism.length === 0, mism.join('; '));
@@ -491,7 +493,7 @@ for (const o of ['https://blakezuniga.com', 'https://www.blakezuniga.com', 'http
   for (const plan of ['monthly', 'lifetime']) {
     const fk = fakeStripe(stripeResp);
     globalThis.fetch = fk;
-    const r = await call(H['zp-checkout'], 'POST', ZPO + '/api/zp-checkout', envStripe, { headers: { 'content-type': 'application/json' }, body: JSON.stringify({ plan, email: 'reader@example.com' }) });
+    const r = await call(H['zp-checkout'], 'POST', ZPO + '/api/zp-checkout', envStripe, { headers: { 'content-type': 'application/json' }, body: JSON.stringify({ plan, email: FRESH(plan, 'golive') }) });
     globalThis.fetch = spyFetch;
     const post = fk.calls.filter((x) => x.method === 'POST')[0];
     const f = post ? Object.fromEntries(post.form.entries()) : {};
@@ -933,7 +935,8 @@ try {
   // ---- F2 ----
   const memberSrc = (() => { try { return fs.readFileSync(path.join(root, 'zp-member/zp-member.js'), 'utf8'); } catch { return ''; } })();
   const succSrc = memberSrc.slice(memberSrc.indexOf('async function success'), memberSrc.indexOf('async function notes'));
-  ok('(10 F2) zp-member.js success(): history.replaceState comes AFTER the /api/zp-claim fetch, inside a finally (runs on success and failure)', succSrc.indexOf('/api/zp-claim') > 0 && succSrc.indexOf('replaceState(') > succSrc.indexOf('/api/zp-claim') && /finally\s*\{[\s\S]*replaceState\(/.test(succSrc));
+  // t925u (M1) retarget: replaceState moved from a finally (every outcome) to the success branch only, so a failed claim keeps ?session_id= in the address bar for the retry button
+  ok("(10 F2) zp-member.js success(): ONE history.replaceState, after the awaited claim (claimWithRetry -> /api/zp-claim) and only inside the r.state === 'in' branch (before paint(r.state)); no finally block calls it", (() => { const claimIx = succSrc.indexOf('await claimWithRetry('), inIx = succSrc.indexOf("r.state === 'in'"), repIx = succSrc.indexOf('replaceState('); return claimIx > 0 && inIx > claimIx && repIx > inIx && succSrc.lastIndexOf('replaceState(') === repIx && !/finally\s*\{[^}]*replaceState\(/.test(succSrc) && succSrc.indexOf('paint(r.state)') > repIx; })() && /\/api\/zp-claim/.test(fs.readFileSync(path.join(root, 'shared/zp-claim-flow.js'), 'utf8')));
   // behaviour: run the real module on a fake page twice (claim ok, claim fails)
   const runSuccessPage = async (claim) => {
     const order = [];
@@ -955,7 +958,8 @@ try {
   for (const claim of ['ok', 'fail', 'throw']) {
     const s = await runSuccessPage(claim);
     const claimIx = s.order.indexOf('fetch /api/zp-claim'), repIx = s.order.indexOf('replaceState');
-    ok(`(10 F2) success page (claim ${claim}): replaceState runs after the claim and the new URL has no session_id (other params + hash kept)`, !s.err && claimIx >= 0 && repIx > claimIx && s.replaced.length === 1 && !/session_id|cs_test_/.test(s.replaced[0]) && s.replaced[0] === '/zp-member/success/?x=1#top', `${errMsg({ __err: s.err })} order ${s.order.join(' > ')} url ${s.replaced.join(',')}`);
+    // ok: the claim runs, then exactly one replaceState with the id stripped (other params + hash kept). fail / throw: the claim runs and replaceState is NEVER called (the id stays for the retry)
+    ok(`(10 F2) success page (claim ${claim}): ${claim === 'ok' ? 'replaceState runs after the claim and the new URL has no session_id (other params + hash kept)' : 'the claim ran and history.replaceState was NOT called (session_id stays for the retry)'}`, !s.err && claimIx >= 0 && (claim === 'ok' ? repIx > claimIx && s.replaced.length === 1 && !/session_id|cs_test_/.test(s.replaced[0]) && s.replaced[0] === '/zp-member/success/?x=1#top' : repIx === -1 && s.replaced.length === 0),`${errMsg({ __err: s.err })} order ${s.order.join(' > ')} url ${s.replaced.join(',')}`);
   }
   const ID = 'cs_test_a1B2c3D4e5F6g7H8i9J0kLmNoPqRsTuV';
   const sh = typeof TE.shortId === 'function' ? TE.shortId(ID) : null;

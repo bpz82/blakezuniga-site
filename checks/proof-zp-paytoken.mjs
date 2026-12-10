@@ -71,7 +71,16 @@ const invite = await sa('invite');
 section('b. sign / verify round trip; the plan is inside the signature');
 for (const [plan, tok] of [['monthly', payM], ['lifetime', payL]]) {
   const v = await vp(tok);
-  t(`${plan}: signs, verifies, payload pl = ${plan}, k = pay, no email in the token`, v.ok === true && v.payload && v.payload.pl === plan && v.payload.k === 'pay' && !Buffer.from(tok.split('.')[0], 'base64').toString().includes('reader@'), JSON.stringify(v).slice(0, 120));
+  // t925u (H1): the new token carries e = the normalised applicant email, and e must hash to h (retargeted from "no email in the token"; still strict: a token without e, or with a wrong e, fails this row)
+  const eh = v.ok && v.payload && typeof v.payload.e === 'string' ? await safe(() => TOK.emailHash(v.payload.e), '') : '';
+  t(`${plan}: signs, verifies, payload pl = ${plan}, k = pay, e = the applicant email (reader@example.com) and emailHash(e) === h`, v.ok === true && v.payload && v.payload.pl === plan && v.payload.k === 'pay' && v.payload.e === 'reader@example.com' && eh !== '' && eh === v.payload.h, JSON.stringify(v).slice(0, 160));
+  {
+    // old tokens (signed before t925u: no e) must still verify, and the verified payload must not invent an e
+    const { e: _e, ...legacy } = payloadOf(tok);
+    const lv = await vp(forge(SECRET, legacy));
+    t(`${plan}: a legacy token WITHOUT e (signed before t925u) still verifies, payload has no e`, _e === 'reader@example.com' && lv.ok === true && lv.payload && lv.payload.pl === plan && !('e' in lv.payload), JSON.stringify(lv).slice(0, 120));
+    t(`${plan}: a signed token whose e does NOT hash to h is refused; so are a non-normalised, an empty and a non-string e`, (await vp(forge(SECRET, { ...payloadOf(tok), e: 'someone-else@example.com' }))).ok === false && (await vp(forge(SECRET, { ...payloadOf(tok), e: 'Reader@Example.com' }))).ok === false && (await vp(forge(SECRET, { ...payloadOf(tok), e: '' }))).ok === false && (await vp(forge(SECRET, { ...payloadOf(tok), e: 7 }))).ok === false);
+  }
   t(`${plan}: verifies with expectedPlan = ${plan}, refused with the other plan (reason plan)`, (await vp(tok, SECRET, nowS, plan)).ok === true && (await vp(tok, SECRET, nowS, plan === 'monthly' ? 'lifetime' : 'monthly')).ok === false);
 }
 {
@@ -227,7 +236,15 @@ const isInv = (r) => r.status === 403 && /by invitation/i.test(r.text) && /no-st
     const r = await callPay('?p=' + tok, { env, base: PREVIEW });
     const f = stripePosts[0] || {};
     t(`stripe (fake fetch), ${plan} token -> 302 to https://checkout.stripe.com/..., exactly one session POST for the ${plan} price`, API && r.status === 302 && r.loc.startsWith('https://checkout.stripe.com/') && stripePosts.length === 1 && f['line_items[0][price]'] === 'price_' + plan && f.mode === CFG.PLANS[plan].mode && f['metadata[plan]'] === plan, `${r.status} ${stripePosts.length} ${f['line_items[0][price]']}`);
-    t(`stripe, ${plan}: no customer_email (the token holds a hash, not an email); success_url = /zp-member/success/?session_id=...`, !('customer_email' in f) && f.success_url === PREVIEW + '/zp-member/success/?session_id={CHECKOUT_SESSION_ID}');
+    t(`stripe, ${plan}: customer_email = the token's e (reader@example.com); success_url = /zp-member/success/?session_id=...`, f.customer_email === 'reader@example.com' && f.success_url === PREVIEW + '/zp-member/success/?session_id={CHECKOUT_SESSION_ID}', String(f.customer_email));
+    {
+      // legacy token (no e): still a working link and NO customer_email is sent (old behaviour kept for tokens already emailed)
+      const { e: _e, ...legacy } = payloadOf(tok);
+      stripePosts = [];
+      const rl = await callPay('?p=' + forge(SECRET, legacy), { env, base: PREVIEW });
+      const fl = stripePosts[0] || {};
+      t(`stripe, ${plan}: a legacy token without e -> 302 to Stripe, one session, NO customer_email`, _e === 'reader@example.com' && API && rl.status === 302 && stripePosts.length === 1 && !('customer_email' in fl) && fl['metadata[plan]'] === plan, `${rl.status} ${stripePosts.length}`);
+    }
     t(`stripe, ${plan}: cancel_url returns the payer to THEIR OWN pay link (same origin; cancel = retry, not a dead page)`, f.cancel_url === PREVIEW + '/api/zp-pay?p=' + tok, f.cancel_url);
   }
   stripePosts = [];
