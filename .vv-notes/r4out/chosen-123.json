@@ -1,0 +1,523 @@
+{
+ "tunedOn": [
+  1,
+  2,
+  3
+ ],
+ "config": {
+  "maxEmbed": 16,
+  "maxEmbedCap": 30,
+  "inset": 0.02,
+  "tAccept": 0.9,
+  "wMargin": 3,
+  "tFloor": 0.6,
+  "rerankInsets": []
+ },
+ "finderOptions": {
+  "lattice": {
+   "latticeHalf": 0.42
+  },
+  "latticeSnap": true
+ },
+ "command": "node tools/vv-capture/real-tune.mjs --tune 1,2,3",
+ "trace": [
+  {
+   "stage": 1,
+   "combo": {
+    "latticeHalf": 0.4,
+    "inset": 0
+   },
+   "top1": 54,
+   "top1Pct": 84.4,
+   "top5Pct": 85.9,
+   "recallPct": 92.4,
+   "falseSleeves": 0,
+   "meanEmbedded": 22.7,
+   "obj": 53.55
+  },
+  {
+   "stage": 1,
+   "combo": {
+    "latticeHalf": 0.4,
+    "inset": 0.02
+   },
+   "top1": 54,
+   "top1Pct": 84.4,
+   "top5Pct": 85.9,
+   "recallPct": 90.9,
+   "falseSleeves": 0,
+   "meanEmbedded": 22.7,
+   "obj": 53.55
+  },
+  {
+   "stage": 1,
+   "combo": {
+    "latticeHalf": 0.4,
+    "inset": 0.04
+   },
+   "top1": 55,
+   "top1Pct": 85.9,
+   "top5Pct": 89.1,
+   "recallPct": 95.5,
+   "falseSleeves": 0,
+   "meanEmbedded": 22.7,
+   "obj": 54.55
+  },
+  {
+   "stage": 1,
+   "combo": {
+    "latticeHalf": 0.42,
+    "inset": 0
+   },
+   "top1": 54,
+   "top1Pct": 84.4,
+   "top5Pct": 85.9,
+   "recallPct": 92.4,
+   "falseSleeves": 0,
+   "meanEmbedded": 22.7,
+   "obj": 53.55
+  },
+  {
+   "stage": 1,
+   "combo": {
+    "latticeHalf": 0.42,
+    "inset": 0.02
+   },
+   "top1": 55,
+   "top1Pct": 85.9,
+   "top5Pct": 87.5,
+   "recallPct": 93.9,
+   "falseSleeves": 0,
+   "meanEmbedded": 22.7,
+   "obj": 54.55
+  },
+  {
+   "stage": 1,
+   "combo": {
+    "latticeHalf": 0.42,
+    "inset": 0.04
+   },
+   "top1": 53,
+   "top1Pct": 82.8,
+   "top5Pct": 87.5,
+   "recallPct": 92.4,
+   "falseSleeves": 0,
+   "meanEmbedded": 22.7,
+   "obj": 52.55
+  },
+  {
+   "stage": 1,
+   "combo": {
+    "latticeHalf": 0.44,
+    "inset": 0
+   },
+   "top1": 52,
+   "top1Pct": 81.3,
+   "top5Pct": 84.4,
+   "recallPct": 95.5,
+   "falseSleeves": 0,
+   "meanEmbedded": 22.7,
+   "obj": 51.55
+  },
+  {
+   "stage": 1,
+   "combo": {
+    "latticeHalf": 0.44,
+    "inset": 0.02
+   },
+   "top1": 54,
+   "top1Pct": 84.4,
+   "top5Pct": 87.5,
+   "recallPct": 93.9,
+   "falseSleeves": 0,
+   "meanEmbedded": 22.7,
+   "obj": 53.55
+  },
+  {
+   "stage": 1,
+   "combo": {
+    "latticeHalf": 0.44,
+    "inset": 0.04
+   },
+   "top1": 54,
+   "top1Pct": 84.4,
+   "top5Pct": 87.5,
+   "recallPct": 93.9,
+   "falseSleeves": 0,
+   "meanEmbedded": 22.7,
+   "obj": 53.55
+  },
+  {
+   "stage": 1,
+   "combo": {
+    "latticeHalf": 0.46,
+    "inset": 0
+   },
+   "top1": 51,
+   "top1Pct": 79.7,
+   "top5Pct": 81.3,
+   "recallPct": 92.4,
+   "falseSleeves": 0,
+   "meanEmbedded": 22.7,
+   "obj": 50.55
+  },
+  {
+   "stage": 1,
+   "combo": {
+    "latticeHalf": 0.46,
+    "inset": 0.02
+   },
+   "top1": 52,
+   "top1Pct": 81.3,
+   "top5Pct": 84.4,
+   "recallPct": 93.9,
+   "falseSleeves": 0,
+   "meanEmbedded": 22.7,
+   "obj": 51.55
+  },
+  {
+   "stage": 1,
+   "combo": {
+    "latticeHalf": 0.46,
+    "inset": 0.04
+   },
+   "top1": 54,
+   "top1Pct": 84.4,
+   "top5Pct": 85.9,
+   "recallPct": 95.5,
+   "falseSleeves": 0,
+   "meanEmbedded": 22.7,
+   "obj": 53.55
+  },
+  {
+   "stage": 2,
+   "combo": {
+    "tAccept": 0.8,
+    "wMargin": 2,
+    "tFloor": 0.5
+   },
+   "top1": 55,
+   "top1Pct": 85.9,
+   "top5Pct": 89.1,
+   "recallPct": 100,
+   "falseSleeves": 0,
+   "meanEmbedded": 22.7,
+   "obj": 54.55
+  },
+  {
+   "stage": 2,
+   "combo": {
+    "tAccept": 0.8,
+    "wMargin": 2,
+    "tFloor": 0.6
+   },
+   "top1": 55,
+   "top1Pct": 85.9,
+   "top5Pct": 89.1,
+   "recallPct": 100,
+   "falseSleeves": 0,
+   "meanEmbedded": 22.7,
+   "obj": 54.55
+  },
+  {
+   "stage": 2,
+   "combo": {
+    "tAccept": 0.8,
+    "wMargin": 3,
+    "tFloor": 0.5
+   },
+   "top1": 55,
+   "top1Pct": 85.9,
+   "top5Pct": 89.1,
+   "recallPct": 100,
+   "falseSleeves": 0,
+   "meanEmbedded": 22.7,
+   "obj": 54.55
+  },
+  {
+   "stage": 2,
+   "combo": {
+    "tAccept": 0.8,
+    "wMargin": 3,
+    "tFloor": 0.6
+   },
+   "top1": 55,
+   "top1Pct": 85.9,
+   "top5Pct": 89.1,
+   "recallPct": 100,
+   "falseSleeves": 0,
+   "meanEmbedded": 22.7,
+   "obj": 54.55
+  },
+  {
+   "stage": 2,
+   "combo": {
+    "tAccept": 0.8,
+    "wMargin": 4,
+    "tFloor": 0.5
+   },
+   "top1": 55,
+   "top1Pct": 85.9,
+   "top5Pct": 89.1,
+   "recallPct": 100,
+   "falseSleeves": 0,
+   "meanEmbedded": 22.7,
+   "obj": 54.55
+  },
+  {
+   "stage": 2,
+   "combo": {
+    "tAccept": 0.8,
+    "wMargin": 4,
+    "tFloor": 0.6
+   },
+   "top1": 55,
+   "top1Pct": 85.9,
+   "top5Pct": 89.1,
+   "recallPct": 100,
+   "falseSleeves": 0,
+   "meanEmbedded": 22.7,
+   "obj": 54.55
+  },
+  {
+   "stage": 2,
+   "combo": {
+    "tAccept": 0.9,
+    "wMargin": 2,
+    "tFloor": 0.5
+   },
+   "top1": 55,
+   "top1Pct": 85.9,
+   "top5Pct": 87.5,
+   "recallPct": 92.4,
+   "falseSleeves": 0,
+   "meanEmbedded": 22.7,
+   "obj": 54.55
+  },
+  {
+   "stage": 2,
+   "combo": {
+    "tAccept": 0.9,
+    "wMargin": 2,
+    "tFloor": 0.6
+   },
+   "top1": 55,
+   "top1Pct": 85.9,
+   "top5Pct": 87.5,
+   "recallPct": 92.4,
+   "falseSleeves": 0,
+   "meanEmbedded": 22.7,
+   "obj": 54.55
+  },
+  {
+   "stage": 2,
+   "combo": {
+    "tAccept": 0.9,
+    "wMargin": 3,
+    "tFloor": 0.5
+   },
+   "top1": 55,
+   "top1Pct": 85.9,
+   "top5Pct": 87.5,
+   "recallPct": 93.9,
+   "falseSleeves": 0,
+   "meanEmbedded": 22.7,
+   "obj": 54.55
+  },
+  {
+   "stage": 2,
+   "combo": {
+    "tAccept": 0.9,
+    "wMargin": 3,
+    "tFloor": 0.6
+   },
+   "top1": 55,
+   "top1Pct": 85.9,
+   "top5Pct": 87.5,
+   "recallPct": 93.9,
+   "falseSleeves": 0,
+   "meanEmbedded": 22.7,
+   "obj": 54.55
+  },
+  {
+   "stage": 2,
+   "combo": {
+    "tAccept": 0.9,
+    "wMargin": 4,
+    "tFloor": 0.5
+   },
+   "top1": 55,
+   "top1Pct": 85.9,
+   "top5Pct": 87.5,
+   "recallPct": 97,
+   "falseSleeves": 0,
+   "meanEmbedded": 22.7,
+   "obj": 54.55
+  },
+  {
+   "stage": 2,
+   "combo": {
+    "tAccept": 0.9,
+    "wMargin": 4,
+    "tFloor": 0.6
+   },
+   "top1": 55,
+   "top1Pct": 85.9,
+   "top5Pct": 87.5,
+   "recallPct": 97,
+   "falseSleeves": 0,
+   "meanEmbedded": 22.7,
+   "obj": 54.55
+  },
+  {
+   "stage": 2,
+   "combo": {
+    "tAccept": 1,
+    "wMargin": 2,
+    "tFloor": 0.5
+   },
+   "top1": 52,
+   "top1Pct": 81.3,
+   "top5Pct": 82.8,
+   "recallPct": 86.4,
+   "falseSleeves": 0,
+   "meanEmbedded": 22.7,
+   "obj": 51.55
+  },
+  {
+   "stage": 2,
+   "combo": {
+    "tAccept": 1,
+    "wMargin": 2,
+    "tFloor": 0.6
+   },
+   "top1": 52,
+   "top1Pct": 81.3,
+   "top5Pct": 82.8,
+   "recallPct": 86.4,
+   "falseSleeves": 0,
+   "meanEmbedded": 22.7,
+   "obj": 51.55
+  },
+  {
+   "stage": 2,
+   "combo": {
+    "tAccept": 1,
+    "wMargin": 3,
+    "tFloor": 0.5
+   },
+   "top1": 55,
+   "top1Pct": 85.9,
+   "top5Pct": 87.5,
+   "recallPct": 92.4,
+   "falseSleeves": 0,
+   "meanEmbedded": 22.7,
+   "obj": 54.55
+  },
+  {
+   "stage": 2,
+   "combo": {
+    "tAccept": 1,
+    "wMargin": 3,
+    "tFloor": 0.6
+   },
+   "top1": 55,
+   "top1Pct": 85.9,
+   "top5Pct": 87.5,
+   "recallPct": 92.4,
+   "falseSleeves": 0,
+   "meanEmbedded": 22.7,
+   "obj": 54.55
+  },
+  {
+   "stage": 2,
+   "combo": {
+    "tAccept": 1,
+    "wMargin": 4,
+    "tFloor": 0.5
+   },
+   "top1": 55,
+   "top1Pct": 85.9,
+   "top5Pct": 87.5,
+   "recallPct": 92.4,
+   "falseSleeves": 0,
+   "meanEmbedded": 22.7,
+   "obj": 54.55
+  },
+  {
+   "stage": 2,
+   "combo": {
+    "tAccept": 1,
+    "wMargin": 4,
+    "tFloor": 0.6
+   },
+   "top1": 55,
+   "top1Pct": 85.9,
+   "top5Pct": 87.5,
+   "recallPct": 92.4,
+   "falseSleeves": 0,
+   "meanEmbedded": 22.7,
+   "obj": 54.55
+  },
+  {
+   "stage": 3,
+   "combo": {
+    "rerankInsets": [],
+    "latticeSnap": true
+   },
+   "top1": 55,
+   "top1Pct": 85.9,
+   "top5Pct": 87.5,
+   "recallPct": 93.9,
+   "falseSleeves": 0,
+   "meanEmbedded": 22.7,
+   "obj": 54.55
+  },
+  {
+   "stage": 3,
+   "combo": {
+    "rerankInsets": [],
+    "latticeSnap": false
+   },
+   "top1": 52,
+   "top1Pct": 81.3,
+   "top5Pct": 82.8,
+   "recallPct": 92.4,
+   "falseSleeves": 0,
+   "meanEmbedded": 22.7,
+   "obj": 51.55
+  },
+  {
+   "stage": 3,
+   "combo": {
+    "rerankInsets": [
+     0.05
+    ],
+    "latticeSnap": true
+   },
+   "top1": 55,
+   "top1Pct": 85.9,
+   "top5Pct": 87.5,
+   "recallPct": 93.9,
+   "falseSleeves": 0,
+   "meanEmbedded": 26.7,
+   "obj": 54.47
+  },
+  {
+   "stage": 3,
+   "combo": {
+    "rerankInsets": [
+     0.05
+    ],
+    "latticeSnap": false
+   },
+   "top1": 52,
+   "top1Pct": 81.3,
+   "top5Pct": 82.8,
+   "recallPct": 93.9,
+   "falseSleeves": 0,
+   "meanEmbedded": 26.7,
+   "obj": 51.47
+  }
+ ]
+}

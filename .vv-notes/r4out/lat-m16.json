@@ -1,0 +1,306 @@
+{
+ "photos": [
+  1,
+  2,
+  3
+ ],
+ "sleeves": 66,
+ "inIndex": 64,
+ "top1": 34,
+ "top1Pct": 53.1,
+ "top5Pct": 56.3,
+ "recallPct": 66.7,
+ "recallInIdxPct": 65.6,
+ "falseSleeves": 0,
+ "predicted": 44,
+ "notInIndex": 2,
+ "notInIndexFlaggedUnknown": 1,
+ "embedded": [
+  16,
+  16,
+  16
+ ],
+ "cpuMs": [
+  3065,
+  3133,
+  2664
+ ],
+ "wallMs": [
+  5117,
+  5492,
+  5006
+ ],
+ "medianCpuMs": 3065,
+ "misses": [
+  {
+   "photo": 1,
+   "id": "001",
+   "label": "The Yardbirds — The Original Recordings 1963–1968",
+   "got": "John Coltrane - Cattin' With Coltrane And Quinichette @0.75 [check]",
+   "inTop5": false,
+   "rank": -1,
+   "variant": ""
+  },
+  {
+   "photo": 1,
+   "id": "002",
+   "label": "Jeff Beck — Wired",
+   "got": "Stevie Wonder - The 12 Year Old Genius - Recorded Live @0.58 [unknown]",
+   "inTop5": true,
+   "rank": 2,
+   "variant": ""
+  },
+  {
+   "photo": 1,
+   "id": "003",
+   "label": "J.J. Cale — Troubadour",
+   "got": "NOT FOUND",
+   "inTop5": false,
+   "rank": -1,
+   "variant": ""
+  },
+  {
+   "photo": 1,
+   "id": "004",
+   "label": "Led Zeppelin — Led Zeppelin II",
+   "got": "NOT FOUND",
+   "inTop5": false,
+   "rank": -1,
+   "variant": ""
+  },
+  {
+   "photo": 1,
+   "id": "006",
+   "label": "J.J. Cale — Grasshopper",
+   "got": "NOT FOUND",
+   "inTop5": false,
+   "rank": -1,
+   "variant": ""
+  },
+  {
+   "photo": 1,
+   "id": "008",
+   "label": "The Beatles — Rubber Soul",
+   "got": "NOT FOUND",
+   "inTop5": false,
+   "rank": -1,
+   "variant": ""
+  },
+  {
+   "photo": 1,
+   "id": "012",
+   "label": "Queen — A Day at the Races",
+   "got": "Billy Joel - Collected Additional Masters @0.63 [unknown]",
+   "inTop5": true,
+   "rank": 1,
+   "variant": "real sleeve has a black background; index art is white"
+  },
+  {
+   "photo": 1,
+   "id": "014",
+   "label": "Jim Croce — I Got a Name",
+   "got": "John Coltrane - The Atlantic Years in Mono @0.75 [check]",
+   "inTop5": false,
+   "rank": -1,
+   "variant": "real sleeve is the original sepia I Got a Name photo (cigarette, \"I GOT A NAME\" printed); index art is a different photo"
+  },
+  {
+   "photo": 1,
+   "id": "015",
+   "label": "Devadip Carlos Santana & Alice Coltrane — Illuminations",
+   "got": "NOT FOUND",
+   "inTop5": false,
+   "rank": -1,
+   "variant": ""
+  },
+  {
+   "photo": 1,
+   "id": "016",
+   "label": "Aretha Franklin — Lady Soul",
+   "got": "NOT FOUND",
+   "inTop5": false,
+   "rank": -1,
+   "variant": ""
+  },
+  {
+   "photo": 1,
+   "id": "017",
+   "label": "The Beatles — Abbey Road",
+   "got": "NOT FOUND",
+   "inTop5": false,
+   "rank": -1,
+   "variant": ""
+  },
+  {
+   "photo": 1,
+   "id": "019",
+   "label": "John Coltrane — A Love Supreme: The Complete Masters",
+   "got": "NOT FOUND",
+   "inTop5": false,
+   "rank": -1,
+   "variant": ""
+  },
+  {
+   "photo": 1,
+   "id": "020",
+   "label": "Rush — Rush",
+   "got": "NOT FOUND",
+   "inTop5": false,
+   "rank": -1,
+   "variant": ""
+  },
+  {
+   "photo": 1,
+   "id": "023",
+   "label": "Lynyrd Skynyrd — Street Survivors",
+   "got": "Paul McCartney - Band On The Run @0.63 [unknown]",
+   "inTop5": false,
+   "rank": -1,
+   "variant": "real sleeve is the no-flames reissue; index art has flames"
+  },
+  {
+   "photo": 2,
+   "id": "025",
+   "label": "Led Zeppelin — Physical Graffiti",
+   "got": "NOT FOUND",
+   "inTop5": false,
+   "rank": -1,
+   "variant": ""
+  },
+  {
+   "photo": 2,
+   "id": "026",
+   "label": "The Allman Brothers Band — Brothers and Sisters",
+   "got": "NOT FOUND",
+   "inTop5": false,
+   "rank": -1,
+   "variant": ""
+  },
+  {
+   "photo": 2,
+   "id": "028",
+   "label": "Eagles — Desperado",
+   "got": "NOT FOUND",
+   "inTop5": false,
+   "rank": -1,
+   "variant": ""
+  },
+  {
+   "photo": 2,
+   "id": "032",
+   "label": "Eagles — Their Greatest Hits 1971–1975",
+   "got": "NOT FOUND",
+   "inTop5": false,
+   "rank": -1,
+   "variant": ""
+  },
+  {
+   "photo": 2,
+   "id": "036",
+   "label": "Queen — A Night at the Opera",
+   "got": "José Feliciano - 10 to 23 @0.66 [unknown]",
+   "inTop5": false,
+   "rank": -1,
+   "variant": ""
+  },
+  {
+   "photo": 2,
+   "id": "040",
+   "label": "Queen — News of the World",
+   "got": "NOT FOUND",
+   "inTop5": false,
+   "rank": -1,
+   "variant": ""
+  },
+  {
+   "photo": 2,
+   "id": "041",
+   "label": "The Beatles — Yellow Submarine",
+   "got": "Bad Company - Swan Song Years 1974-1982 (Remastered) @0.63 [unknown]",
+   "inTop5": false,
+   "rank": -1,
+   "variant": ""
+  },
+  {
+   "photo": 2,
+   "id": "044",
+   "label": "Queen — Jazz",
+   "got": "NOT FOUND",
+   "inTop5": false,
+   "rank": -1,
+   "variant": ""
+  },
+  {
+   "photo": 2,
+   "id": "045",
+   "label": "Led Zeppelin — Led Zeppelin IV",
+   "got": "NOT FOUND",
+   "inTop5": false,
+   "rank": -1,
+   "variant": ""
+  },
+  {
+   "photo": 2,
+   "id": "046",
+   "label": "AC/DC — Back in Black",
+   "got": "NOT FOUND",
+   "inTop5": false,
+   "rank": -1,
+   "variant": ""
+  },
+  {
+   "photo": 3,
+   "id": "049",
+   "label": "Frank Sinatra — Strangers in the Night",
+   "got": "NOT FOUND",
+   "inTop5": false,
+   "rank": -1,
+   "variant": ""
+  },
+  {
+   "photo": 3,
+   "id": "050",
+   "label": "Led Zeppelin — In Through the Out Door",
+   "got": "NOT FOUND",
+   "inTop5": false,
+   "rank": -1,
+   "variant": ""
+  },
+  {
+   "photo": 3,
+   "id": "053",
+   "label": "Rush — Hemispheres",
+   "got": "NOT FOUND",
+   "inTop5": false,
+   "rank": -1,
+   "variant": ""
+  },
+  {
+   "photo": 3,
+   "id": "055",
+   "label": "Little River Band — Sleeper Catcher",
+   "got": "NOT FOUND",
+   "inTop5": false,
+   "rank": -1,
+   "variant": ""
+  },
+  {
+   "photo": 3,
+   "id": "061",
+   "label": "Pink Floyd — The Dark Side of the Moon",
+   "got": "Little River Band - Monsoon @0.60 [unknown]",
+   "inTop5": false,
+   "rank": -1,
+   "variant": ""
+  },
+  {
+   "photo": 3,
+   "id": "066",
+   "label": "Nilsson — Nilsson Schmilsson",
+   "got": "NOT FOUND",
+   "inTop5": false,
+   "rank": -1,
+   "variant": ""
+  }
+ ]
+}

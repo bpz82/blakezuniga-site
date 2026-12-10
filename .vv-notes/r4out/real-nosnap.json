@@ -1,0 +1,153 @@
+{
+ "photos": [
+  1,
+  2,
+  3
+ ],
+ "sleeves": 66,
+ "inIndex": 64,
+ "top1": 51,
+ "top1Pct": 79.7,
+ "top5Pct": 81.3,
+ "recallPct": 92.4,
+ "recallInIdxPct": 92.2,
+ "falseSleeves": 0,
+ "predicted": 61,
+ "notInIndex": 2,
+ "notInIndexFlaggedUnknown": 2,
+ "embedded": [
+  24,
+  24,
+  20
+ ],
+ "cpuMs": [
+  3957,
+  4218,
+  3426
+ ],
+ "wallMs": [
+  3596,
+  3911,
+  3328
+ ],
+ "medianCpuMs": 3957,
+ "misses": [
+  {
+   "photo": 1,
+   "id": "001",
+   "label": "The Yardbirds — The Original Recordings 1963–1968",
+   "got": "John Coltrane - Cattin' With Coltrane And Quinichette @0.86 [check]",
+   "inTop5": false,
+   "rank": -1,
+   "variant": ""
+  },
+  {
+   "photo": 1,
+   "id": "004",
+   "label": "Led Zeppelin — Led Zeppelin II",
+   "got": "NOT FOUND",
+   "inTop5": false,
+   "rank": -1,
+   "variant": ""
+  },
+  {
+   "photo": 1,
+   "id": "013",
+   "label": "Queen — The Game",
+   "got": "NOT FOUND",
+   "inTop5": false,
+   "rank": -1,
+   "variant": ""
+  },
+  {
+   "photo": 1,
+   "id": "014",
+   "label": "Jim Croce — I Got a Name",
+   "got": "John Lennon - Imagine @0.72 [check]",
+   "inTop5": false,
+   "rank": -1,
+   "variant": "real sleeve is the original sepia I Got a Name photo (cigarette, \"I GOT A NAME\" printed); index art is a different photo"
+  },
+  {
+   "photo": 1,
+   "id": "023",
+   "label": "Lynyrd Skynyrd — Street Survivors",
+   "got": "Paul McCartney - Band On The Run @0.64 [check]",
+   "inTop5": false,
+   "rank": -1,
+   "variant": "real sleeve is the no-flames reissue; index art has flames"
+  },
+  {
+   "photo": 2,
+   "id": "033",
+   "label": "Black Sabbath — We Sold Our Soul for Rock 'n' Roll",
+   "got": "Ry Cooder - Jazz @0.72 [unknown]",
+   "inTop5": true,
+   "rank": 3,
+   "variant": ""
+  },
+  {
+   "photo": 2,
+   "id": "036",
+   "label": "Queen — A Night at the Opera",
+   "got": "Jerry Jeff Walker - The Best Of Jerry Jeff Walker @0.64 [unknown]",
+   "inTop5": false,
+   "rank": -1,
+   "variant": ""
+  },
+  {
+   "photo": 2,
+   "id": "041",
+   "label": "The Beatles — Yellow Submarine",
+   "got": "Funkin' Sound Team - Friday Night Funkin', Vol. 4 Original Game Soundtrack (The Instrumentals) @0.68 [unknown]",
+   "inTop5": false,
+   "rank": -1,
+   "variant": ""
+  },
+  {
+   "photo": 2,
+   "id": "045",
+   "label": "Led Zeppelin — Led Zeppelin IV",
+   "got": "NOT FOUND",
+   "inTop5": false,
+   "rank": -1,
+   "variant": ""
+  },
+  {
+   "photo": 2,
+   "id": "046",
+   "label": "AC/DC — Back in Black",
+   "got": "NOT FOUND",
+   "inTop5": false,
+   "rank": -1,
+   "variant": ""
+  },
+  {
+   "photo": 3,
+   "id": "050",
+   "label": "Led Zeppelin — In Through the Out Door",
+   "got": "NOT FOUND",
+   "inTop5": false,
+   "rank": -1,
+   "variant": ""
+  },
+  {
+   "photo": 3,
+   "id": "053",
+   "label": "Rush — Hemispheres",
+   "got": "Lynyrd Skynyrd - Twenty @0.47 [unknown]",
+   "inTop5": false,
+   "rank": -1,
+   "variant": ""
+  },
+  {
+   "photo": 3,
+   "id": "061",
+   "label": "Pink Floyd — The Dark Side of the Moon",
+   "got": "Little River Band - Monsoon @0.54 [unknown]",
+   "inTop5": false,
+   "rank": -1,
+   "variant": ""
+  }
+ ]
+}

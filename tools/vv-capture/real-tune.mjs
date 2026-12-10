@@ -19,9 +19,9 @@ if (tune.some((n) => n <= 3) && tune.some((n) => n >= 4)) { console.error('refus
 
 // target: 'config' (recognizer config), 'finder' (finder option), 'lattice' (finder.lattice.<key>). Stage 1 = what reaches the model; stage 2 = decision thresholds.
 export const DEFAULT_GRID = {
-  base: { config: { maxEmbed: 16 }, finder: { lattice: {} } },
+  base: { config: { maxEmbed: 16, maxEmbedCap: 30 }, finder: { lattice: {} } },   // cap 30 = the CPU bound (a real photo holds 20-24 sleeves; the budget follows the finder up to it)
   stages: [
-    [{ target: 'lattice', key: 'latticeHalf', values: [0.44, 0.46, 0.475] }, { target: 'config', key: 'inset', values: [0, 0.02, 0.04] }, { target: 'config', key: 'maxEmbedCap', values: [24, 30] }],
+    [{ target: 'lattice', key: 'latticeHalf', values: [0.4, 0.42, 0.44, 0.46] }, { target: 'config', key: 'inset', values: [0, 0.02, 0.04] }],
     [{ target: 'config', key: 'tAccept', values: [0.8, 0.9, 1.0] }, { target: 'config', key: 'wMargin', values: [2, 3, 4] }, { target: 'config', key: 'tFloor', values: [0.5, 0.6] }],
     [{ target: 'config', key: 'rerankInsets', values: [[], [0.05]] }, { target: 'finder', key: 'latticeSnap', values: [true, false] }],
   ],

@@ -1,0 +1,144 @@
+{
+ "photos": [
+  1,
+  2,
+  3
+ ],
+ "sleeves": 66,
+ "inIndex": 64,
+ "top1": 52,
+ "top1Pct": 81.3,
+ "top5Pct": 84.4,
+ "recallPct": 95.5,
+ "recallInIdxPct": 95.3,
+ "falseSleeves": 0,
+ "predicted": 63,
+ "notInIndex": 2,
+ "notInIndexFlaggedUnknown": 0,
+ "embedded": [
+  24,
+  24,
+  20
+ ],
+ "cpuMs": [
+  4020,
+  4138,
+  3184
+ ],
+ "wallMs": [
+  7769,
+  8480,
+  6115
+ ],
+ "medianCpuMs": 4020,
+ "misses": [
+  {
+   "photo": 1,
+   "id": "001",
+   "label": "The Yardbirds — The Original Recordings 1963–1968",
+   "got": "John Coltrane - Cattin' With Coltrane And Quinichette @0.71 [check]",
+   "inTop5": false,
+   "rank": -1,
+   "variant": ""
+  },
+  {
+   "photo": 1,
+   "id": "004",
+   "label": "Led Zeppelin — Led Zeppelin II",
+   "got": "NOT FOUND",
+   "inTop5": false,
+   "rank": -1,
+   "variant": ""
+  },
+  {
+   "photo": 1,
+   "id": "012",
+   "label": "Queen — A Day at the Races",
+   "got": "Billy Joel - Collected Additional Masters @0.62 [unknown]",
+   "inTop5": true,
+   "rank": 3,
+   "variant": "real sleeve has a black background; index art is white"
+  },
+  {
+   "photo": 1,
+   "id": "014",
+   "label": "Jim Croce — I Got a Name",
+   "got": "John Coltrane - The Atlantic Years in Mono @0.79 [check]",
+   "inTop5": false,
+   "rank": -1,
+   "variant": "real sleeve is the original sepia I Got a Name photo (cigarette, \"I GOT A NAME\" printed); index art is a different photo"
+  },
+  {
+   "photo": 1,
+   "id": "023",
+   "label": "Lynyrd Skynyrd — Street Survivors",
+   "got": "Paul McCartney - Band On The Run @0.65 [unknown]",
+   "inTop5": false,
+   "rank": -1,
+   "variant": "real sleeve is the no-flames reissue; index art has flames"
+  },
+  {
+   "photo": 2,
+   "id": "036",
+   "label": "Queen — A Night at the Opera",
+   "got": "José Feliciano - 10 to 23 @0.65 [unknown]",
+   "inTop5": false,
+   "rank": -1,
+   "variant": ""
+  },
+  {
+   "photo": 2,
+   "id": "041",
+   "label": "The Beatles — Yellow Submarine",
+   "got": "Nilsson - The Point! @0.65 [unknown]",
+   "inTop5": false,
+   "rank": -1,
+   "variant": ""
+  },
+  {
+   "photo": 2,
+   "id": "045",
+   "label": "Led Zeppelin — Led Zeppelin IV",
+   "got": "NOT FOUND",
+   "inTop5": false,
+   "rank": -1,
+   "variant": ""
+  },
+  {
+   "photo": 2,
+   "id": "046",
+   "label": "AC/DC — Back in Black",
+   "got": "José Feliciano - Fireworks @0.70 [check]",
+   "inTop5": false,
+   "rank": -1,
+   "variant": ""
+  },
+  {
+   "photo": 3,
+   "id": "050",
+   "label": "Led Zeppelin — In Through the Out Door",
+   "got": "NOT FOUND",
+   "inTop5": false,
+   "rank": -1,
+   "variant": ""
+  },
+  {
+   "photo": 3,
+   "id": "053",
+   "label": "Rush — Hemispheres",
+   "got": "Uriah Heep - The Classic Rock Years (Box Set) @0.47 [unknown]",
+   "inTop5": false,
+   "rank": -1,
+   "variant": ""
+  },
+  {
+   "photo": 3,
+   "id": "061",
+   "label": "Pink Floyd — The Dark Side of the Moon",
+   "got": "Paul McCartney - Venus And Mars (Archive Collection) @0.53 [unknown]",
+   "inTop5": true,
+   "rank": 1,
+   "variant": ""
+  }
+ ]
+}
