@@ -28,7 +28,7 @@ function css() {
 .${CLASS} svg{display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
 body[data-page="notes"] .zp-head{padding-left:max(18px, calc(env(safe-area-inset-left) + ${CLEAR}));}
 @media (max-width:700px){body[data-page="success"] main{padding-top:calc(max(16px, env(safe-area-inset-top)) + 48px);}}
-body.zpc-page .zpc-head{padding-left:max(0px, calc(env(safe-area-inset-left) + ${CLEAR} - var(--zpc-pad, 0px)));}`;
+@media (max-width:820px){body.zpc-page .zpc-back{left:max(0px, calc(env(safe-area-inset-left) + ${CLEAR} - var(--zpc-pad, 0px)));}}`;
 }
 
 export function mountBackHome(doc = typeof document === 'undefined' ? null : document) {
@@ -44,7 +44,7 @@ export function mountBackHome(doc = typeof document === 'undefined' ? null : doc
     }
     const a = doc.createElement('a');
     a.className = CLASS;
-    a.setAttribute('href', ZP_ROUTES.mainOrigin + '/');
+    a.setAttribute('href', MAIN_ORIGIN + '/');
     a.setAttribute('aria-label', COPY.label);
     const NS = 'http://www.w3.org/2000/svg';
     const svg = doc.createElementNS(NS, 'svg');
