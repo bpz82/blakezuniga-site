@@ -214,40 +214,6 @@ function collaborativeProjectsWidget() {
 // photos.js fetch before the tile is tapped). Contract: mountPhotos(el, { manifestUrl }) -> { unmount() }. Handled failures
 // (module or manifest cannot load) are shown inside the panel and logged with console.warn, never thrown.
 // retired t307u, unhooked, files kept (not in the exported `widgets` array any more)
-function photosWidget() {
-  let handle = null;
-  let gone = false;
-  return {
-    id: 'photos',
-    title: 'Photos',
-    icon: '▣',
-    iconSrc: 'assets/photos-icon.svg',
-    panel: 'wide',
-    async mount(el, api) {
-      gone = false;
-      handle = null;
-      try {
-        const mod = await import('./photos.js');
-        if (gone) return;
-        handle = mod.mountPhotos(el, { manifestUrl: new URL('photos/photos.json', import.meta.url).href, onBack: () => api.close() });
-      } catch (err) {
-        console.warn('[photos] could not load the photos module', err);
-        if (gone) return;
-        const p = document.createElement('p');
-        p.setAttribute('role', 'status');
-        p.textContent = 'Photos are not available right now. Please try again later.';
-        el.append(p);
-      }
-    },
-    unmount() {
-      gone = true;
-      if (handle && typeof handle.unmount === 'function') {
-        try { handle.unmount(); } catch (err) { console.warn('[photos] unmount failed', err); }
-      }
-      handle = null;
-    },
-  };
-}
 
 // Vinyl Vault (Blake, 23 Nov 2026): thin stub like photosWidget(). The UI, its CSS and records.json live in apps/vinyl-vault/ and are
 // loaded only on first open (dynamic import inside mount). Failures are shown in the panel + console.warn, never thrown.
