@@ -142,7 +142,7 @@ export function invitationHtml(opts = {}) {
   const note = typeof opts.note === 'string' && opts.note ? `<p>${esc(opts.note)}</p>\n` : '';   // t789u: the failed sign-in link line, shown ABOVE the standard sentence
   const css = themeCss({ surface: 'welcome'   /* the light member surface (t787u: the surface key keeps its name; shared/zp-theme.js is pinned to the landing copy) */, fontUrl: '/' + ZP_FONT.titleFile });
   return `<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>${esc(C.title)}</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>${esc(C.title)}</title>
 <style>${css}
 html,body{margin:0;min-height:100%;background:var(--zp-paper);color:var(--zp-ink)}
 body{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:24px;box-sizing:border-box;font-family:var(--zp-font-body);text-align:center}
@@ -156,7 +156,8 @@ a{color:var(--zp-gold-ink)}
 ${note}<p>${esc(C.line)}</p>
 <p><a href="${esc(PATHS.landing)}">${esc(C.link)}</a></p>
 <section class="zps-already" aria-label="${esc(C.memberHeading)}"><h2>${esc(C.memberHeading)}</h2><div id="zp-signin-slot"></div></section>
-</main><script type="module" src="/shared/zp-signin-form.js"></script></body></html>
+</main><script type="module" src="/shared/zp-signin-form.js"></script>
+<script type="module">import('/shared/zp-back-home.js').then((B) => B.mountBackHome(document)).catch(() => {});</script></body></html>
 `;
 }
 
