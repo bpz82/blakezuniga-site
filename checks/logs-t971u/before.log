@@ -1,0 +1,43 @@
+FAIL shared/return-origin.js exports returnOriginFrom :: Cannot find module '/tmp/t971u-base/shared/return-origin.js' imported from /workspace/website/vv-return-t971u-wt/checks/
+FAIL accepts https://blakezuniga.com :: MISSING
+FAIL accepts https://www.blakezuniga.com/ :: MISSING
+FAIL accepts https://bz-zp-test.pages.dev :: MISSING
+FAIL accepts https://abc123.bz-zp-test.pages.dev/x?y=1#z :: MISSING
+FAIL accepts https://bz-zp-preview.pages.dev :: MISSING
+FAIL accepts https://t970u.bz-zp-preview.pages.dev :: MISSING
+FAIL rejects "https://blakezuniga.com.evil.com" :: MISSING
+FAIL rejects "https://evilbz-zp-test.pages.dev" :: MISSING
+FAIL rejects "https://evil.com/?https://blakezuniga.com" :: MISSING
+FAIL rejects "http://blakezuniga.com" :: MISSING
+FAIL rejects "javascript:alert(1)" :: MISSING
+FAIL rejects "//evil.com" :: MISSING
+FAIL rejects "https://user:pw@blakezuniga.com" :: MISSING
+FAIL rejects "https://blakezuniga.com:8443" :: MISSING
+FAIL rejects "https://evil.com@blakezuniga.com.evil.com" :: MISSING
+FAIL rejects " https://blakezuniga.com" :: MISSING
+FAIL rejects "" :: MISSING
+FAIL rejects null :: MISSING
+FAIL rejects undefined :: MISSING
+FAIL rejects "https://vault.blakezuniga.com" :: MISSING
+FAIL rejects "https://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa :: MISSING
+FAIL shared/vault-back.js exports mountVaultBack :: Cannot find module '/tmp/t971u-base/shared/vault-back.js' imported from /workspace/website/vv-return-t971u-wt/checks/t97
+FAIL ?return=<test origin> -> exactly one <a>
+FAIL href is <origin>/
+FAIL plain same-tab link: no target, no rel hacks, accessible label Back
+FAIL chevron path M14.5 5.5 8 12l6.5 6.5
+FAIL origin remembered in sessionStorage
+FAIL stored value reused on a page with no param
+FAIL no param and no storage -> no arrow, no style, nothing added
+FAIL hostile param -> no arrow, nothing stored
+FAIL hostile param + hostile stored value -> no arrow
+FAIL throwing storage still works with the param
+FAIL throwing storage and no param -> no arrow, no throw
+FAIL no document -> null, no throw
+FAIL vault-only index.html imports shared/vault-back.js and calls mountVaultBack
+PASS static markup has no back arrow
+FAIL back mount is guarded so the vault loads regardless
+FAIL return-origin.js is pure (no import statements, no DOM, no storage)
+FAIL vault-back.js imports only ./return-origin.js; one storage key const; no window globals
+FAIL returnOriginFrom block equals the ZP line file (informational, machine-local)
+FAIL: 40 failing
+exit 1
