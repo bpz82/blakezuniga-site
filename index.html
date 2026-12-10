@@ -2525,7 +2525,7 @@ const zgW = {
         veil.visible = true;
         veilMat.opacity = 1;
         introScale = reducedIntro ? 1 : 0.84;
-        if (bootReady() && I.seen(window)) zgW.skip();
+        if (I.seen(window) && performance.now() < WAIT_FAILSAFE_MS) zgW.skip();
         else if (introGate('in')) {
           earlyIn = !bootReady();
           earlyInAt = performance.now();

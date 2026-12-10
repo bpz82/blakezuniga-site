@@ -16,11 +16,15 @@ ok   B4. zgW.skip still guards on phase pending/done and BOOT.ready, and ends in
 ok   B5. setDone emits done (zg:reveal via emit(done), which clears __zgWordPending), shows the guitar, drops the intro class
 ok   B6. emit() clears window.__zgWordPending and dispatches zg:reveal for every phase incl. done
 ok   B7. the mark is called when the in phase begins: after enterPhase(in) and emit(in), inside the gate-open branch
-ok   B8. seen + BOOT ready -> only zgW.skip() (no in phase, no emit in, no mark)
+ok   B8. seen + BOOT ready (before failsafe) -> only zgW.skip() (no in phase, no emit in, no mark)
 ok   B9. unseen -> normal first-visit path: enterPhase(in), emit(in), then mark
-ok   B10. seen but BOOT not ready and gate closed -> waits (nothing yet)
+ok   B10. seen, BOOT not ready, gate closed -> waits (nothing yet)
 ok   B11. unseen, gate closed -> waits, nothing marked
-ok   B12b. seen, BOOT not ready, gate force-opened (stalled boot failsafe) -> still plays and ends the intro normally
+ok   B12a. seen, BOOT not ready, now past patience (8 s) with the gate open (BOOT.main) -> NO in phase: it keeps waiting, the intro never replays
+ok   B12b. seen, BOOT not ready, now >= WAIT_FAILSAFE_MS (stalled boot) -> falls through to the normal in path so a dead boot still ends
+ok   B12c. seen, BOOT becomes ready after the patience time -> skip (the retry on the next frame), never in
+ok   B12d. unseen, slow phone past patience with BOOT.main -> unchanged early in path
+ok   B12e. WAIT_FAILSAFE_MS is the existing constant, declared once before use, no 60000 typed in the branch
 ok   B12. only pagehide -> releaseAll (input reset); no pageshow / unload / beforeunload handler (the page restores in its done state, nothing replays; unload would also block bfcache)
 ok   C1. no new window global: every window.__x assigned in index.html / the new modules is in the t640u baseline; no globalThis/self assignment in them
-PASS t970u-intro-seen (25 rows)
+PASS t970u-intro-seen (29 rows)

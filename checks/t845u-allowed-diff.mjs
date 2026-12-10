@@ -219,7 +219,7 @@ T857U_T926U_REFS.removed.push(...T967U_REFS.removed); T857U_T926U_REFS.added.pus
 // Each OLD occurs once at its turn. First-paint delta: one static import specifier in index.html (T970U_REFS); widgets.js still imports shared/zp-home.js.
 T845U_INDEX.push(
   ["import J from './shared/look-sens.js';\n", "import J from './shared/look-sens.js';\nimport I from './shared/intro-seen.js';\n"],
-  ["        if (introGate('in')) {\n          earlyIn = !bootReady();", "        if (bootReady() && I.seen(window)) zgW.skip();\n        else if (introGate('in')) {\n          earlyIn = !bootReady();"],
+  ["        if (introGate('in')) {\n          earlyIn = !bootReady();", "        if (I.seen(window) && performance.now() < WAIT_FAILSAFE_MS) zgW.skip();\n        else if (introGate('in')) {\n          earlyIn = !bootReady();"],
   ["          enterPhase('in');\n          emit('in');\n", "          enterPhase('in');\n          emit('in');\n          I.mark(window);\n"],
 );
 export const T970U_REFS = { removed: [], added: ["index.html:import:./shared/intro-seen.js"] };

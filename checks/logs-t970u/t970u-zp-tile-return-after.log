@@ -9,10 +9,12 @@ ok   5. unknown host http://localhost:8080 -> exactly landingUrl, no param
 ok   5. unknown host https://evil.morning-t969u.bz-zp-test.pages.dev -> exactly landingUrl, no param
 ok   6. test host -> preview ZP landing + ?return=<encodeURIComponent(origin)>
 ok   7. the return param round-trips to the test origin
+ok   7b. test host + lone-surrogate origin (encodeURIComponent would throw) -> landingUrl, never throws
+ok   7c. test host + empty origin -> landingUrl, no empty ?return=
 ok   8. widgets.js ZP tile on the test host carries the preview landing + ?return=<test origin>
 ok   9. widgets.js ZP tile on blakezuniga.com is exactly today's landingUrl
 ok   10. widgets.js ZP tile with no location is exactly today's landingUrl
 ok   11. the ZP tile is still a same-tab link (sameTab true), one ZP tile
 ok   12. the preview ZP origin is typed once, in shared/zp-home.js only
 ok   13. shared/zp-home.js marks the table TEST-LINK ONLY and does not import zp-routes.js
-PASS t970u-zp-tile-return (17 rows)
+PASS t970u-zp-tile-return (19 rows)

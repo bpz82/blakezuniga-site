@@ -27,6 +27,6 @@ const TEST_ZP_PREVIEW = Object.freeze({
 export function zpTileUrl(loc) {
   const host = loc && typeof loc.hostname === 'string' ? loc.hostname : '';
   const prev = Object.prototype.hasOwnProperty.call(TEST_ZP_PREVIEW, host) ? TEST_ZP_PREVIEW[host] : '';
-  if (!prev || typeof loc.origin !== 'string') return ZP_HOME.landingUrl;
-  return prev + landingPath + '?return=' + encodeURIComponent(loc.origin);
+  if (!prev || typeof loc.origin !== 'string' || !loc.origin) return ZP_HOME.landingUrl;   // no/empty origin: no ?return=
+  try { return prev + landingPath + '?return=' + encodeURIComponent(loc.origin); } catch (_) { return ZP_HOME.landingUrl; }   // lone surrogate: never throw
 }

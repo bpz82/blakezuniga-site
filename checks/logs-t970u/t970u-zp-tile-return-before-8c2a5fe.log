@@ -1,0 +1,20 @@
+ok   1. shared/zp-home.js exports zpTileUrl as a function
+ok   2. ZP_HOME.landingUrl is still exactly the production landing (unchanged)
+ok   3. production origin https://blakezuniga.com -> exactly landingUrl, no param
+ok   3. production origin https://www.blakezuniga.com -> exactly landingUrl, no param
+ok   4. no loc (Node / workers) -> exactly landingUrl
+ok   5. unknown host https://example.com -> exactly landingUrl, no param
+ok   5. unknown host https://launch-t965u.bz-zp-test.pages.dev -> exactly landingUrl, no param
+ok   5. unknown host http://localhost:8080 -> exactly landingUrl, no param
+ok   5. unknown host https://evil.morning-t969u.bz-zp-test.pages.dev -> exactly landingUrl, no param
+ok   6. test host -> preview ZP landing + ?return=<encodeURIComponent(origin)>
+ok   7. the return param round-trips to the test origin
+FAIL 7b. test host + lone-surrogate origin (encodeURIComponent would throw) -> landingUrl, never throws  -> THROWS URIError
+FAIL 7c. test host + empty origin -> landingUrl, no empty ?return=  -> https://zp-morning-t970u.bz-zp-test.pages.dev/zuniga-philosophy/?return=
+ok   8. widgets.js ZP tile on the test host carries the preview landing + ?return=<test origin>
+ok   9. widgets.js ZP tile on blakezuniga.com is exactly today's landingUrl
+ok   10. widgets.js ZP tile with no location is exactly today's landingUrl
+ok   11. the ZP tile is still a same-tab link (sameTab true), one ZP tile
+ok   12. the preview ZP origin is typed once, in shared/zp-home.js only
+ok   13. shared/zp-home.js marks the table TEST-LINK ONLY and does not import zp-routes.js
+FAIL t970u-zp-tile-return (2 of 19 rows failing)

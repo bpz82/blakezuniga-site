@@ -4,7 +4,7 @@
 // Rows (Node, no browser): zpTileUrl on blakezuniga.com / www / no loc / unknown host == ZP_HOME.landingUrl exactly; on the test host == preview ZP landing + ?return=<encoded origin>;
 // widgets.js's real ZP tile def uses it (imported under three fake locations); the preview ZP origin string is typed once in the source tree (shared/zp-home.js).
 // Optional root: argv[2] or $CHECK_ROOT, else the repo root (run it on a git export of the old tree to see it fail). Exits nonzero on fail.
-// Evidence: checks/logs-t970u/t970u-zp-tile-return-before-5a75155.log (FAIL) / -after.log (PASS).
+// Evidence: checks/logs-t970u/t970u-zp-tile-return-before-5a75155.log (4 fail: feature absent), -before-8c2a5fe.log (2 fail: 7b/7c edge cases) / -after.log (PASS).
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -34,6 +34,9 @@ if (typeof zpTileUrl === 'function') {
   t('6. test host -> preview ZP landing + ?return=<encodeURIComponent(origin)>', u === PREVIEW_ZP + '/zuniga-philosophy/?return=' + encodeURIComponent(TEST_ORIGIN), u);
   let back = ''; try { back = new URL(u).searchParams.get('return'); } catch (_) {}
   t('7. the return param round-trips to the test origin', back === TEST_ORIGIN, back);
+  const tryUrl = (o) => { try { return zpTileUrl({ hostname: TEST_HOST, origin: o }); } catch (e) { return 'THROWS ' + e.name; } };
+  t('7b. test host + lone-surrogate origin (encodeURIComponent would throw) -> landingUrl, never throws', tryUrl('https://x\ud800') === LANDING, tryUrl('https://x\ud800'));
+  t('7c. test host + empty origin -> landingUrl, no empty ?return=', tryUrl('') === LANDING, tryUrl(''));
 }
 // widgets.js: the REAL ZP tile def, evaluated (import-time) under three fake locations
 const hrefUnder = async (loc, tag) => {
