@@ -1,0 +1,2905 @@
+{
+ "label": "REAL ground truth (t976u): Blake's 5 floor photos of his whole collection (Nov 23 2026), 113 sleeves. Boxes hand-drawn by Grok at 1008x1344 (upright); ids from records-final.md order, checked sleeve-by-sleeve against records.json covers; ChatGPT cross-checked every label and box (round 1: 15 box fixes + 1 label flagged, applied). Unsure sleeves have recordId '?' and are left out of the scored counts.",
+ "width": 1008,
+ "height": 1344,
+ "splits": {
+  "A": {
+   "tune": [
+    1,
+    2,
+    3
+   ],
+   "test": [
+    4,
+    5
+   ]
+  },
+  "B_swapped": {
+   "tune": [
+    4,
+    5
+   ],
+   "test": [
+    1,
+    2,
+    3
+   ]
+  }
+ },
+ "unsure": [
+  {
+   "photo": 3,
+   "draftId": "051",
+   "why": "sleeve looks like Bob Dylan's Greatest Hits VOLUME II (blue Dylan photo; ChatGPT and the round-3 model both say Vol. II); records.json says Bob Dylan's Greatest Hits (Vol. 1). Needs Blake."
+  }
+ ],
+ "photos": [
+  {
+   "file": "real-1.jpg",
+   "source": "/workspace/vinyl-vault/work/source-photos/photo1.jpg (EXIF-rotated upright, resized 3024x4032 -> 1008x1344)",
+   "sleeves": [
+    {
+     "recordId": "001",
+     "quad": [
+      [
+       157.0,
+       180.0
+      ],
+      [
+       313.0,
+       196.0
+      ],
+      [
+       310.0,
+       322.0
+      ],
+      [
+       150.0,
+       316.0
+      ]
+     ],
+     "visible": 1,
+     "label": "The Yardbirds \u2014 The Original Recordings 1963\u20131968",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "002",
+     "quad": [
+      [
+       325.0,
+       197.0
+      ],
+      [
+       475.0,
+       205.0
+      ],
+      [
+       472.0,
+       335.0
+      ],
+      [
+       320.0,
+       330.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Jeff Beck \u2014 Wired",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "003",
+     "quad": [
+      [
+       484.0,
+       215.0
+      ],
+      [
+       626.0,
+       225.0
+      ],
+      [
+       625.0,
+       352.0
+      ],
+      [
+       480.0,
+       350.0
+      ]
+     ],
+     "visible": 1,
+     "label": "J.J. Cale \u2014 Troubadour",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "004",
+     "quad": [
+      [
+       640.0,
+       252.0
+      ],
+      [
+       776.0,
+       262.0
+      ],
+      [
+       778.0,
+       390.0
+      ],
+      [
+       637.0,
+       385.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Led Zeppelin \u2014 Led Zeppelin II",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "005",
+     "quad": [
+      [
+       150.0,
+       318.0
+      ],
+      [
+       300.0,
+       330.0
+      ],
+      [
+       295.0,
+       470.0
+      ],
+      [
+       128.0,
+       463.0
+      ]
+     ],
+     "visible": 1,
+     "label": "J.J. Cale \u2014 Shades",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "006",
+     "quad": [
+      [
+       318.0,
+       338.0
+      ],
+      [
+       465.0,
+       350.0
+      ],
+      [
+       463.0,
+       490.0
+      ],
+      [
+       310.0,
+       483.0
+      ]
+     ],
+     "visible": 1,
+     "label": "J.J. Cale \u2014 Grasshopper",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "007",
+     "quad": [
+      [
+       475.0,
+       355.0
+      ],
+      [
+       615.0,
+       368.0
+      ],
+      [
+       615.0,
+       515.0
+      ],
+      [
+       468.0,
+       505.0
+      ]
+     ],
+     "visible": 1,
+     "label": "John Lennon \u2014 Imagine",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "008",
+     "quad": [
+      [
+       645.0,
+       380.0
+      ],
+      [
+       778.0,
+       388.0
+      ],
+      [
+       780.0,
+       528.0
+      ],
+      [
+       645.0,
+       522.0
+      ]
+     ],
+     "visible": 1,
+     "label": "The Beatles \u2014 Rubber Soul",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "009",
+     "quad": [
+      [
+       132.0,
+       478.0
+      ],
+      [
+       296.0,
+       485.0
+      ],
+      [
+       293.0,
+       645.0
+      ],
+      [
+       128.0,
+       638.0
+      ]
+     ],
+     "visible": 1,
+     "label": "J.J. Cale \u2014 Okie",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "010",
+     "quad": [
+      [
+       322.0,
+       500.0
+      ],
+      [
+       487.0,
+       515.0
+      ],
+      [
+       483.0,
+       670.0
+      ],
+      [
+       318.0,
+       665.0
+      ]
+     ],
+     "visible": 1,
+     "label": "J.J. Cale \u2014 Naturally",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "011",
+     "quad": [
+      [
+       495.0,
+       515.0
+      ],
+      [
+       648.0,
+       528.0
+      ],
+      [
+       645.0,
+       672.0
+      ],
+      [
+       490.0,
+       665.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Jerry Jeff Walker \u2014 Five Years Gone",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "012",
+     "quad": [
+      [
+       680.0,
+       540.0
+      ],
+      [
+       825.0,
+       550.0
+      ],
+      [
+       822.0,
+       698.0
+      ],
+      [
+       678.0,
+       690.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Queen \u2014 A Day at the Races",
+     "inIndex": true,
+     "artVariant": "real sleeve has a black background; index art is white",
+     "unsure": false
+    },
+    {
+     "recordId": "013",
+     "quad": [
+      [
+       115.0,
+       655.0
+      ],
+      [
+       290.0,
+       660.0
+      ],
+      [
+       282.0,
+       830.0
+      ],
+      [
+       102.0,
+       825.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Queen \u2014 The Game",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "014",
+     "quad": [
+      [
+       315.0,
+       678.0
+      ],
+      [
+       478.0,
+       690.0
+      ],
+      [
+       475.0,
+       840.0
+      ],
+      [
+       310.0,
+       835.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Jim Croce \u2014 I Got a Name",
+     "inIndex": true,
+     "artVariant": "real sleeve is the original sepia I Got a Name photo (cigarette, \"I GOT A NAME\" printed); index art is a different photo",
+     "unsure": false
+    },
+    {
+     "recordId": "015",
+     "quad": [
+      [
+       498.0,
+       668.0
+      ],
+      [
+       655.0,
+       678.0
+      ],
+      [
+       652.0,
+       832.0
+      ],
+      [
+       492.0,
+       825.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Devadip Carlos Santana & Alice Coltrane \u2014 Illuminations",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "016",
+     "quad": [
+      [
+       685.0,
+       693.0
+      ],
+      [
+       838.0,
+       700.0
+      ],
+      [
+       845.0,
+       852.0
+      ],
+      [
+       690.0,
+       850.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Aretha Franklin \u2014 Lady Soul",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "017",
+     "quad": [
+      [
+       122.0,
+       856.0
+      ],
+      [
+       305.0,
+       862.0
+      ],
+      [
+       300.0,
+       1040.0
+      ],
+      [
+       118.0,
+       1035.0
+      ]
+     ],
+     "visible": 1,
+     "label": "The Beatles \u2014 Abbey Road",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "018",
+     "quad": [
+      [
+       325.0,
+       858.0
+      ],
+      [
+       498.0,
+       862.0
+      ],
+      [
+       497.0,
+       1035.0
+      ],
+      [
+       326.0,
+       1033.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Wings \u2014 Wings Greatest",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "019",
+     "quad": [
+      [
+       522.0,
+       850.0
+      ],
+      [
+       690.0,
+       855.0
+      ],
+      [
+       688.0,
+       1037.0
+      ],
+      [
+       518.0,
+       1035.0
+      ]
+     ],
+     "visible": 1,
+     "label": "John Coltrane \u2014 A Love Supreme: The Complete Masters",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "020",
+     "quad": [
+      [
+       708.0,
+       850.0
+      ],
+      [
+       866.0,
+       855.0
+      ],
+      [
+       870.0,
+       1030.0
+      ],
+      [
+       706.0,
+       1028.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Rush \u2014 Rush",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "021",
+     "quad": [
+      [
+       100.0,
+       1050.0
+      ],
+      [
+       300.0,
+       1052.0
+      ],
+      [
+       300.0,
+       1255.0
+      ],
+      [
+       105.0,
+       1250.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Led Zeppelin \u2014 Led Zeppelin",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "022",
+     "quad": [
+      [
+       312.0,
+       1048.0
+      ],
+      [
+       492.0,
+       1050.0
+      ],
+      [
+       490.0,
+       1250.0
+      ],
+      [
+       310.0,
+       1250.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Lynyrd Skynyrd \u2014 Best of the Rest",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "023",
+     "quad": [
+      [
+       503.0,
+       1038.0
+      ],
+      [
+       675.0,
+       1040.0
+      ],
+      [
+       672.0,
+       1235.0
+      ],
+      [
+       497.0,
+       1232.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Lynyrd Skynyrd \u2014 Street Survivors",
+     "inIndex": true,
+     "artVariant": "real sleeve is the no-flames reissue; index art has flames",
+     "unsure": false
+    },
+    {
+     "recordId": "024",
+     "quad": [
+      [
+       694.0,
+       1038.0
+      ],
+      [
+       855.0,
+       1040.0
+      ],
+      [
+       858.0,
+       1222.0
+      ],
+      [
+       698.0,
+       1222.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Carlos Santana \u2014 Oneness: Silver Dreams Golden Reality",
+     "inIndex": true,
+     "unsure": false
+    }
+   ]
+  },
+  {
+   "file": "real-2.jpg",
+   "source": "/workspace/vinyl-vault/work/source-photos/photo2.jpg (EXIF-rotated upright, resized 3024x4032 -> 1008x1344)",
+   "sleeves": [
+    {
+     "recordId": "025",
+     "quad": [
+      [
+       222.0,
+       57.0
+      ],
+      [
+       405.0,
+       57.0
+      ],
+      [
+       405.0,
+       232.0
+      ],
+      [
+       222.0,
+       232.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Led Zeppelin \u2014 Physical Graffiti",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "026",
+     "quad": [
+      [
+       408.0,
+       95.0
+      ],
+      [
+       589.0,
+       104.0
+      ],
+      [
+       596.0,
+       238.0
+      ],
+      [
+       409.0,
+       241.0
+      ]
+     ],
+     "visible": 1,
+     "label": "The Allman Brothers Band \u2014 Brothers and Sisters",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "027",
+     "quad": [
+      [
+       600.0,
+       113.0
+      ],
+      [
+       770.0,
+       113.0
+      ],
+      [
+       770.0,
+       288.0
+      ],
+      [
+       600.0,
+       288.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Dire Straits \u2014 Making Movies",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "028",
+     "quad": [
+      [
+       787.0,
+       159.0
+      ],
+      [
+       940.0,
+       180.0
+      ],
+      [
+       944.0,
+       333.0
+      ],
+      [
+       789.0,
+       318.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Eagles \u2014 Desperado",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "029",
+     "quad": [
+      [
+       205.0,
+       222.0
+      ],
+      [
+       402.0,
+       222.0
+      ],
+      [
+       402.0,
+       406.0
+      ],
+      [
+       205.0,
+       406.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Led Zeppelin \u2014 The Song Remains the Same",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "030",
+     "quad": [
+      [
+       419.0,
+       263.0
+      ],
+      [
+       589.0,
+       263.0
+      ],
+      [
+       589.0,
+       431.0
+      ],
+      [
+       419.0,
+       431.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Jimi Hendrix \u2014 The Essential Jimi Hendrix",
+     "inIndex": false,
+     "artVariant": "sleeve reads \"The Essential Jimi Hendrix Volume Two\" (ChatGPT); records.json says The Essential Jimi Hendrix",
+     "unsure": false
+    },
+    {
+     "recordId": "031",
+     "quad": [
+      [
+       606.0,
+       277.0
+      ],
+      [
+       780.0,
+       277.0
+      ],
+      [
+       780.0,
+       452.0
+      ],
+      [
+       606.0,
+       452.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Yes \u2014 Fragile",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "032",
+     "quad": [
+      [
+       790.0,
+       329.0
+      ],
+      [
+       949.0,
+       329.0
+      ],
+      [
+       949.0,
+       503.0
+      ],
+      [
+       790.0,
+       503.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Eagles \u2014 Their Greatest Hits 1971\u20131975",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "033",
+     "quad": [
+      [
+       191.0,
+       421.0
+      ],
+      [
+       390.0,
+       421.0
+      ],
+      [
+       390.0,
+       612.0
+      ],
+      [
+       191.0,
+       612.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Black Sabbath \u2014 We Sold Our Soul for Rock 'n' Roll",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "034",
+     "quad": [
+      [
+       411.0,
+       441.0
+      ],
+      [
+       591.0,
+       441.0
+      ],
+      [
+       591.0,
+       647.0
+      ],
+      [
+       411.0,
+       647.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Roy Buchanan \u2014 Roy Buchanan",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "035",
+     "quad": [
+      [
+       595.0,
+       462.0
+      ],
+      [
+       790.0,
+       462.0
+      ],
+      [
+       790.0,
+       647.0
+      ],
+      [
+       595.0,
+       647.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Tom Waits \u2014 The Early Years Vol. 2",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "036",
+     "quad": [
+      [
+       797.0,
+       509.0
+      ],
+      [
+       965.0,
+       509.0
+      ],
+      [
+       965.0,
+       688.0
+      ],
+      [
+       797.0,
+       688.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Queen \u2014 A Night at the Opera",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "037",
+     "quad": [
+      [
+       183.0,
+       628.0
+      ],
+      [
+       388.0,
+       631.0
+      ],
+      [
+       380.0,
+       836.0
+      ],
+      [
+       168.0,
+       831.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Jim Croce \u2014 You Don't Mess Around with Jim",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "038",
+     "quad": [
+      [
+       402.0,
+       647.0
+      ],
+      [
+       595.0,
+       647.0
+      ],
+      [
+       595.0,
+       832.0
+      ],
+      [
+       402.0,
+       832.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Stan Getz & Jo\u00e3o Gilberto \u2014 Getz/Gilberto",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "039",
+     "quad": [
+      [
+       602.0,
+       661.0
+      ],
+      [
+       790.0,
+       661.0
+      ],
+      [
+       790.0,
+       858.0
+      ],
+      [
+       602.0,
+       858.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Stevie Wonder \u2014 Songs in the Key of Life",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "040",
+     "quad": [
+      [
+       806.0,
+       688.0
+      ],
+      [
+       981.0,
+       708.0
+      ],
+      [
+       982.0,
+       880.0
+      ],
+      [
+       807.0,
+       868.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Queen \u2014 News of the World",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "041",
+     "quad": [
+      [
+       139.0,
+       854.0
+      ],
+      [
+       353.0,
+       854.0
+      ],
+      [
+       350.0,
+       1070.0
+      ],
+      [
+       127.0,
+       1074.0
+      ]
+     ],
+     "visible": 1,
+     "label": "The Beatles \u2014 Yellow Submarine",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "042",
+     "quad": [
+      [
+       395.0,
+       839.0
+      ],
+      [
+       592.0,
+       859.0
+      ],
+      [
+       580.0,
+       1064.0
+      ],
+      [
+       370.0,
+       1059.0
+      ]
+     ],
+     "visible": 1,
+     "label": "The Beatles \u2014 Magical Mystery Tour",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "043",
+     "quad": [
+      [
+       606.0,
+       862.0
+      ],
+      [
+       780.0,
+       862.0
+      ],
+      [
+       780.0,
+       1078.0
+      ],
+      [
+       606.0,
+       1078.0
+      ]
+     ],
+     "visible": 1,
+     "label": "The Beatles \u2014 Let It Be",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "044",
+     "quad": [
+      [
+       806.0,
+       895.0
+      ],
+      [
+       986.0,
+       903.0
+      ],
+      [
+       976.0,
+       1123.0
+      ],
+      [
+       793.0,
+       1110.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Queen \u2014 Jazz",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "045",
+     "quad": [
+      [
+       133.0,
+       1099.0
+      ],
+      [
+       359.0,
+       1099.0
+      ],
+      [
+       359.0,
+       1335.0
+      ],
+      [
+       133.0,
+       1335.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Led Zeppelin \u2014 Led Zeppelin IV",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "046",
+     "quad": [
+      [
+       380.0,
+       1084.0
+      ],
+      [
+       595.0,
+       1084.0
+      ],
+      [
+       595.0,
+       1314.0
+      ],
+      [
+       380.0,
+       1314.0
+      ]
+     ],
+     "visible": 1,
+     "label": "AC/DC \u2014 Back in Black",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "047",
+     "quad": [
+      [
+       626.0,
+       1099.0
+      ],
+      [
+       832.0,
+       1099.0
+      ],
+      [
+       832.0,
+       1314.0
+      ],
+      [
+       626.0,
+       1314.0
+      ]
+     ],
+     "visible": 1,
+     "label": "John Mayall & the Bluesbreakers \u2014 A Hard Road",
+     "inIndex": true,
+     "unsure": false
+    }
+   ]
+  },
+  {
+   "file": "real-3.jpg",
+   "source": "/workspace/vinyl-vault/work/source-photos/photo3.jpg (EXIF-rotated upright, resized 3024x4032 -> 1008x1344)",
+   "sleeves": [
+    {
+     "recordId": "048",
+     "quad": [
+      [
+       113.0,
+       189.0
+      ],
+      [
+       298.0,
+       189.0
+      ],
+      [
+       298.0,
+       339.0
+      ],
+      [
+       113.0,
+       339.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Eagles \u2014 Eagles",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "049",
+     "quad": [
+      [
+       308.0,
+       195.0
+      ],
+      [
+       483.0,
+       195.0
+      ],
+      [
+       483.0,
+       339.0
+      ],
+      [
+       308.0,
+       339.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Frank Sinatra \u2014 Strangers in the Night",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "050",
+     "quad": [
+      [
+       503.0,
+       205.0
+      ],
+      [
+       667.0,
+       205.0
+      ],
+      [
+       667.0,
+       349.0
+      ],
+      [
+       503.0,
+       349.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Led Zeppelin \u2014 In Through the Out Door",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "?",
+     "quad": [
+      [
+       667.0,
+       222.0
+      ],
+      [
+       821.0,
+       222.0
+      ],
+      [
+       821.0,
+       370.0
+      ],
+      [
+       667.0,
+       370.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Bob Dylan \u2014 Bob Dylan's Greatest Hits",
+     "inIndex": true,
+     "unsure": true,
+     "draftId": "051",
+     "why": "sleeve looks like Bob Dylan's Greatest Hits VOLUME II (blue Dylan photo; ChatGPT and the round-3 model both say Vol. II); records.json says Bob Dylan's Greatest Hits (Vol. 1). Needs Blake."
+    },
+    {
+     "recordId": "052",
+     "quad": [
+      [
+       127.0,
+       359.0
+      ],
+      [
+       329.0,
+       359.0
+      ],
+      [
+       329.0,
+       530.0
+      ],
+      [
+       127.0,
+       530.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Pink Floyd \u2014 Meddle",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "053",
+     "quad": [
+      [
+       339.0,
+       353.0
+      ],
+      [
+       501.0,
+       355.0
+      ],
+      [
+       509.0,
+       511.0
+      ],
+      [
+       341.0,
+       514.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Rush \u2014 Hemispheres",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "054",
+     "quad": [
+      [
+       524.0,
+       366.0
+      ],
+      [
+       698.0,
+       366.0
+      ],
+      [
+       698.0,
+       538.0
+      ],
+      [
+       524.0,
+       538.0
+      ]
+     ],
+     "visible": 1,
+     "label": "The Beatles \u2014 The White Album",
+     "inIndex": false,
+     "artVariant": "plain white sleeve, embossed title unreadable in the photo (ChatGPT UNSURE); Blake confirmed White Album on Nov 23",
+     "unsure": false
+    },
+    {
+     "recordId": "055",
+     "quad": [
+      [
+       708.0,
+       376.0
+      ],
+      [
+       883.0,
+       376.0
+      ],
+      [
+       883.0,
+       538.0
+      ],
+      [
+       708.0,
+       538.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Little River Band \u2014 Sleeper Catcher",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "056",
+     "quad": [
+      [
+       133.0,
+       538.0
+      ],
+      [
+       333.0,
+       538.0
+      ],
+      [
+       333.0,
+       729.0
+      ],
+      [
+       133.0,
+       729.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Simon & Garfunkel \u2014 Bridge Over Troubled Water",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "057",
+     "quad": [
+      [
+       353.0,
+       538.0
+      ],
+      [
+       538.0,
+       538.0
+      ],
+      [
+       538.0,
+       723.0
+      ],
+      [
+       353.0,
+       723.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Jimi Hendrix \u2014 Crash Landing",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "058",
+     "quad": [
+      [
+       538.0,
+       538.0
+      ],
+      [
+       729.0,
+       538.0
+      ],
+      [
+       729.0,
+       715.0
+      ],
+      [
+       538.0,
+       715.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Steely Dan \u2014 Can't Buy a Thrill",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "059",
+     "quad": [
+      [
+       743.0,
+       544.0
+      ],
+      [
+       914.0,
+       544.0
+      ],
+      [
+       914.0,
+       723.0
+      ],
+      [
+       743.0,
+       723.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Ray LaMontagne \u2014 Trouble (25th Anniversary)",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "060",
+     "quad": [
+      [
+       127.0,
+       729.0
+      ],
+      [
+       345.0,
+       729.0
+      ],
+      [
+       345.0,
+       949.0
+      ],
+      [
+       127.0,
+       949.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Lorde \u2014 Solar Power",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "061",
+     "quad": [
+      [
+       359.0,
+       723.0
+      ],
+      [
+       565.0,
+       723.0
+      ],
+      [
+       565.0,
+       928.0
+      ],
+      [
+       359.0,
+       928.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Pink Floyd \u2014 The Dark Side of the Moon",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "062",
+     "quad": [
+      [
+       565.0,
+       729.0
+      ],
+      [
+       756.0,
+       729.0
+      ],
+      [
+       756.0,
+       920.0
+      ],
+      [
+       565.0,
+       920.0
+      ]
+     ],
+     "visible": 1,
+     "label": "AC/DC \u2014 Highway to Hell",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "063",
+     "quad": [
+      [
+       764.0,
+       729.0
+      ],
+      [
+       949.0,
+       729.0
+      ],
+      [
+       949.0,
+       920.0
+      ],
+      [
+       764.0,
+       920.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Bad Company \u2014 Straight Shooter",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "064",
+     "quad": [
+      [
+       127.0,
+       961.0
+      ],
+      [
+       349.0,
+       961.0
+      ],
+      [
+       349.0,
+       1216.0
+      ],
+      [
+       127.0,
+       1216.0
+      ]
+     ],
+     "visible": 1,
+     "label": "George Harrison \u2014 All Things Must Pass",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "065",
+     "quad": [
+      [
+       365.0,
+       934.0
+      ],
+      [
+       579.0,
+       934.0
+      ],
+      [
+       579.0,
+       1160.0
+      ],
+      [
+       365.0,
+       1160.0
+      ]
+     ],
+     "visible": 1,
+     "label": "America \u2014 History: America's Greatest Hits",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "066",
+     "quad": [
+      [
+       581.0,
+       940.0
+      ],
+      [
+       766.0,
+       942.0
+      ],
+      [
+       779.0,
+       1150.0
+      ],
+      [
+       584.0,
+       1157.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Nilsson \u2014 Nilsson Schmilsson",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "067",
+     "quad": [
+      [
+       780.0,
+       934.0
+      ],
+      [
+       982.0,
+       934.0
+      ],
+      [
+       982.0,
+       1154.0
+      ],
+      [
+       780.0,
+       1154.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Grateful Dead \u2014 In the Dark",
+     "inIndex": true,
+     "unsure": false
+    }
+   ]
+  },
+  {
+   "file": "real-4.jpg",
+   "source": "/workspace/vinyl-vault/work/source-photos/photo4.jpg (EXIF-rotated upright, resized 3024x4032 -> 1008x1344)",
+   "sleeves": [
+    {
+     "recordId": "068",
+     "quad": [
+      [
+       164.0,
+       329.0
+      ],
+      [
+       298.0,
+       329.0
+      ],
+      [
+       298.0,
+       462.0
+      ],
+      [
+       164.0,
+       462.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Rory Gallagher \u2014 Against the Grain",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "069",
+     "quad": [
+      [
+       304.0,
+       339.0
+      ],
+      [
+       435.0,
+       339.0
+      ],
+      [
+       435.0,
+       462.0
+      ],
+      [
+       304.0,
+       462.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Wings \u2014 Wings at the Speed of Sound",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "070",
+     "quad": [
+      [
+       441.0,
+       349.0
+      ],
+      [
+       571.0,
+       349.0
+      ],
+      [
+       571.0,
+       468.0
+      ],
+      [
+       441.0,
+       468.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Kris Kristofferson \u2014 Me and Bobby McGee",
+     "inIndex": false,
+     "artVariant": "real sleeve has no yellow title band",
+     "unsure": false
+    },
+    {
+     "recordId": "071",
+     "quad": [
+      [
+       575.0,
+       370.0
+      ],
+      [
+       690.0,
+       390.0
+      ],
+      [
+       686.0,
+       488.0
+      ],
+      [
+       578.0,
+       480.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Various Artists \u2014 The Concert for Bangladesh",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "072",
+     "quad": [
+      [
+       154.0,
+       456.0
+      ],
+      [
+       304.0,
+       456.0
+      ],
+      [
+       304.0,
+       585.0
+      ],
+      [
+       154.0,
+       585.0
+      ]
+     ],
+     "visible": 1,
+     "label": "James Taylor \u2014 Mud Slide Slim and the Blue Horizon",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "073",
+     "quad": [
+      [
+       312.0,
+       452.0
+      ],
+      [
+       448.0,
+       452.0
+      ],
+      [
+       448.0,
+       595.0
+      ],
+      [
+       312.0,
+       595.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Styx \u2014 The Grand Illusion",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "074",
+     "quad": [
+      [
+       452.0,
+       472.0
+      ],
+      [
+       585.0,
+       472.0
+      ],
+      [
+       585.0,
+       595.0
+      ],
+      [
+       452.0,
+       595.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Jos\u00e9 Feliciano \u2014 Feliciano!",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "075",
+     "quad": [
+      [
+       595.0,
+       483.0
+      ],
+      [
+       729.0,
+       483.0
+      ],
+      [
+       729.0,
+       616.0
+      ],
+      [
+       595.0,
+       616.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Queen \u2014 Live Killers",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "076",
+     "quad": [
+      [
+       154.0,
+       603.0
+      ],
+      [
+       303.0,
+       608.0
+      ],
+      [
+       301.0,
+       748.0
+      ],
+      [
+       144.0,
+       745.0
+      ]
+     ],
+     "visible": 1,
+     "label": "The Beatles \u2014 With the Beatles",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "077",
+     "quad": [
+      [
+       308.0,
+       600.0
+      ],
+      [
+       468.0,
+       600.0
+      ],
+      [
+       468.0,
+       739.0
+      ],
+      [
+       308.0,
+       739.0
+      ]
+     ],
+     "visible": 1,
+     "label": "The Beatles \u2014 Beatles for Sale",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "078",
+     "quad": [
+      [
+       469.0,
+       608.0
+      ],
+      [
+       595.0,
+       618.0
+      ],
+      [
+       599.0,
+       743.0
+      ],
+      [
+       470.0,
+       738.0
+      ]
+     ],
+     "visible": 1,
+     "label": "The Beatles \u2014 Revolver",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "079",
+     "quad": [
+      [
+       612.0,
+       620.0
+      ],
+      [
+       743.0,
+       620.0
+      ],
+      [
+       743.0,
+       760.0
+      ],
+      [
+       612.0,
+       760.0
+      ]
+     ],
+     "visible": 1,
+     "label": "John Lennon & Yoko Ono \u2014 Double Fantasy",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "080",
+     "quad": [
+      [
+       127.0,
+       760.0
+      ],
+      [
+       292.0,
+       760.0
+      ],
+      [
+       292.0,
+       924.0
+      ],
+      [
+       127.0,
+       924.0
+      ]
+     ],
+     "visible": 1,
+     "label": "The Beatles \u2014 Help!",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "x081",
+     "quad": [
+      [
+       334.0,
+       747.0
+      ],
+      [
+       474.0,
+       756.0
+      ],
+      [
+       479.0,
+       901.0
+      ],
+      [
+       326.0,
+       896.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Kansas \u2014 Two for the Show [removed from records Dec 4; out-of-index]",
+     "inIndex": false,
+     "notInRecords": true,
+     "unsure": false
+    },
+    {
+     "recordId": "082",
+     "quad": [
+      [
+       476.0,
+       760.0
+      ],
+      [
+       616.0,
+       760.0
+      ],
+      [
+       616.0,
+       914.0
+      ],
+      [
+       476.0,
+       914.0
+      ]
+     ],
+     "visible": 1,
+     "label": "The Beatles \u2014 Please Please Me",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "083",
+     "quad": [
+      [
+       626.0,
+       770.0
+      ],
+      [
+       770.0,
+       770.0
+      ],
+      [
+       770.0,
+       914.0
+      ],
+      [
+       626.0,
+       914.0
+      ]
+     ],
+     "visible": 1,
+     "label": "The Beatles \u2014 A Hard Day's Night",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "084",
+     "quad": [
+      [
+       113.0,
+       928.0
+      ],
+      [
+       298.0,
+       928.0
+      ],
+      [
+       298.0,
+       1119.0
+      ],
+      [
+       113.0,
+       1119.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Dr. Hook \u2014 A Little Bit More",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "085",
+     "quad": [
+      [
+       300.0,
+       928.0
+      ],
+      [
+       453.0,
+       925.0
+      ],
+      [
+       453.0,
+       1093.0
+      ],
+      [
+       298.0,
+       1096.0
+      ]
+     ],
+     "visible": 1,
+     "label": "ZZ Top \u2014 Eliminator",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "086",
+     "quad": [
+      [
+       476.0,
+       920.0
+      ],
+      [
+       626.0,
+       920.0
+      ],
+      [
+       626.0,
+       1099.0
+      ],
+      [
+       476.0,
+       1099.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Fleetwood Mac \u2014 Rumours",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "087",
+     "quad": [
+      [
+       632.0,
+       914.0
+      ],
+      [
+       791.0,
+       914.0
+      ],
+      [
+       791.0,
+       1078.0
+      ],
+      [
+       632.0,
+       1078.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Paul McCartney & Wings \u2014 Band on the Run",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "088",
+     "quad": [
+      [
+       107.0,
+       1125.0
+      ],
+      [
+       304.0,
+       1125.0
+      ],
+      [
+       304.0,
+       1324.0
+      ],
+      [
+       107.0,
+       1324.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Talking Heads \u2014 More Songs About Buildings and Food",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "089",
+     "quad": [
+      [
+       304.0,
+       1105.0
+      ],
+      [
+       489.0,
+       1105.0
+      ],
+      [
+       489.0,
+       1314.0
+      ],
+      [
+       304.0,
+       1314.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Bruce Springsteen \u2014 Born in the U.S.A.",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "090",
+     "quad": [
+      [
+       489.0,
+       1105.0
+      ],
+      [
+       653.0,
+       1105.0
+      ],
+      [
+       653.0,
+       1298.0
+      ],
+      [
+       489.0,
+       1298.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Steely Dan \u2014 Greatest Hits",
+     "inIndex": true,
+     "unsure": false
+    }
+   ]
+  },
+  {
+   "file": "real-5.jpg",
+   "source": "/workspace/vinyl-vault/work/source-photos/photo5.jpg (EXIF-rotated upright, resized 3024x4032 -> 1008x1344)",
+   "sleeves": [
+    {
+     "recordId": "091",
+     "quad": [
+      [
+       154.0,
+       82.0
+      ],
+      [
+       318.0,
+       82.0
+      ],
+      [
+       318.0,
+       226.0
+      ],
+      [
+       154.0,
+       226.0
+      ]
+     ],
+     "visible": 1,
+     "label": "James Taylor \u2014 Walking Man",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "092",
+     "quad": [
+      [
+       324.0,
+       86.0
+      ],
+      [
+       497.0,
+       86.0
+      ],
+      [
+       497.0,
+       230.0
+      ],
+      [
+       324.0,
+       230.0
+      ]
+     ],
+     "visible": 1,
+     "label": "James Taylor \u2014 Sweet Baby James",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "093",
+     "quad": [
+      [
+       503.0,
+       107.0
+      ],
+      [
+       653.0,
+       107.0
+      ],
+      [
+       653.0,
+       242.0
+      ],
+      [
+       503.0,
+       242.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Toto \u2014 Toto IV",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "094",
+     "quad": [
+      [
+       661.0,
+       123.0
+      ],
+      [
+       811.0,
+       123.0
+      ],
+      [
+       811.0,
+       267.0
+      ],
+      [
+       661.0,
+       267.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Frank Zappa \u2014 Joe's Garage",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "095",
+     "quad": [
+      [
+       160.0,
+       226.0
+      ],
+      [
+       333.0,
+       226.0
+      ],
+      [
+       333.0,
+       407.0
+      ],
+      [
+       160.0,
+       407.0
+      ]
+     ],
+     "visible": 1,
+     "label": "The Who \u2014 Who's Next",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "096",
+     "quad": [
+      [
+       339.0,
+       236.0
+      ],
+      [
+       509.0,
+       236.0
+      ],
+      [
+       509.0,
+       407.0
+      ],
+      [
+       339.0,
+       407.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Jethro Tull \u2014 Aqualung",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "097",
+     "quad": [
+      [
+       509.0,
+       242.0
+      ],
+      [
+       661.0,
+       242.0
+      ],
+      [
+       661.0,
+       411.0
+      ],
+      [
+       509.0,
+       411.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Tom Petty & the Heartbreakers \u2014 Damn the Torpedoes",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "098",
+     "quad": [
+      [
+       667.0,
+       263.0
+      ],
+      [
+       825.0,
+       263.0
+      ],
+      [
+       825.0,
+       435.0
+      ],
+      [
+       667.0,
+       435.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Frank Zappa & the Mothers of Invention \u2014 One Size Fits All",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "099",
+     "quad": [
+      [
+       160.0,
+       415.0
+      ],
+      [
+       345.0,
+       415.0
+      ],
+      [
+       345.0,
+       579.0
+      ],
+      [
+       160.0,
+       579.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Black Sabbath \u2014 Attention! Black Sabbath Volume One",
+     "inIndex": false,
+     "unsure": false
+    },
+    {
+     "recordId": "100",
+     "quad": [
+      [
+       349.0,
+       415.0
+      ],
+      [
+       524.0,
+       415.0
+      ],
+      [
+       524.0,
+       575.0
+      ],
+      [
+       349.0,
+       575.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Seals & Crofts \u2014 Summer Breeze",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "101",
+     "quad": [
+      [
+       524.0,
+       421.0
+      ],
+      [
+       698.0,
+       421.0
+      ],
+      [
+       698.0,
+       575.0
+      ],
+      [
+       524.0,
+       575.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Pink Floyd \u2014 The Wall",
+     "inIndex": true,
+     "artVariant": "real sleeve is plain white bricks (no Pink Floyd lettering)",
+     "unsure": false
+    },
+    {
+     "recordId": "x102",
+     "quad": [
+      [
+       708.0,
+       431.0
+      ],
+      [
+       866.0,
+       431.0
+      ],
+      [
+       866.0,
+       595.0
+      ],
+      [
+       708.0,
+       595.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Bad Company \u2014 Bad Company [removed from records Dec 4; out-of-index]",
+     "inIndex": false,
+     "notInRecords": true,
+     "unsure": false
+    },
+    {
+     "recordId": "103",
+     "quad": [
+      [
+       164.0,
+       591.0
+      ],
+      [
+       353.0,
+       591.0
+      ],
+      [
+       353.0,
+       770.0
+      ],
+      [
+       164.0,
+       770.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Paul McCartney \u2014 Ram",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "104",
+     "quad": [
+      [
+       359.0,
+       585.0
+      ],
+      [
+       550.0,
+       585.0
+      ],
+      [
+       550.0,
+       780.0
+      ],
+      [
+       359.0,
+       780.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Paul McCartney \u2014 Give My Regards to Broad Street",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "105",
+     "quad": [
+      [
+       550.0,
+       585.0
+      ],
+      [
+       723.0,
+       585.0
+      ],
+      [
+       723.0,
+       776.0
+      ],
+      [
+       550.0,
+       776.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Supertramp \u2014 Breakfast in America",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "106",
+     "quad": [
+      [
+       729.0,
+       606.0
+      ],
+      [
+       899.0,
+       606.0
+      ],
+      [
+       899.0,
+       776.0
+      ],
+      [
+       729.0,
+       776.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Styx \u2014 Pieces of Eight",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "107",
+     "quad": [
+      [
+       160.0,
+       791.0
+      ],
+      [
+       374.0,
+       791.0
+      ],
+      [
+       374.0,
+       990.0
+      ],
+      [
+       160.0,
+       990.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Fleetwood Mac \u2014 Fleetwood Mac",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "108",
+     "quad": [
+      [
+       374.0,
+       784.0
+      ],
+      [
+       559.0,
+       784.0
+      ],
+      [
+       559.0,
+       969.0
+      ],
+      [
+       374.0,
+       969.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Grateful Dead \u2014 History of the Grateful Dead Vol. 1 (Bear's Choice)",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "109",
+     "quad": [
+      [
+       559.0,
+       776.0
+      ],
+      [
+       743.0,
+       776.0
+      ],
+      [
+       743.0,
+       965.0
+      ],
+      [
+       559.0,
+       965.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Bob Seger & the Silver Bullet Band \u2014 Night Moves",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "110",
+     "quad": [
+      [
+       743.0,
+       776.0
+      ],
+      [
+       908.0,
+       776.0
+      ],
+      [
+       908.0,
+       961.0
+      ],
+      [
+       743.0,
+       961.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Billy Joel \u2014 Glass Houses",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "x111",
+     "quad": [
+      [
+       166.0,
+       1018.0
+      ],
+      [
+       374.0,
+       1006.0
+      ],
+      [
+       379.0,
+       1246.0
+      ],
+      [
+       159.0,
+       1253.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Bruce Springsteen & the E Street Band \u2014 Live/1975\u201385 [removed from records Dec 4; out-of-index]",
+     "inIndex": false,
+     "notInRecords": true,
+     "unsure": false
+    },
+    {
+     "recordId": "112",
+     "quad": [
+      [
+       415.0,
+       975.0
+      ],
+      [
+       612.0,
+       975.0
+      ],
+      [
+       612.0,
+       1191.0
+      ],
+      [
+       415.0,
+       1191.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Violent Femmes \u2014 Violent Femmes",
+     "inIndex": true,
+     "unsure": false
+    },
+    {
+     "recordId": "113",
+     "quad": [
+      [
+       612.0,
+       965.0
+      ],
+      [
+       801.0,
+       965.0
+      ],
+      [
+       801.0,
+       1181.0
+      ],
+      [
+       612.0,
+       1181.0
+      ]
+     ],
+     "visible": 1,
+     "label": "Billy Joel \u2014 The Stranger",
+     "inIndex": true,
+     "unsure": false
+    }
+   ]
+  }
+ ]
+}
