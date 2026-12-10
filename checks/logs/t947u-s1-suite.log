@@ -1,0 +1,39 @@
+base: /workspace/website/vv-capture-t947u/base-wt
+tip:  .
+date: 2026-12-10
+
+check | base exit | tip exit | changed?
+t452u-title-amp-size | 1 (34 ms) | 1 (29 ms) | same
+t453u-vinyl-bar-hide | 0 (32 ms) | 0 (33 ms) | same
+t457u-sign-centered | 0 (37 ms) | 0 (38 ms) | same
+t457u-title-amp-world | 0 (33 ms) | 0 (42 ms) | same
+t458u-vv-discover-cover | 0 (39 ms) | 0 (36 ms) | same
+t468u-launch-no-zp | 0 (43 ms) | 0 (58 ms) | same
+t470u-panel-steady | 0 (33 ms) | 0 (36 ms) | same
+t470u-title-amp-occluded | 0 (35 ms) | 0 (38 ms) | same
+t473u-app-button-font | 0 (35 ms) | 0 (36 ms) | same
+t475u-vv-fullscreen | 0 (44 ms) | 0 (42 ms) | same
+t479u-vv-seo | 1 (286 ms) | 1 (287 ms) | same
+t495u-bz-seo-ai | 1 (186 ms) | 1 (322 ms) | same
+t545u-vv-edgar-winter | 0 (61 ms) | 0 (49 ms) | same
+t547u-slideshow-featured | 0 (40 ms) | 0 (41 ms) | same
+t623u-slow-layout-panel | 0 (45 ms) | 0 (49 ms) | same
+t802u-removed-records | 0 (33 ms) | 0 (40 ms) | same
+t802u-vv-remove-three | 1 (104 ms) | 1 (89 ms) | same
+t845u-allowed-diff | 0 (31 ms) | 0 (30 ms) | same
+t845u-slow-phone-first-content | 0 (78 ms) | 0 (68 ms) | same
+t857u-load-budget | 0 (163 ms) | 0 (418 ms) | same
+t921u-vault-community | 0 (659 ms) | 0 (632 ms) | same
+t921u-vault-login | 0 (270 ms) | 0 (269 ms) | same
+t921u-vault-popup-unchanged | 0 (5020 ms) | 0 (5008 ms) | same
+t921u-vv-motion | 0 (803 ms) | 0 (811 ms) | same
+t936u-vv-h10-ui | 0 (3399 ms) | 1 (3338 ms) | CHANGED
+t938u-vv-laptop-popup | 0 (207 ms) | 0 (199 ms) | same
+
+CHANGED vs base: t936u-vv-h10-ui.mjs
+NOT GREEN on the tip: 
+  t452u-title-amp-size [tip exit 1: FAIL t452u-title-amp-size]
+  t479u-vv-seo [tip exit 1: FAIL t479u-vv-seo (2 failing)]
+  t495u-bz-seo-ai [tip exit 1: FAIL t495u-bz-seo-ai (1 failing)]
+  t802u-vv-remove-three [tip exit 1:   - apps/vinyl-vault/vinyl-vault.js byte-identical to 92ef57b]
+  t936u-vv-h10-ui [tip exit 1: FAIL t936u-vv-h10-ui (1 failing)]

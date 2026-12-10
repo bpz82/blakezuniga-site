@@ -1,0 +1,80 @@
+tree: /workspace/website/vv-capture-t947u/wt
+date: 2026-12-10
+
+===== t947u-capture-contract (exit 0) =====
+PASS importing shared/vault-capture/* creates no globals (new-globals=0)
+PASS index round trip: count, views, sizes
+PASS index search: each album is its own nearest neighbour :: 40/40
+PASS a corrupt index (count mismatch) is rejected, not misread
+PASS result shape: sleeves[], timing, stats
+PASS every sleeve has box, quad, <=5 candidates {source,id,artist,album,artworkUrl,score}, confidence 0..1, status, via
+PASS candidates are sorted by score (best first)
+PASS known album 3 is found and its box sits on the square :: iou 1.00
+PASS known album 17 is found and its box sits on the square :: iou 1.00
+PASS exactly the two known sleeves are reported (no false sleeves on the table) :: n=2
+PASS NO network call and NO OCR when the index match is confident :: calls=0 ocr=0 global=0
+PASS the model runs once per photo on a bounded batch (<= maxEmbed crops) :: {"batches":1,"images":12}
+PASS confidence is monotone: higher best score or larger margin never lowers it
+PASS confidence stays in 0..1 across extreme inputs
+PASS a sleeve with a clear match reports status confident or check, never unknown
+PASS unknown album: the third square is reported as a sleeve with status unknown + fallback type-it + no candidates :: unknown
+PASS unknown album does not disturb the two known sleeves
+PASS unknown album with no ocr/fetch injected makes no request
+PASS unknown album + OCR + live search: offered as check via live-text with the right album first :: check/live-text/itunes:999
+PASS PRIVACY: every request is a plain GET to a catalog host with no body, no binary, no data:/blob: URL, no photo bytes :: GET https://itunes.apple.com/search?media=music&entity=album&lim | GET https://is1-ssl.mzstatic.com/image/thumb/x/600x600bb.jpg | GET https://is1-ssl.mzstatic.com/image/thumb/y/600x600bb.jpg
+PASS the live-search request carries only the cover TEXT (OCR words), not pixels
+PASS the global fetch was never called by the core
+PASS self-test: the instrumented fetch rejects a request that carries a body
+PASS offline: a throwing fetch does not crash the recognizer; the unknown sleeve falls back to type-it
+PASS a photo with no sleeves returns an empty list, not an error
+PASS createRecognizer refuses to run without an embedder or index
+PASS catalog helpers: text only (no network at import), "Volume 2" is not "Volume One", Santana ~ Carlos Santana but Steely Dan !~ Dan Seals
+PASS t947u-capture-contract
+
+===== t947u-capture-leak (exit 0) =====
+PASS the repo covers are present to compare against (the 111 test queries) :: 111
+PASS self-test: an entry carrying a repo cover hash is flagged
+PASS self-test: an entry pointing into the repo covers folder / a non-catalog host is flagged
+PASS self-test: a clean catalog entry is not flagged
+PASS the built index parses with the real parseIndex and holds exactly the entries the guard inspects :: 2644 albums x 2 views
+PASS NO index entry carries a repo cover hash, points into the repo covers, or uses a non-catalog artwork host
+PASS every indexed entry has the sha256 of its catalog artwork recorded (so the guard can see it)
+PASS every index entry traces to a catalog manifest item :: 2644/2644
+PASS every indexed artwork FILE lives under the cache catalog/art folder, never under the repo
+PASS the on-disk artwork still hashes to what the index recorded (no file was swapped after indexing)
+PASS the index holds the target albums PLUS at least 1,000 distractor albums :: 107 targets (of 111 records; the rest are in no free catalog) + 2537 distractors
+PASS index metadata names no repo cover file (none of the 111 cover filenames appears in it)
+PASS t947u-capture-leak
+
+===== t947u-capture-determinism (exit 0) =====
+PASS same seed -> same manifest hash (same process) :: 69c2d9fce0f88a2a
+PASS a different seed -> a different manifest hash
+PASS same seed -> same manifest hash in a FRESH process (no hidden state, no clock, no Math.random) :: 69c2d9fce0f88a2a
+PASS the committed manifest (tools/vv-capture/synthetic-manifest.json) records seed 947 and equals a fresh regeneration :: 69c2d9fce0f88a2a
+PASS the manifest is labelled INTERIM SYNTHETIC
+PASS >= 150 photos, 1-8 sleeves each, every quad has 4 finite points and a real record id :: 200 photos
+PASS every one of the 111 covers appears several times (>= 5) :: min 8 max 9
+PASS every sleeve is at least 70% visible (occlusion up to ~30%) :: min 0.7
+PASS dev and test are disjoint, cover every photo, and are about half each :: 100/100
+PASS the style spread is real (dim, glare, blur, occluders, several backgrounds all occur)
+PASS rendering the same photo twice gives byte-identical JPEGs :: 106053 bytes
+PASS t947u-capture-determinism
+
+===== t947u-capture-accuracy (exit 1) =====
+=== INTERIM SYNTHETIC SCORE (generated photos, NOT real shelf photos) ===
+split: test | generator t947u-synth-v1 seed 947 manifest 69c2d9fce0f88a2a | photos 100 | sleeves 466 | model dinov2-small (DINOv2-small q8 + 12x12 colour thumbnail, fused) | index albums 2644
+TOP-1 (in-index records, the headline): 72.4% (322/445)   bar >= 95%
+TOP-1 (strict: every sleeve, records absent from every free catalog count as wrong): 69.1% (322/466)
+TOP-5 (in-index): 74.6% | sleeve recall (a sleeve was found at its place): 79.6% (371/466) | false sleeves: 77 of 448 reported
+not-in-index records (21 sleeves): flagged unknown / type-it: 1/21
+network calls during the run: 0 (offline harness: no OCR / live search wired; the live path is covered by the contract check)
+SPEED on THIS box (native onnxruntime, multi-core; NOT phone time; excludes JPEG decode): median 1058 ms, p90 1282 ms per photo | mean stage ms {"findMs":466,"warpMs":94,"embedMs":384,"matchMs":100,"ocrMs":0} | bar < 2000 ms (box time is optimistic: a phone WASM run is several times slower)
+SIZES: model download 24.4 MB (onnx weights + config, free Hugging Face CDN or self-host; the weights file is under the 25 MiB Pages cap) | index 7220427 bytes (bin 6387904 + meta 832523)
+wall time of this run: 109 s
+--- every miss (144) : photo | record | true album => predicted album | score | status | visible fraction ---
+FAIL accuracy bar (in-index top-1 >= 95% on INTERIM SYNTHETIC TEST): 72.4%
+PASS speed bar on this box (median < 2000 ms): 1058 ms (not a phone measurement)
+FAIL t947u-capture-accuracy (INTERIM SYNTHETIC)
+(every per-sleeve miss line is in checks/logs/t947u-capture-accuracy.log)
+
+SUMMARY {"t947u-capture-contract":0,"t947u-capture-leak":0,"t947u-capture-determinism":0,"t947u-capture-accuracy":1}

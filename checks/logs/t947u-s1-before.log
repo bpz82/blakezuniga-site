@@ -1,0 +1,25 @@
+tree: /workspace/website/vv-capture-t947u/before-be505a4
+date: 2026-12-10
+
+===== t947u-capture-contract (exit 1) =====
+FAIL the recognizer modules load :: Cannot find module '/workspace/website/vv-capture-t947u/before-be505a4/shared/vault-capture/recognizer.js' imported from /workspace/website/vv-capture-t947u/before-be505a4/checks/t947u-capture-contrac
+FAIL t947u-capture-contract (1 failing)
+
+===== t947u-capture-leak (exit 1) =====
+PASS the repo covers are present to compare against (the 111 test queries) :: 111
+PASS self-test: an entry carrying a repo cover hash is flagged
+PASS self-test: an entry pointing into the repo covers folder / a non-catalog host is flagged
+PASS self-test: a clean catalog entry is not flagged
+FAIL the recognizer index module (shared/vault-capture/index.js) loads :: Cannot find module '/workspace/website/vv-capture-t947u/before-be505a4/shared/vault-capture/index.js' imported from /workspace/website/vv-capture-t947u/before-b
+FAIL t947u-capture-leak (1 failing)
+
+===== t947u-capture-determinism (exit 1) =====
+FAIL the synthetic generator loads :: Cannot find module '/workspace/website/vv-capture-t947u/before-be505a4/tools/vv-capture/gen-synthetic.mjs' imported from /workspace/website/vv-capture-t947u/before-be505a4/checks/t947u-capture-determi
+FAIL t947u-capture-determinism (1 failing)
+
+===== t947u-capture-accuracy (exit 1) =====
+FAIL the recognizer modules / harness adapter do not load: Cannot find module '/workspace/website/vv-capture-t947u/before-be505a4/tools/vv-capture/node-adapter.mjs' imported from /workspace/website/vv-capture-t947u/before-be505a4/checks/t947u-capture-accuracy
+FAIL t947u-capture-accuracy
+(every per-sleeve miss line is in checks/logs/t947u-capture-accuracy.log)
+
+SUMMARY {"t947u-capture-contract":1,"t947u-capture-leak":1,"t947u-capture-determinism":1,"t947u-capture-accuracy":1}
