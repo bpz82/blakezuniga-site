@@ -1,0 +1,45 @@
+FAIL returnOriginFrom exported
+FAIL accepts https://blakezuniga.com  [MISSING]
+FAIL accepts https://www.blakezuniga.com  [MISSING]
+FAIL accepts https://morning-t969u.bz-zp-test.pages.dev  [MISSING]
+FAIL accepts https://bz-zp-test.pages.dev  [MISSING]
+FAIL accepts https://a.b.bz-zp-test.pages.dev  [MISSING]
+FAIL accepts https://x.bz-zp-preview.pages.dev  [MISSING]
+FAIL accepts https://bz-zp-preview.pages.dev  [MISSING]
+FAIL accepts https://morning-t969u.bz-zp-test.pages.dev/a/b?x=1#h  [MISSING]
+FAIL accepts HTTPS://BlakeZuniga.COM/  [MISSING]
+FAIL rejects "https://blakezuniga.com.evil.com"  [MISSING]
+FAIL rejects "https://evilbz-zp-test.pages.dev"  [MISSING]
+FAIL rejects "https://evil.com"  [MISSING]
+FAIL rejects "https://evil.com/https://blakezuniga.com"  [MISSING]
+FAIL rejects "http://blakezuniga.com"  [MISSING]
+FAIL rejects "http://x.bz-zp-test.pages.dev"  [MISSING]
+FAIL rejects "javascript:alert(1)"  [MISSING]
+FAIL rejects "//evil.com"  [MISSING]
+FAIL rejects "data:text/html,hi"  [MISSING]
+FAIL rejects "https://user:pw@blakezuniga.com"  [MISSING]
+FAIL rejects "https://blakezuniga.com@evil.com"  [MISSING]
+FAIL rejects "https://blakezuniga.com:8443"  [MISSING]
+FAIL rejects "https://x.bz-zp-test.pages.dev:444"  [MISSING]
+FAIL rejects "https://bz-zp-test.pages.dev.evil.com"  [MISSING]
+FAIL rejects "https://notblakezuniga.com"  [MISSING]
+FAIL rejects "https://sub.blakezuniga.com"  [MISSING]
+FAIL rejects " https://blakezuniga.com"  [MISSING]
+FAIL rejects ""  [MISSING]
+FAIL rejects "blakezuniga.com"  [MISSING]
+FAIL rejects null  [MISSING]
+FAIL rejects undefined  [MISSING]
+FAIL rejects 42  [MISSING]
+FAIL rejects ["https://blakezuniga.com"]  [MISSING]
+FAIL backslash trick resolves to the allowed origin only, never evil.com
+FAIL landing ?return=test origin -> that href
+FAIL origin stored in sessionStorage (one key)  [{}]
+FAIL notes page, no param, same storage -> that href
+FAIL success page, other params, same storage -> that href
+FAIL storage throws on set: param alone still works
+FAIL storage access itself throws: param still works
+FAIL hostile param with a valid stored origin -> the stored origin
+FAIL href never carries path/query from the param  [https://blakezuniga.com/]
+FAIL stored value is origin only
+FAIL www.blakezuniga.com return works
+FAIL 9/53 rows (44 failed)

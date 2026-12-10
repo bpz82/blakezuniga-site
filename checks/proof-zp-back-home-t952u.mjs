@@ -51,7 +51,7 @@ const MAIN = O && O.MAIN_ORIGIN;
 console.log('A. module, mount lines, owner, CSS (Node)');
 ok('A1 shared/zp-back-home.js exists and exports mountBackHome (DOM-free import)', has(MOD) && !!M && typeof M.mountBackHome === 'function');
 ok('A2 the main origin has one owner: shared/zp-main-origin.js exports MAIN_ORIGIN, and ZP_ROUTES.mainOrigin is the same value', typeof MAIN === 'string' && /^https:\/\/blakezuniga\.com$/.test(MAIN) && !!R && R.ZP_ROUTES.mainOrigin === MAIN);
-ok('A3 the module imports only the owner (no zp-routes: the cover must not load the route table), and types no origin itself', /import \{ MAIN_ORIGIN \} from '\.\/zp-main-origin\.js'/.test(modCode) && count(modCode, 'import ') === 1 && !/['"`]https?:\/\/[^'"`]*(blakezuniga|zp\.)/.test(modCode));
+ok('A3 the module imports only the owner (no zp-routes: the cover must not load the route table), and types no origin itself', /import \{ MAIN_ORIGIN, returnOriginFrom \} from '\.\/zp-main-origin\.js'/.test(modCode) && count(modCode, 'import ') === 1 && !/['"`]https?:\/\/[^'"`]*(blakezuniga|zp\.)/.test(modCode));
 {
   const typists = [];
   for (const d of ['shared', 'zuniga-philosophy', 'zp-member', 'zp-chat']) {
