@@ -27,14 +27,16 @@ let root = path.resolve(process.argv[2] || process.env.CHECK_ROOT || here);
 if (!process.argv[2] && !process.env.CHECK_ROOT) while (!existsSync(path.join(root, 'index.html')) && path.dirname(root) !== root) root = path.dirname(root);
 const { REMOVED } = await import(pathToFileURL(path.join(root, 'checks/t802u-removed-records.mjs')).href); // the one owner of the removed-records set
 const V = 'apps/vinyl-vault/';
-const read = (p) => readFileSync(path.join(root, p), 'utf8');
+const fails = [];
+let n = 0;
+const ok = (c, m) => { n++; if (!c) fails.push(m); };
+// t963u round 2 (missing input is FAIL): an unreadable / missing / unparseable input becomes a failing row and an empty value, never a crash or a skipped row.
+const read = (p) => { try { return readFileSync(path.join(root, p), 'utf8'); } catch (e) { ok(false, 'input ' + p + ' is readable (' + e.code + ')'); return ''; } };
+const readJson = (p, empty) => { const s0 = read(p); try { return JSON.parse(s0); } catch (e) { ok(false, 'input ' + p + ' parses as JSON'); return empty; } };
 let listed;
 try { listed = execFileSync('git', ['-C', root, 'ls-files', '-co', '--exclude-standard'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 << 20 }).split('\n').filter(Boolean); }
 catch (_) { console.log('ENV git ls-files failed'); process.exit(2); }
 
-const fails = [];
-let n = 0;
-const ok = (c, m) => { n++; if (!c) fails.push(m); };
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const canon = (v) => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map((q) => [q, x[q]])) : x));
 const sha = (v) => createHash('sha256').update(canon(v)).digest('hex');
@@ -56,8 +58,9 @@ const URL114 = {
 };
 
 // ---- records.json ----
-const recs = JSON.parse(read(V + 'records.json'));
-ok(Array.isArray(recs), 'records.json is a list');
+const recs0 = readJson(V + 'records.json', []);
+const recs = Array.isArray(recs0) ? recs0 : [];
+ok(Array.isArray(recs0), 'records.json is a list');
 ok(recs.length === 111, 'records.json has exactly 111 records (got ' + recs.length + ')');
 const ids = recs.map((r) => String(r.id));
 ok(new Set(ids).size === ids.length, 'record ids are unique');
@@ -78,6 +81,8 @@ for (const k of KEEP) {
   ok(Number.isInteger(r.year) && r.year > 1900 && r.year < 2100, 'keeper ' + k.id + ' has an integer year');
 }
 const r114 = recs.find((x) => String(x.id) === '114');
+// DATA FINGERPRINT (t963u round 2, O14/O18): the WHOLE of record 114 (every field: tracks, links, copyText, source ...) is unchanged. Provenance: the 114 record added by t545u, = the 92ef57b record.
+ok(!!r114 && sha(r114) === '9ca1b247248d6aeba4d0dbcbd99c8d50d8d3e126f55b8ea981cbc49161de1cd3', 'data fingerprint: record 114 as a whole is unchanged, sha256 ' + (r114 ? sha(r114).slice(0, 12) : 'missing'));
 if (r114) {
   ok(r114.year === 1972, '114 year 1972');
   for (const s of ['spotify', 'apple', 'youtube']) ok(r114[s] === URL114[s], '114 ' + s + ' album URL');
@@ -94,8 +99,8 @@ const badJpg = recs.filter((x) => { try { const b = readFileSync(path.join(root,
 ok(badJpg.length === 0, 'every cover file exists and is a real JPEG (SOI + EOI markers) (bad: ' + badJpg.slice(0, 4).map((x) => x.id).join(',') + ')');
 
 // ---- collection.jsonld ----
-const coll = JSON.parse(read(V + 'collection.jsonld'));
-const parts = coll.hasPart || [];
+const coll = readJson(V + 'collection.jsonld', {});
+const parts = Array.isArray(coll.hasPart) ? coll.hasPart : [];
 ok(coll.collectionSize === 111, 'collection.jsonld collectionSize 111 (got ' + coll.collectionSize + ')');
 ok(parts.length === 111, 'collection.jsonld hasPart 111 (got ' + parts.length + ')');
 const pArtist = (p) => (Array.isArray(p.byArtist) ? p.byArtist[0] : p.byArtist || {}).name || '';
@@ -157,9 +162,12 @@ ok(read('CNAME').trim() === 'blakezuniga.com', 'CNAME names the site host (blake
 try {
   const tmp = mkdtempSync(path.join(os.tmpdir(), 't963u-t802u-seo-'));
   mkdirSync(path.join(tmp, 'apps'), { recursive: true });
-  cpSync(path.join(root, 'apps/vinyl-vault'), path.join(tmp, 'apps/vinyl-vault'), { recursive: true, filter: (s) => !/\/covers(\/|$)/.test(s.slice(root.length)) });
-  writeFileSync(path.join(tmp, 'index.html'), html);
-  writeFileSync(path.join(tmp, 'sitemap.xml'), sm);
+  cpSync(path.join(root, 'apps/vinyl-vault'), path.join(tmp, 'apps/vinyl-vault'), { recursive: true, filter: (s) => !/\/covers(\/|$)/.test(s.slice(root.length)) && !/\/collection\.jsonld$/.test(s) });
+  // t963u round 2 (O35): the temp copy starts WITHOUT the shipped outputs (no collection.jsonld, a stub sitemap, an index.html whose Collection node says 0),
+  // so a generator that exits 0 without writing anything leaves them different from the shipped ones and fails.
+  writeFileSync(path.join(tmp, 'index.html'), html.replace(/"collectionSize":\s*111/, '"collectionSize":0'));
+  writeFileSync(path.join(tmp, 'sitemap.xml'), sm.replace(/<image:image>[\s\S]*<\/image:image>/, '<!-- stub -->'));
+  ok(html.includes('"collectionSize"') && !existsSync(path.join(tmp, V + 'collection.jsonld')), 'the generator temp copy starts without the shipped outputs');
   const lm = (sm.match(/<lastmod>(\d{4}-\d{2}-\d{2})<\/lastmod>/) || [])[1];
   ok(!!lm, 'sitemap.xml has a <lastmod> date for the generator run');
   execFileSync(process.execPath, [path.join(tmp, 'apps/vinyl-vault/build-seo.mjs'), '--lastmod', lm || '2000-01-01'], { stdio: ['ignore', 'pipe', 'pipe'] });
@@ -200,6 +208,23 @@ try {
   ok(new Set(cells.map((c) => c.id)).size === cells.length, 'mounted cells have unique record ids');
   for (const r of REMOVED) ok(!cells.some((c) => c.id === r.id) && !cells.some((c) => norm(c.label) === norm(r.artist + ' \u2014 ' + r.album)), 'the mounted vault shows no cell for ' + r.artist + ' / ' + r.album);
   for (const k of KEEP) { const c = cells.find((x) => x.id === k.id); ok(!!c && c.label.includes(k.artist) && c.label.includes(k.album), 'the mounted vault shows keeper ' + k.id + ' ' + k.artist + ' / ' + k.album); }
+  // t963u round 2 (O34): open each keeper's popup in the mounted vault: title, year and service buttons come from the record
+  for (const k of KEEP) {
+    const rec = recs.find((x) => String(x.id) === k.id);
+    if (!rec) continue;
+    const pop = await page.evaluate(async (id) => {
+      const h = document.getElementById('h');
+      const cell = h.querySelector(`.vv-cell[data-id="${id}"]`);
+      if (!cell) return null;
+      cell.click();
+      for (let q = 0; q < 40 && !h.querySelector('.vv-pop:not([hidden]) .vv-btn'); q++) await new Promise((z) => setTimeout(z, 25));
+      const p = h.querySelector('.vv-pop');
+      return p ? { text: p.textContent || '', hrefs: [...p.querySelectorAll('a.vv-btn')].map((a) => a.href), img: (p.querySelector('img') || {}).src || '' } : null;
+    }, k.id);
+    ok(!!pop && pop.text.includes(k.artist + ' \u2014 ' + k.album) && (!rec.year || pop.text.includes(String(rec.year))) && pop.img.endsWith('/' + V + k.cover), 'the mounted popup for keeper ' + k.id + ' shows its title, year and cover');
+    const want = ['spotify', 'apple', 'youtube'].map((q) => rec[q]).filter(Boolean);
+    ok(!!pop && want.length > 0 && want.every((u) => pop.hrefs.includes(u)), 'the mounted popup for keeper ' + k.id + ' links to the record\'s service URLs (' + (pop ? pop.hrefs.length : 0) + ' buttons)');
+  }
   const broken = cells.filter((c) => !c.ok);
   ok(broken.length === 0, 'every mounted cover image decodes (broken: ' + broken.slice(0, 4).map((c) => c.id).join(',') + ')');
   ok(bad.length === 0, 'no mounted-vault request under apps/vinyl-vault/ answers 4xx/5xx (' + bad.slice(0, 3).join(', ') + ')');

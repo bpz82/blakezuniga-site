@@ -66,3 +66,50 @@ plant 13 [HARMLESS] HARMLESS: comment added to build-seo.mjs, harness.css, chrom
    OLD exit 1   - apps/vinyl-vault/build-seo.mjs byte-identical to 92ef57b //   - harness.css equals 92ef57b + t845u hunks only //   - chrome.js byte-identical to 92ef57b
    NEW exit 0   => as required
 SUMMARY: behavior plants all FAIL in NEW: true; harmless (OLD 1 / NEW 0); real-code NEW exit 0
+
+# ===== ROUND 2 (reviewer r1 fixes; new = checks/proposed-t963u/t802u-vv-remove-three.mjs, old = checks/t802u-vv-remove-three.mjs untouched) =====
+round2 plant 1 [BEHAVIOR] record 114 gains an extra property (full-record change)
+   dir: /tmp/t963u-m1-m1-t802u-plant-1r2
+   change: apps/vinyl-vault/records.json: "cover": "covers/114-the-edgar-winter-group-they-only-come-o -> "cover": "covers/114-the-edgar-winter-group-they-only-come-o
+   OLD exit 1 
+   NEW exit 1   => as required
+round2 plant 2 [BEHAVIOR] build-seo.mjs exits 0 without writing anything
+   dir: /tmp/t963u-m1-m1-t802u-plant-2r2
+   change: apps/vinyl-vault/build-seo.mjs: const raw = JSON.parse( -> process.exit(0); const raw = JSON.parse(
+   OLD exit 1 
+   NEW exit 1   => as required
+round2 plant 3 [BEHAVIOR] popup title shows only the album (artist dropped)
+   dir: /tmp/t963u-m1-m1-t802u-plant-3r2
+   change: apps/vinyl-vault/vinyl-vault.js: popTitle.textContent = r.artist + ' — ' + r.album; -> popTitle.textContent = r.album;
+   OLD exit 1 
+   NEW exit 1   => as required
+round2 plant 4 [BEHAVIOR] popup has no Spotify link
+   dir: /tmp/t963u-m1-m1-t802u-plant-4r2
+   change: apps/vinyl-vault/vinyl-vault.js: let href = tl[key] || r[key]; -> let href = key === 'spotify' ? '' : (tl[key] || r[key]);
+   OLD exit 1 
+   NEW exit 1   => as required
+round2 plant 5 [BEHAVIOR] records.json missing
+   dir: /tmp/t963u-m1-m1-t802u-plant-5r2
+   change: apps/vinyl-vault/records.json: removed
+   OLD exit 1 
+   NEW exit 1   => as required
+round2 plant 6 [BEHAVIOR] collection.jsonld missing
+   dir: /tmp/t963u-m1-m1-t802u-plant-6r2
+   change: apps/vinyl-vault/collection.jsonld: removed
+   OLD exit 1 
+   NEW exit 1   => as required
+round2 plant 7 [HARMLESS] HARMLESS: comment in vinyl-vault.js, chrome.js and amp-chrome.css
+   dir: /tmp/t963u-m1-m1-t802u-plant-7r2
+   change: apps/vinyl-vault/vinyl-vault.js: appended | chrome.js: appended | amp-chrome.css: appended
+   OLD exit 1 
+   NEW exit 0   => as required
+ROUND2 SUMMARY m1-t802u: all plants as required: true
+
+# round-2 failure reasons (the t802u check prints "  - <assertion>" lines, not FAIL lines):
+round2 plant 1: NEW exit 1: data fingerprint: record 114 as a whole is unchanged, sha256 1e2310104f61
+round2 plant 2: NEW exit 1: build-seo.mjs (real, in a temp copy) regenerates sitemap.xml identical to the shipped one // build-seo.mjs runs in a temp copy: ENOENT: no such file or directory, open '/tmp/t963u-t802u-seo-2EfiFT/apps/vinyl-vault/collection.jsonld'
+round2 plant 3: NEW exit 1: the mounted popup for keeper 063 shows its title, year and cover // the mounted popup for keeper 089 shows its title, year and cover // the mounted popup for keeper 114 shows its title, year and cover
+round2 plant 4: NEW exit 1: the mounted popup for keeper 063 links to the record's service URLs (2 buttons) // the mounted popup for keeper 089 links to the record's service URLs (2 buttons) // the mounted popup for keeper 114 links to the record's service URLs (2 buttons)
+round2 plant 5: NEW exit 1: input apps/vinyl-vault/records.json is readable (ENOENT) // input apps/vinyl-vault/records.json parses as JSON // records.json has exactly 111 records (got 0) // keeper 063 present
+round2 plant 6: NEW exit 1: input apps/vinyl-vault/collection.jsonld is readable (ENOENT) // input apps/vinyl-vault/collection.jsonld parses as JSON // collection.jsonld collectionSize 111 (got undefined) // collection.jsonld hasPart 111 (got 0)
+round2 plant 7: NEW exit 0: t802u-vv-remove-three: PASS (96 assertions)
