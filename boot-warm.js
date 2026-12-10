@@ -15,6 +15,12 @@ export function warmEntries(scene, G, STAGE, BOOT, meshes, wm) {
   return [...seen.values()];
 }
 
+// the warm target: a 4x4 twin of the composer's target (same type, format, MSAA samples, depth/stencil, colour space) so the programs built against it
+// are the ones the real frame uses. ONE owner: earlyCompile and bootFinish both build it here, so their programs always share a cache key.
+export function makeWarmTarget(rt) {
+  return new rt.constructor(4, 4, { type: rt.texture.type, format: rt.texture.format, samples: rt.samples, depthBuffer: rt.depthBuffer, stencilBuffer: rt.stencilBuffer, colorSpace: rt.texture.colorSpace });
+}
+
 // Start the program links for every guitar mesh NOW (the model is built, the shadow flags are set) so they overlap the rest of the module's
 // start-up and the texture uploads; bootFinish's own compile step then finds every program cached. Returns the number of compile calls made.
 export function earlyCompile(renderer, scene, camera, G, STAGE, BOOT) {
@@ -22,7 +28,7 @@ export function earlyCompile(renderer, scene, camera, G, STAGE, BOOT) {
   const meshes = []; scene.traverse((o) => { if (o.isMesh) meshes.push(o); });
   const entries = warmEntries(scene, G, STAGE, BOOT, meshes, null);
   const rt = STAGE.composer.renderTarget1;
-  const tmp = new rt.constructor(4, 4, { type: rt.texture.type, format: rt.texture.format, samples: rt.samples, depthBuffer: rt.depthBuffer, stencilBuffer: rt.stencilBuffer, colorSpace: rt.texture.colorSpace });
+  const tmp = makeWarmTarget(rt);
   const prev = renderer.getRenderTarget(); let n = 0;
   renderer.setRenderTarget(tmp);
   try { for (const e of entries) { renderer.compile(e, camera, scene); n++; } }

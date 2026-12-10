@@ -3452,7 +3452,7 @@ async function bootFinish() {
     // 3. compile slices (the word, its blob shadow and the veil were drawn in the first frames: not repeated)
     const entries = BW.warmEntries(scene, G, STAGE, BOOT, meshes, wm);
     const rt = STAGE.composer.renderTarget1;
-    warmRT = new rt.constructor(4, 4, { type: rt.texture.type, format: rt.texture.format, samples: rt.samples, depthBuffer: rt.depthBuffer, stencilBuffer: rt.stencilBuffer, colorSpace: rt.texture.colorSpace });
+    warmRT = BW.makeWarmTarget(rt);
     const prevRT = renderer.getRenderTarget();
     for (let i = 0; i < entries.length;) {
       await bootYield(false);
