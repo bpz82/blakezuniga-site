@@ -3,6 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { evaluate } from './node-adapter.mjs';
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
+if (arg('threads')) process.env.VV_THREADS = arg('threads');
 const split = arg('split', 'dev'); if (split === 'test' && !process.argv.includes('--i-know-this-is-test')) { console.error('refusing: do not tune on TEST'); process.exit(2); }
 const rd = (f) => (f ? JSON.parse(readFileSync(f, 'utf8')) : {});
 const r = await evaluate({ split, model: arg('model', 'dinov2-small'), limit: Number(arg('n', 1e9)), config: rd(arg('cfg')), finderOptions: rd(arg('finder')) });

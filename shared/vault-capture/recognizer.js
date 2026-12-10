@@ -13,7 +13,8 @@ import { itunesSearchAlbums, textSim } from './catalog.js';
 
 export const RECOGNIZER_DEFAULTS = Object.freeze({
   maxCandidates: 40,       // finder quads considered (cheap: warp + thumbnail only)
-  maxEmbed: 10,            // finder quads that reach the neural model (the cost knob)
+  maxEmbed: 12,            // finder quads that reach the neural model (the cost knob; chosen on DEV)
+  orderMix: 0.8,           // ordering of quads for the model: (1-mix)*thumbnail evidence + mix*finder score
   tThumbMin: 0.3,          // a quad whose best thumbnail match is below this never reaches the model
   cropSize: 224, inset: 0.02,
   wThumb: 0.5,             // fusion weight of the thumbnail cosine next to the embedding cosine
@@ -73,7 +74,7 @@ export function createRecognizer({ embedder, index, finder = findSleeveCandidate
     const pre = found.map((c, i) => { const crop = warpQuadToSquare(img, insetQuad(c.quad, cfg.inset), cfg.cropSize), th = thumbDescriptor(crop), tt = searchThumb(index, th, 1)[0]; return { c, i, crop, th, ts: tt ? tt.score : 0 }; });
     const warpMs = now() - t;
     // pick the few worth a model run: best thumbnail evidence first, drop near-duplicates of an already chosen quad
-    const order = pre.filter((x) => x.ts >= cfg.tThumbMin).sort((a, b) => b.ts - a.ts), chosen = [];
+    const rank = (x) => (1 - cfg.orderMix) * x.ts + cfg.orderMix * Math.min(1, x.c.score), order = pre.filter((x) => x.ts >= cfg.tThumbMin).sort((a, b) => rank(b) - rank(a)), chosen = [];
     for (const x of order) { if (chosen.length >= cfg.maxEmbed) break; if (chosen.some((k) => quadIoU(x.c.quad, k.c.quad, 4) >= 0.6)) continue; chosen.push(x); }
     t = now(); const vecs = chosen.length ? await embedder.embed(chosen.map((x) => x.crop)) : []; const embedMs = now() - t; stats.embedded = vecs.length;
     t = now();
@@ -89,7 +90,7 @@ export function createRecognizer({ embedder, index, finder = findSleeveCandidate
     const unknown = [], scoredOf = new Map(scored.map((x) => [x.i, x]));
     for (const x of pre.filter((p) => { const sc = scoredOf.get(p.i); return (!sc || sc.s1 < cfg.tAccept) && p.c.look >= cfg.unknownMinLook && p.c.score >= cfg.unknownMinScore; }).sort((a, b) => b.c.score - a.c.score)) {
       if (unknown.length >= cfg.maxUnknown) break;
-      if (![...kept, ...unknown].some((k) => quadIoU(x.c.quad, k.c.quad, 4) >= 0.1)) unknown.push({ ...x, vec: scoredOf.get(x.i)?.vec || null });
+      if (![...kept, ...unknown].some((k) => quadIoU(x.c.quad, k.c.quad, 4) >= 0.1)) unknown.push({ ...x, vec: scoredOf.get(x.i)?.vec || null, top: scoredOf.get(x.i)?.top || null });
     }
     const matchMs = now() - t, sleeves = [];
     for (const s of kept) sleeves.push({ box: quadBBox(s.c.quad).map(Math.round), quad: s.c.quad, candidates: s.top.map(cand), confidence: Math.round(confidenceOf(s.s1, s.s2, cfg) * 1e3) / 1e3, status: s.s1 >= cfg.tConfident && s.s1 - s.s2 >= cfg.tMargin ? 'confident' : 'check', via: 'index' });
@@ -97,7 +98,7 @@ export function createRecognizer({ embedder, index, finder = findSleeveCandidate
       let live = null; try { if (ocr && fetchFn && decodeImage) { const v = s.vec || (await embedder.embed([s.crop]))[0]; live = await liveLookup(s.crop, v, stats); } } catch { live = null; }
       const best = live?.cands?.[0];
       if (best && best.score >= cfg.tLive) sleeves.push({ box: quadBBox(s.c.quad).map(Math.round), quad: s.c.quad, candidates: live.cands.slice(0, cfg.topK), confidence: Math.round(clamp01((best.score - cfg.tLive) / 0.1) * 1e3) / 1e3, status: 'check', via: 'live-text' });
-      else sleeves.push({ box: quadBBox(s.c.quad).map(Math.round), quad: s.c.quad, candidates: [], confidence: 0, status: 'unknown', via: 'none', fallback: 'type-it' });
+      else sleeves.push({ box: quadBBox(s.c.quad).map(Math.round), quad: s.c.quad, candidates: (s.top || []).map(cand), confidence: 0, status: 'unknown', via: 'none', fallback: 'type-it' });   // low-score suggestions are still offered; the user may tap one or type it
     }
     sleeves.sort((a, b) => a.box[1] - b.box[1] || a.box[0] - b.box[0]);
     return { sleeves, timing: { findMs, warpMs, embedMs, matchMs, ocrMs: stats.ocrMs, totalMs: now() - T0 }, stats, debug: dbg };

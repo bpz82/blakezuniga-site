@@ -78,7 +78,7 @@ function segmentLines(E, w, h, o) {
   for (const pix of comps.values()) {
     if (pix.length < o.minSegPixels) continue;
     let mx = 0, my = 0; for (const i of pix) { mx += i % w; my += (i / w) | 0; } mx /= pix.length; my /= pix.length;
-    let sxx = 0, syy = 0, sxy = 0; for (const i of pix) { const dx = i % w - mx, dy = ((i / w) | 0) - my; sxx += dx * dx; syy += dy * dy; sxy += dx * dy; }
+    let sxx = 0, syy = 0, sxy = 0; for (const i of pix) { const ex = i % w - mx, ey = ((i / w) | 0) - my; sxx += ex * ex; syy += ey * ey; sxy += ex * ey; }
     const tr = sxx + syy, det = sxx * syy - sxy * sxy, disc = Math.sqrt(Math.max(0, tr * tr / 4 - det)), l1 = tr / 2 + disc, l2 = Math.max(0, tr / 2 - disc);
     const sd1 = Math.sqrt(l1 / pix.length), sd2 = Math.sqrt(l2 / pix.length), len = sd1 * Math.sqrt(12);   // uniform-length estimate of the extent
     if (len < o.minSegLength || sd2 > Math.max(1.1, 0.045 * len)) continue;                              // too short or not straight
