@@ -422,7 +422,7 @@ const R = (status, body) => new Response(typeof body === 'string' ? body : JSON.
   h.setRecord(K1); await tick();
   const bad = '<img src=x onerror=alert(1)><script>alert(1)</script> & "quotes"';
   t('XSS: a comment body and a username with HTML are shown as TEXT (no img / script / b element is created, nothing is set through innerHTML)',
-    box.hidden === false && box.textContent.includes(bad) && box.textContent.includes('<b>evil</b> · 2h ago') && box.all((e) => ['IMG', 'SCRIPT', 'B'].includes(e.tagName)).length === 0 && box.all((e) => Object.prototype.hasOwnProperty.call(e, 'innerHTML')).length === 0);
+    box.hidden === false && box.textContent.includes(bad) && box.textContent.includes('<b>evil</b> · 2h ago') && box.all((e) => ['IMG', 'SCRIPT', 'B'].includes(e.tagName) && !e.has('vv-cm-big')).length === 0 && box.all((e) => Object.prototype.hasOwnProperty.call(e, 'innerHTML')).length === 0);
   t('the section shows the rating line, ten buttons 1..10 (two rows of five), a comment box and Post', box.textContent.includes('8.4 / 10 · 37 ratings') && squares().length === 10 && input().maxLength === 500 && btn('Post').length === 1);
 
   // -- signed out: tapping a square or Post opens the sign-in sheet and does NOT call the server; after sign-in the action is applied
@@ -432,7 +432,7 @@ const R = (status, body) => new Response(typeof body === 'string' ? body : JSON.
   handlers.rate = (b) => R(200, { ok: true, mine: b.score, avg: 8.3, count: 38 });
   acct.signedIn = true; acct.username = 'zed'; await h.signedIn(); await tick();
   const rated = calls.find((c) => c.name === 'rate');
-  t('after sign-in the tapped score is applied (POST rate with that record and score 7), square 7 is the highlighted one, the line updates', !!rated && rated.body.record_key === K1 && rated.body.score === 7 && squares()[6].className.includes('vv-copy') && squares().filter((s) => s.className.includes('vv-copy')).length === 1 && box.textContent.includes('8.3 / 10 · 38 ratings'));
+  t('after sign-in the tapped score is applied (POST rate with that record and score 7), square 7 is the highlighted one, the line updates', !!rated && rated.body.record_key === K1 && rated.body.score === 7 && squares()[6].className.includes('vv-cm-on') && squares().filter((s) => s.className.includes('vv-cm-on')).length === 1 && box.textContent.includes('8.3 / 10 · 38 ratings'));
   t('the comment box limit comes from the server (commentMax), not from the client', input().maxLength === 500);
   acct.signedIn = true; acct.username = null; signIns = 0; calls.length = 0;
   await squares()[3].click(); await tick();
@@ -450,15 +450,15 @@ const R = (status, body) => new Response(typeof body === 'string' ? body : JSON.
 
   // -- optimistic update with rollback
   handlers.rate = () => R(429, { ok: false, message: 'Too many tries. Please wait a while and try again.' });
-  const before = squares().findIndex((s) => s.className.includes('vv-copy'));
+  const before = squares().findIndex((s) => s.className.includes('vv-cm-on'));
   await squares()[2].click(); await tick();
-  t('a refused rating rolls back: the previous square is highlighted again and the server\'s sentence is shown', squares().findIndex((s) => s.className.includes('vv-copy')) === before && note().textContent === 'Too many tries. Please wait a while and try again.' && note().hidden === false);
+  t('a refused rating rolls back: the previous square is highlighted again and the server\'s sentence is shown', squares().findIndex((s) => s.className.includes('vv-cm-on')) === before && note().textContent === 'Too many tries. Please wait a while and try again.' && note().hidden === false);
   let release; const gate = new Promise((r) => { release = r; });
   handlers.rate = async (b) => { await gate; return R(200, { ok: true, mine: b.score, avg: 8.1, count: 38 }); };
   const pendingTap = squares()[8].click(); await tick(3);
-  t('optimistic: the tapped square is highlighted BEFORE the server answers', squares()[8].className.includes('vv-copy'));
+  t('optimistic: the tapped square is highlighted BEFORE the server answers', squares()[8].className.includes('vv-cm-on'));
   release(); await pendingTap; await tick();
-  t('and stays when the server accepts (line updated from the server)', squares()[8].className.includes('vv-copy') && box.textContent.includes('8.1 / 10'));
+  t('and stays when the server accepts (line updated from the server)', squares()[8].className.includes('vv-cm-on') && box.textContent.includes('8.1 / 10'));
 
   handlers.comment = () => R(400, { ok: false, message: 'Comments are 1 to 500 characters.' });
   input().value = 'this will be refused'; await btn('Post')[0].click(); await tick();
@@ -473,23 +473,12 @@ const R = (status, body) => new Response(typeof body === 'string' ? body : JSON.
     { id: cid(2), username: 'zed', at: Date.now() - 2 * H, body: 'by zed', state: 'visible', mine: true },
     { id: cid(3), username: 'cy', at: Date.now() - 1 * H, body: 'by cy', state: 'visible', mine: false }] }));
   h.setRecord(K1); await tick();
-  const order = () => find((e) => e.tagName === 'P' && e.className === 'vv-only').map((e) => e.textContent).join('|');
-  t('rows: Report only on others\' comments, Delete only on your own', btn('Report').length === 2 && btn('Delete').length === 1 && btn('Approve').length === 0 && btn('Hide').length === 0);
-  handlers['delete-comment'] = () => R(503, { ok: false, message: 'Sign-in is unavailable right now. Please try again later.' });
-  await btn('Delete')[0].click(); await tick();
-  t('a refused Delete puts the comment back where it was', order() === 'by ann|by zed|by cy' && note().textContent.startsWith('Sign-in is unavailable'));
-  handlers['delete-comment'] = () => R(200, { ok: true, state: 'hidden' });
-  await btn('Delete')[0].click(); await tick();
-  t('an accepted Delete removes the comment from the list', order() === 'by ann|by cy');
-  handlers.report = () => R(500, '');
-  await btn('Report')[0].click(); await tick();
-  t('a failed Report rolls back to "Report" (not marked Reported)', btn('Reported').length === 0 && btn('Report').length === 2);
-  handlers.report = () => R(200, { ok: true, reported: true, already: false, hidden: false });
-  await btn('Report')[0].click(); await tick();
-  t('an accepted Report marks that comment "Reported" (disabled)', btn('Reported').length === 1 && btn('Reported')[0].disabled === true);
-  handlers.report = () => R(200, { ok: true, reported: true, already: false, hidden: true });
-  await btn('Report')[0].click(); await tick();
-  t('when the report is the 3rd and the server hides the comment, it leaves the list for an ordinary user', order() === 'by ann');
+  const order = () => find((e) => e.tagName === 'P' && e.className === 'vv-cm-body').map((e) => e.textContent).join('|');
+  t('rows: no Report / Reported / Delete button on anyone\'s comment (Blake: "We don\'t need delete or report buttons"), and no Approve / Hide for an ordinary user', btn('Report').length === 0 && btn('Reported').length === 0 && btn('Delete').length === 0 && btn('Approve').length === 0 && btn('Hide').length === 0);
+  calls.length = 0;
+  for (const b of find((e) => e.tagName === 'BUTTON')) await b.click();
+  await tick();
+  t('tapping every button of the section calls neither the report nor the delete-comment endpoint', !calls.some((c) => c.name === 'report' || c.name === 'delete-comment'));
 
   // -- the owner's tools
   handlers.record = () => R(200, mkSummary({ owner: true, comments: [
@@ -518,7 +507,7 @@ const R = (status, body) => new Response(typeof body === 'string' ? body : JSON.
   t('"More comments" shows only while the server gives a cursor', btn('More comments').length === 1 && btn('More comments')[0].hidden === false);
   await btn('More comments')[0].click(); await tick();
   t('"More comments" fetches with the cursor, appends the page after the first, and hides itself at the end', calls.some((c) => c.u.includes('cursor=' + encodeURIComponent(nextCur))) && order2() === 'first page|second page' && btn('More comments')[0].hidden === true);
-  function order2() { return find((e) => e.tagName === 'P' && e.className === 'vv-only').map((e) => e.textContent).join('|'); }
+  function order2() { return find((e) => e.tagName === 'P' && e.className === 'vv-cm-body').map((e) => e.textContent).join('|'); }
   h.destroy();
 }
 
@@ -598,8 +587,10 @@ const R = (status, body) => new Response(typeof body === 'string' ? body : JSON.
   const cbox = d.document.createElement('div');
   Client.mountCommunity(cbox, { account: () => null, signIn() {} });
   const fld = cbox.all((e) => e.tagName === 'INPUT')[0];
-  t('p3fix: the comment field (class vv-search) has style width 100%, so it spans the popup card instead of its ~20-char intrinsic width', !!fld && fld.className.split(' ').includes('vv-search') && fld.style.width === '100%', fld ? 'width=' + JSON.stringify(fld.style.width) : 'no input');
-  t('p3fix: the comment field still sets marginTop 10px (look otherwise unchanged)', !!fld && fld.style.marginTop === '10px');
+  const own = read('apps/vinyl-vault/vault-community.js');
+  const frule = (own.match(/\n\.vv-cm-field\{([^}]*)\}/) || [])[1] || '';
+  t('p3fix (t936u): the comment field (class vv-cm-field) sits in the composer row and its rule makes it fill the row (flex 1 1 0, min-width 0), so it spans the card', !!fld && fld.className.split(' ').includes('vv-cm-field') && fld.parent.className === 'vv-cm-comp' && /flex:1 1 0/.test(frule) && /min-width:0/.test(frule), frule);
+  t('p3fix (t936u): the comment field carries no inline style (look comes from the rule)', !!fld && !fld.style.width && !fld.style.marginTop);
   const css = read('apps/vinyl-vault/vinyl-vault.js');
   const rule = css.match(/\n\.vv-search\{[^}]*\}/);
   const PINNED = '\n.vv-search{display:block;flex:1 1 220px;min-width:0;margin:0;padding:12px 16px;min-height:46px;color:#f4ecea;background:rgba(255,255,255,.07);\n  border:1px solid rgba(255,255,255,.2);border-radius:999px;font:16px/1.3 "Zuniga Mission",system-ui,sans-serif;letter-spacing:.04em;\n  outline:none;-webkit-appearance:none;appearance:none}';
