@@ -1,5 +1,7 @@
+# real-code run of checks/proposed-t963u/t479u-vv-seo.mjs (round 2) 00:42:32 - 00:42:58
 ok   records.json is a non-empty array with unique ids — 111
 ok   a. vinyl-vault.js exports pure coverAlt(record) (imports and runs in Node with no DOM)
+ok   a. coverAlt touches no network / DOM / storage / timer global (trapped) for any record
 ok   a. all 111 records get a non-empty alt — 111/111
 ok   b. every alt has artist, album, year and exactly one family (= id % 6) — 111/111
      family counts [Blake Zuniga, Blake Z Music, Zuniga, Zuniga Music, Blake Zuniga guitar, folk blues] = [18,19,19,17,19,19]
@@ -8,9 +10,11 @@ ok   c. six families equal (max - min <= 2)
 ok   a. mounted vinyl-vault.js renders one grid cell per record (111) — 111
 ok   a. every mounted grid <img>.alt equals coverAlt(record) with artist, album, year, family — 111/111
 ok   a. the popup image alt (show()) equals coverAlt(record) of the clicked record — 006: J.J. Cale – Grasshopper (1982) vinyl record cover, from Blake Zuniga's record collection
-ok   a. no mounted <img> (grid or popup) has an empty alt — 0 empty
+ok   a. the popup image alt equals coverAlt(record) for EVERY one of the 111 records (open each in turn) — 111/111
+ok   a. no mounted <img> (grid or popup) has an empty alt, checked in the initial grid and after every popup open — 0 empty
 ok   f. mounting the vault asks only same-origin /apps/vinyl-vault/ URLs (no new fetch / preload / third party)
-ok   f. the real index.html load requests nothing under apps/vinyl-vault/, collection.jsonld, records.json or a cover (load + 2 s) — 52 requests
+ok   f. every request the mounted vault makes under /apps/vinyl-vault/ is records.json, a module/asset file or a cover listed in records.json (no extra fetch)
+ok   f. the real index.html load requests nothing under apps/vinyl-vault/, collection.jsonld, records.json or a cover (load + 2 s) — 53 requests
 ok   d. sitemap.xml: no bare & (well-formed entities)
 ok   d. sitemap.xml declares the image namespace
 ok   d. homepage <url> present
@@ -27,10 +31,14 @@ ok   e. data fingerprint: alumniOf band node unchanged (sha256 of canonical JSON
 ok   e. Person sameAs is a unique list of https URLs — 7
 ok   e. data fingerprint: WebSite + MusicGroup + ProfilePage nodes unchanged (sha256 of canonical JSON) — 540ab0421526
 ok   e. data fingerprint: Person sameAs list unchanged (sha256 of canonical JSON) — 590bf9d13b03
+ok   e. data fingerprint: Person #blake fields other than alumniOf / sameAs unchanged (sha256 of canonical JSON) — 9f473e7ca210
+ok   e. graph: every @id appears once (no duplicate #blake / #vinyl-vault node) and the graph is exactly WebSite, Person, MusicGroup, ProfilePage, Collection — 5 nodes
 ok   e. index.html has one tiny Collection node linked to #blake (no inlined albums) — 208 bytes
 ok   f. widgets.js registers the vinyl-vault tile; ids unique and all in widget-ids ACTIVE; no retired id — contact,collaborative-projects,vinyl-vault,zuniga-philosophy
 ok   f. vault tile has a title, an icon and a mount function (the vault is only loaded on tap)
 ok   f. index.html references collection.jsonld only as ONE <link rel="alternate" type="application/ld+json"> (never downloaded by browsers)
+ok   f. the one alternate link has only rel, type, href and href resolves to apps/vinyl-vault/collection.jsonld — <link rel="alternate" type="application/ld+json" href="apps/vinyl-vault/collection.jsonld">
+ok   f. index.html keeps a <noscript> fallback that names Blake Zuniga
 ok   f. index.html does not reference collection.jsonld or the build script (except the one alternate link)
 ok   f. widgets.js does not reference collection.jsonld or the build script
 ok   f. harness.js does not reference collection.jsonld or the build script
@@ -38,7 +46,9 @@ ok   f. apps/vinyl-vault/vinyl-vault.js does not reference collection.jsonld or 
 ok   f. 404.html does not reference collection.jsonld or the build script
      SEO data in index.html: raw 2962 B, gzip-6 971 B, gzip-9 970 B
 ok   g. SEO data in index.html costs < 2304 B gzip (JSON-LD blocks + alternate link)
-     first-paint URL references: 101 (31 local modules)
+     whole index.html gzip: level 6 108649 B (ceiling 108726), level 9 108441 B (ceiling 108515)
+ok   g. whole index.html gzip stays under the ba754ae page size + 2304 B (level 6 and 9)
+     first-paint URL references: 103 (32 local modules)
 ok   g. eager first-paint references (script / link / img / static import) hold no vault module, records.json, cover or collection.jsonld (but the one rel=alternate)
 ok   g. vinyl-vault.js not in the first-paint module set
 ok   g. data fingerprint: the 110 records other than 114 unchanged (sha256 of canonical JSON) — 110: 32efd6521366
@@ -49,12 +59,13 @@ ok   t802u: removed ids 081, 102, 111 and their artist+album are absent from rec
         chrome.css                      |   3 +-
         harness.css                     |  40 +++++++++
         harness.js                      |  72 ++++++++++++----
-        index.html                      | 176 ++++++++++++++++++++++++++--------------
+        index.html                      | 177 ++++++++++++++++++++++++++--------------
         widget-ids.js                   |   2 +-
-        widgets.js                      |  15 ++++
-        7 files changed, 269 insertions(+), 79 deletions(-)
+        widgets.js                      |  17 ++++
+        7 files changed, 272 insertions(+), 79 deletions(-)
 ok   h. robots.txt keeps Sitemap: https://blakezuniga.com/sitemap.xml
 ok   i. no Zuniga Philosophy / layout editor / photo manager files (git-listed; dot-directories skipped)
 ok   i. no ?zp=1 / ?edit=1 hook in index.html
 PASS t479u-vv-seo
+
 EXIT 0

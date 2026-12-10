@@ -86,3 +86,56 @@ plant 1 [BEHAVIOR] index.html JSON-LD WebSite node gains a new field (x-plant) -
 SUMMARY: behavior plants all FAIL in NEW: true; harmless (OLD null / NEW null); real-code NEW exit 0
 
 FINAL: with plant 10 re-run, behavior plants all FAIL in NEW: true (14 behavior + 1 harmless)
+
+# ===== ROUND 2 (reviewer r1 fixes; new = checks/proposed-t963u/t479u-vv-seo.mjs, old = checks/t479u-vv-seo.mjs untouched) =====
+round2 plant 1 [BEHAVIOR] popup alt wrong for record 050 only (popImg.alt)
+   dir: /tmp/t963u-m1-m1-t479u-plant-1r2
+   change: apps/vinyl-vault/vinyl-vault.js: popImg.alt = coverAlt(r); -> popImg.alt = r.id === '050' ? r.album : coverAlt(r);
+   OLD exit 1 FAIL a. show() sets popImg.alt = coverAlt(r) // FAIL t479u-vv-seo (1 failing)
+   NEW exit 1 FAIL a. the popup image alt equals coverAlt(record) for EVERY one of the 111 records (open each in turn) — bad ids: 050 // FAIL t479u-vv-seo (1 failing)  => as required
+round2 plant 2 [BEHAVIOR] popup alt empty for record 090 only
+   dir: /tmp/t963u-m1-m1-t479u-plant-2r2
+   change: apps/vinyl-vault/vinyl-vault.js: popImg.alt = coverAlt(r); -> popImg.alt = r.id === '090' ? '' : coverAlt(r);
+   OLD exit 1 FAIL a. show() sets popImg.alt = coverAlt(r) // FAIL t479u-vv-seo (1 failing)
+   NEW exit 1 FAIL a. the popup image alt equals coverAlt(record) for EVERY one of the 111 records (open each in turn) — bad ids: 090 // FAIL a. no mounted <img> (grid or popup) has an empty alt, checked in the initial grid and after every popup open — 1 empty // FAIL t479u-vv-seo (2 failing)  => as required
+round2 plant 3 [BEHAVIOR] coverAlt starts a fetch (side effect)
+   dir: /tmp/t963u-m1-m1-t479u-plant-3r2
+   change: apps/vinyl-vault/vinyl-vault.js: export function coverAlt(r) { -> export function coverAlt(r) { try { fetch('/apps/vinyl-vault
+   OLD exit 1 FAIL f. helper block is pure (no fetch / import / URL / src / DOM / style) // FAIL f. vinyl-vault.js network primitives unchanged (fetch, import(), new URL, .src, preload, img) — 1,0,5,2,0,2 -> 2,0,5,2,0,2 // FAIL t479u-vv-seo (2 failing)
+   NEW exit 1 FAIL a. coverAlt touches no network / DOM / storage / timer global (trapped) for any record — fetch,fetch,fetch  => as required
+round2 plant 4 [BEHAVIOR] mount makes an extra same-origin fetch under /apps/vinyl-vault/
+   dir: /tmp/t963u-m1-m1-t479u-plant-4r2
+   change: apps/vinyl-vault/vinyl-vault.js: const res = await fetch(rurl.href -> fetch('/apps/vinyl-vault/extra-t963u.json').catch(() => {});
+   OLD exit 1 FAIL f. vinyl-vault.js identical to baseline except comments, alt assignments and the helper block // FAIL f. vinyl-vault.js network primitives unchanged (fetch, import(), new URL, .src, preload, img) — 1,0,5,2,0,2 -> 2,0,5,2,0,2 // FAIL t479u-vv-seo (2 failing)
+   NEW exit 1 FAIL f. every request the mounted vault makes under /apps/vinyl-vault/ is records.json, a module/asset file or a cover listed in records.json (no extra fetch) — /apps/vinyl-vault/extra-t963u.json // FAIL t479u-vv-seo (1 failing)  => as required
+round2 plant 5 [BEHAVIOR] Person #blake jobTitle edited
+   dir: /tmp/t963u-m1-m1-t479u-plant-5r2
+   change: index.html: "jobTitle":" -> "jobTitle":"Senior 
+   OLD exit 1 FAIL e. existing graph (WebSite, Person #blake, MusicGroup, ProfilePage) unchanged outside the t495u Person edits // FAIL t479u-vv-seo (1 failing)
+   NEW exit 1 FAIL e. data fingerprint: Person #blake fields other than alumniOf / sameAs unchanged (sha256 of canonical JSON) — 8f6fb67bba08 // FAIL t479u-vv-seo (1 failing)  => as required
+round2 plant 6 [BEHAVIOR] second JSON-LD block adds a duplicate #blake node
+   dir: /tmp/t963u-m1-m1-t479u-plant-6r2
+   change: index.html: </head> -> <script type="application/ld+json">{"@context":"https://sche
+   OLD exit 1 FAIL e. existing graph (WebSite, Person #blake, MusicGroup, ProfilePage) unchanged outside the t495u Person edits // FAIL t479u-vv-seo (1 failing)
+   NEW exit 1 FAIL e. graph: every @id appears once (no duplicate #blake / #vinyl-vault node) and the graph is exactly WebSite, Person, MusicGroup, ProfilePage, Collection — 6 nodes // FAIL t479u-vv-seo (1 failing)  => as required
+round2 plant 7 [BEHAVIOR] noscript fallback removed (tag renamed)
+   dir: /tmp/t963u-m1-m1-t479u-plant-7r2
+   change: index.html: <noscript> -> <span>
+   OLD exit 1 FAIL f. index.html identical to baseline outside the JSON-LD block (t495u: -.seo-copy CSS line, -.seo-copy div, +alternate link) // FAIL t479u-vv-seo (1 failing)
+   NEW exit 1 FAIL f. index.html keeps a <noscript> fallback that names Blake Zuniga // FAIL t479u-vv-seo (1 failing)  => as required
+round2 plant 8 [BEHAVIOR] alternate link carries an extra build-seo attribute
+   dir: /tmp/t963u-m1-m1-t479u-plant-8r2
+   change: index.html: href="apps/vinyl-vault/collection.jsonld"> -> href="apps/vinyl-vault/collection.jsonld" data-src="build-se
+   OLD exit 1 FAIL f. index.html identical to baseline outside the JSON-LD block (t495u: -.seo-copy CSS line, -.seo-copy div, +alternate link) // FAIL f. index.html does not reference collection.jsonld or the build script (except the one t495u alternate link) // FAIL t479u-vv-seo (2 failing)
+   NEW exit 1 FAIL f. the one alternate link has only rel, type, href and href resolves to apps/vinyl-vault/collection.jsonld — <link rel="alternate" type="application/ld+json" href="apps/vinyl-vault/collection.jsonld" data-src="build-seo.mjs"> // FAIL t479u-vv-seo (1 failing)  => as required
+round2 plant 9 [BEHAVIOR] large non-SEO addition in index.html (4 KB incompressible comment)
+   dir: /tmp/t963u-m1-m1-t479u-plant-9r2
+   change: index.html: </head> -> <!-- 4c0f55ac4782119153bbccda99f1954772861442a565e83cab0b4f8
+   OLD exit 1 FAIL f. index.html identical to baseline outside the JSON-LD block (t495u: -.seo-copy CSS line, -.seo-copy div, +alternate link) // FAIL g. index.html gzip delta < 2304 B // FAIL t479u-vv-seo (2 failing)
+   NEW exit 1 FAIL g. whole index.html gzip stays under the ba754ae page size + 2304 B (level 6 and 9) // FAIL t479u-vv-seo (1 failing)  => as required
+round2 plant 10 [HARMLESS] HARMLESS: comment in vinyl-vault.js and harness.js
+   dir: /tmp/t963u-m1-m1-t479u-plant-10r2
+   change: apps/vinyl-vault/vinyl-vault.js: appended | harness.js: appended
+   OLD exit 1 FAIL f. harness.js equals baseline + t845u hunks only // FAIL f. vinyl-vault.js identical to baseline except comments, alt assignments and the helper block // FAIL t479u-vv-seo (2 failing)
+   NEW exit 0   => as required
+ROUND2 SUMMARY m1-t479u: all plants as required: true

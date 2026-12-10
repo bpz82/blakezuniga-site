@@ -79,6 +79,17 @@ try {
   coverAlt = typeof mod.coverAlt === 'function' ? mod.coverAlt : null;
 } catch (e) { info('import vinyl-vault.js in Node failed: ' + e.message); }
 t('a. vinyl-vault.js exports pure coverAlt(record) (imports and runs in Node with no DOM)', !!coverAlt);
+// t963u round 2 (O36): coverAlt must not touch the network, DOM, storage or timers even when they exist: run it with trapped globals.
+{
+  const names = ['fetch', 'document', 'window', 'XMLHttpRequest', 'WebSocket', 'localStorage', 'navigator', 'Image', 'setTimeout', 'EventSource'];
+  const saved = names.map((n) => [n, Object.getOwnPropertyDescriptor(globalThis, n)]);
+  const touched = [];
+  for (const n of names) Object.defineProperty(globalThis, n, { configurable: true, get() { touched.push(n); return new Proxy(function () {}, { get() { touched.push(n); return undefined; }, apply() { touched.push(n); } }); } });
+  let ran = 0;
+  try { if (coverAlt) for (const r of records) { coverAlt({ id: String(r.id), artist: String(r.artist).trim(), album: String(r.album).trim(), year: r.year }); ran++; } } catch (e) { touched.push('threw: ' + e.message); }
+  for (const [n, d] of saved) { if (d) Object.defineProperty(globalThis, n, d); else delete globalThis[n]; }
+  t('a. coverAlt touches no network / DOM / storage / timer global (trapped) for any record', !!coverAlt && ran === N && touched.length === 0, touched.slice(0, 3).join(','));
+}
 const counts = [0, 0, 0, 0, 0, 0];
 let altOk = 0; const altBad = []; const alts = new Map();
 for (const r of records) {
@@ -131,10 +142,30 @@ try {
     await page.waitForTimeout(400);
     const popAlt = await page.evaluate(() => { const i = document.getElementById('h').querySelector('.vv-pop img'); return i ? i.alt : null; });
     t('a. the popup image alt (show()) equals coverAlt(record) of the clicked record', popAlt === alts.get(pick.id) && classify(pick, popAlt || '', head(pick) + ' vinyl record cover') === famOfId(pick.id), `${pick.id}: ${popAlt}`);
-    const emptyAlt = await page.evaluate(() => [...document.getElementById('h').querySelectorAll('img')].filter((i) => !i.alt).length);
-    t('a. no mounted <img> (grid or popup) has an empty alt', emptyAlt === 0, `${emptyAlt} empty`);
+    // t963u round 2 (O7/O8/O9): open EVERY record's popup; each popup alt equals coverAlt(record) and no <img> in the vault is ever left with an empty alt.
+    const popBad = []; let emptyAlt = 0;
+    for (const r of records) {
+      const res = await page.evaluate(async (id) => {
+        const h = document.getElementById('h');
+        const cell = h.querySelector(`.vv-cell[data-id="${id}"]`);
+        if (!cell) return { alt: null, empty: 1 };
+        cell.click();
+        for (let k = 0; k < 40 && !h.querySelector('.vv-pop img'); k++) await new Promise((q) => setTimeout(q, 25));
+        const i = h.querySelector('.vv-pop img');
+        return { alt: i ? i.alt : null, empty: [...h.querySelectorAll('img')].filter((x) => !x.alt).length };
+      }, String(r.id));
+      emptyAlt += res.empty;
+      if (res.alt !== alts.get(r.id)) popBad.push(r.id);
+    }
+    t(`a. the popup image alt equals coverAlt(record) for EVERY one of the ${N} records (open each in turn)`, popBad.length === 0, popBad.length ? 'bad ids: ' + popBad.slice(0, 8).join(',') : `${N}/${N}`);
+    t('a. no mounted <img> (grid or popup) has an empty alt, checked in the initial grid and after every popup open', emptyAlt === 0, `${emptyAlt} empty`);
     const foreign = reqs.filter((u) => !u.startsWith(origin + '/apps/vinyl-vault/') && u !== origin + '/__t963u-standin.html');
     t('f. mounting the vault asks only same-origin /apps/vinyl-vault/ URLs (no new fetch / preload / third party)', foreign.length === 0, foreign.slice(0, 3).join(' '));
+    // t963u round 2 (O37): inside /apps/vinyl-vault/ only records.json, module/asset files and covers listed in records.json may be asked for.
+    const coverSet = new Set(records.map((r) => '/apps/vinyl-vault/' + r.cover));
+    const inVault = [...new Set(reqs.filter((u) => u.startsWith(origin + '/apps/vinyl-vault/')).map((u) => u.slice(origin.length).split('?')[0]))];
+    const strayVault = inVault.filter((u) => !(coverSet.has(u) || u === '/apps/vinyl-vault/records.json' || /^\/apps\/vinyl-vault\/[\w.-]+\.(m?js|css|png|svg|webp)$/.test(u)));
+    t('f. every request the mounted vault makes under /apps/vinyl-vault/ is records.json, a module/asset file or a cover listed in records.json (no extra fetch)', strayVault.length === 0, strayVault.slice(0, 3).join(' '));
     await ctx.close();
   }
   // (2) the real home page: no vault request on first paint
@@ -216,6 +247,11 @@ if (g1) {
   const others = g1.filter((n) => ![BLAKE, COLL].includes(n['@id']));
   t('e. data fingerprint: WebSite + MusicGroup + ProfilePage nodes unchanged (sha256 of canonical JSON)', others.length === 3 && sha(others) === FP_NODES, sha(others).slice(0, 12));
   t('e. data fingerprint: Person sameAs list unchanged (sha256 of canonical JSON)', sha(sa) === FP_SAMEAS, sha(sa).slice(0, 12));
+  // t963u round 2 (O20): the rest of the Person node (all but the approved alumniOf / sameAs) is a data fingerprint; every @id appears once.
+  const { alumniOf: _a, sameAs: _s, ...personRest } = person;
+  t('e. data fingerprint: Person #blake fields other than alumniOf / sameAs unchanged (sha256 of canonical JSON)', sha(personRest) === '9f473e7ca21089a421f1a6e73833c8b360b72f000ef86df7aae0392ceca6bcfb', sha(personRest).slice(0, 12));
+  const idCount = (i) => g1.filter((x) => x['@id'] === i).length;
+  t('e. graph: every @id appears once (no duplicate #blake / #vinyl-vault node) and the graph is exactly WebSite, Person, MusicGroup, ProfilePage, Collection', new Set(g1.map((x) => x['@id'])).size === g1.length && idCount(BLAKE) === 1 && idCount(COLL) === 1 && g1.length === 5, `${g1.length} nodes`);
   const n = byId(COLL);
   t('e. index.html has one tiny Collection node linked to #blake (no inlined albums)', !!n && n['@type'] === 'Collection' &&
     n.creator && n.creator['@id'] === BLAKE && n.collectionSize === records.length && !('hasPart' in n) && JSON.stringify(n).length < 600,
@@ -235,6 +271,15 @@ try {
 // the one rel=alternate is the only index.html reference; the vault is never linked as a first-paint resource
 const alternates = [...html.matchAll(/<link\b[^>]*>/g)].map((m) => m[0]).filter((l) => /collection\.jsonld/.test(l));
 t('f. index.html references collection.jsonld only as ONE <link rel="alternate" type="application/ld+json"> (never downloaded by browsers)', alternates.length === 1 && /rel="alternate"/.test(alternates[0]) && /type="application\/ld\+json"/.test(alternates[0]) && html.split('collection.jsonld').length === 2);
+// t963u round 2 (O38): the allowed alternate tag itself is exactly rel/type/href -> the vault's collection.jsonld (nothing else rides along in it)
+{
+  const a = alternates[0] || '';
+  const attrs = [...a.matchAll(/\s([\w:-]+)=/g)].map((m) => m[1]).sort().join(',');
+  const href = (a.match(/href="([^"]*)"/) || [])[1] || '';
+  t('f. the one alternate link has only rel, type, href and href resolves to apps/vinyl-vault/collection.jsonld', attrs === 'href,rel,type' && path.posix.normalize(href) === 'apps/vinyl-vault/collection.jsonld' && !/build-seo/.test(a), a.slice(0, 120));
+}
+// t963u round 2 (O34): the no-JS fallback is still on the page (a <noscript> carrying the name)
+t('f. index.html keeps a <noscript> fallback that names Blake Zuniga', /<noscript>[\s\S]*Blake Zuniga[\s\S]*<\/noscript>/.test(html));
 for (const p of ['index.html', 'widgets.js', 'harness.js', 'apps/vinyl-vault/vinyl-vault.js', '404.html']) {
   let s = rdOpt(p) || '';
   if (p === 'index.html') s = s.replace(alternates[0] || '', '');
@@ -245,6 +290,10 @@ const seoBytes = Buffer.from(ldBlocks(html).join('\n') + (alternates[0] || ''));
 const gz6 = gzipSync(seoBytes, { level: 6 }).length, gz9 = gzipSync(seoBytes, { level: 9 }).length;
 info(`SEO data in index.html: raw ${seoBytes.length} B, gzip-6 ${gz6} B, gzip-9 ${gz9} B`);
 t('g. SEO data in index.html costs < 2304 B gzip (JSON-LD blocks + alternate link)', gz6 < 2304 && gz9 < 2304);
+// t963u round 2 (O43): WHOLE-page gzip too. Ceiling = gzip of the ba754ae page (a size constant: 106422 B at level 6, 106211 B at level 9) + the 2304 B SEO budget.
+const wg6 = gzipSync(Buffer.from(html), { level: 6 }).length, wg9 = gzipSync(Buffer.from(html), { level: 9 }).length;
+info(`whole index.html gzip: level 6 ${wg6} B (ceiling ${106422 + 2304}), level 9 ${wg9} B (ceiling ${106211 + 2304})`);
+t('g. whole index.html gzip stays under the ba754ae page size + 2304 B (level 6 and 9)', wg6 < 106422 + 2304 && wg9 < 106211 + 2304);
 // static first-paint reference set (absolute): nothing under apps/vinyl-vault/ or a records / cover URL
 function firstPaintRefs(readF) {
   const refs = []; const seen = new Set();
