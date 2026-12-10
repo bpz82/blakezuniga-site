@@ -68,8 +68,8 @@ function setTop(mesh, on) {
 // Round 2 OG intro (Blake t418u, as 0ed7f1d): 'in' / 'hold' = POP pose (screen centre, 1 / 0.78 larger, scale 0.84 -> 1), then
 // 'down' eases (easeInOut, INTRO.downS, by elapsed time, so a late frame never stutters it) into the saved layout pose. Folk Blues is a
 // child and travels with it. index.html still owns the fade / veil / phases. Reduced motion, ?edit=1, a tap skip: saved pose.
-// layout/title.js — the one shared down/fly duration (Decision 13: 1.5 s everywhere)
-export const INTRO = Object.freeze({ downS: 1.5 });   // t640u step 11 (H4): index.html's veil / phase clock reads the same value
+// layout/title.js — the one shared down/fly duration (t973u, Blake Dec 10: the ZP intro matches the main site's fast intro, 1.2 s)
+export const INTRO = Object.freeze({ downS: 1.2 });   // t640u step 11 (H4): index.html's veil / phase clock reads the same value
 const IN_MS = 700, POP_NEAR = 0.78, POP_MAX_W = 0.9;
 const I = { inAt: 0, downAt: 0, over: false };
 const easeOut = (u) => 1 - Math.pow(1 - Math.min(1, Math.max(0, u)), 3);

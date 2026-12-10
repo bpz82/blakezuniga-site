@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// | t640u-intro-one-value | t640u / t667u | the intro down/fly is one value (INTRO.downS = 1.5 s) for the word AND the veil/phase clock | `node checks/t640u-intro-one-value.mjs [--root <dir> | --rev <sha>] [--no-browser] [--plants]` (Node + browser ~30-60 s) |
+// | t640u-intro-one-value | t640u / t667u | the intro down/fly is one value (INTRO.downS = 1.2 s since t973u) for the word AND the veil/phase clock | `node checks/t640u-intro-one-value.mjs [--root <dir> | --rev <sha>] [--no-browser] [--plants]` (Node + browser ~30-60 s) |
 // t640u-intro-one-value (Blake t640u / t667u; module PLAN step 11: H4 intro timing; Decision 13, Blake 4:43 PM ET Dec 1: "the intro is
 // 1.5 s everywhere"). Approved look change: index.html's veil / phase clock was DOWN_S = 1.2 while the word's fly (layout/title.js
 // FLY_MS = 1500) took 1.5 s, so the reveal reached 'done' about 0.3 s while the word was still moving. Both now read INTRO.downS.
 //
 // (A) Node, one source:
-//   - layout/title.js exports INTRO, frozen, INTRO.downS === 1.5 (imported for real, the way t457u-title-amp-world does);
+//   - layout/title.js exports INTRO, frozen, INTRO.downS === EXPECT_DOWN_S (1.2 since t973u; imported for real, the way t457u-title-amp-world does);
 //   - title.js's fly reads INTRO.downS * 1000 and holds no FLY_MS name and no 1500 literal;
 //   - index.html's guitar script imports { INTRO } from './layout/title.js' exactly once, holds no DOWN_S name, and its phase clock
 //     uses phaseU(INTRO.downS) at both sites (down lerp + blob shadow), with no phaseU(<number>) for the down phase;
@@ -18,12 +18,13 @@
 //     (NDC x, y) and its scale, and records the zg:reveal 'down' and 'done' times (performance.now in the event). Settle time = the
 //     last sample whose pose differs (NDC > 1e-4 or scale rel > 1e-4) from the pose 1.2 s after done, minus doneT.
 //     PASS: the word stops moving within one pinned frame of 'done' (settle - done <= 33.3 ms) and the down -> done interval
-//     is 1500 ms (+- one pinned frame). FAIL before: the word still moves ~0.3 s after done (down -> done ~1200 ms).
+//     is EXPECT_DOWN_S * 1000 ms (+- one pinned frame). FAIL before: the word still moves ~0.3 s after done (down -> done ~1200 ms).
 // --plants: copies of this tree with (1) index.html back to a local `const DOWN_S = 1.2` (ignores INTRO), (2) title.js back to its own
-//     FLY_MS = 1500 literal, (2b) INTRO.downS = 1.2, (3) no INTRO export: each must FAIL (child run; static only unless --plants-browser).
+//     FLY_MS = 1500 literal, (2b) INTRO.downS = 1.5 (not the pinned value), (3) no INTRO export: each must FAIL (child run; static only unless --plants-browser).
 //
 // Fails before (HEAD 956730f copy, `--rev 956730f`): checks/logs/t640u-intro-one-value-step11-before.log
 // Passes after (t640u-build step 11): checks/logs/t640u-intro-one-value-step11-after.log; plants: -step11-plants.log
+const EXPECT_DOWN_S = 1.2;   // t973u: the ONE expected value in this check (was 1.5 under Decision 13); everything below derives from it
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
 import { spawnSync } from 'node:child_process';
@@ -76,9 +77,9 @@ if (argv.includes('--plants')) {
       s = sub(s, 'const IN_MS = 700,', 'const IN_MS = 700, FLY_MS = 1500,');
       s = sub(s, '(INTRO.downS * 1000)', 'FLY_MS'); fs.writeFileSync(f, s);
     }],
-    ['2b INTRO.downS is not 1.5 (1.2)', (d) => {
+    ['2b INTRO.downS is not the pinned value (1.5)', (d) => {
       const f = path.join(d, 'layout/title.js'); let s = fs.readFileSync(f, 'utf8');
-      s = sub(s, 'Object.freeze({ downS: 1.5 })', 'Object.freeze({ downS: 1.2 })'); fs.writeFileSync(f, s);
+      s = sub(s, `Object.freeze({ downS: ${EXPECT_DOWN_S} })`, 'Object.freeze({ downS: 1.5 })'); fs.writeFileSync(f, s);
     }],
     ['3 missing INTRO export', (d) => {
       const f = path.join(d, 'layout/title.js'); let s = fs.readFileSync(f, 'utf8');
@@ -117,7 +118,7 @@ const html = rd('index.html') || '';
   try { mod = await import(pathToFileURL(path.join(root, 'layout/title.js')).href); } catch (e) { info('(A) import layout/title.js threw: ' + e.message); }
   const I = mod && mod.INTRO;
   report(!!I, '(A) layout/title.js exports INTRO');
-  report(!!I && Object.isFrozen(I) && I.downS === 1.5, `(A) INTRO is frozen and INTRO.downS === 1.5 (got ${I ? I.downS : 'n/a'}, frozen ${I ? Object.isFrozen(I) : 'n/a'})`);
+  report(!!I && Object.isFrozen(I) && I.downS === EXPECT_DOWN_S, `(A) INTRO is frozen and INTRO.downS === ${EXPECT_DOWN_S} (got ${I ? I.downS : 'n/a'}, frozen ${I ? Object.isFrozen(I) : 'n/a'})`);
 }
 report(/\/\s*\(INTRO\.downS \* 1000\)/.test(title), '(A) title.js fly progress divides by INTRO.downS * 1000');
 report(!/\bFLY_MS\b/.test(title) && !/\b1500\b/.test(title), `(A) title.js holds no FLY_MS name and no 1500 literal (FLY_MS ${count(title, /\bFLY_MS\b/g)}, 1500 ${count(title, /\b1500\b/g)})`);
@@ -270,7 +271,7 @@ else {
         info(`(B) samples 0..400 ms after done: ${after.join(' ')}`);
         info(`(B) EVIDENCE settle - done = ${last ? settle.toFixed(1) + ' ms' : 'already settled before the first sample'} (last sample that differs from the settled pose at t=${last ? (last[0] - done).toFixed(1) : 'n/a'} ms vs done)`);
         report(settle <= STEP + 0.5, `(B) the word stops moving within one frame of 'done' (last moving sample ${last ? settle.toFixed(1) : '-inf'} ms after done; one pinned frame = ${STEP.toFixed(1)} ms)`);
-        report(Math.abs(downToDone - 1500) <= STEP + 0.5, `(B) the veil/phase clock 'down' -> 'done' takes INTRO.downS = 1500 ms (+- one frame): ${downToDone.toFixed(1)} ms`);
+        report(Math.abs(downToDone - EXPECT_DOWN_S * 1000) <= STEP + 0.5, `(B) the veil/phase clock 'down' -> 'done' takes INTRO.downS = ${EXPECT_DOWN_S * 1000} ms (+- one frame): ${downToDone.toFixed(1)} ms`);
       }
       report(errors.length === 0, `(B) no uncaught page errors (${errors.length}${errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''})`);
     } catch (e) { report(false, '(B) browser run: ' + e.message.split('\n')[0]); }

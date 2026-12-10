@@ -1,0 +1,8 @@
+PASS INTRO.downS === 1.2 (got 1.2)
+PASS INTRO is frozen
+PASS layout/title.js declares the value once, as 1.2
+PASS index.html imports { INTRO } from './layout/title.js'
+PASS index.html reads INTRO.downS at both down-phase sites (2)
+PASS index.html has no DOWN_S name
+PASS index.html has no phaseU(1.2 / 1.5) literal
+ALL PASS
