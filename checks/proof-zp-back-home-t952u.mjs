@@ -11,13 +11,21 @@
  *   393x852 and 1280x800 the link is visible, 44x44, within 16-64px of the top and left edges, in the top-left quadrant, and overlaps no other visible
  *   interactive element or heading/title (links, buttons, inputs, h1-h3, [data-zp-title], the notes .zp-head and chat .zpc-head children); an open
  *   modal <dialog> sits above it.
+ * Part C (the SIGNED-OUT GATE, the real function): a Node http server sends every /zp-member/* request through the REAL functions/zp-member/_middleware.js
+ *   onRequest (-> shared/zp-accept-gate.js gateRequest, env {} = no secret = nobody accepted); the paths the gate lets through (the shared js/css, /shared/*)
+ *   are served from root as Pages would (context.next). wrangler / miniflare are not installed here and there is no network, so this is the gate FUNCTION
+ *   called in-process with a real Request, not wrangler pages dev; the 403 body is the real invitationHtml. For /zp-member/notes/ and /zp-member/success/
+ *   at 393x852 and 1280x800: status 403, "by invitation" copy, ONE a.zp-back-home (href https://blakezuniga.com/, 44x44, 16-64px from the top and left),
+ *   overlapping no heading/link/input/button/paragraph of the gate, topmost at its centre, no sideways scroll; the gate's own "Apply for access" link
+ *   still goes to the ZP landing. Chat (A7, B chat rows): zero a.zp-back-home; zp-chat/index.html, shared/zp-chat-ui.js/.css byte-identical to 7e596af (sha256).
  * Usage: node checks/proof-zp-back-home-t952u.mjs [root]     (root defaults to this checkout)
- * RECORDED RUNS: FAIL-BEFORE against a clean copy of 7e596af (/tmp/backbtn-before-t952u): exit 1, 20 passed, 25 failed (no module, no mount lines, no link on any page);
- *   PASS-AFTER on this tree: exit 0, 105 passed, 0 failed (18 Node rows + 87 browser rows: 6 page states x 2 viewports, the sign-in dialog, no third-party call).
+ * RECORDED RUNS (t952u fix2): see the REGISTRY row (FAIL-BEFORE against /tmp/backbtn-fix2-before = cc03bc1; PASS-AFTER on the fix2 tree).
+ *   Earlier build runs, superseded: 7e596af copy exit 1, 20/45; cc03bc1 exit 0, 105/105 (chevron then also on chat).
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
+import crypto from 'node:crypto';
 import http from 'node:http';
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -58,7 +66,13 @@ const member = strip(rd('zp-member/zp-member.js'));
 const chatHtml = rd('zp-chat/index.html');
 ok('A5 landing: zp-landing.js mounts the shared module exactly once (one caught dynamic import line)', count(landing, "'../shared/zp-back-home.js'") === 1 && count(landing, 'mountBackHome(') === 1 && /import\('\.\.\/shared\/zp-back-home\.js'\)\.then\([^;]*\.catch\(/.test(landing));
 ok('A6 success + notes: zp-member/zp-member.js mounts it exactly once, guarded to skip data-page mock-checkout', count(member, "'../shared/zp-back-home.js'") === 1 && count(member, 'mountBackHome(') === 1 && /!== 'mock-checkout'\) import\('\.\.\/shared\/zp-back-home\.js'\)/.test(member));
-ok('A7 chat: zp-chat/index.html mounts it exactly once, in its one module script (caught dynamic import)', count(chatHtml, 'zp-back-home.js') === 1 && count(chatHtml, 'mountBackHome(') === 1 && /import\('\.\.\/shared\/zp-back-home\.js'\)\.then\([^;]*\.catch\(/.test(chatHtml));
+{
+  const sha = (f) => crypto.createHash('sha256').update(fs.existsSync(path.join(root, f)) ? fs.readFileSync(path.join(root, f)) : 'absent').digest('hex');
+  const PIN = { 'zp-chat/index.html': '4627ccebffee87c124496c2a5f1790b7999f601bed6323cdbd5f89118944d597', 'shared/zp-chat-ui.js': '0978aa84bc27ece4fd37388d79aeb0cb70bf5880d9a39d7bce9e9df0a47ee109', 'shared/zp-chat-ui.css': 'f94c3c45ea33b9a538b493514016bc2dc1610d21463f3082bbee414a2c70792c' };
+  const bad = Object.keys(PIN).filter((f) => sha(f) !== PIN[f]);
+  ok('A7 chat: NO back chevron on the chat page: zp-chat/index.html has no zp-back-home / mountBackHome, and it, shared/zp-chat-ui.js and shared/zp-chat-ui.css are byte-identical to 7e596af (sha256 pins)', !/zp-back-home|mountBackHome/.test(chatHtml) && bad.length === 0, bad.join(', ') || 'a mount reference remains');
+  ok('A7b the module carries no chat nudge (no zpc selector): the chat layout is untouched', !/zpc/.test(modCode));
+}
 ok('A8 the success and notes pages load the shared script (zp-member.js) and no other back-button script; the mock checkout page has none', ['zp-member/success/index.html', 'zp-member/notes/index.html'].every((f) => count(rd(f), 'zp-member.js') >= 1 && !/zp-back-home/.test(rd(f))) && !/zp-back-home|back-home/.test(rd('zp-member/mock-checkout/index.html')));
 {
   // no copies: nothing outside the module (and this check) carries the class, the style id, the label, or builds the link
@@ -77,6 +91,12 @@ ok('A14 no new window global (no window.* assignment, no __name, no globalThis w
 // routing
 ok('A15 the zp host serves the module and its owner (routeFor next) and the pages stay allowed', !!R && ['/shared/zp-back-home.js', '/shared/zp-main-origin.js'].every((p) => R.routeFor('https://zp.blakezuniga.com' + p).action === 'next'));
 ok('A16 every page that mounts it has viewport-fit=cover (the safe-area env() values apply)', ['zuniga-philosophy/index.html', 'zp-member/success/index.html', 'zp-member/notes/index.html', 'zp-chat/index.html'].every((f) => /<meta name="viewport"[^>]*viewport-fit=cover/.test(rd(f))));
+// the signed-out gate page: built by the REAL invitationHtml
+const G = await imp('shared/zp-accept-gate.js');
+const gateHtml = G && typeof G.invitationHtml === 'function' ? G.invitationHtml() : '';
+ok('A19 gate: the by-invitation page mounts the shared module through exactly one caught dynamic import (no markup / CSS copy in the gate) and has viewport-fit=cover',
+  count(gateHtml, '/shared/zp-back-home.js') === 1 && count(gateHtml, 'mountBackHome(') === 1 && /import\('\/shared\/zp-back-home\.js'\)\.then\(\(B\) => B\.mountBackHome\(document\)\)\.catch\(/.test(gateHtml) && /<meta name="viewport"[^>]*viewport-fit=cover/.test(gateHtml)
+  && !/class="zp-back-home|\.zp-back-home\{|zp-back-home-style|Back to blakezuniga/.test(rd('shared/zp-accept-gate.js')), 'refs in gate html: ' + count(gateHtml, 'zp-back-home'));
 // behaviour on a tiny fake DOM
 {
   const mk = (tag) => ({ tag, children: [], attrs: {}, id: '', className: '', textContent: '', setAttribute(k, v) { this.attrs[k] = String(v); }, getAttribute(k) { return this.attrs[k]; }, appendChild(c) { this.children.push(c); return c; } });
@@ -146,9 +166,15 @@ const PAGES = [
   { id: 'success-cannot', url: '/zp-member/success/?session_id=cs_mock_abc', claim: 404, wait: async (pg) => { await pg.waitForSelector('#zpm-failed:not([hidden])', { timeout: 15000 }); } },
   { id: 'notes-password-step', url: '/zp-member/notes/', pw: { state: 'email' }, wait: async (pg) => { await pg.waitForSelector('#zpn-pw:not([hidden])', { timeout: 8000 }); } },
   { id: 'notes-app', url: '/zp-member/notes/', pw: { state: 'none' }, wait: async (pg) => { await pg.waitForSelector('.zp-head', { timeout: 8000 }); await pg.waitForTimeout(400); } },
-  { id: 'chat', url: '/zp-chat/', wait: async (pg) => { await pg.waitForSelector('.zpc-head', { timeout: 8000 }); } },
+  // chat: NO chevron (it keeps its own "‹ Back" to the ZP landing); its Back link and title sit where they did at 7e596af (measured there: see CHAT_AT_7E596AF)
+  { id: 'chat', url: '/zp-chat/', none: true, wait: async (pg) => { await pg.waitForSelector('.zpc-head', { timeout: 8000 }); } },
 ];
-const probe = () => {
+// rects [left, top, right, bottom] of .zpc-back / .zpc-title / .zpc-head: the page is byte-identical to 7e596af (A7), so these are its layout (no chevron nudge: back left = 16 / 284)
+const CHAT_AT_7E596AF = {
+  '393x852': { back: [16, 10, 73.8, 54], title: [60.5, 18.6, 332.5, 45.4], head: [16, 10, 377, 54] },
+  '1280x800': { back: [284, 10, 341.8, 54], title: [472.3, 13.3, 807.7, 50.7], head: [284, 10, 996, 54] },
+};
+const probe = (extraSel) => {
   const link = document.querySelector('a.zp-back-home');
   const count = document.querySelectorAll('a.zp-back-home').length;
   if (!link) return { count };
@@ -157,7 +183,7 @@ const probe = () => {
   const vis = (e) => { const b = e.getBoundingClientRect(); if (b.width < 1 || b.height < 1) return false; for (let n = e; n && n.nodeType === 1; n = n.parentElement) { const s = getComputedStyle(n); if (s.display === 'none' || s.visibility === 'hidden' || n.hidden || (s.opacity === '0' && n !== document.body)) return false; } return true; };
   const rect = (b) => ({ l: Math.round(b.left * 10) / 10, t: Math.round(b.top * 10) / 10, r: Math.round(b.right * 10) / 10, b: Math.round(b.bottom * 10) / 10 });
   const textRect = (e) => { const rg = document.createRange(); rg.selectNodeContents(e); const b = rg.getBoundingClientRect(); return b.width ? b : e.getBoundingClientRect(); };
-  const sel = 'a[href],button,input,select,textarea,summary,[tabindex]:not([tabindex="-1"]),h1,h2,h3,[data-zp-title],.zp-head *,.zpc-head *';
+  const sel = 'a[href],button,input,select,textarea,summary,[tabindex]:not([tabindex="-1"]),h1,h2,h3,[data-zp-title],.zp-head *,.zpc-head *' + (extraSel ? ',' + extraSel : '');
   const hits = [];
   for (const e of document.querySelectorAll(sel)) {
     if (e === link || link.contains(e) || e.closest('dialog:not([open])') || !vis(e)) continue;
@@ -184,6 +210,15 @@ for (const pg of PAGES) {
     try { await page.goto(origin + pg.url, { waitUntil: 'domcontentloaded' }); await pg.wait(page); await page.waitForSelector('a.zp-back-home', { timeout: 3000 }).catch(() => { }); await page.waitForTimeout(250); } catch (e) { loaded = false; }
     ok(`${tag}: the page reached its state`, loaded);
     const m = await page.evaluate(probe).catch(() => ({ count: -1 }));
+    if (pg.none) {
+      ok(`${tag}: NO a.zp-back-home on the chat page`, m.count === 0, 'count ' + m.count);
+      const c = await page.evaluate(() => { const rr = (e) => { if (!e) return null; const b = e.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom].map((n) => Math.round(n * 10) / 10); }; return { back: rr(document.querySelector('.zpc-back')), backHref: (document.querySelector('.zpc-back') || {}).getAttribute ? document.querySelector('.zpc-back').getAttribute('href') : null, title: rr(document.querySelector('.zpc-title')), head: rr(document.querySelector('.zpc-head')) }; }).catch(() => ({}));
+      if (process.env.ZP_PRINT_CHAT) console.log('CHAT ' + S.name + ' ' + JSON.stringify(c));
+      const want = CHAT_AT_7E596AF[S.name];
+      ok(`${tag}: the chat's own "‹ Back" link and title are at the same rects as at 7e596af`, !!want && JSON.stringify(c.back) === JSON.stringify(want.back) && JSON.stringify(c.title) === JSON.stringify(want.title) && JSON.stringify(c.head) === JSON.stringify(want.head), JSON.stringify(c) + ' vs ' + JSON.stringify(want));
+      await ctx.close();
+      continue;
+    }
     ok(`${tag}: exactly one back link`, m.count === 1, 'count ' + m.count);
     if (m.count === 1) {
       ok(`${tag}: a real <a href="https://blakezuniga.com/">, same tab, accessible name`, m.tag === 'A' && m.href === 'https://blakezuniga.com/' && !m.target && m.label === 'Back to blakezuniga.com', `${m.tag} ${m.href} ${m.label} ${m.target}`);
@@ -216,7 +251,65 @@ for (const pg of PAGES) {
   }
 }
 ok('B no request left the local server (no third-party call)', external.every((o) => /cdn\.jsdelivr\.net|fonts\.g/.test(o)), [...new Set(external)].join(', '));
+console.log(`B done: ${pass} passed, ${fails.length} failed`);
+
+// ------------------------------------------------------------------ C. the signed-out gate, through the REAL gate function
+console.log('C. signed-out gate: the real functions/zp-member/_middleware.js (in-process, no wrangler)');
+const MW = await imp('functions/zp-member/_middleware.js');
+const gsrv = http.createServer(async (q, r) => {
+  try {
+    const u = new URL(q.url, 'http://127.0.0.1');
+    const staticNext = async () => {
+      let p = decodeURIComponent(u.pathname); if (p.endsWith('/')) p += 'index.html';
+      const f = path.join(root, p);
+      if (!f.startsWith(root + path.sep) || !fs.existsSync(f) || !fs.statSync(f).isFile()) return new Response('nf', { status: 404 });
+      return new Response(fs.readFileSync(f), { status: 200, headers: { 'content-type': MIME[path.extname(f)] || 'application/octet-stream', 'cache-control': 'no-store' } });
+    };
+    if (u.pathname.startsWith('/api/')) { r.writeHead(401, { 'content-type': 'application/json' }); return r.end('{"error":"unauthorized"}'); }
+    let res;
+    if (u.pathname.startsWith('/zp-member/') && MW && typeof MW.onRequest === 'function') {
+      res = await MW.onRequest({ request: new Request('http://127.0.0.1:' + gsrv.address().port + q.url, { method: q.method, headers: { host: q.headers.host } }), env: {}, next: staticNext, waitUntil() { } });
+    } else res = await staticNext();
+    const h = {}; res.headers.forEach((v, k) => { h[k] = v; });
+    r.writeHead(res.status, h); r.end(Buffer.from(await res.arrayBuffer()));
+  } catch (e) { r.writeHead(500); r.end(String(e && e.message)); }
+});
+await new Promise((res) => gsrv.listen(0, '127.0.0.1', res));
+const gorigin = `http://127.0.0.1:${gsrv.address().port}`;
+ok('C0 the gate middleware imports and exports onRequest (the real function is what answers)', !!MW && typeof MW.onRequest === 'function');
+for (const gp of ['/zp-member/notes/', '/zp-member/success/']) {
+  for (const S of SIZES) {
+    const tag = `C gate ${gp} @${S.name}`;
+    const ctx = await browser.newContext({ viewport: { width: S.w, height: S.h }, deviceScaleFactor: 1, isMobile: S.mobile, hasTouch: S.mobile });
+    const page = await ctx.newPage();
+    await page.route('**/*', (r) => { const u = new URL(r.request().url()); if (u.origin === gorigin || u.protocol === 'data:' || u.protocol === 'blob:') return r.continue(); external.push(u.origin); return r.abort(); });
+    let status = 0, loaded = true;
+    try {
+      const resp = await page.goto(gorigin + gp, { waitUntil: 'domcontentloaded' });
+      status = resp.status();
+      await page.waitForSelector('a.zp-back-home', { timeout: 4000 }).catch(() => { });
+      await page.waitForSelector('#zp-signin-slot *', { timeout: 4000 }).catch(() => { });
+      await page.waitForTimeout(300);
+    } catch (e) { loaded = false; }
+    ok(`${tag}: the page loaded and the REAL gate answered 403`, loaded && status === 403, 'status ' + status);
+    const txt = await page.evaluate(() => document.body.innerText).catch(() => '');
+    ok(`${tag}: it is the "by invitation" page`, /by invitation/i.test(txt), txt.slice(0, 80));
+    const m = await page.evaluate(probe, 'p,label').catch(() => ({ count: -1 }));
+    ok(`${tag}: exactly one back link`, m.count === 1, 'count ' + m.count);
+    if (m.count === 1) {
+      ok(`${tag}: a real <a href="https://blakezuniga.com/">, same tab, accessible name`, m.tag === 'A' && m.href === 'https://blakezuniga.com/' && !m.target && m.label === 'Back to blakezuniga.com', `${m.tag} ${m.href} ${m.label} ${m.target}`);
+      ok(`${tag}: visible, fixed, 44x44, top-left quadrant, 16-64px from the top and left edges`, m.vis && m.pos === 'fixed' && Math.abs((m.rect.r - m.rect.l) - 44) < 0.6 && Math.abs((m.rect.b - m.rect.t) - 44) < 0.6 && m.rect.l >= 16 && m.rect.l <= 64 && m.rect.t >= 16 && m.rect.t <= 64 && m.rect.r < m.vw / 2 && m.rect.b < m.vh / 2, JSON.stringify(m.rect));
+      ok(`${tag}: no gate heading / link / input / button / paragraph overlaps it`, m.hits.length === 0, m.hits.join(' | '));
+      ok(`${tag}: topmost at its centre, no sideways scroll`, m.topIsLink && m.sw <= m.vw, `top=${m.topIsLink} scrollWidth ${m.sw} vs ${m.vw}`);
+    }
+    const apply = await page.evaluate(() => { const a = [...document.querySelectorAll('main a')].find((x) => /apply/i.test(x.textContent)); return a ? a.getAttribute('href') : null; }).catch(() => null);
+    ok(`${tag}: the gate's own "Apply for access" link still goes to the ZP landing`, apply === '/zuniga-philosophy/' , String(apply));
+    await ctx.close();
+  }
+}
+ok('C no request left the local servers (no third-party call from the gate page)', external.every((o) => /cdn\.jsdelivr\.net|fonts\.g/.test(o)), [...new Set(external)].join(', '));
 await browser.close();
 srv.close();
+gsrv.close();
 console.log(`${fails.length ? 'FAIL' : 'PASS'} proof-zp-back-home-t952u: ${pass} passed, ${fails.length} failed (root ${root})`);
 process.exit(fails.length ? 1 : 0);
