@@ -2797,6 +2797,7 @@ requestAnimationFrame(loop);
 // (no zg:reveal 'in', canvas stays black) until BOOT.ready. Falls back to 'go now' if the word failed.
 await bootFrame();
 BOOT.t.buildStart = Math.round(performance.now());
+const BWP = import('./boot-warm.js');   // t857u: warm helpers (one owner), fetched while the guitar builds
 G.visible = false;   // the word hides it anyway; no-word fallback: nothing half-built shows
 // amp10 (Blake t196u) 10f: GATE B. The four builders are generators (yield between their sections); this runs them a few
 // sections per task (until a task has used ~10 ms of the main thread: a task is never longer than one section + 10 ms) and
@@ -2820,6 +2821,8 @@ G.add(BODY.group, NECK.group); if (TUN) G.add(TUN.group); if (HW) G.add(HW.group
 // so the neck/headstock were missing from the floor shadow). Skip only transparent/polygon-offset decals.
 G.traverse(o => { if (o.isMesh && o.visible) { const m = o.material; if (!(m && (m.transparent || m.polygonOffset))) o.castShadow = true; o.receiveShadow = true; } });
 scene.updateMatrixWorld(true);
+let BW = null; try { BW = await BWP; } catch (e) { console.warn('[zg] boot-warm import failed:', e); }
+try { if (!BW) throw new Error('no boot-warm'); BOOT.early = BW.earlyCompile(renderer, scene, camera, G, STAGE, BOOT); BOOT.t.earlyCompile = Math.round(performance.now()); } catch (e) { console.warn('[zg] early compile skipped:', e); }   // t857u: parallel-compile phones start their links now
 const GT = {
   colliders: [...BODY.colliders, ...NECK.colliders, ...(TUN ? TUN.colliders : []), ...(HW ? HW.colliders : [])],
   footprint: [...BODY.footprint, ...NECK.footprint],
@@ -3444,13 +3447,7 @@ async function bootFinish() {
     }
     logm('uploaded');
     // 3. compile slices (the word, its blob shadow and the veil were drawn in the first frames: not repeated)
-    const skip = new Set([BOOT.word, BOOT.wordShadow, BOOT.wordVeil]);
-    const key = (o) => { const g = o.geometry; return (Array.isArray(o.material) ? o.material : [o.material]).map((m) => m.uuid).join('+') + '|' + (g ? Object.keys(g.attributes).join(',') + (g.index ? 'i' : '') : '') + '|' + (o.receiveShadow ? 1 : 0); };
-    const force = new Set([STAGE.floor, STAGE.catcher]); if (wm) force.add(wm);
-    const inChain = (o) => { for (let p = o; p && p !== scene; p = p.parent) { if (p !== G && !p.visible && !force.has(p)) return false; } return true; };
-    const seen = new Map();
-    for (const o of meshes) { if (skip.has(o) || !inChain(o)) continue; const k = key(o); if (!seen.has(k)) seen.set(k, o); }
-    const entries = [...seen.values()];
+    const entries = BW.warmEntries(scene, G, STAGE, BOOT, meshes, wm);
     const rt = STAGE.composer.renderTarget1;
     warmRT = new rt.constructor(4, 4, { type: rt.texture.type, format: rt.texture.format, samples: rt.samples, depthBuffer: rt.depthBuffer, stencilBuffer: rt.stencilBuffer, colorSpace: rt.texture.colorSpace });
     const prevRT = renderer.getRenderTarget();

@@ -1,0 +1,14 @@
+ok   b. no KHR_parallel_shader_compile: returns 0, compile() and setRenderTarget() never called, no RT created
+ok   a. extension: compile() called once per distinct entry  n=2
+ok   a. early RT has the same type/format/samples/depth/stencil/colorSpace as composer.renderTarget1 (cache-hit precondition)
+ok   a. render target restored to previous (null) and temp RT disposed
+ok   c. throwing compile(): propagates (caller must catch) but setRenderTarget(prev) still ran
+ok   index.html has the isolated two-line `let BW = null; try { BW = await BWP; } catch ...` boot step
+ok   a. boot line with extension reaches the next boot statement and sets BOOT.early  REACHED_READY_PATH
+ok   a/b. boot line without extension reaches the next statement, BOOT.early===0  REACHED_READY_PATH
+ok   c. boot line with a THROWING compile reaches the next statement (the catch)  REACHED_READY_PATH
+FAIL c. boot line with a FAILED dynamic import (404/offline/parse error) reaches the next statement  ABORTED:404 boot-warm.js
+ok   c. boot line with an early compile that throws synchronously still reaches the next statement  REACHED_READY_PATH
+ok   c. BW.warmEntries( is inside bootFinish's try/catch (a null BW degrades to first-use compile)
+
+1 FAILING

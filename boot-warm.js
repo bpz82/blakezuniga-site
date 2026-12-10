@@ -1,0 +1,32 @@
+/* t857u (perf3): the guitar boot's shader-warm helpers. ONE owner for "which meshes need a program / a warm draw" (warmEntries, used by
+   index.html's bootFinish) and for the early link start (earlyCompile). Nothing here changes a pixel: it only decides WHEN a program's link
+   begins, and only on phones that expose KHR_parallel_shader_compile (the links then run on the driver's threads while the main thread keeps
+   building the rest of the module). Without the extension earlyCompile does nothing and the boot is exactly the old one. */
+
+// the distinct (material set + geometry layout + receiveShadow) meshes whose programs the first views need; the word, its blob shadow and the veil
+// were drawn in the first frames and are skipped; `force` meshes count even while hidden (stage floor / catcher, the word clone).
+export function warmEntries(scene, G, STAGE, BOOT, meshes, wm) {
+  const skip = new Set([BOOT.word, BOOT.wordShadow, BOOT.wordVeil]);
+  const key = (o) => { const g = o.geometry; return (Array.isArray(o.material) ? o.material : [o.material]).map((m) => m.uuid).join('+') + '|' + (g ? Object.keys(g.attributes).join(',') + (g.index ? 'i' : '') : '') + '|' + (o.receiveShadow ? 1 : 0); };
+  const force = new Set([STAGE.floor, STAGE.catcher]); if (wm) force.add(wm);
+  const inChain = (o) => { for (let p = o; p && p !== scene; p = p.parent) { if (p !== G && !p.visible && !force.has(p)) return false; } return true; };
+  const seen = new Map();
+  for (const o of meshes) { if (skip.has(o) || !inChain(o)) continue; const k = key(o); if (!seen.has(k)) seen.set(k, o); }
+  return [...seen.values()];
+}
+
+// Start the program links for every guitar mesh NOW (the model is built, the shadow flags are set) so they overlap the rest of the module's
+// start-up and the texture uploads; bootFinish's own compile step then finds every program cached. Returns the number of compile calls made.
+export function earlyCompile(renderer, scene, camera, G, STAGE, BOOT) {
+  if (!renderer.extensions.has('KHR_parallel_shader_compile')) return 0;
+  const meshes = []; scene.traverse((o) => { if (o.isMesh) meshes.push(o); });
+  const entries = warmEntries(scene, G, STAGE, BOOT, meshes, null);
+  const rt = STAGE.composer.renderTarget1;
+  const tmp = new rt.constructor(4, 4, { type: rt.texture.type, format: rt.texture.format, samples: rt.samples, depthBuffer: rt.depthBuffer, stencilBuffer: rt.stencilBuffer, colorSpace: rt.texture.colorSpace });
+  const prev = renderer.getRenderTarget(); let n = 0;
+  renderer.setRenderTarget(tmp);
+  try { for (const e of entries) { renderer.compile(e, camera, scene); n++; } }
+  finally { renderer.setRenderTarget(prev); }
+  try { tmp.dispose(); } catch (_) { }
+  return n;
+}

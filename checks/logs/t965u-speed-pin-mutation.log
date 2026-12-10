@@ -1,0 +1,10 @@
+# mutation: one extra byte in the BWP line of index.html -> t479u and t495u must FAIL
+FAIL f. index.html identical to baseline outside the JSON-LD block (t495u: -.seo-copy CSS line, -.seo-copy div, +alternate link)
+FAIL t479u-vv-seo (1 failing)
+t479u exit 1
+FAIL D. index.html identical to baseline outside JSON-LD except: -.seo-copy CSS line, -.seo-copy div, +alternate link
+FAIL t495u-bz-seo-ai (1 failing)
+t495u exit 1
+# mutation 2: remove the early compile line (behavior: wiring)
+FAIL f. index.html identical to baseline outside the JSON-LD block (t495u: -.seo-copy CSS line, -.seo-copy div, +alterna
+FAIL t479u-vv-seo (1 failing)
