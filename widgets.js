@@ -6,7 +6,7 @@
  * exported `widgets` list, so they do not appear on the home ring.
  */
 
-import { ZP_HOME } from './shared/zp-home.js';   // t926u: the ZP tile's destination (one owner)
+import { zpTileUrl } from './shared/zp-home.js';   // t926u: the ZP tile's destination (one owner)
 
 const CONTACT_ENDPOINT = 'https://thecurltapes.netlify.app/api/bz-contact';
 const MAILTO_FALLBACK = 'blake@blakezuniga.com';
@@ -294,7 +294,7 @@ function zunigaPhilosophyWidget() {
     id: 'zuniga-philosophy',
     title: 'Zuniga Philosophy',
     iconSrc: 'zuniga-philosophy/icon.svg',
-    href: ZP_HOME.landingUrl,
+    href: zpTileUrl(globalThis.location),   // t970u: landingUrl, except on the named test host
     sameTab: true,
     mount() { /* no in-page popup */ },
   };

@@ -133,6 +133,7 @@ import { FontLoader } from './vendor/three/examples/jsm/loaders/FontLoader.js';
 import { TextGeometry } from './vendor/three/examples/jsm/geometries/TextGeometry.js';
 import { phoneTierFromTouch, touchInputNow, reducedMotion, LIGHT_SLOT_COARSE, anisoForTier } from './shared/device.js';   // t965u
 import J from './shared/look-sens.js';
+import I from './shared/intro-seen.js';
 let TX = {}, Q = {};
 
 /* stage5 (Grok Nov 14 9:46, Blake 'this is messy'): floor falls off to black (radial albedo falloff, matte, walk fill lights excluded),
@@ -2524,13 +2525,15 @@ const zgW = {
         veil.visible = true;
         veilMat.opacity = 1;
         introScale = reducedIntro ? 1 : 0.84;
-        if (introGate('in')) {
+        if (bootReady() && I.seen(window)) zgW.skip();
+        else if (introGate('in')) {
           earlyIn = !bootReady();
           earlyInAt = performance.now();
           // the rest scale eases with frame dt, so on a slow phone it is not settled yet at T; the fit lock below is measured at 'in', so settle it first (the ready path has had seconds to)
           if (earlyIn) sc = restOf(camera).want;
           enterPhase('in');
           emit('in');
+          I.mark(window);
         }
       } else if (phase !== 'done') {
         restOf(camera);
