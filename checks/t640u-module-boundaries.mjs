@@ -43,7 +43,23 @@
 // Exit 0 = PASS, 1 = FAIL, 2 = usage/internal error.
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+
+// t963u MEASUREMENT CHANGE: raw-count ratchet + list-change guard; deleteBy is WARN
+// - Raw counts: every hit per (rule, file) with NO allowlist subtraction, compared to checks/t640u-boundary-baseline.json
+//   (a ratchet: may go down, never up; a new rule/file key counts as up from 0). window-globals counts every `window.__x` use line.
+// - List-change guard: allowlist, window-globals JSON and baseline are compared with their copy at the LIVE TIP (`git show`).
+//   Any added entry, raised count, widened (new) pattern, later deleteBy, new global, or raised baseline count = FAIL
+//   "BOUNDARY LIST CHANGED" (needs Blake's OK by name). Removed entries / lowered counts are fine.
+//   No git in the tree (an export): the three files are compared with checks/t640u-boundary-lists.sha256 instead.
+// - Allowlist schema: integer count >= 1, a pattern that is not empty / `.*`-shaped / broader than its count, and that matches a real hit.
+// - An overdue deleteBy is only `WARN overdue deleteBy` (no exit-code change); T640U_NOW=YYYY-MM-DD overrides today (test hook).
+// LIVE TIP: the one place to update when a new ZP tip goes live.
+export const LIVE_TIP = 'fb29421';
+const LIST_FILES = ['checks/t640u-allowlist.json', 'checks/t640u-window-globals.json', 'checks/t640u-boundary-baseline.json'];
+const SHA_FILE = 'checks/t640u-boundary-lists.sha256';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SKIP_TOP = new Set(['checks', 'amp10', 'retired']);
@@ -188,7 +204,7 @@ export function globalsOf(sources) {
   return [...names].sort();
 }
 
-const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const today = () => { if (/^\d{4}-\d{2}-\d{2}$/.test(process.env.T640U_NOW || '')) return process.env.T640U_NOW; const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
 function readAllowlist(p) {
   if (!p || !fs.existsSync(p)) return { entries: [], note: `allowlist ${p ? path.relative(process.cwd(), p) || p : '(none)'} absent: EMPTY` };
@@ -201,6 +217,7 @@ export async function runCheck({ root, allowlist = [], globalsList = null, plant
   const sources = loadSources(root, plant);
   const hits = [];   // { rule, file, line, text }
   const codeCache = new Map();
+  const rawGlobalUse = {};   // t963u: every window.__x use line per file (listed or not), for the raw-count ratchet
   for (const [f, src] of sources) {
     const code = codeOf(f, src);
     codeCache.set(f, code);
@@ -210,6 +227,7 @@ export async function runCheck({ root, allowlist = [], globalsList = null, plant
       const text = (raw[k] || '').trim();   // full line: allowlist patterns match it; the report truncates for display
       for (const r of RULES) if (ruleHit(r, f, ln)) hits.push({ rule: r.id, file: f, line: k + 1, text });
       for (const rt of RETIRED) if (rt.re && rt.re.test(ln)) hits.push({ rule: 'retired-names', file: f, line: k + 1, text });
+      if ([...ln.matchAll(GLOBAL_RE)].length) rawGlobalUse[f] = (rawGlobalUse[f] || 0) + 1;
       if (globalsList) for (const m of ln.matchAll(GLOBAL_RE)) if (!globalsList.has(m[1])) hits.push({ rule: 'window-globals', file: f, line: k + 1, text: `new name window.${m[1]}: ${text}` });
     });
   }
@@ -242,20 +260,33 @@ export async function runCheck({ root, allowlist = [], globalsList = null, plant
     code.split('\n').forEach((ln, k) => { if (MODEL_RE.test(ln)) hits.push({ rule: 'model-scan', file: f, line: k + 1, text: (raw[k] || '').trim() }); });
   }
 
-  // allowlist
-  const alErrors = [];
+  // allowlist (t963u schema: integer count >= 1, no .*-shaped or over-broad pattern, must match a real hit; overdue deleteBy = WARN only)
+  const alErrors = [], warns = [];
+  const BAD_PATTERNS = new Set(['', '.', '.*', '.+', '[\\s\\S]*', '[\\s\\S]+', '[^]*', '^.*$', '(?:)']);
   const entries = allowlist.map((e, idx) => {
     const bad = ['file', 'pattern', 'reason', 'ask', 'deleteBy'].filter((k) => typeof e[k] !== 'string' || !e[k]);
     let re = null;
     try { re = new RegExp(e.pattern); } catch (_) { bad.push('pattern (invalid RegExp)'); }
     if (e.deleteBy && !/^\d{4}-\d{2}-\d{2}$/.test(e.deleteBy)) bad.push('deleteBy (not YYYY-MM-DD)');
-    if (bad.length) alErrors.push(`entry #${idx} (${e.file}): missing/invalid ${bad.join(', ')}`);
-    else if (e.deleteBy < now) alErrors.push(`entry #${idx} (${e.file} /${e.pattern}/): EXPIRED, deleteBy ${e.deleteBy} < today ${now}`);
-    return { idx, e, re, used: 0, max: Number.isInteger(e.count) ? e.count : Infinity };
+    const tag = `entry #${idx} (${e.file} /${e.pattern}/)`;
+    if (!Number.isInteger(e.count) || e.count < 1) alErrors.push(`${tag}: allowlist entry without count (integer >= 1 required)`);
+    if (re && (BAD_PATTERNS.has(String(e.pattern).trim()) || re.test(''))) { alErrors.push(`${tag}: pattern is empty or matches everything`); re = null; }
+    if (bad.length) alErrors.push(`entry #${idx} (${e.file}): missing/invalid ${bad.join(", ")}`);
+    else if (e.deleteBy < now) warns.push(`WARN overdue deleteBy ${e.deleteBy} ${e.file} /${e.pattern}/ (today ${now}; verdict unchanged)`);
+    return { idx, e, re, used: 0, max: Number.isInteger(e.count) && e.count >= 1 ? e.count : 0 };
   });
   for (const h of hits) {
     const en = entries.find((x) => x.re && x.e.file === h.file && x.used < x.max && x.re.test(h.text));
     if (en) { en.used++; h.allowed = en.idx; }
+  }
+  for (const x of entries) {   // stale / over-broad: judged on the file's real lines, independent of the allocation above
+    if (!x.re) continue;
+    if (!sources.has(x.e.file)) { alErrors.push(`entry #${x.idx} (${x.e.file} /${x.e.pattern}/): stale entry (file not scanned)`); continue; }
+    const real = hits.filter((h) => h.file === x.e.file && x.re.test(h.text)).length;
+    if (!real) alErrors.push(`entry #${x.idx} (${x.e.file} /${x.e.pattern}/): stale entry (matches no real hit today)`);
+    const code = codeCache.get(x.e.file).split('\n'), rawl = sources.get(x.e.file).split('\n');
+    const lines = code.filter((ln, k) => ln.trim() && x.re.test((rawl[k] || '').trim())).length;
+    if (Number.isInteger(x.e.count) && lines > x.e.count) alErrors.push(`entry #${x.idx} (${x.e.file} /${x.e.pattern}/): pattern matches ${lines} code lines of its file, more than count ${x.e.count} (too broad)`);
   }
   const unused = entries.filter((x) => x.re && x.used === 0);
 
@@ -269,8 +300,11 @@ export async function runCheck({ root, allowlist = [], globalsList = null, plant
     if (id === 'retired-names') extra = ` (${RETIRED.filter((r) => r.re).length} names, ${RETIRED.filter((r) => r.path).length} paths)`;
     return { id, all, viol, extra };
   });
+  const raw = {};   // t963u: raw hits per rule per file, NO allowlist subtraction
+  for (const h of hits) if (h.rule !== 'window-globals') { raw[h.rule] = raw[h.rule] || {}; raw[h.rule][h.file] = (raw[h.rule][h.file] || 0) + 1; }
+  if (Object.keys(rawGlobalUse).length) raw['window-globals'] = rawGlobalUse;
   results.push({ id: 'allowlist', all: [], viol: alErrors.map((t) => ({ text: t })), extra: ` (${entries.length} entries)` });
-  return { results, hits, unused, entries, ok: results.every((r) => !r.viol.length), files: sources.size };
+  return { results, hits, unused, entries, raw, warns, ok: results.every((r) => !r.viol.length), files: sources.size };
 }
 
 export function report(res, log = console.log) {
@@ -278,11 +312,105 @@ export function report(res, log = console.log) {
     const allowed = r.all.filter((h) => h.allowed !== undefined).length;
     log(`${r.viol.length ? 'FAIL' : 'PASS'} ${r.id}: ${r.viol.length} violation(s), ${allowed} allowlisted${r.extra}`);
   }
-  for (const u of res.unused) log(`WARN allowlist entry #${u.idx} (${u.e.file} /${u.e.pattern}/) matched nothing (delete it with the step that removed the copy)`);
+  for (const w of res.warns || []) log(w);
   log(`--- summary: ${res.files} files scanned; ${res.hits.length} hit(s), ${res.hits.filter((h) => h.allowed === undefined).length} not allowlisted`);
   for (const r of res.results) for (const v of r.viol) if (!r.all.includes(v)) log(`  [VIOLATION] ${r.id}: ${v.file ? `${v.file}:${v.line} ` : ''}${v.text}`);
   for (const h of res.hits) log(`  ${h.allowed === undefined ? '[VIOLATION]' : `[allowlisted #${h.allowed}]`} ${h.rule}: ${h.file}:${h.line}  ${h.text.slice(0, 160)}`);
   log(`${res.ok ? 'PASS' : 'FAIL'} t640u-module-boundaries`);
+}
+
+
+// ---------- t963u: raw-count ratchet + list-change guard ----------
+const sha = (buf) => crypto.createHash('sha256').update(buf).digest('hex');
+const entriesOf = (j) => (Array.isArray(j) ? j : (j && j.entries) || []);
+const namesOf = (j) => (Array.isArray(j) ? j : (j && j.names) || []);
+const countsOf = (j) => (j && j.counts) || {};
+
+// The live-tip copy of a list file: { text } | { missing: true } | { nogit: true }
+function liveCopy(root, rel, tip) {
+  const r = spawnSync('git', ['-C', root, 'show', `${tip}:${rel}`], { encoding: 'utf8', maxBuffer: 64 << 20 });
+  if (r.error || /not a git repository|unknown revision|bad object|invalid object|Not a valid object name .*\^\{commit\}|bad revision/i.test(r.stderr || '')) return { nogit: true };
+  if (r.status !== 0) return /exists on disk, but not in|does not exist in|path .* does not exist/i.test(r.stderr || '') ? { missing: true } : { nogit: true };
+  return { text: r.stdout };
+}
+
+// Pure diff of the three lists, live vs working: returns the lines that ADD / RAISE / WIDEN / EXTEND (removals and lowerings are free).
+export function diffLists(live, work) {
+  const out = [];
+  const key = (e) => `${e.file} /${e.pattern}/`;
+  if (live.allowlist) {
+    const old = new Map(entriesOf(live.allowlist).map((e) => [key(e), e]));
+    for (const e of entriesOf(work.allowlist)) {
+      const o = old.get(key(e));
+      if (!o) { out.push(`allowlist entry ADDED (or pattern widened/changed): ${key(e)} count=${e.count} deleteBy=${e.deleteBy}`); continue; }
+      const oc = Number.isInteger(o.count) ? o.count : Infinity, nc = Number.isInteger(e.count) ? e.count : Infinity;
+      if (nc > oc) out.push(`allowlist count raised: ${key(e)} ${o.count} -> ${e.count}`);
+      if (String(e.deleteBy) > String(o.deleteBy)) out.push(`allowlist deleteBy moved later: ${key(e)} ${o.deleteBy} -> ${e.deleteBy}`);
+    }
+  }
+  if (live.globals) {
+    const old = new Set(namesOf(live.globals));
+    for (const n of namesOf(work.globals)) if (!old.has(n)) out.push(`new window global in the globals list: ${n}`);
+  }
+  if (live.baseline) {
+    const lc = countsOf(live.baseline), wc = countsOf(work.baseline);
+    for (const [rule, files] of Object.entries(wc)) for (const [f, n] of Object.entries(files)) {
+      const o = (lc[rule] || {})[f];
+      if (o === undefined) out.push(`baseline new key ${rule} ${f}=${n}`);
+      else if (n > o) out.push(`baseline raised ${rule} ${f}: ${o} -> ${n}`);
+    }
+  }
+  return out;
+}
+
+// Guard result: { rows: [{ id, viol: [text], extra }], liveBaseline }
+export function listGuard({ root, tip = LIVE_TIP, noGit = false, work }) {
+  const lines = [], notes = [];
+  let liveBaseline = null, mode = 'git';
+  const live = {};
+  const cp = LIST_FILES.map((rel) => (noGit ? { nogit: true } : liveCopy(root, rel, tip)));
+  if (cp.some((c) => c.nogit)) {
+    mode = 'sha256';
+    const sp = path.join(root, SHA_FILE);
+    if (!fs.existsSync(sp)) lines.push(`list files cannot be compared: no git and ${SHA_FILE} missing`);
+    else {
+      const want = Object.fromEntries(fs.readFileSync(sp, 'utf8').split('\n').map((l) => l.trim().split(/\s+/)).filter((a) => a.length === 2).map(([h, f]) => [f, h]));
+      for (const rel of LIST_FILES) {
+        const fp = path.join(root, rel);
+        const have = fs.existsSync(fp) ? sha(fs.readFileSync(fp)) : 'absent';
+        if (want[rel] !== have) lines.push(`${rel} differs from the committed hash in ${SHA_FILE} (sha256 ${have.slice(0, 12)} vs ${(want[rel] || "none").slice(0, 12)})`);
+      }
+    }
+  } else {
+    ['allowlist', 'globals', 'baseline'].forEach((k, i) => {
+      if (cp[i].missing) { if (k === 'baseline') notes.push(`baseline not in live tip ${tip} yet (first introduction): no live ratchet reference until LIVE_TIP is updated`); else lines.push(`${LIST_FILES[i]} absent at live tip ${tip}`); }
+      else live[k] = JSON.parse(cp[i].text);
+    });
+    liveBaseline = live.baseline || null;
+    lines.push(...diffLists(live, work));
+  }
+  return { mode, lines, notes, liveBaseline };
+}
+
+// Ratchet: every raw (rule, file) count <= the accepted baseline.
+export function ratchet(raw, baseline) {
+  const viol = [];
+  const bc = countsOf(baseline);
+  const totals = {};
+  for (const [rule, files] of Object.entries(raw)) {
+    for (const [f, n] of Object.entries(files)) {
+      totals[rule] = (totals[rule] || 0) + n;
+      const b = (bc[rule] || {})[f] || 0;
+      if (n > b) viol.push(`${rule} ${f}: raw ${n} > baseline ${b}`);
+    }
+  }
+  return { viol, totals, baseTotals: Object.fromEntries(Object.entries(bc).map(([r, fs_]) => [r, Object.values(fs_).reduce((a, b) => a + b, 0)])) };
+}
+
+export function rawBaselineDoc(raw, tip = LIVE_TIP) {
+  const counts = {};
+  for (const r of Object.keys(raw).sort()) { counts[r] = {}; for (const f of Object.keys(raw[r]).sort()) counts[r][f] = raw[r][f]; }
+  return { note: 't963u: accepted raw hit counts per rule per file, NO allowlist subtraction (window-globals = every window.__x use line). A ratchet: counts may go down, never up. Generated by --write-baseline; raising one needs Blake OK by name.', liveTip: tip, counts };
 }
 
 // ---------- in-memory planted fixtures (nothing is written to disk) ----------
@@ -292,7 +420,9 @@ async function fixtures(root, allowlist, globalsList) {
   const cases = [
     { name: '(a) TextureLoader outside shared/', rule: 'texture-loader', plant: { 'photo-tv/planted-loader.js': J("import * as THREE from 'three';\nexport const t = new THREE.", 'TextureLoader', "().load('x.jpg');\n") } },
     { name: '(b) unlisted file builds a Mesh', rule: 'model-scan', plant: { 'models/planted-lamp.js': "import * as THREE from 'three';\nexport const lamp = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1));\n" } },
-    { name: '(c) allowlist entry with deleteBy in the past', rule: 'allowlist', extra: [{ file: 'index.html', pattern: 'planted', reason: 'planted fixture', ask: 't640u', deleteBy: '2025-01-01' }] },
+    { name: '(c) allowlist entry without count (old: Infinity)', rule: 'allowlist', extra: [{ file: 'index.html', pattern: 'planted', reason: 'planted fixture', ask: 't640u', deleteBy: '2026-12-31' }] },
+    { name: '(c2) allowlist entry with pattern .* and count 99', rule: 'allowlist', extra: [{ file: 'index.html', pattern: '.*', count: 99, reason: 'planted fixture', ask: 't640u', deleteBy: '2026-12-31' }] },
+    { name: '(c3) allowlist entry that matches nothing (stale)', rule: 'allowlist', extra: [{ file: 'index.html', pattern: 'planted-no-such-line', count: 1, reason: 'planted fixture', ask: 't640u', deleteBy: '2026-12-31' }] },
     { name: '(d) new window global name', rule: 'window-globals', plant: { 'layout/planted-global.js': J('window.', '__plantedNewGlobal = 1;\n') } },
     { name: '(e) extra copy of an allowlisted rule in index.html (count cap)', rule: 'touch-detect', plant: 'index.html' },
     { name: '(f) retired name called again (comment mention alone passes)', rule: 'retired-names', plant: { 'layout/planted-retired.js': '// amp6PlaceV1 was deleted in step 2 (comment: not a hit)\nexport const p = amp6PlaceV1(box);\n' } },
@@ -318,6 +448,14 @@ async function fixtures(root, allowlist, globalsList) {
   return allFailed;
 }
 
+// the ratchet reference: the lower of the working and the live-tip baseline per key (so a branch cannot raise it)
+function minBaseline(work, live) {
+  const out = { counts: {} };
+  const wc = countsOf(work), lc = countsOf(live);
+  for (const r of Object.keys(wc)) { out.counts[r] = {}; for (const f of Object.keys(wc[r])) out.counts[r][f] = Math.min(wc[r][f], (lc[r] || {})[f] === undefined ? 0 : lc[r][f]); }
+  return out;
+}
+
 // ---------- CLI ----------
 async function main(argv) {
   const opt = { root: path.resolve(HERE, '..'), allowlist: null, globals: null, listGlobals: false, fixtures: false };
@@ -328,6 +466,8 @@ async function main(argv) {
     else if (a === '--globals') opt.globals = path.resolve(argv[++i]);
     else if (a === '--list-globals') opt.listGlobals = true;
     else if (a === '--fixtures') opt.fixtures = true;
+    else if (a === '--no-git') opt.noGit = true;
+    else if (a === '--write-baseline') opt.writeBaseline = true;
     else { console.error(`unknown argument ${a}`); return 2; }
   }
   const t0 = Date.now();
@@ -340,6 +480,16 @@ async function main(argv) {
   console.log(`t640u-module-boundaries  root=${opt.root}  ${al.note}  today=${today()}`);
   if (opt.fixtures) { const ok = await fixtures(opt.root, al.entries, globalsList); console.log(`(${Date.now() - t0} ms)`); return ok ? 0 : 1; }
   const res = await runCheck({ root: opt.root, allowlist: al.entries, globalsList });
+  if (opt.writeBaseline) { fs.writeFileSync(path.join(opt.root, 'checks/t640u-boundary-baseline.json'), JSON.stringify(rawBaselineDoc(res.raw), null, 2) + '\n'); console.log('wrote checks/t640u-boundary-baseline.json'); return 0; }
+  console.log('t963u MEASUREMENT CHANGE: raw-count ratchet + list-change guard; deleteBy is WARN');
+  const bPath = path.join(opt.root, 'checks/t640u-boundary-baseline.json');
+  const baseline = fs.existsSync(bPath) ? JSON.parse(fs.readFileSync(bPath, 'utf8')) : null;
+  const gd = listGuard({ root: opt.root, noGit: opt.noGit, work: { allowlist: JSON.parse(fs.existsSync(alPath) ? fs.readFileSync(alPath, 'utf8') : '[]'), globals: g, baseline } });
+  const rt = baseline ? ratchet(res.raw, gd.liveBaseline && opt.useLiveRatchet !== false ? minBaseline(baseline, gd.liveBaseline) : baseline) : { viol: ['checks/t640u-boundary-baseline.json missing'], totals: {}, baseTotals: {} };
+  res.results.push({ id: 'boundary-ratchet', all: [], viol: rt.viol.map((t) => ({ text: t })), extra: ' (' + Object.keys(rt.totals).sort().map((r) => `${r} ${rt.totals[r]}/${rt.baseTotals[r] === undefined ? 0 : rt.baseTotals[r]}`).join(', ') + ' raw/baseline)' });
+  res.results.push({ id: 'boundary-lists', all: [], viol: gd.lines.map((t) => ({ text: 'BOUNDARY LIST CHANGED: ' + t + ' - needs Blake\'s OK by name' })), extra: ' (' + gd.mode + ' vs live tip ' + LIVE_TIP + ')' });
+  for (const n of gd.notes) (res.warns = res.warns || []).push('NOTE ' + n);
+  res.ok = res.results.every((r) => !r.viol.length);
   report(res);
   console.log(`(${Date.now() - t0} ms)`);
   return res.ok ? 0 : 1;
