@@ -81,6 +81,8 @@ let rowX = 24; // left edge of the first tile
 let rowY = 647; // top of the row
 let scroll = 0; // px the row is scrolled left (only when the tiles overflow)
 let maxScroll = 0;
+let dots = null;   // t958u: page dots above the row (child of ring); null until boot()
+let dotBtns = [];
 
 
 function reject(msg) {
@@ -601,6 +603,40 @@ function render() {
     const tf = 'translate3d(' + (rowX + i * (vwid + GAP) - scroll + ox + dx + cx).toFixed(1) + 'px,' + (rowY + oy).toFixed(1) + 'px,0)' + (sc !== 1 ? ' scale(' + sc.toFixed(3) + ')' : '');
     if (tf !== e.tf) { e.tf = tf; e.el.style.transform = tf; e.el.style.transformOrigin = 'center bottom'; }
   }
+  renderDots(ph ? size * (1 - sc) : 0, oy);
+}
+
+// t958u page dots. visible row width W = vw - 2 * rowX (the same room maxScroll uses); pages = 1 + ceil(maxScroll / W)
+// (no overflow -> 1 page -> no dots); page p rests at scroll = maxScroll * p / (pages - 1); the active page is the nearest one.
+// Position/size/colour live in harness.css (.zg-dots / .zg-dot); the dots ride the row (rowY + tiles.y) and scroll/maxScroll.
+function renderDots(topGrow, oy) {
+  if (!dots) return;
+  const pages = maxScroll > 0 ? 1 + Math.ceil(maxScroll / Math.max(1, vw - rowX * 2)) : 1;
+  if (dotBtns.length !== (pages > 1 ? pages : 0)) {
+    dots.textContent = '';
+    dotBtns = [];
+    for (let p = 0; pages > 1 && p < pages; p++) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'zg-dot';
+      b.setAttribute('aria-label', 'Page ' + (p + 1) + ' of ' + pages);
+      // like the tiles: the page can swallow the click of a touch tap, so the tap is taken on pointerup; click (detail 0) is the keyboard
+      const go = () => { scroll = maxScroll * p / (pages - 1); render(); };
+      b.addEventListener('pointerdown', (e) => e.stopPropagation());
+      b.addEventListener('pointerup', (e) => { e.stopPropagation(); if (e.button <= 0) go(); });
+      b.addEventListener('click', (e) => { e.stopPropagation(); if (e.detail === 0) go(); });
+      dots.appendChild(b);
+      dotBtns.push(b);
+    }
+  }
+  dots.hidden = !dotBtns.length;
+  if (!dotBtns.length) return;
+  dots.style.transform = 'translate3d(0,' + (rowY + oy + topGrow).toFixed(1) + 'px,0)';
+  const act = Math.round(scroll / maxScroll * (pages - 1));
+  dotBtns.forEach((b, p) => {
+    if ((p === act) !== b.classList.contains('zg-dot-on')) b.classList.toggle('zg-dot-on', p === act);
+    if (p === act) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
+  });
 }
 
 function motionState() {
@@ -790,6 +826,10 @@ function boot() {
   ring.setAttribute('aria-label', 'Apps');
   ring.dataset.layout = 'row';   // amp11 (Blake t206u) 11a
   root.appendChild(ring);
+  dots = document.createElement('div');
+  dots.className = 'zg-dots';
+  dots.hidden = true;
+  ring.appendChild(dots);
 
   // Each app is its own failure domain: one app's tile failing to build never stops the others.
   for (const e of entries.values()) {

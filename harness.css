@@ -66,6 +66,46 @@ body[data-mode="walk"] .zg-ring {
   cursor: grabbing;
 }
 
+/* ---------- page dots (t958u): small circles centred just above the row, only when the row overflows (harness.js renderDots) ---------- */
+.zg-dots {
+  --zg-dot: 6px;   /* diameter */
+  --zg-dot-gap: 8px;   /* between dots */
+  --zg-dot-lift: 14px;   /* dot top above the tile top (6 px dot + 8 px air) */
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(-1 * var(--zg-dot-lift));
+  display: flex;
+  justify-content: center;
+  gap: var(--zg-dot-gap);
+  pointer-events: none;
+}
+.zg-dots[hidden] {
+  display: none;
+}
+.zg-dot {
+  position: relative;
+  box-sizing: border-box;
+  width: var(--zg-dot);
+  height: var(--zg-dot);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.4);
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.25);
+  pointer-events: auto;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+.zg-dot::after {   /* larger tap target than the visible dot */
+  content: '';
+  position: absolute;
+  inset: -8px;
+}
+.zg-dot.zg-dot-on {
+  background: rgba(255, 255, 255, 0.95);
+}
+
 /* ---------- tiles ---------- */
 
 .zg-tile {

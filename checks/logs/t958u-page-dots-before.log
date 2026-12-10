@@ -1,0 +1,17 @@
+PASS 393: tile rects (size + position) equal f245b8b (4 tiles)
+info 393: dots container present false; dots 0
+FAIL 393: dots container present and visible
+FAIL 393: exactly the computed page count of dots (0 vs 2)
+FAIL 393: every dot is circular ()
+FAIL 393: dots sit just above the tile row (dot bottom undefined, tiles top 655.92)
+FAIL 393: dots horizontally centred (centre -1.0 vs 196.5)
+FAIL 393: active dot is page 0 at rest
+PASS 393: right-to-left drag scrolled the row (tile 0 left 15.96 -> -79.34)
+FAIL 393: after dragging to the end the active dot is the last page
+FAIL 393: tapping dot 0 scrolls back to the start (tile 0 left -79.34) and dot 0 is active
+PASS 393: a dot tap does not open a tile
+PASS 1280: tile rects (size + position) equal f245b8b (4 tiles)
+info 1280: dots container present false; dots 0
+PASS 1280: no dots visible (row fits; dots 0)
+runtime 91.9 s
+FAIL (8)
