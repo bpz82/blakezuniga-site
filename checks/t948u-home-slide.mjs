@@ -32,6 +32,8 @@ async function run(url, vp, isBranch) {
   const p = await ctx.newPage(); await p.goto(url, { waitUntil: 'commit', timeout: 120000 });
   await p.waitForFunction(() => document.body && document.body.dataset.reveal === 'done' && document.querySelector('.zg-ring.zg-on'), null, { timeout: 280000, polling: 1000 });
   await p.waitForTimeout(1500);
+  // t965u: under a loaded box the reveal/scale transition can still be running at the fixed wait; measure only once the tile rects hold still for two reads 600 ms apart (same assertions, only the moment of measuring is steadier; never loosens a value)
+  { let prev = null; for (let i = 0; i < 100; i++) { const cur = JSON.stringify(await p.evaluate(rects)); if (cur === prev) break; prev = cur; await p.waitForTimeout(600); } }
   const o = { rects: await p.evaluate(rects) };
   if (isBranch) {
     const y = o.rects[0].t + o.rects[0].h / 2;
