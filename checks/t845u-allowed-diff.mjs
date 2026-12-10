@@ -152,3 +152,14 @@ T857U_T926U_REFS.removed.push(...T965U_B2_REFS.removed); T857U_T926U_REFS.added.
 
 // t965u VV (WB-65, the Vinyl Vault tile link; goes live only with Blake's yes + the vault CNAME): exact widgets.js hunk, same strictness.
 T845U['widgets.js'].push(["    iconSrc: 'apps/vinyl-vault/icon.svg',\n    panel: 'full',", "    iconSrc: 'apps/vinyl-vault/icon.svg',\n    href: 'https://vault.blakezuniga.com/',   // WB-65: the tile opens the hosted vault\n    sameTab: true,   // same tab, like the ZP tile (t926u)\n    panel: 'full',"]);
+
+// t965u (shared modules, batch B6; Blake approved Dec 9 2026: an approved change approves its new fingerprint): index.html preloads shared/assets.js immediately before the shared/device.js
+// preload (as ZP does; assets.js is a first-paint dependency through layout/doc.js). Exact hunk, same strictness; the OLD (the device.js preload line) occurs once at its turn.
+T845U_INDEX.push(
+  ["<link rel=\"modulepreload\" href=\"./shared/device.js\">\n", "<link rel=\"modulepreload\" href=\"./shared/assets.js\">\n<link rel=\"modulepreload\" href=\"./shared/device.js\">\n"],
+);
+// First-paint delta of that hunk: one modulepreload tag + its link reference (assets.js's import specifier from doc.js is already in T965U_B2_REFS).
+export const T965U_B6_REFS = { removed: [], added: ["index.html:link:./shared/assets.js"] };
+export const T965U_B6_TAGS = { removed: [], added: ["<link rel=\"modulepreload\" href=\"./shared/assets.js\">"] };
+T857U_T926U_REFS.removed.push(...T965U_B6_REFS.removed); T857U_T926U_REFS.added.push(...T965U_B6_REFS.added);
+T857U_TAGS.removed.push(...T965U_B6_TAGS.removed); T857U_TAGS.added.push(...T965U_B6_TAGS.added);

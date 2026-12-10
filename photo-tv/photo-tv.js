@@ -13,6 +13,10 @@ import { inlaySign } from './sign-inlay.js';
 import { steadyPanel } from './panel-pose.js';
 import { createSlideshowQueue } from './slideshow-order.js';
 import { viewportOf } from '../layout/doc.js';
+import { PHONE_TIER } from '../shared/device.js';   // t965u: the tier canvasSize reads the panel manifest with
+import { makeCanvasTexture, canvasSize, fitText } from '../shared/skin.js';   // t965u (as ZP t640u step 7)
+import { FONT_URL } from '../shared/assets.js';   // t965u: the one JS path to the sign font
+import PANEL_SKIN from './panel.skin.js';   // t965u: the panel's canvas sizes
 
 const now = () => Math.round(performance.now());
 const reduced = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -23,13 +27,7 @@ const NEON_FONT = 'Zuniga Mission';
 
 /* ---------- small generated textures (<= 256 px; grille <= 128) ---------- */
 function canvasTex(w, h, draw, srgb = true, repeat = true) {
-  const c = document.createElement('canvas'); c.width = w; c.height = h;
-  draw(c.getContext('2d'), w, h);
-  const t = new THREE.CanvasTexture(c);
-  if (srgb) t.colorSpace = THREE.SRGBColorSpace;
-  if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.anisotropy = 2;
-  return t;
+  return makeCanvasTexture(THREE, w, h, draw, { srgb, repeat, aniso: 2 });   // t965u: shared/skin.js; same defaults and anisotropy 2
 }
 function grilleTexture() {   // brown woven speaker cloth
   return canvasTex(64, 64, (g, w, h) => {
@@ -48,7 +46,8 @@ function glowTexture() {
    v3, a thin cream pinstripe just inside the edge. Painted (round 2: plus a neon layer that stays off until 13 s after the panel
    is running, then flickers; see neon-flicker.js). Layers, drawn once:
    a grey wood-grain map for the walnut board (tinted by the board material) + the gold lettering / pinstripe on transparent. */
-const NEON_CW = 1024, NEON_CH = 192, SIGN_TEXT_W = 800;
+const NEON_CW = canvasSize(PANEL_SKIN, 'signW', PHONE_TIER), NEON_CH = canvasSize(PANEL_SKIN, 'signH', PHONE_TIER), SIGN_TEXT_W = 800;   // t965u: 1024 x 192 on every tier
+const SIGN_MAX_PX = 104;   // the lettering never grows past 104 px
 const SIGN_WALNUT = 0x6a4126;   // stained walnut (sRGB), multiplied by the grain map
 function signTextures(fontFamily) {
   const family = '"' + fontFamily + '", "Zuniga Mission", fantasy, sans-serif';
@@ -69,8 +68,7 @@ function signTextures(fontFamily) {
   }, true, false);
   const letters = canvasTex(NEON_CW, NEON_CH, (g, w, h) => {
     g.clearRect(0, 0, w, h);
-    let px = 120; g.font = px + 'px ' + family;
-    const tw = g.measureText(NEON_TEXT).width || 1; px = Math.min(104, Math.floor(px * SIGN_TEXT_W / tw));
+    const px = fitText(g, NEON_TEXT, family, SIGN_TEXT_W, SIGN_MAX_PX);   // t965u: shared/skin.js
     g.font = px + 'px ' + family; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
     const tx = w / 2, ty = h / 2 + px * 0.04;
     // gold leaf: warm metallic gradient with a soft highlight band
@@ -106,8 +104,7 @@ function signTextures(fontFamily) {
   // gold leaf. Its opacity is 0 until 13 s after the panel is running, so before that the sign is exactly the painted look #4.
   const glow = canvasTex(NEON_CW, NEON_CH, (g, w, h) => {
     g.clearRect(0, 0, w, h);
-    let px = 120; g.font = px + 'px ' + family;
-    const tw = g.measureText(NEON_TEXT).width || 1; px = Math.min(104, Math.floor(px * SIGN_TEXT_W / tw));
+    const px = fitText(g, NEON_TEXT, family, SIGN_TEXT_W, SIGN_MAX_PX);   // t965u: shared/skin.js
     g.font = px + 'px ' + family; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
     const tx = w / 2, ty = h / 2 + px * 0.04;
     g.shadowColor = 'rgba(255,140,50,0.95)'; g.shadowBlur = 26; g.fillStyle = 'rgba(255,170,80,0.55)'; g.fillText(NEON_TEXT, tx, ty);   // wide halo
@@ -136,7 +133,7 @@ async function ensureFont() {   // Zuniga Mission v3 is already declared + loade
   try { await lim(document.fonts.load(spec, NEON_TEXT), 3000); } catch (_) { }
   if (ok()) return true;
   try {
-    const url = new URL('../assets/fonts/ZunigaMission-Regular-v3.woff2', import.meta.url).href;
+    const url = FONT_URL;   // t965u: shared/assets.js (same href: both files sit one directory below the root)
     const ff = new FontFace(NEON_FONT, 'url(' + url + ')'); await lim(ff.load(), 4000); document.fonts.add(ff);
     await lim(document.fonts.load(spec, NEON_TEXT), 1500);
   } catch (e) { console.warn('[photo-tv] neon font fallback failed', e); }
