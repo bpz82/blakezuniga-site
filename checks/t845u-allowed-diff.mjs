@@ -144,3 +144,8 @@ export const T965U_REFS = { removed: [], added: ["index.html:link:./shared/devic
 export const T965U_TAGS = { removed: [], added: ["<link rel=\"modulepreload\" href=\"./shared/device.js\">"] };
 T857U_T926U_REFS.removed.push(...T965U_REFS.removed); T857U_T926U_REFS.added.push(...T965U_REFS.added);
 T857U_TAGS.removed.push(...T965U_TAGS.removed); T857U_TAGS.added.push(...T965U_TAGS.added);
+
+// t965u (shared modules, batch B2; Blake approved Dec 9 2026: an approved change approves its new fingerprint): layout/doc.js imports RETRY_DELAYS from shared/assets.js (as ZP t640u step 1; one value, one file).
+// layout/doc.js is not itself pinned by any check (no allowed hunks needed); the only first-paint delta is its one import specifier. amp13/* is not first paint (amp.js / amp.skin.js / shared/skin.js add no first-paint ref).
+export const T965U_B2_REFS = { removed: [], added: ["layout/doc.js:import:../shared/assets.js"] };
+T857U_T926U_REFS.removed.push(...T965U_B2_REFS.removed); T857U_T926U_REFS.added.push(...T965U_B2_REFS.added);
