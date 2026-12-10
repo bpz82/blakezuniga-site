@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#120c0e">
+<title>Vinyl Vault — Blake Z</title>
+<meta name="description" content="Into vinyl? This is Blake Zuniga’s ever-growing record collection. Tap a record to listen.">
+<link rel="canonical" href="https://vault.blakezuniga.com/">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Blake Zuniga">
+<meta property="og:title" content="Vinyl Vault — Blake Z">
+<meta property="og:url" content="https://vault.blakezuniga.com/">
+<link rel="icon" href="apps/vinyl-vault/icon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/ZunigaMission-Regular-v3.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="harness.css">
+<style>
+  /* vault-only entry (tools/stage-vault-only.mjs): the page is the Vinyl Vault panel opened full-screen, nothing else. Panel look = harness.css .zg-panel--full. */
+  html,body{margin:0;height:100%;background:#120c0e;overscroll-behavior:none}
+  body{font:13px/1.35 "Helvetica Neue",Helvetica,Arial,sans-serif;color:#eee}
+</style>
+</head>
+<body>
+<div id="zg-root" data-state="vault-only">
+  <div class="zg-panel zg-panel--full" role="main" aria-labelledby="zg-title-vault">
+    <div class="zg-head"><h1 class="zg-title" id="zg-title-vault">Vinyl Vault</h1></div>
+    <div class="zg-body"></div>
+  </div>
+</div>
+<noscript><p style="padding:22px;color:#f4ecea">Vinyl Vault — Blake Zuniga’s record collection. Turn on JavaScript to browse it.</p></noscript>
+<script type="module">
+import { mountVinylVault } from './apps/vinyl-vault/vinyl-vault.js';
+// Same structure harness.js openPanel() builds: .zg-head (title) + .zg-body with a shadow root holding .zg-content; the app finds .zg-head through the shadow host.
+// No close X: the hosted vault has nowhere to go back to (it IS the page), so the header has the title only.
+const SHADOW_CSS = ':host{display:block}.zg-content{box-sizing:border-box;padding:18px 22px 26px;color:#f1e9e6;font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}' +
+  'h1,h2,h3{margin:0 0 .5em;font-weight:600;letter-spacing:.02em}p{margin:0 0 1em;color:rgba(241,233,230,.78)}a{color:#ff8a7a}';
+const host = document.querySelector('.zg-body');
+const shadow = host.attachShadow({ mode: 'open' });
+const style = document.createElement('style');
+style.textContent = SHADOW_CSS;
+const content = document.createElement('div');
+content.className = 'zg-content';
+shadow.append(style, content);
+try {
+  mountVinylVault(content, { recordsUrl: new URL('apps/vinyl-vault/records.json', location.href).href });
+} catch (err) {
+  console.warn('[vinyl-vault] could not start', err);
+  const p = document.createElement('p');
+  p.setAttribute('role', 'status');
+  p.textContent = 'Vinyl Vault is not available right now. Please try again later.';
+  content.append(p);
+}
+</script>
+</body>
+</html>
