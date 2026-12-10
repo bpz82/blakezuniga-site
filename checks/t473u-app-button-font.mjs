@@ -141,7 +141,11 @@ const bpNew = await (async () => {
 })();
 // t965u review-b1 (ChatGPT): a finite grid alone accepts e.g. `vw < 600 || vw === 2601`; the helper's body must also read exactly `return vw < 600;`.
 const bpBody = (() => { try { return /export function widthOnlyPhone\(vw\) \{\s*return vw < 600;\s*\}/.test(readFileSync(path.join(root, 'shared/device.js'), 'utf8')); } catch (_) { return false; } })();
-t('phone breakpoint still vw < 600 (t640u predicates: or widthOnlyPhone(vw) from shared/device.js, body exactly `return vw < 600;` and evaluated equal to vw < 600)', bpOld || (bpNew && bpBody));
+// t965u review-r2 (ChatGPT): no other binding of the name may shadow the import (e.g. a destructured parameter default): in comment-stripped
+// harness.js the name appears exactly once in the import and otherwise only as the call `widthOnlyPhone(vw)` (4 sites today).
+const jsCode = js.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"\\])\/\/.*$/gm, '$1');
+const bpUses = (() => { const all = jsCode.match(/\bwidthOnlyPhone\b/g) || []; const calls = jsCode.match(/\bwidthOnlyPhone\(vw\)/g) || []; const imp = jsCode.match(/import \{ widthOnlyPhone \} from '\.\/shared\/device\.js';/g) || []; return imp.length === 1 && calls.length >= 4 && all.length === calls.length + 1; })();
+t('phone breakpoint still vw < 600 (t640u predicates: or widthOnlyPhone(vw) from shared/device.js, body exactly `return vw < 600;`, evaluated equal to vw < 600, and never shadowed)', bpOld || (bpNew && bpBody && bpUses));
 
 function tileSize(vw, nTiles, sc, sl = 0) {
   const phone = vw < 600;
