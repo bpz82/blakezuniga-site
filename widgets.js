@@ -6,6 +6,7 @@
  * exported `widgets` list, so they do not appear on the home ring.
  */
 
+import { vvTileUrl } from './shared/test-return.js';   // t971u: the VV tile's destination (test host -> preview, else production)
 import { zpTileUrl } from './shared/zp-home.js';   // t926u: the ZP tile's destination (one owner)
 
 const CONTACT_ENDPOINT = 'https://thecurltapes.netlify.app/api/bz-contact';
@@ -259,7 +260,7 @@ function vinylVaultWidget() {
     title: 'Vinyl Vault',
     icon: '◉',
     iconSrc: 'apps/vinyl-vault/icon.svg',
-    href: 'https://vault.blakezuniga.com/',   // WB-65: the tile opens the hosted vault
+    href: vvTileUrl(globalThis.location),   // WB-65: the tile opens the hosted vault (t971u: preview on the test host)
     sameTab: true,   // same tab, like the ZP tile (t926u)
     panel: 'full',
     async mount(el, api) {

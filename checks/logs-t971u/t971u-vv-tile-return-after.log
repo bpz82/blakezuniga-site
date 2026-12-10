@@ -1,0 +1,27 @@
+ok   1. shared/test-return.js exports vvTileUrl and previewTileUrl as functions
+ok   2. production origin https://blakezuniga.com -> exactly https://vault.blakezuniga.com/
+ok   2. production origin https://www.blakezuniga.com -> exactly https://vault.blakezuniga.com/
+ok   3. no loc (Node / workers) -> exactly production
+ok   4. unknown host https://example.com -> exactly production
+ok   4. unknown host https://launch-t965u.bz-zp-test.pages.dev -> exactly production
+ok   4. unknown host http://localhost:8080 -> exactly production
+ok   4. unknown host https://evil.morning-t969u.bz-zp-test.pages.dev -> exactly production
+ok   5. prototype-name host constructor -> exactly production
+ok   5. prototype-name host __proto__ -> exactly production
+ok   5. prototype-name host hasOwnProperty -> exactly production
+ok   5. prototype-name host toString -> exactly production
+ok   6. test host -> preview VV + /?return=<encodeURIComponent(origin)>
+ok   7. the return param round-trips to the test origin
+ok   8. test host + lone-surrogate origin -> production, never throws
+ok   9. test host + empty origin -> production, no empty ?return=
+ok   9b. test host + non-string origin -> production
+ok   10. widgets.js VV tile on the test host carries the preview VV + ?return=<test origin>
+ok   11. widgets.js VV tile on blakezuniga.com is exactly https://vault.blakezuniga.com/
+ok   12. widgets.js VV tile with no location is exactly https://vault.blakezuniga.com/
+ok   13. the VV tile is still a same-tab link (sameTab true), panel full, one VV tile
+ok   14. widgets.js uses vvTileUrl for the VV href and no longer types the vault URL
+ok   15. the preview VV origin is typed once, in shared/test-return.js only
+ok   16. the production VV URL literal is typed once, in shared/test-return.js only
+ok   17. zpTileUrl unchanged (test host -> preview ZP landing + ?return=, prod -> landing)
+ok   18. zp-home.js delegates to previewTileUrl (no second copy of the table)
+PASS t971u-vv-tile-return (26 rows)

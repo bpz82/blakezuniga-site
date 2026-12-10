@@ -1,0 +1,12 @@
+FAIL 0. shared/test-return.js imports  -> Cannot find module '/tmp/t971u-old/shared/test-return.js' imported from /workspace/website/morning-t969u/wt/checks/t971u-vv-tile-return.mjs
+FAIL 1. shared/test-return.js exports vvTileUrl and previewTileUrl as functions
+FAIL 10. widgets.js VV tile on the test host carries the preview VV + ?return=<test origin>  -> https://vault.blakezuniga.com/
+ok   11. widgets.js VV tile on blakezuniga.com is exactly https://vault.blakezuniga.com/
+ok   12. widgets.js VV tile with no location is exactly https://vault.blakezuniga.com/
+ok   13. the VV tile is still a same-tab link (sameTab true), panel full, one VV tile
+FAIL 14. widgets.js uses vvTileUrl for the VV href and no longer types the vault URL
+FAIL 15. the preview VV origin is typed once, in shared/test-return.js only  -> not found
+FAIL 16. the production VV URL literal is typed once, in shared/test-return.js only  -> widgets.jsx1
+ok   17. zpTileUrl unchanged (test host -> preview ZP landing + ?return=, prod -> landing)
+FAIL 18. zp-home.js delegates to previewTileUrl (no second copy of the table)
+FAIL t971u-vv-tile-return (7 of 11 rows failing)

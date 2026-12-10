@@ -24,7 +24,7 @@ export const T845U = {
     ["    if (entry.def.href) {\n      // Synchronous", "    if (entry.def.href && entry.def.sameTab) {\n      try { window.location.assign(entry.def.href); } catch (_) { /* ignore */ }\n      return;\n    }\n    if (entry.def.href) {\n      // Synchronous"],
   ],
   'widgets.js': [
-    ["const CONTACT_ENDPOINT", "import { zpTileUrl } from './shared/zp-home.js';   // t926u: the ZP tile's destination (one owner)\n\nconst CONTACT_ENDPOINT"],
+    ["const CONTACT_ENDPOINT", "import { vvTileUrl } from './shared/test-return.js';   // t971u: the VV tile's destination (test host -> preview, else production)\nimport { zpTileUrl } from './shared/zp-home.js';   // t926u: the ZP tile's destination (one owner)\n\nconst CONTACT_ENDPOINT"],
     ["export const widgets = [", "// t926u: Zuniga Philosophy tile (Blake OK pt926u): a same-tab link to the ZP landing page on the zp host. mount is unused.\nfunction zunigaPhilosophyWidget() {\n  return {\n    id: 'zuniga-philosophy',\n    title: 'Zuniga Philosophy',\n    iconSrc: 'zuniga-philosophy/icon.svg',\n    href: zpTileUrl(globalThis.location),   // t970u: landingUrl, except on the named test host\n    sameTab: true,\n    mount() { /* no in-page popup */ },\n  };\n}\n\nexport const widgets = ["],
     ["  vinylVaultWidget(),   // Vinyl Vault (Blake, 23 Nov 2026)\n", "  vinylVaultWidget(),   // Vinyl Vault (Blake, 23 Nov 2026)\n  zunigaPhilosophyWidget(),   // t926u\n"],
   ],
@@ -169,7 +169,7 @@ export const T965U_B2_REFS = { removed: [], added: ["layout/doc.js:import:../sha
 T857U_T926U_REFS.removed.push(...T965U_B2_REFS.removed); T857U_T926U_REFS.added.push(...T965U_B2_REFS.added);
 
 // t965u VV (WB-65, the Vinyl Vault tile link; goes live only with Blake's yes + the vault CNAME): exact widgets.js hunk, same strictness.
-T845U['widgets.js'].push(["    iconSrc: 'apps/vinyl-vault/icon.svg',\n    panel: 'full',", "    iconSrc: 'apps/vinyl-vault/icon.svg',\n    href: 'https://vault.blakezuniga.com/',   // WB-65: the tile opens the hosted vault\n    sameTab: true,   // same tab, like the ZP tile (t926u)\n    panel: 'full',"]);
+T845U['widgets.js'].push(["    iconSrc: 'apps/vinyl-vault/icon.svg',\n    panel: 'full',", "    iconSrc: 'apps/vinyl-vault/icon.svg',\n    href: vvTileUrl(globalThis.location),   // WB-65: the tile opens the hosted vault (t971u: preview on the test host)\n    sameTab: true,   // same tab, like the ZP tile (t926u)\n    panel: 'full',"]);
 
 // t965u (shared modules, batch B6; Blake approved Dec 9 2026: an approved change approves its new fingerprint): index.html preloads shared/assets.js immediately before the shared/device.js
 // preload (as ZP does; assets.js is a first-paint dependency through layout/doc.js). Exact hunk, same strictness; the OLD (the device.js preload line) occurs once at its turn.
@@ -224,3 +224,9 @@ T845U_INDEX.push(
 );
 export const T970U_REFS = { removed: [], added: ["index.html:import:./shared/intro-seen.js"] };
 T857U_T926U_REFS.removed.push(...T970U_REFS.removed); T857U_T926U_REFS.added.push(...T970U_REFS.added);
+
+// t971u MEASUREMENT CHANGE (Blake t969u test Dec 10 2026: "On that test site, vinyl vault doesn't work"; vault.blakezuniga.com does not resolve yet): shared/test-return.js is the ONE owner of
+// 'named test host -> preview app + ?return=<origin>'; widgets.js imports vvTileUrl from it and the VV tile href is vvTileUrl(globalThis.location) (exactly the same URL on every non-test host).
+// Only the two widgets.js hunks above were retargeted in place (the import line, the VV href line); zp-home.js now imports test-return.js.
+export const T971U_REFS = { removed: [], added: ["widgets.js:import:./shared/test-return.js", "shared/zp-home.js:import:./test-return.js"] };
+T857U_T926U_REFS.removed.push(...T971U_REFS.removed); T857U_T926U_REFS.added.push(...T971U_REFS.added);

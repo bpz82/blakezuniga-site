@@ -63,7 +63,7 @@ const hits = [];
     else if (/\.(js|mjs|html|json|css)$/.test(e.name)) { const c = (fs.readFileSync(p, 'utf8').match(/zp-morning-t970u/g) || []).length; if (c) hits.push(path.relative(root, p) + 'x' + c); }
   }
 })(root);
-t('12. the preview ZP origin is typed once, in shared/zp-home.js only', hits.length === 1 && hits[0] === 'shared/zp-home.js' + 'x1', hits.join(', ') || 'not found');
+t('12. the preview ZP origin is typed once, in shared/test-return.js only (t971u: the table moved there)', hits.length === 1 && hits[0] === 'shared/test-return.js' + 'x1', hits.join(', ') || 'not found');
 const zsrc = fs.existsSync(path.join(root, 'shared/zp-home.js')) ? fs.readFileSync(path.join(root, 'shared/zp-home.js'), 'utf8') : '';
 t('13. shared/zp-home.js marks the table TEST-LINK ONLY and does not import zp-routes.js', /TEST-LINK ONLY, inert on blakezuniga\.com, retire after launch/.test(zsrc) && !/zp-routes/.test(zsrc.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')));
 console.log(bad ? 'FAIL t970u-zp-tile-return (' + bad + ' of ' + n + ' rows failing)' : 'PASS t970u-zp-tile-return (' + n + ' rows)');

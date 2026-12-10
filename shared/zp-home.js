@@ -9,24 +9,13 @@
  * Readers: widgets.js (the ZP tile href) and shared/zp-routes.js.
  */
 import { ZP_ORIGIN } from './zp-origin.js';
+import { previewTileUrl } from './test-return.js';
 
 const origin = ZP_ORIGIN;
 const landingPath = '/zuniga-philosophy/';
 
 export const ZP_HOME = Object.freeze({ origin, landingPath, landingUrl: origin + landingPath });
 
-// t970u (Blake t969u test, bug 1): TEST-LINK ONLY, inert on blakezuniga.com, retire after launch.
-// test host (where the main site preview is served) -> preview ZP origin (a copy of the ZP landing whose back arrow honours ?return=<origin>).
-// This is the only place the preview ZP origin is typed.
-const TEST_ZP_PREVIEW = Object.freeze({
-  'morning-t969u.bz-zp-test.pages.dev': 'https://zp-morning-t970u.bz-zp-test.pages.dev',
-});
-
-// The ZP tile href. Production origin, no loc (Node, workers) or any unknown host: exactly ZP_HOME.landingUrl (no param).
-// A listed test host: the preview ZP landing plus ?return=<this page's origin> so ZP's back arrow comes back to the test site, not the live one.
-export function zpTileUrl(loc) {
-  const host = loc && typeof loc.hostname === 'string' ? loc.hostname : '';
-  const prev = Object.prototype.hasOwnProperty.call(TEST_ZP_PREVIEW, host) ? TEST_ZP_PREVIEW[host] : '';
-  if (!prev || typeof loc.origin !== 'string' || !loc.origin) return ZP_HOME.landingUrl;   // no/empty origin: no ?return=
-  try { return prev + landingPath + '?return=' + encodeURIComponent(loc.origin); } catch (_) { return ZP_HOME.landingUrl; }   // lone surrogate: never throw
-}
+// t970u/t971u: the tile href. Production origin, no loc or any unknown host: exactly ZP_HOME.landingUrl (no param); a listed test host
+// (shared/test-return.js owns the table, TEST-LINK ONLY, inert on blakezuniga.com, retire after launch): the preview ZP landing + ?return=<this origin>.
+export function zpTileUrl(loc) { return previewTileUrl('zp', loc, ZP_HOME.landingUrl); }
