@@ -7,6 +7,9 @@
 import { writeFileSync } from 'node:fs';
 import { readJsonArg, evalReal, cachedEmbedder } from './real-eval.mjs';
 import { nodeEmbedder } from './node-adapter.mjs';
+import { RECOGNIZER_DEFAULTS } from '../../shared/vault-capture/recognizer.js';
+import { FINDER_DEFAULTS } from '../../shared/vault-capture/finder.js';
+import { LATTICE_DEFAULTS } from '../../shared/vault-capture/lattice.js';
 
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
 const tune = String(arg('tune', '')).split(',').filter(Boolean).map(Number);
@@ -18,10 +21,14 @@ if (tune.some((n) => n <= 3) && tune.some((n) => n >= 4)) { console.error('refus
 export const DEFAULT_GRID = {
   base: { config: { maxEmbed: 16 }, finder: { lattice: {} } },
   stages: [
-    [{ target: 'lattice', key: 'latticeHalf', values: [0.46, 0.475, 0.485] }, { target: 'config', key: 'maxEmbedCap', values: [24, 30] }, { target: 'config', key: 'budgetMinScore', values: [0.1, 0.2] }, { target: 'config', key: 'tThumbMin', values: [0.3, 0.4] }],
+    [{ target: 'lattice', key: 'latticeHalf', values: [0.44, 0.46, 0.475] }, { target: 'config', key: 'inset', values: [0, 0.02, 0.04] }, { target: 'config', key: 'maxEmbedCap', values: [24, 30] }],
     [{ target: 'config', key: 'tAccept', values: [0.8, 0.9, 1.0] }, { target: 'config', key: 'wMargin', values: [2, 3, 4] }, { target: 'config', key: 'tFloor', values: [0.5, 0.6] }],
+    [{ target: 'config', key: 'rerankInsets', values: [[], [0.05]] }, { target: 'finder', key: 'latticeSnap', values: [true, false] }],
   ],
 };
+// Ties (equal objective) go to the combination that differs from the shipped defaults on the fewest axes: a plateau must not pick its edge.
+const dflt = (ax) => (ax.target === 'config' ? RECOGNIZER_DEFAULTS[ax.key] : ax.target === 'lattice' ? LATTICE_DEFAULTS[ax.key] : FINDER_DEFAULTS[ax.key]);
+const distance = (combo) => combo.filter(([ax, v]) => JSON.stringify(v) !== JSON.stringify(dflt(ax))).length;
 const grid = arg('grid') ? readJsonArg('@' + arg('grid')) : DEFAULT_GRID;
 
 const emb = cachedEmbedder(await nodeEmbedder('dinov2-small'));
@@ -37,7 +44,7 @@ for (const [si, axes] of grid.stages.entries()) {
     const meanEmb = r.embedded.reduce((a, b) => a + b, 0) / r.embedded.length, obj = r.top1 - 2 * r.falseSleeves - 0.02 * meanEmb;
     trace.push({ stage: si + 1, combo: Object.fromEntries(combo.map(([ax, v]) => [ax.key, v])), top1: r.top1, top1Pct: r.top1Pct, top5Pct: r.top5Pct, recallPct: r.recallPct, falseSleeves: r.falseSleeves, meanEmbedded: +meanEmb.toFixed(1), obj: +obj.toFixed(2) });
     console.error('stage', si + 1, JSON.stringify(trace[trace.length - 1].combo), 'top1', r.top1Pct + '%', 'false', r.falseSleeves, 'emb', meanEmb.toFixed(1), 'obj', obj.toFixed(2));
-    if (!best || obj > best.obj) best = { obj, cand };
+    const dist = distance(combo); if (!best || obj > best.obj + 1e-9 || (Math.abs(obj - best.obj) <= 1e-9 && dist < best.dist)) best = { obj, cand, dist };
   }
   state = best.cand;
 }

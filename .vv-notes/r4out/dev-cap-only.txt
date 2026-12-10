@@ -1,0 +1,1 @@
+dev dinov2-small photos 10 sleeves 41 top1(all) 73.2% top1(in-index) 78.9% unknown-handled 1/3 top5 75.6% recall 87.8% false 18 pred 54 median 5830ms p90 10618ms box CPU ms (NOT phone) median 2918 p90 4722 stages {"findMs":732,"warpMs":233,"embedMs":4420,"matchMs":305,"ocrMs":0}

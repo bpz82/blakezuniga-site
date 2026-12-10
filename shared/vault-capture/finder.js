@@ -20,6 +20,7 @@ export const FINDER_DEFAULTS = Object.freeze({
   nmsIoU: 0.5, maxCandidates: 24, featureTop: 600,
   contrastFull: 28, activityFull: 14,   // appearance saturates at these (colour distance / gradient units)
   lattice: false,          // grid completion (t976u, lattice.js): when the quads form a grid of equal squares, return every lattice cell instead (true, or an options object for completeLattice)
+  latticeSnap: true,       // false: a quad the finder already proposed keeps its own shape, the lattice only ADDS the cells nobody proposed
   latticeOthers: 0,        // ...plus this many best non-grid quads (0 = none)
 });
 
@@ -293,7 +294,7 @@ export function findSleeveCandidates(img, options = {}) {
   const memberScore = plain.filter((_, k) => L.members.some((m) => m.k === k)).map((c) => c.score).sort((x, y) => x - y), mid = memberScore[memberScore.length >> 1] || 0.3;
   const cells = L.cells.map((c) => {
     const base = c.member >= 0 ? plain[c.member] : null, f = base || primary.look(c.quad);
-    return { quad: c.quad, score: base ? base.score : 0.5 * mid * f.look, support: base ? base.support : 0, contrast: f.contrast, activity: f.activity, look: f.look, lattice: [c.i, c.j], proposed: !base };
+    return { quad: base && o.latticeSnap === false ? base.quad : c.quad, score: base ? base.score : 0.5 * mid * f.look, support: base ? base.support : 0, contrast: f.contrast, activity: f.activity, look: f.look, lattice: [c.i, c.j], proposed: !base };
   });
   const others = plain.filter((c) => !cells.some((k) => quadIoU(c.quad, k.quad, step) >= 0.2)).slice(0, o.latticeOthers);
   return [...cells, ...others].sort((a, b) => b.score - a.score);

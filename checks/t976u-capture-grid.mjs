@@ -28,6 +28,9 @@ if (L) {
   const good = R ? truth.filter((c) => R.cells.some((x) => G.quadIoU(x.quad, c.quad, 4) >= 0.8)).length : 0;
   t('(A) every cell (including the 6 nobody proposed) lands on the true cell at IoU >= 0.8', good === 20, good + '/20');
   const scattered = [[100, 100], [700, 300], [300, 900], [800, 1100], [500, 600], [150, 600], [850, 700]].map(([x, y], k) => ({ quad: [[x, y], [x + 120 + 15 * k, y + 5], [x + 130, y + 140 + 9 * k], [x - 5, y + 120]], score: 0.8 }));
+  const flat = cands.map((c) => ({ ...c, activity: 9 })), busy = cands.map((c) => ({ ...c, activity: 45 }));
+  t('(A) a regular grid of FLAT quads (tiles, a table: mean activity 9) is not a grid of sleeves: null', L.completeLattice(flat, 1008, 1344) === null);
+  t('(A) the same grid with cover-art activity (45) is accepted', !!L.completeLattice(busy, 1008, 1344));
   t('(A) scattered quads (no grid): null, the plain finder output is kept', L.completeLattice(scattered, 1008, 1344) === null);
 }
 
@@ -54,7 +57,7 @@ const Fi = await imp('shared/vault-capture/finder.js'), pats = Array.from({ leng
   const base = await run({}), wide = await run({ maxEmbedCap: 30 });
   t('(C) default budget unchanged: 24 sleeves, 16 embedded', base.emb === 16, 'embedded ' + base.emb);
   t('(C) maxEmbedCap 30 follows the finder: all 24 distinct sleeves embedded', wide.emb === 24, 'embedded ' + wide.emb);
-  const ok = wide.out.sleeves.filter((s) => { const k = sq.findIndex((q) => G.quadIoU(s.quad, [[q.x, q.y], [q.x + 100, q.y], [q.x + 100, q.y + 100], [q.x, q.y + 100]], 3) > 0.7); return k >= 0 && s.candidates[0].id === 'fake:' + k; }).length;
+  const ok = wide.out.sleeves.filter((s) => { const k = sq.findIndex((q) => G.quadIoU(s.quad, [[q.x, q.y], [q.x + 100, q.y], [q.x + 100, q.y + 100], [q.x, q.y + 100]], 3) > 0.7); return k >= 0 && s.candidates[0]?.id === 'fake:' + k; }).length;
   t('(C) and they are recognised (>= 22 of 24 correct top-1)', ok >= 22, ok + '/24');
   const capped = await run({ maxEmbedCap: 20 });
   t('(C) the cap bounds the CPU: maxEmbedCap 20 embeds 20 at most', capped.emb === 20, 'embedded ' + capped.emb);

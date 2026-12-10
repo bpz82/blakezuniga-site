@@ -15,6 +15,7 @@ export const LATTICE_DEFAULTS = Object.freeze({
   extend: 0,               // lattice rings added around the member extent (cells are still dropped when they leave the image)
   edgeMargin: 0.01,        // a proposed cell must lie inside the image (fraction of its size)
   maxCells: 36,
+  minActivity: 25,         // members must look like cover art (mean in-quad edge strength, finder units): a regular pattern of flat quads (tiles, a table) is not a grid of sleeves. Real covers measure 40+, a flat texture ~9
   rmsMax: 0.12,            // refit residual (pitch units) above this -> not a clean grid
 });
 
@@ -78,7 +79,8 @@ export function completeLattice(cands, width, height, options = {}) {
     mem = assign(H, Hinv, o.tol); if (mem.length < o.minInliers) continue;
     rms = Math.sqrt(mem.reduce((s, m) => s + m.resid * m.resid, 0) / mem.length);
     const quality = mem.reduce((s, m) => s + 0.5 + cands[m.k].score, 0) - 8 * rms;   // many consistent members, tight fit, strong quads
-    if (rms <= o.rmsMax && (!best || quality > best.quality)) best = { H, mem, rms, quality };
+    const act = mem.reduce((a, m) => a + (cands[m.k].activity ?? Infinity), 0) / mem.length;   // candidates without an appearance cue (tests, other finders) are not gated
+    if (act >= o.minActivity && rms <= o.rmsMax && (!best || quality > best.quality)) best = { H, mem, rms, quality };
   }
   if (!best) return null;
   const { H, mem, rms } = best, is = mem.map((m) => m.i), js = mem.map((m) => m.j);

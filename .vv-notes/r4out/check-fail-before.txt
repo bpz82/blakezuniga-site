@@ -1,0 +1,8 @@
+FAIL (A) lattice.js exists :: Cannot find module '/workspace/website/vv-capture-t947u/r4out/ab/shared/vault-capture/lattice.js' im
+FAIL (B) lattice:true proposes the cell where the sleeve is missing (row 1, col 2) :: plain has it: false
+FAIL (B) lattice:true covers all 16 cells of the 4x4 grid :: 15/16
+PASS (C) default budget unchanged: 24 sleeves, 16 embedded :: embedded 16
+FAIL (C) maxEmbedCap 30 follows the finder: all 24 distinct sleeves embedded :: embedded 16
+FAIL (C) and they are recognised (>= 22 of 24 correct top-1) :: 16/24
+FAIL (C) the cap bounds the CPU: maxEmbedCap 20 embeds 20 at most :: embedded 16
+FAIL t976u-capture-grid (6 failing)

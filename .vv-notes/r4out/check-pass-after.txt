@@ -1,0 +1,12 @@
+PASS (A) a perspective 4x5 grid, 14 loose quads + 1 stray: completeLattice proposes all 20 cells :: cells=20
+PASS (A) every cell (including the 6 nobody proposed) lands on the true cell at IoU >= 0.8 :: 20/20
+PASS (A) a regular grid of FLAT quads (tiles, a table: mean activity 9) is not a grid of sleeves: null
+PASS (A) the same grid with cover-art activity (45) is accepted
+PASS (A) scattered quads (no grid): null, the plain finder output is kept
+PASS (B) lattice:true proposes the cell where the sleeve is missing (row 1, col 2) :: plain has it: false
+PASS (B) lattice:true covers all 16 cells of the 4x4 grid :: 16/16
+PASS (C) default budget unchanged: 24 sleeves, 16 embedded :: embedded 16
+PASS (C) maxEmbedCap 30 follows the finder: all 24 distinct sleeves embedded :: embedded 24
+PASS (C) and they are recognised (>= 22 of 24 correct top-1) :: 24/24
+PASS (C) the cap bounds the CPU: maxEmbedCap 20 embeds 20 at most :: embedded 20
+PASS t976u-capture-grid
