@@ -51,3 +51,31 @@ plant 10 [HARMLESS] HARMLESS: comment added to vinyl-vault.js and harness.js (ol
    OLD exit 0 
    NEW exit 0   => as required
 SUMMARY: behavior plants all FAIL in NEW: true; harmless (OLD 0 / NEW 0); real-code NEW exit 0
+
+# ===== ROUND 2 (reviewer r1 fixes O1 + O28; new = checks/t545u-vv-edgar-winter.mjs, no old-check column) =====
+round2 plant 1 [BEHAVIOR] index.html Collection node name changed (O28)
+   dir: /tmp/t963u-m1-m1-t545u-plant-1r2
+   change: index.html: "name":"Blake Zuniga's Vinyl Vault","url" -> "name":"Vault","url"
+   OLD n/a
+   NEW exit 1 FAIL index.html tiny Collection node (parsed JSON-LD) has collectionSize = records.length, name, url, creator #blake, no inlined albums — collectionSize 111 // FAIL t545u-vv-edgar-winter (1 failing)  => as required
+round2 plant 2 [BEHAVIOR] index.html Collection node url changed (O28)
+   dir: /tmp/t963u-m1-m1-t545u-plant-2r2
+   change: index.html: "url":"https://blakezuniga.com/","creator":{"@id":"https://b -> "url":"https://x.example/","creator":{"@id":"https://blakezu
+   OLD n/a
+   NEW exit 1 FAIL index.html tiny Collection node (parsed JSON-LD) has collectionSize = records.length, name, url, creator #blake, no inlined albums — collectionSize 111 // FAIL t545u-vv-edgar-winter (1 failing)  => as required
+round2 plant 3 [BEHAVIOR] records.json missing (O1: missing input must FAIL, not skip/crash)
+   dir: /tmp/t963u-m1-m1-t545u-plant-3r2
+   change: apps/vinyl-vault/records.json: removed
+   OLD n/a
+   NEW exit 1 FAIL records.json is readable JSON — ENOENT: no such file or directory, open '/tmp/t963u-m1-m1-t545u-plant-3r2/apps/v // FAIL records.json is a non-empty list of records — 0 // FAIL data fingerprint: the 110 records other than 114 are unchanged (sha256 of canonical JSON) — 0: 4f53cda18c2b // FAIL id 114 is the last record // FAI  => as required
+round2 plant 4 [BEHAVIOR] records.json is not valid JSON (O1)
+   dir: /tmp/t963u-m1-m1-t545u-plant-4r2
+   change: apps/vinyl-vault/records.json: written
+   OLD n/a
+   NEW exit 1 FAIL records.json is readable JSON — Expected property name or '}' in JSON at position 2 (line 1 column 3) // FAIL records.json is a non-empty list of records — 0 // FAIL data fingerprint: the 110 records other than 114 are unchanged (sha256 of canonical JSON) — 0: 4f53cda18c2b // FAIL id 114 is the last record // FAIL record 11  => as required
+round2 plant 5 [HARMLESS] HARMLESS: comment in vinyl-vault.js and harness.js
+   dir: /tmp/t963u-m1-m1-t545u-plant-5r2
+   change: apps/vinyl-vault/vinyl-vault.js: appended | harness.js: appended
+   OLD n/a
+   NEW exit 0   => as required
+ROUND2 SUMMARY m1-t545u: all plants as required: true

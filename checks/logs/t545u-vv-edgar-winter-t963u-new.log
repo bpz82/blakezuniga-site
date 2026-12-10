@@ -1,3 +1,4 @@
+# real-code run of checks/t545u-vv-edgar-winter.mjs (round 2) 00:42:31 - 00:42:32
 ok   records.json is a non-empty list of records — 111
 ok   data fingerprint: the 110 records other than 114 are unchanged (sha256 of canonical JSON) — 110: 32efd6521366
 ok   id 114 is the last record
@@ -28,6 +29,7 @@ ok   collection.jsonld includes They Only Come Out at Night by The Edgar Winter 
 ok   collection.jsonld MusicAlbum count = records.length — 111
 ok   sitemap.xml lists the new cover loc
 ok   llms.txt says the collection has records.length albums
-ok   index.html tiny Collection node (parsed JSON-LD) has collectionSize = records.length, creator #blake, no inlined albums — collectionSize 111
+ok   index.html tiny Collection node (parsed JSON-LD) has collectionSize = records.length, name, url, creator #blake, no inlined albums — collectionSize 111
 PASS t545u-vv-edgar-winter
+
 EXIT 0

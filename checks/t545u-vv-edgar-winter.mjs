@@ -82,9 +82,12 @@ let fails = 0;
 const t = (name, ok, extra = '') => { if (!ok) fails++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${extra ? ' — ' + extra : ''}`); };
 const info = (s) => console.log(`     ${s}`);
 
-const records = JSON.parse(rd('apps/vinyl-vault/records.json'));
-const N = records.length;
+// t963u round 2 (O1): a missing/unreadable/unparseable records.json is a FAIL (exit 1), never a skip or a crash.
+let records = [];
+try { records = JSON.parse(rd('apps/vinyl-vault/records.json')); } catch (e) { t('records.json is readable JSON', false, String(e.message).slice(0, 80)); }
+const N = Array.isArray(records) ? records.length : 0;
 t('records.json is a non-empty list of records', Array.isArray(records) && N > 0, `${Array.isArray(records) ? N : typeof records}`);
+if (!Array.isArray(records)) records = [];
 const canon = (v) => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map((q) => [q, x[q]])) : x));
 const sha = (v) => createHash('sha256').update(canon(v)).digest('hex');
 const rest = records.filter((x) => String(x.id) !== ID);
@@ -182,8 +185,8 @@ const html = rd('index.html');
 // The tiny Collection node, parsed from the page's JSON-LD (was: the exact string build-seo.mjs writes).
 const ldGraph = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].flatMap((m) => { try { return JSON.parse(m[1])['@graph'] || []; } catch (_) { return []; } });
 const cn = ldGraph.find((n) => n && n['@id'] === 'https://blakezuniga.com/#vinyl-vault');
-t('index.html tiny Collection node (parsed JSON-LD) has collectionSize = records.length, creator #blake, no inlined albums',
-  !!cn && cn['@type'] === 'Collection' && cn.creator && cn.creator['@id'] === 'https://blakezuniga.com/#blake' && cn.collectionSize === N && !('hasPart' in cn), cn ? `collectionSize ${cn.collectionSize}` : 'missing');
+t('index.html tiny Collection node (parsed JSON-LD) has collectionSize = records.length, name, url, creator #blake, no inlined albums',
+  !!cn && cn['@type'] === 'Collection' && cn.name === "Blake Zuniga's Vinyl Vault" && cn.url === 'https://blakezuniga.com/' && cn.creator && cn.creator['@id'] === 'https://blakezuniga.com/#blake' && cn.collectionSize === N && !('hasPart' in cn), cn ? `collectionSize ${cn.collectionSize}` : 'missing');
 
 console.log(fails ? `FAIL t545u-vv-edgar-winter (${fails} failing)` : 'PASS t545u-vv-edgar-winter');
 process.exit(fails ? 1 : 0);
