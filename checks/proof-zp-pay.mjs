@@ -485,7 +485,7 @@ for (const o of ['https://blakezuniga.com', 'https://www.blakezuniga.com', 'http
       " * t970u (Blake Dec 10 2026: the back arrow on a main-site test link went to the live site). returnOriginFrom(raw) -> a validated ORIGIN string or null.",
       " * blakezuniga.com, www.blakezuniga.com, bz-zp-test.pages.dev and *.bz-zp-test.pages.dev, bz-zp-preview.pages.dev and *.bz-zp-preview.pages.dev.",
     ];
-    const bfAllow = (q, src) => q === 'shared/zp-main-origin.js' ? src.split('\n').filter((l) => !BF_ALLOW_LINES.includes(l)).join('\n') : src;
+    const bfAllow = (q, src) => { if (q !== 'shared/zp-main-origin.js') return src; const left = [...BF_ALLOW_LINES]; return src.split('\n').filter((l) => { const i = left.indexOf(l); if (i < 0) return true; left.splice(i, 1); return false; }).join('\n'); };
     const hitsT = []; for (const dir of ['functions', 'shared']) { const walk = (d) => { for (const e of fs.readdirSync(path.join(root, d), { withFileTypes: true })) { const q = d + '/' + e.name; if (e.isDirectory()) walk(q); else if (/\.(js|mjs)$/.test(e.name) && /bz-zp-test\.pages\.dev/.test(bfAllow(q, fs.readFileSync(path.join(root, q), 'utf8')))) hitsT.push(q); } }; walk(dir); }
     ok('(4 test-site) no function or shared module names the test origin on production (t895u retarget; was: only shared/zp-pay-config.js)', hitsT.length === 0, hitsT.join());
     const cm = await call(H['zp-checkout'], 'POST', TEST + '/api/zp-checkout', { ZP_MEMBERS: new FakeKV(), ZP_TOKEN_SECRET: 'proof-testsite-token-secret-0123456789abcdef', STRIPE_WEBHOOK_SECRET: 'proof-testsite-webhook-placeholder-0123456789' }, { headers: { 'content-type': 'application/json' }, body: JSON.stringify({ plan: 'monthly' }) });
