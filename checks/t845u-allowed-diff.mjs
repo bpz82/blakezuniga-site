@@ -42,7 +42,7 @@ export const T965U_SPEED_INDEX = [
  ],
  [
   "scene.updateMatrixWorld(true);\nconst GT = {",
-  "scene.updateMatrixWorld(true);\nlet BW = null; try { BW = await BWP; } catch (e) { console.warn('[zg] boot-warm import failed:', e); }\ntry { if (!BW) throw new Error('no boot-warm'); BOOT.early = BW.earlyCompile(renderer, scene, camera, G, STAGE, BOOT); BOOT.t.earlyCompile = Math.round(performance.now()); } catch (e) { console.warn('[zg] early compile skipped:', e); }   // t857u: parallel-compile phones start their links now\nconst GT = {"
+  "scene.updateMatrixWorld(true);\nlet BW = null; try { BW = await BWP; } catch (e) { console.warn('[zg] boot-warm import failed:', e); }\nif (BW) try { BOOT.early = BW.earlyCompile(renderer, scene, camera, G, STAGE, BOOT); BOOT.t.earlyCompile = Math.round(performance.now()); } catch (e) { console.warn('[zg] early compile skipped:', e); }   // t857u: parallel-compile phones start their links now\nconst GT = {"
  ],
  [
   "    const skip = new Set([BOOT.word, BOOT.wordShadow, BOOT.wordVeil]);\n    const key = (o) => { const g = o.geometry; return (Array.isArray(o.material) ? o.material : [o.material]).map((m) => m.uuid).join('+') + '|' + (g ? Object.keys(g.attributes).join(',') + (g.index ? 'i' : '') : '') + '|' + (o.receiveShadow ? 1 : 0); };\n    const force = new Set([STAGE.floor, STAGE.catcher]); if (wm) force.add(wm);\n    const inChain = (o) => { for (let p = o; p && p !== scene; p = p.parent) { if (p !== G && !p.visible && !force.has(p)) return false; } return true; };\n    const seen = new Map();\n    for (const o of meshes) { if (skip.has(o) || !inChain(o)) continue; const k = key(o); if (!seen.has(k)) seen.set(k, o); }\n    const entries = [...seen.values()];\n",

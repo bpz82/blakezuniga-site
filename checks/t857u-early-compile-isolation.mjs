@@ -35,7 +35,7 @@ const mk = (ext, compileThrows) => {
   t('c. throwing compile(): propagates (caller must catch) but setRenderTarget(prev) still ran', threw && m.log.sets.at(-1) === null); }
 
 // ---- the REAL boot line from index.html
-const mm = html.match(/^let BW = null; try \{ BW = await BWP; \} catch \(e\) \{[^\n]*\n^try \{ if \(!BW\)[^\n]*$/m); t('index.html has the isolated two-line `let BW = null; try { BW = await BWP; } catch ...` boot step', !!mm);
+const mm = html.match(/^let BW = null; try \{ BW = await BWP; \} catch \(e\) \{[^\n]*\n^if \(BW\) try \{[^\n]*$/m); t('index.html has the isolated two-line `let BW = null; try { BW = await BWP; } catch ...` boot step', !!mm);
 if (!mm) { console.log('\n1 FAILING'); process.exit(1); }
 let line = mm[0];
 if (mutate) line = line.replace('try { BW = await BWP; } catch (e) { console.warn(\'[zg] boot-warm import failed:\', e); }', 'BW = await BWP;');
