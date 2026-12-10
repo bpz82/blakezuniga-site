@@ -1,0 +1,13 @@
+plant-1: OLD FAIL [FAIL widgets.js: the ZP tile function is declared once and listed once, one ZP title — calls 3, titles 1 | FAIL t468u-launch-no-zp]  ||  NEW FAIL [FAIL widgets: exactly one tile with id zuniga-philosophy — 2 tile(s) | FAIL widgets.js: the ZP tile function is declared once and listed once, one ZP title — 
+plant-2: OLD FAIL [FAIL widgets.js has no ZP hook — matched zuniga-philosophy | FAIL t468u-launch-no-zp]  ||  NEW FAIL [FAIL ZP tile href is ZP_HOME.landingUrl — href https://example.com/, want https://zp.blakezuniga.com/zuniga-philosophy/ | FAIL t468u-launch-no-zp]
+plant-3: OLD FAIL [FAIL widgets.js has no ZP hook — matched zuniga-philosophy | FAIL t468u-launch-no-zp]  ||  NEW FAIL [FAIL ZP tile opens in the same tab (sameTab true) — sameTab false | FAIL t468u-launch-no-zp]
+plant-4: OLD FAIL [FAIL widget-ids.js has no ZP hook — matched zuniga-philosophy | FAIL t468u-launch-no-zp]  ||  NEW FAIL [FAIL widget-ids: ACTIVE has exactly one ZP id, 'zuniga-philosophy' — zuniga-philosophy, zp-extra | FAIL t468u-launch-no-zp]
+plant-5: OLD FAIL [FAIL widgets.js has no ZP hook — matched ?zp=1 | FAIL t468u-launch-no-zp]  ||  NEW FAIL [FAIL widgets.js has no ZP hook — matched ?zp=1 | FAIL t468u-launch-no-zp]
+plant-6: OLD FAIL [FAIL harness.js has no ZP hook — matched zp-hook.js | FAIL t468u-launch-no-zp]  ||  NEW FAIL [FAIL harness.js has no ZP hook — matched zp-hook.js | FAIL t468u-launch-no-zp]
+plant-7: OLD PASS  ||  NEW FAIL [FAIL no other widget mentions ZP (id, title, href, icon, mount code) — zp2 | FAIL t468u-launch-no-zp]
+plant-8: OLD FAIL [FAIL widgets.js has no ZP hook — matched zuniga-philosophy | FAIL t468u-launch-no-zp]  ||  NEW FAIL [FAIL ZP tile icon is the one allowed file zuniga-philosophy/icon.svg and it exists — iconSrc zuniga-philosophy/icon2.svg | FAIL t468u-launch-no-zp]
+plant-9: OLD FAIL [FAIL widgets.js has no ZP hook — matched zuniga-philosophy | FAIL t468u-launch-no-zp]  ||  NEW PASS
+plant-10: OLD FAIL [FAIL widgets.js has no ZP hook — matched zuniga-philosophy | FAIL t468u-launch-no-zp]  ||  NEW PASS
+
+legend: 1 widgets.js list: second zunigaPhilosophyWidget() entry | 2 widgets.js tile href -> https://example.com/ | 3 widgets.js tile sameTab false | 4 widget-ids.js ACTIVE adds 'zp-extra' | 5 widgets.js adds '?zp=1' | 6 harness.js adds zp-hook.js text | 7 widgets.js adds a second tile id zp2 on the zp host | 8 widgets.js tile iconSrc -> icon2.svg (missing) | 9 HARMLESS comment text on the tile comment | 10 HARMLESS whitespace in 'sameTab:   true'
+behavior plants 1-8: NEW FAIL all 8. Harmless 9,10: OLD FAIL (frozen T845U hunk text no longer matches), NEW PASS. OLD = git HEAD version run from plant dir as checks/t468u-launch-no-zp-OLD.mjs (imports t845u-allowed-diff.mjs).
