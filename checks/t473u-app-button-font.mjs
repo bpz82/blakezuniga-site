@@ -139,7 +139,9 @@ const bpNew = await (async () => {
   for (let v = 0; v <= 2600; v += 0.5) grid.push(v);
   return grid.every((v) => D.widthOnlyPhone(v) === (v < 600));
 })();
-t('phone breakpoint still vw < 600 (t640u predicates: or widthOnlyPhone(vw) from shared/device.js, evaluated equal to vw < 600)', bpOld || bpNew);
+// t965u review-b1 (ChatGPT): a finite grid alone accepts e.g. `vw < 600 || vw === 2601`; the helper's body must also read exactly `return vw < 600;`.
+const bpBody = (() => { try { return /export function widthOnlyPhone\(vw\) \{\s*return vw < 600;\s*\}/.test(readFileSync(path.join(root, 'shared/device.js'), 'utf8')); } catch (_) { return false; } })();
+t('phone breakpoint still vw < 600 (t640u predicates: or widthOnlyPhone(vw) from shared/device.js, body exactly `return vw < 600;` and evaluated equal to vw < 600)', bpOld || (bpNew && bpBody));
 
 function tileSize(vw, nTiles, sc, sl = 0) {
   const phone = vw < 600;

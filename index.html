@@ -1804,7 +1804,7 @@ const scene = new THREE.Scene();
    intensity 0. The amp swaps them out the moment it is added, so the scene's light count never changes; a change
    would recompile every guitar shader at once (a long freeze on the home view). */
 const AMP7_SLOTS = [new THREE.SpotLight(0x000000, 0, 1, 0.3, 0, 0), new THREE.SpotLight(0x000000, 0, 1, 0.3, 0, 0)];
-if (!LIGHT_SLOT_COARSE) AMP7_SLOTS.push(new THREE.PointLight(0x000000, 0, 1, 0));   // t965u
+try { if (!LIGHT_SLOT_COARSE) AMP7_SLOTS.push(new THREE.PointLight(0x000000, 0, 1, 0)); } catch (_) { }   // t965u
 for (const l of AMP7_SLOTS) { l.name = 'amp7-light-slot'; l.castShadow = false; l.position.set(0, -500, 0); scene.add(l); if (l.target) { l.target.position.set(0, -501, 0); scene.add(l.target); } }
 window.__amp7Slots = AMP7_SLOTS;
 const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.05, 2000);

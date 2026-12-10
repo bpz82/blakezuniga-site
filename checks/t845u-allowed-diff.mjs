@@ -128,7 +128,7 @@ T845U_INDEX.push(
   ["const TOUCH = (window.matchMedia && matchMedia('(pointer: coarse)').matches) || 'ontouchstart' in window;\n", "const TOUCH = TOUCH_INPUT;   // t965u\n"],
   ["const MOBILE = TOUCH || Math.min(screen.width, screen.height) < 600;\n", "const MOBILE = PHONE_TIER;   // t965u\n"],
   ["Q.mobile = MOBILE; Q.aniso = Math.min(renderer.capabilities.getMaxAnisotropy(), MOBILE ? 4 : 8); Q.shadowSize = MOBILE ? 1024 : 2048;\n", "Q.mobile = MOBILE; Q.aniso = anisoFor(renderer); Q.shadowSize = MOBILE ? 1024 : 2048;\n"],
-  ["try { if (!(window.matchMedia && matchMedia('(pointer: coarse)').matches)) AMP7_SLOTS.push(new THREE.PointLight(0x000000, 0, 1, 0)); } catch (_) { }\n", "if (!LIGHT_SLOT_COARSE) AMP7_SLOTS.push(new THREE.PointLight(0x000000, 0, 1, 0));   // t965u\n"],
+  ["try { if (!(window.matchMedia && matchMedia('(pointer: coarse)').matches)) AMP7_SLOTS.push(new THREE.PointLight(0x000000, 0, 1, 0)); } catch (_) { }\n", "try { if (!LIGHT_SLOT_COARSE) AMP7_SLOTS.push(new THREE.PointLight(0x000000, 0, 1, 0)); } catch (_) { }   // t965u\n"],
   ["        return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);\n", "        return reducedMotion();   // t965u\n"],
   ["const amp6Reduced = () => { try { return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (_) { return false; } };\n", "const amp6Reduced = reducedMotion;   // t965u\n"],
   ["  HOME7.done = !!instant || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);\n", "  HOME7.done = !!instant || reducedMotion();   // t965u\n"],
