@@ -118,12 +118,12 @@ const isRel = (s) => /^\.{1,2}\//.test(s);
     const hs = [...idx.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]).find((t) => t.includes("id: 'ztop'"));
     const lnTouch = (idx.match(/^const TOUCH = .*$/m) || [''])[0], lnMobile = (idx.match(/^const MOBILE = .*$/m) || [''])[0], lnFiles = (idx.match(/^const files = \{.*$/m) || [''])[0];
     report(!!hs && !!lnTouch && !!lnMobile && !!lnFiles, 'a3 t861u the head picker script, `const TOUCH`, `const MOBILE` and `const files` are all found in index.html');
-    if (!/^const (TOUCH|MOBILE) = (touchInputNow\(\)|phoneTierNow\(\)|TOUCH_INPUT|PHONE_TIER|.*matchMedia.*);/m.test(lnTouch + '\n' + lnMobile)) report(false, 'a3 t965u `const TOUCH` / `const MOBILE` are either the inline rule or the shared/device.js binding');
-    if (/TOUCH_INPUT|PHONE_TIER|touchInputNow|phoneTierNow/.test(lnTouch + lnMobile)) report(/^export const PHONE_TIER =/m.test(rd('shared/device.js')) && /^export const TOUCH_INPUT =/m.test(rd('shared/device.js')) && /^export function touchInputNow\(\) \{/m.test(rd('shared/device.js')) && /^export function phoneTierNow\(\) \{/m.test(rd('shared/device.js')) && /^export function anisoForTier\(renderer, phone\) \{/m.test(rd('shared/device.js')), 'a3 t965u review-r3: shared/device.js really exports PHONE_TIER, TOUCH_INPUT and the call-time touchInputNow, phoneTierNow, anisoForTier (the vm strips `export`, so the module linking is asserted here)');
-    report(/^import \{[^}]*\bphoneTierNow\b[^}]*\btouchInputNow\b[^}]*\banisoForTier\b[^}]*\} from '\.\/shared\/device\.js';/m.test(idx) && !/^import \{[^}]*\bas\b[^}]*\} from '\.\/shared\/device\.js';/m.test(idx), 'a3 t965u review-b1: index.html imports phoneTierNow, touchInputNow, anisoForTier from ./shared/device.js (the vm binds them from the real device.js source)');
+    if (!/^const (TOUCH|MOBILE) = (touchInputNow\(\)|phoneTierNow\(\)|phoneTierFromTouch\(TOUCH\)|TOUCH_INPUT|PHONE_TIER|.*matchMedia.*);/m.test(lnTouch + '\n' + lnMobile)) report(false, 'a3 t965u `const TOUCH` / `const MOBILE` are either the inline rule or the shared/device.js binding');
+    if (/TOUCH_INPUT|PHONE_TIER|touchInputNow|phoneTierNow|phoneTierFromTouch/.test(lnTouch + lnMobile)) report(/^export const PHONE_TIER =/m.test(rd('shared/device.js')) && /^export const TOUCH_INPUT =/m.test(rd('shared/device.js')) && /^export function touchInputNow\(\) \{/m.test(rd('shared/device.js')) && /^export function phoneTierNow\(\) \{/m.test(rd('shared/device.js')) && /^export function phoneTierFromTouch\(touch\) \{/m.test(rd('shared/device.js')) && /^export function anisoForTier\(renderer, phone\) \{/m.test(rd('shared/device.js')), 'a3 t965u review-r3: shared/device.js really exports PHONE_TIER, TOUCH_INPUT and the call-time touchInputNow, phoneTierNow, anisoForTier (the vm strips `export`, so the module linking is asserted here)');
+    report(/^import \{[^}]*\bphoneTierFromTouch\b[^}]*\btouchInputNow\b[^}]*\banisoForTier\b[^}]*\} from '\.\/shared\/device\.js';/m.test(idx) && !/^import \{[^}]*\bas\b[^}]*\} from '\.\/shared\/device\.js';/m.test(idx), 'a3 t965u review-b1: index.html imports phoneTierFromTouch, touchInputNow, anisoForTier from ./shared/device.js (the vm binds them from the real device.js source)');
     report(!/<link rel="preload"[^>]*as="image"/.test(idx), 'a3 t861u no static image preload in the HTML (a static preload of one file would make the other platform download both)');
     report((lnFiles.match(/top-?\d+[^'"]*\.jpg|phone\/top/g) || []).length === 0 && !/(top-2048-v2|top-1024-v2)/.test(idx.replace(hs || '', '').replace(/\/\/.*|\/\*[\s\S]*?\*\//g, '')), 'a3 t861u one value one place: the two top-photo file names appear only in the head picker script (files.top reads the link back)');
-    const run = (touch, w, h) => {   // returns the link the head script created, files.top, and the module's MOBILE
+    const run = (touch, w, h, flip, mobileLine) => {   // returns the link the head script created, files.top, and the module's MOBILE
       const links = [];
       const doc = { head: { appendChild: (l) => { links.push(l); } }, createElement: (tag) => ({ tag, getAttribute(k) { return this[k]; } }), getElementById: (i) => links.find((l) => l.id === i) || null };
       const win = { addEventListener() {}, setTimeout() {}, document: doc, matchMedia: (q) => ({ matches: touch.coarse && /pointer: coarse/.test(q) }), screen: { width: w, height: h } };
@@ -131,7 +131,10 @@ const isRel = (s) => /^\.{1,2}\//.test(s);
       win.window = win; const ctx = vm.createContext(win);
       vm.runInContext(hs, ctx);
       vm.runInContext(fs.readFileSync(path.join(root, 'shared/device.js'), 'utf8').replace(/^export /gm, ''), ctx);   // t965u PROPOSED MC: the real shared/device.js source, evaluated under the same stub window, binds PHONE_TIER / TOUCH_INPUT for the real index.html lines
-      const out = vm.runInContext(lnTouch.replace(/^const /, 'var ') + '\n' + lnMobile.replace(/^const /, 'var ') + '\nvar THREE = { SRGBColorSpace: 0 };\n' + lnFiles.replace(/^const files = /, 'var files = ') + ';\n[MOBILE, files.top, files.wood, TOUCH];', ctx);
+      // t965u G1: the two boot statements run with a touch flip (`flip` = touch features AFTER the TOUCH statement, BEFORE the MOBILE statement: renderer construction sits between them)
+      vm.runInContext(lnTouch.replace(/^const /, 'var '), ctx);
+      if (flip) { if (flip.ontouch) win.ontouchstart = null; else delete win.ontouchstart; win.matchMedia = (q) => ({ matches: !!flip.coarse && /pointer: coarse/.test(q) }); }
+      const out = vm.runInContext((mobileLine || lnMobile).replace(/^const /, 'var ') + '\nvar THREE = { SRGBColorSpace: 0 };\n' + lnFiles.replace(/^const files = /, 'var files = ') + ';\n[MOBILE, files.top, files.wood, TOUCH];', ctx);
       return { link: links[0], nLinks: links.length, mobile: out[0], top: out[1], wood: out[2], touch: out[3] };
     };
     const PHONE = 'phone/top-1024-v2.jpg', DESK = 'top-2048-v2.jpg';
@@ -155,6 +158,14 @@ const isRel = (s) => /^\.{1,2}\//.test(s);
       report(r && !r.err && r.touch === !!(t.coarse || t.ontouch), `a3 t965u ${name}: module TOUCH=${r.touch} -> expect ${!!(t.coarse || t.ontouch)} (coarse pointer or ontouchstart)`);   // t965u review-b1: MOBILE no longer reads TOUCH, so TOUCH is asserted itself
       report(r && !r.err && r.mobile === exp && r.nLinks === 1 && r.top === want && r.link.tag === 'link' && r.link.href === 'assets/' + want && r.link.rel === 'preload' && r.link.as === 'image' && r.link.crossOrigin === 'anonymous',
         `a3 t861u ${name}: module MOBILE=${r.mobile}, files.top=${r.top}, head preload=${r.link && r.link.href} (crossOrigin ${r.link && r.link.crossOrigin}, ${r.nLinks} link) ${r.err || ''} -> expect ${want}; head rule agrees with MOBILE and the loader URL equals the preload URL`);
+    }
+    {   // t965u G1 (ChatGPT review r4): 77d774a sampled touch ONCE and derived MOBILE from that TOUCH. Flip the touch features between the two boot statements: MOBILE must still equal TOUCH || small-screen
+      const feats = [{}, { coarse: true }, { ontouch: true }, { coarse: true, ontouch: true }], screens = [[1280, 800], [360, 640], [820, 1180]];
+      const matrix = (line) => { let bad = 0, n = 0; for (const t0 of feats) for (const t1 of feats) for (const [w, h] of screens) { n++; let r; try { r = run(t0, w, h, t1, line); } catch (e) { r = { err: String(e) }; } if (!r || r.err || r.touch !== !!(t0.coarse || t0.ontouch) || r.mobile !== (r.touch || Math.min(w, h) < 600)) bad++; } return { bad, n }; };
+      const good = matrix(null);
+      report(good.bad === 0, `a3 t965u G1 touch flips between the TOUCH and MOBILE statements (${good.n} cases: touch before x after x screen): MOBILE === (TOUCH || min(screen) < 600) every time (${good.bad} bad)`);
+      const resample = matrix('const MOBILE = phoneTierNow();');   // the tip c63a2db shape: a second touch read
+      report(resample.bad > 0, `a3 t965u G1 the harness catches a re-sampling MOBILE (\`phoneTierNow()\` after the flip disagrees with TOUCH in ${resample.bad} of ${resample.n} cases)`);
     }
     const imgLoader = rd('vendor/three/build/three.module.min.js');
     report(/crossOrigin\s*=\s*["']anonymous["']/.test(imgLoader) || /["']anonymous["']/.test(imgLoader), 'a3 t861u the TextureLoader default crossOrigin is "anonymous" (the preload link uses the same mode, so the browser reuses the fetch)');

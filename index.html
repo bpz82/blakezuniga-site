@@ -131,7 +131,7 @@ import { FXAAShader } from './vendor/three/examples/jsm/shaders/FXAAShader.js'; 
 import { mergeVertices } from './vendor/three/examples/jsm/utils/BufferGeometryUtils.js';
 import { FontLoader } from './vendor/three/examples/jsm/loaders/FontLoader.js';
 import { TextGeometry } from './vendor/three/examples/jsm/geometries/TextGeometry.js';
-import { phoneTierNow, touchInputNow, reducedMotion, LIGHT_SLOT_COARSE, anisoForTier } from './shared/device.js';   // t965u
+import { phoneTierFromTouch, touchInputNow, reducedMotion, LIGHT_SLOT_COARSE, anisoForTier } from './shared/device.js';   // t965u
 let TX = {}, Q = {};
 
 /* stage5 (Grok Nov 14 9:46, Blake 'this is messy'): floor falls off to black (radial albedo falloff, matte, walk fill lights excluded),
@@ -1775,7 +1775,7 @@ window.__zgTestOn = ZG_TEST;   // read by the amp module script
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', stencil: false });
 // amp10 (Blake t196u) 10d: production skips the synchronous getProgramParameter/getShaderInfoLog link check (it stalls the main thread per program)
 renderer.debug.checkShaderErrors = ZG_TEST || /[?&]debug\b/.test(location.search);
-const MOBILE = phoneTierNow();   // t965u
+const MOBILE = phoneTierFromTouch(TOUCH);   // t965u
 let pr = Math.min(window.devicePixelRatio || 1, 1.75);   // amp7 perf (Blake t166u): phones capped at 1.75 too (was 2): ~23% fewer pixels per frame
 renderer.setPixelRatio(pr);
 renderer.setSize(window.innerWidth, window.innerHeight);

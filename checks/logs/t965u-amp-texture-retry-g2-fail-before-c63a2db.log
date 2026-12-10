@@ -1,0 +1,25 @@
+ok   shared/assets.js RETRY_DELAYS is 0, 1000, 2000, 4000, 8000 (4 background retries, <= 15 s)
+ok   (4) success: exactly one request per file (14 files, 14 requests) — [1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+ok   (4) success: no timer scheduled, every texture non-null, owned once, none disposed
+ok   (1) first-attempt failure: every key resolved null at once, before any timer fired
+ok   (1) first-attempt failure: exactly 1 request per file when the null result arrives
+ok   (2) retries are exactly the RETRY_DELAYS after the first failure: 1000, 2000, 4000, 8000 (one delay value per round) — [[1000],[2000],[4000],[8000]]
+ok   (2) at most 4 retries: 5 requests per file in total, then no more timers and no more requests — [5,5,5,5,5,5,5,5,5,5,5,5,5,5]
+ok   (2) the 4 retries fit in 15 s
+ok   (2) failures create no texture
+ok   (3) setup: the failing file is null in the returned map, the other 13 loaded and owned
+ok   (3) setup: a 1000 ms retry is pending
+ok   (3) late success after dispose(): the texture arrived and was DISPOSED at once (exactly once) — disposed 1
+ok   (3) late success after dispose(): NOT retained (the bag never received it)
+ok   (3) a second dispose() does not dispose it again (not in the bag)
+ok   (3) control, late success BEFORE dispose(): owned by the bag and not yet disposed
+ok   (3) control: bag.dispose() then disposes it exactly once
+ok   (5) prefetch setup: the failing file is null in the returned map, the other 13 are in it
+ok   (5) prefetch setup: a 1000 ms retry is pending
+FAIL (5) prefetch: a late success after the prefetch resolved is DISPOSED at once, exactly once — disposed 0
+ok   (5) prefetch: the late texture is NOT retained (not in the returned map)
+ok   (5) prefetch: the on-time textures are NOT disposed (the mount owns them)
+ok   (5) prefetch: a second request for the same base returns the same map; the late texture is still not in it
+ok   (5) prefetch success: every texture in the map, none disposed, no timer
+
+FAIL 1

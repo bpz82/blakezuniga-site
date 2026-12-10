@@ -82,3 +82,9 @@ export function ampPhoneTierNow() {
 export function anisoForTier(renderer, phone) {
   return Math.min(renderer.capabilities.getMaxAnisotropy(), phone ? 4 : 8);
 }
+// t965u G1 (ChatGPT review r4, boot parity). APPEND-ONLY. index.html sampled touch ONCE at boot (`const TOUCH = ...`) and derived
+// MOBILE from that same TOUCH (`TOUCH || Math.min(screen.width, screen.height) < 600`): given the already-sampled touch value, this is
+// that formula (touch first, short-circuit; the small-screen test only runs when touch is false; it catches to false).
+export function phoneTierFromTouch(touch) {
+  return touch || (() => { try { return Math.min(screen.width, screen.height) < 600; } catch (_) { return false; } })();
+}

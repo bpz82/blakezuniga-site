@@ -175,3 +175,11 @@ T845U_INDEX.push(
   ["Q.aniso = anisoFor(renderer);", "Q.aniso = anisoForTier(renderer, MOBILE);"],
   ["AMP7_SLOTS.push(new THREE.PointLight(0x000000, 0, 1, 0)); } catch (_) { }   // t965u\n", "AMP7_SLOTS.push(new THREE.PointLight(0x000000, 0, 1, 0)); } catch (_) { }   // t965u: LIGHT_SLOT_COARSE stays a once-sampled constant, paired with amp13/amp.js pilotLight so both light counts agree (shader reuse)\n"],
 );
+
+// t965u (batch G1, ChatGPT review r4; Blake approved Dec 9 2026: an approved change approves its new fingerprint): MOBILE derives from the TOUCH sampled at the top (77d774a: ONE touch read),
+// so a touch change between the two boot statements cannot make them disagree. Follow-up hunks appended AFTER the F1 rows (those rows are unchanged; each OLD is the current text at its turn and occurs once).
+// Same module, same import statement (phoneTierNow -> phoneTierFromTouch, both in shared/device.js): no new ref, no new tag; T965U_REFS / T965U_TAGS need no addition.
+T845U_INDEX.push(
+  ["import { phoneTierNow, touchInputNow, reducedMotion, LIGHT_SLOT_COARSE, anisoForTier } from './shared/device.js';   // t965u\n", "import { phoneTierFromTouch, touchInputNow, reducedMotion, LIGHT_SLOT_COARSE, anisoForTier } from './shared/device.js';   // t965u\n"],
+  ["const MOBILE = phoneTierNow();   // t965u\n", "const MOBILE = phoneTierFromTouch(TOUCH);   // t965u\n"],
+);

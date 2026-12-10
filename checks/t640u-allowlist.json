@@ -86,7 +86,7 @@
       "file": "index.html",
       "pattern": "showYaw -= dx",
       "count": 1,
-      "reason": "PINNED LIVE CODE: needs a behaviour change the ZP line made on its own copy (not a copy of a shared rule that can be pointed at the owner with identical behaviour); moving it tonight would change the guitar's look or feel. guitar show-mode orbit drag; shared/orbit.js uses the ZP t689u 0.6x sensitivity, which would change the feel; Blake feel decision.",
+      "reason": "PINNED LIVE CODE: moving it changes the live guitar orbit feel; Blake must OK. Guitar show-mode orbit (index.html: drag with the 1.2 factor, idle spin, damp 12) is inline here. This line has no shared/orbit.js (the ZP line's orbit module came with its t689u 0.6x sensitivity change and is not brought over). createOrbit(cfg) takes sensitivity per cfg (sensMouse / sensTouch, dragK), so it does NOT force 0.6x; adopting it would mean rewriting the live drag / idle-spin / damping loop onto it, a behaviour-risk change to the walker/orbit feel that needs its own batch, a behaviour check and Blake's feel decision.",
       "ask": "t965u (Blake pt965u: finish the cleanup; Blake Dec 9: a new check with documented allowlist rows needs no extra OK)",
       "deleteBy": "2027-03-01",
       "status": "allowlisted t965u: needs its own batch + Blake feel check"
@@ -95,10 +95,10 @@
       "file": "photo-tv/photo-tv.js",
       "pattern": "computePlacement",
       "count": 2,
-      "reason": "PENDING DELETE: dead code/file removed by branch preview-launch-t965u-deletes (list: launch-t965u-notes/DELETE-LIST-t965u.md + boundaries-t943u/DELETE-LIST.md); drop this row when Blake approves that list. photo-tv computePlacement (hidden ?panel=0 TV mode only).",
+      "reason": "PENDING DELETE: file/code removed by branch preview-launch-t965u-deletes (list: launch-t965u-notes/DELETE-LIST-t965u.md + boundaries-t943u/DELETE-LIST.md); drop this row when Blake approves that list. LEGACY ?panel=0 path, not linked from the site: photo-tv computePlacement is reachable only through the ?panel=0 opt-out (photo-tv/photo-tv.js:729 PANEL = qs.get('panel') !== '0', :849 calls it when PANEL is false). Removing it retires the ?panel=0 opt-out.",
       "ask": "t965u (Blake pt965u: finish the cleanup; Blake Dec 9: a new check with documented allowlist rows needs no extra OK)",
       "deleteBy": "2026-12-16",
-      "status": "allowlisted t965u: dead code, delete list pending Blake"
+      "status": "allowlisted t965u: legacy ?panel=0 path (reachable by URL only), delete list pending Blake"
     },
     {
       "file": "photo-tv/photo-tv.js",
@@ -167,28 +167,28 @@
       "file": "photo-tv/speed-layout.js",
       "pattern": "retired path",
       "count": 1,
-      "reason": "PENDING DELETE: dead code/file removed by branch preview-launch-t965u-deletes (list: launch-t965u-notes/DELETE-LIST-t965u.md + boundaries-t943u/DELETE-LIST.md); drop this row when Blake approves that list. retired file (only the hidden ?panel=0 mode imports it).",
+      "reason": "PENDING DELETE: file/code removed by branch preview-launch-t965u-deletes (list: launch-t965u-notes/DELETE-LIST-t965u.md + boundaries-t943u/DELETE-LIST.md); drop this row when Blake approves that list. LEGACY ?panel=0 path, not linked from the site: photo-tv/speed-layout.js is imported only when the TV mode is on (photo-tv/boot.js:51, S.mode !== 'panel', i.e. ?panel=0). Removing it retires the ?panel=0 opt-out.",
       "ask": "t965u (Blake pt965u: finish the cleanup; Blake Dec 9: a new check with documented allowlist rows needs no extra OK)",
       "deleteBy": "2026-12-16",
-      "status": "allowlisted t965u: dead code, delete list pending Blake"
+      "status": "allowlisted t965u: legacy ?panel=0 path (reachable by URL only), delete list pending Blake"
     },
     {
       "file": "photo-tv/speed-layout.js",
       "pattern": "__speedLayout",
       "count": 1,
-      "reason": "PENDING DELETE: dead code/file removed by branch preview-launch-t965u-deletes (list: launch-t965u-notes/DELETE-LIST-t965u.md + boundaries-t943u/DELETE-LIST.md); drop this row when Blake approves that list. speed-layout.js sets window.__speedLayout (file retired).",
+      "reason": "PENDING DELETE: file/code removed by branch preview-launch-t965u-deletes (list: launch-t965u-notes/DELETE-LIST-t965u.md + boundaries-t943u/DELETE-LIST.md); drop this row when Blake approves that list. LEGACY ?panel=0 path, not linked from the site: speed-layout.js sets window.__speedLayout and runs only in the ?panel=0 TV mode (photo-tv/boot.js:51). Removing it retires the ?panel=0 opt-out.",
       "ask": "t965u (Blake pt965u: finish the cleanup; Blake Dec 9: a new check with documented allowlist rows needs no extra OK)",
       "deleteBy": "2026-12-16",
-      "status": "allowlisted t965u: dead code, delete list pending Blake"
+      "status": "allowlisted t965u: legacy ?panel=0 path (reachable by URL only), delete list pending Blake"
     },
     {
       "file": "amp10/",
       "pattern": "retired path",
       "count": 1,
-      "reason": "PENDING DELETE: dead code/file removed by branch preview-launch-t965u-deletes (list: launch-t965u-notes/DELETE-LIST-t965u.md + boundaries-t943u/DELETE-LIST.md); drop this row when Blake approves that list. amp10/ (old amp page, 33 files).",
+      "reason": "PENDING DELETE: file/code removed by branch preview-launch-t965u-deletes (list: launch-t965u-notes/DELETE-LIST-t965u.md + boundaries-t943u/DELETE-LIST.md); drop this row when Blake approves that list. amp10/ (old amp page, 33 files): no file of the site links to it, but the directory is still served at /amp10/, so it is reachable by typing the URL. Removing it retires that URL.",
       "ask": "t965u (Blake pt965u: finish the cleanup; Blake Dec 9: a new check with documented allowlist rows needs no extra OK)",
       "deleteBy": "2026-12-16",
-      "status": "allowlisted t965u: dead code, delete list pending Blake"
+      "status": "allowlisted t965u: unlinked but still served, delete list pending Blake"
     },
     {
       "file": "amp13/assets/fonts/zuniga-mission-v3.typeface.json",

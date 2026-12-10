@@ -219,7 +219,7 @@ function disposeObject(object) {
 // and the manifest passed on has base '' and those absolute URLs: same URLs, same order, same tier choice as before the move.
 // t965u F2: a background retry can land after the mount was disposed; its own() would put the texture in a bag nobody disposes again,
 // so a texture that arrives for a disposed bag is disposed at once (and not kept).
-async function loadTextures(base, aniso, bag) {   // async as before the move (a bad base rejects instead of throwing)
+async function loadTextures(base, aniso, bag, onEach) {   // async as before the move (a bad base rejects instead of throwing)
   const files = resolveSkin({ ...AMP_SKIN, base: '' }, AMP10_PHONE);
   const textures = {};
   for (const key of Object.keys(files)) {
@@ -230,7 +230,7 @@ async function loadTextures(base, aniso, bag) {   // async as before the move (a
     if (bag.isDisposed) { try { v && v.dispose && v.dispose(); } catch (_) {} return v; }
     return bag.own(v);
   };
-  return loadSkin(THREE, { ...AMP_SKIN, base: '', textures }, { tier: AMP10_PHONE, aniso, own });
+  return loadSkin(THREE, { ...AMP_SKIN, base: '', textures }, { tier: AMP10_PHONE, aniso, own, onEach });
 }
 
 /* amp8 (Blake t174u): start the texture downloads early (during the ZUNIGA intro). Network + off-thread image decode
@@ -246,7 +246,9 @@ export function prefetchAmpTextures(assetBase) {
   const base = resolveBase(assetBase);
   if (PREFETCH && PREFETCH.base === base) return PREFETCH.promise;
   const loose = { own: v => v };   // ownership moves to the mount's bag in mountAmp
-  const promise = loadTextures(base, 1, loose).then(async tx => {
+  // t965u G2: a background retry that succeeds LATE is never in the returned map (shared/skin.js), so no mount can ever own it: dispose it at once
+  const lateDispose = (key, t, info) => { if (info && info.late && t) { try { t.dispose && t.dispose(); } catch (_) {} } };
+  const promise = loadTextures(base, 1, loose, lateDispose).then(async tx => {
     // decode now (off the main thread) so the later texture upload does not decode synchronously
     await Promise.all(Object.values(tx).map(t => (t && t.image && typeof t.image.decode === 'function')
       ? t.image.decode().catch(() => {}) : null));
