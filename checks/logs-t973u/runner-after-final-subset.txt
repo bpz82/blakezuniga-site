@@ -1,0 +1,7 @@
+proof-zp-light-pay exit=0 | PASS proof-zp-light-pay: 75 passed, 0 failed
+proof-zp-light exit=0 | PASS proof-zp-light: 283/283 checks passed
+t640u-module-boundaries exit=0 | PASS t640u-module-boundaries
+proof-zp-return-t970u exit=0 | PASS 53/53 rows
+t973u-zp-intro-fast exit=0 | PASS index.html has no phaseU(1.2 / 1.5) literal
+proof-zp-pay exit=0 | PASS proof-zp-pay: 394 passed, 0 failed
+all 6 checks exit 0
