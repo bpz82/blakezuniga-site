@@ -163,3 +163,15 @@ export const T965U_B6_REFS = { removed: [], added: ["index.html:link:./shared/as
 export const T965U_B6_TAGS = { removed: [], added: ["<link rel=\"modulepreload\" href=\"./shared/assets.js\">"] };
 T857U_T926U_REFS.removed.push(...T965U_B6_REFS.removed); T857U_T926U_REFS.added.push(...T965U_B6_REFS.added);
 T857U_TAGS.removed.push(...T965U_B6_TAGS.removed); T857U_TAGS.added.push(...T965U_B6_TAGS.added);
+
+// t965u (shared modules, batch F1, ChatGPT review: device read at the SAME moment the pre-B1 inline code read it; Blake approved Dec 9 2026: an approved change approves its new fingerprint):
+// follow-up hunks, appended AFTER the earlier t965u rows (those rows are unchanged; each OLD below is the current t965u text at its turn and occurs once). index.html calls the call-time exports
+// touchInputNow / phoneTierNow / anisoForTier (shared/device.js) at the original boot statements; LIGHT_SLOT_COARSE stays the paired constant snapshot (comment). Same module, same import
+// statements: the first-paint ref/tag delta is unchanged (no new ref, no new tag), so T965U_REFS / T965U_TAGS need no addition.
+T845U_INDEX.push(
+  ["import { PHONE_TIER, TOUCH_INPUT, reducedMotion, LIGHT_SLOT_COARSE, anisoFor } from './shared/device.js';   // t965u\n", "import { phoneTierNow, touchInputNow, reducedMotion, LIGHT_SLOT_COARSE, anisoForTier } from './shared/device.js';   // t965u\n"],
+  ["const TOUCH = TOUCH_INPUT;   // t965u\n", "const TOUCH = touchInputNow();   // t965u\n"],
+  ["const MOBILE = PHONE_TIER;   // t965u\n", "const MOBILE = phoneTierNow();   // t965u\n"],
+  ["Q.aniso = anisoFor(renderer);", "Q.aniso = anisoForTier(renderer, MOBILE);"],
+  ["AMP7_SLOTS.push(new THREE.PointLight(0x000000, 0, 1, 0)); } catch (_) { }   // t965u\n", "AMP7_SLOTS.push(new THREE.PointLight(0x000000, 0, 1, 0)); } catch (_) { }   // t965u: LIGHT_SLOT_COARSE stays a once-sampled constant, paired with amp13/amp.js pilotLight so both light counts agree (shader reuse)\n"],
+);

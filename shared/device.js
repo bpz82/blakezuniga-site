@@ -60,3 +60,25 @@ export function hasTouchPoints() {
 export function widthOnlyPhone(vw) {
   return vw < 600;
 }
+
+// t965u F1 (ChatGPT review, call-time reads). APPEND-ONLY: function declarations, NO import-time work. The constants above are
+// sampled once when this module first evaluates; a caller that used to read the device at its own moment (module evaluation of a
+// lazy module, driver creation, init(), a boot statement) calls one of these at that SAME moment, so the answer is the one the
+// pre-B1 inline code gave. Each is the formula of its constant, per-value try/catch, evaluated now.
+// Q2 touch input at call time: the formula of TOUCH_INPUT.
+export function touchInputNow() {
+  try { return coarseBoot() || 'ontouchstart' in window; } catch (_) { return false; }
+}
+// Q1 image budget at call time: the formula of PHONE_TIER (touch first, then the small-screen test; each catches to false).
+export function phoneTierNow() {
+  return touchInputNow() || (() => { try { return Math.min(screen.width, screen.height) < 600; } catch (_) { return false; } })();
+}
+// amp13/amp.js AMP10_PHONE, exactly as it was: matchMedia called unconditionally, ONE try/catch, false on ANY throw (no
+// matchMedia, or a throwing query, is false even on a small touch screen: NOT the same as phoneTierNow in those cases).
+export function ampPhoneTierNow() {
+  try { return matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window || Math.min(screen.width, screen.height) < 600; } catch (_) { return false; }
+}
+// anisoFor with the phone flag passed by the caller (index.html passes the MOBILE it already derived at boot).
+export function anisoForTier(renderer, phone) {
+  return Math.min(renderer.capabilities.getMaxAnisotropy(), phone ? 4 : 8);
+}

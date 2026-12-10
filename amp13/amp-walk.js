@@ -37,7 +37,7 @@
  * and falls back to exiting the amp. Never console.error.
  */
 
-import { TOUCH_INPUT, reducedMotion } from '../shared/device.js';   // t965u (as t640u step 6): the device rules (F4)
+import { touchInputNow, reducedMotion } from '../shared/device.js';   // t965u (as t640u step 6): the device rules (F4)
 
 const DEFAULT_BOX = {
   xMin: -19.875 / 2, xMax: 19.875 / 2,
@@ -60,7 +60,7 @@ const LOOK_DAMP = GUITAR_WALK.LOOK_DAMP, UP_DAMP = 12;   // 1/s; UP_DAMP settles
 const SENS_TOUCH = GUITAR_WALK.SENS_TOUCH, SENS_MOUSE = GUITAR_WALK.SENS_MOUSE;   // amp9: one mouse sens (locked or drag), like the guitar
 const PITCH_MAX = GUITAR_WALK.PITCH_MAX;            // amp9: was 80° (1.396); the guitar clamps at ±1.35
 // amp9 (Blake t188u): same touch test as the guitar (site1-amp9/index.html line 1658)
-const isTouch = () => TOUCH_INPUT;   // t965u: shared/device.js TOUCH_INPUT (Q2 touch input; same formula, evaluated once at import)
+const isTouch = touchInputNow;   // t965u: shared/device.js touchInputNow (Q2 touch input; evaluated when the driver is created, line ~662, as before)
 const DEAD = 0.12;
 const JUMP_V = 3.4, GRAV = 16;                      // small hop (~0.36 in)
 const FLY_MS = 1400;
