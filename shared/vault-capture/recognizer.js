@@ -16,7 +16,8 @@ import { itunesSearchAlbums, textSim } from './catalog.js';
 export const RECOGNIZER_DEFAULTS = Object.freeze({
   maxCandidates: 40,       // finder quads considered (cheap: warp + thumbnail only)
   maxEmbed: 16,            // finder quads that reach the neural model (the cost knob; round 3 on DEV: 12 -> 16, +1.1 pt top-1, ~+19% box CPU)
-  chooseIoU: 0.6,          // a quad overlapping an already chosen one this much is not embedded again
+  maxEmbedCap: 0, budgetMinScore: 0.15,   // adaptive embed budget: up to maxEmbedCap quads with finder score >= budgetMinScore (0 = fixed budget, round-3 behaviour)
+  chooseIoU: 0.6,         // a quad overlapping an already chosen one this much is not embedded again
   orderMix: 0.8,           // ordering of quads for the model: (1-mix)*thumbnail evidence + mix*finder score
   tThumbMin: 0.3,          // a quad whose best thumbnail match is below this never reaches the model
   cropSize: 224, inset: 0.02,
@@ -50,7 +51,12 @@ export function confidenceOf(s1, s2, cfg = RECOGNIZER_DEFAULTS) {
  * near-duplicates of an already chosen quad skipped, at most cfg.maxEmbed. Exported so the offline tuner replays exactly this code. */
 export function chooseForEmbed(pre, cfg = RECOGNIZER_DEFAULTS) {
   const rank = (x) => (1 - cfg.orderMix) * x.ts + cfg.orderMix * Math.min(1, x.c.score), order = pre.filter((x) => x.ts >= cfg.tThumbMin).sort((a, b) => rank(b) - rank(a)), chosen = [];
-  for (const x of order) { if (chosen.length >= cfg.maxEmbed) break; if (chosen.some((k) => quadIoU(x.c.quad, k.c.quad, 4) >= cfg.chooseIoU)) continue; chosen.push(x); }
+  // adaptive budget (t976u): a real photo holds 20-24 sleeves, a fixed 16 can never reach them all. The budget follows how many DISTINCT plausible quads the finder
+  // sees (finder score >= budgetMinScore), never below maxEmbed and never above maxEmbedCap (the CPU bound). maxEmbedCap <= maxEmbed switches this off.
+  const cap = Math.max(cfg.maxEmbed, cfg.maxEmbedCap || 0), picked = [];
+  for (const x of order) { if (picked.length >= cap) break; if (picked.some((k) => quadIoU(x.c.quad, k.c.quad, 4) >= cfg.chooseIoU)) continue; picked.push(x); }
+  const budget = cap > cfg.maxEmbed ? Math.min(cap, Math.max(cfg.maxEmbed, picked.filter((x) => x.c.score >= cfg.budgetMinScore).length)) : cfg.maxEmbed;
+  for (const x of picked) { if (chosen.length >= budget) break; chosen.push(x); }
   return chosen;
 }
 

@@ -54,10 +54,11 @@ export async function evalReal({ photos, config = {}, finderOptions = {}, embedd
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
-  const args = process.argv.slice(2).filter((a) => !a.startsWith('--')), flag = (f) => process.argv.includes(f);
+  const ci0 = process.argv.indexOf('--chosen'), args = process.argv.slice(2).filter((a, i, all) => !a.startsWith('--') && !(ci0 > 0 && all[i - 1] === '--chosen')), flag = (f) => process.argv.includes(f);
   const photos = (args[0] || '1,2,3').split(',').map(Number);
   if (photos.some((n) => n === 4 || n === 5) && !flag('--heldout')) { console.error('refusing: photos 4,5 are the held-out TEST of round 4 (pass --heldout only when they are the TUNE set of a swapped run)'); process.exit(2); }
-  const config = readJsonArg(args[1]), finderOptions = readJsonArg(args[2]);
+  const ci = process.argv.indexOf('--chosen'), chosen = ci > 0 ? readJsonArg('@' + process.argv[ci + 1]) : null;   // --chosen <real-tune.mjs --out file>
+  const config = chosen ? chosen.config : readJsonArg(args[1]), finderOptions = chosen ? chosen.finderOptions : readJsonArg(args[2]);
   const res = flag('--finder-only') ? await evalFinder({ photos, finderOptions }) : await evalReal({ photos, config, finderOptions, oracle: !!process.env.ORACLE });
   console.log(JSON.stringify(res, null, 1));
 }
