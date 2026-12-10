@@ -1,0 +1,267 @@
+t640u-module-boundaries  root=/workspace/website/preview-vv-community-p1  allowlist .vv-notes/ref-zp-f888d50/t640u-allowlist.json  today=2026-12-09
+FAIL texture-loader: 2 violation(s), 0 allowlisted
+FAIL touch-detect: 15 violation(s), 2 allowlisted
+FAIL setup-stage: 1 violation(s), 0 allowlisted
+FAIL orbit-drag: 1 violation(s), 2 allowlisted
+FAIL window-globals: 4 violation(s), 0 allowlisted (baseline 39 names)
+FAIL viewport-retype: 6 violation(s), 0 allowlisted
+FAIL font-check: 1 violation(s), 0 allowlisted
+FAIL retired-names: 17 violation(s), 0 allowlisted (7 names, 6 paths)
+FAIL model-scan: 198 violation(s), 2 allowlisted
+FAIL models-list: 1 violation(s), 0 allowlisted
+PASS allowlist: 0 violation(s), 0 allowlisted (4 entries)
+--- summary: 74 files scanned; 252 hit(s), 246 not allowlisted
+  [allowlisted #0] touch-detect: amp-chrome.js:37  const coarse = window.matchMedia && matchMedia('(pointer: coarse)').matches;
+  [allowlisted #0] touch-detect: amp-chrome.js:38  if (coarse || 'ontouchstart' in window) document.body.classList.add('touch');
+  [VIOLATION] touch-detect: amp13/amp-chrome.js:22  const HINT_WALK_TOUCH = (() => { try { return !!((window.matchMedia && matchMedia('(pointer: coarse)').matches) || 'ontouchstart' in window); } catch (_) { retu
+  [VIOLATION] touch-detect: amp13/amp-chrome.js:42  const coarse = window.matchMedia && matchMedia('(pointer: coarse)').matches;
+  [VIOLATION] touch-detect: amp13/amp-chrome.js:43  if (coarse || 'ontouchstart' in window) document.body.classList.add('touch');
+  [VIOLATION] touch-detect: amp13/amp-walk.js:61  const isTouch = () => { try { return !!((window.matchMedia && matchMedia('(pointer: coarse)').matches) || 'ontouchstart' in window); } catch (_) { return false;
+  [allowlisted #3] orbit-drag: amp13/amp-walk.js:582  S.yawT -= dx * sens;
+  [VIOLATION] touch-detect: amp13/amp.js:165  const AMP10_PHONE = (() => { try { return matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window || Math.min(screen.width, screen.height) < 600; } 
+  [VIOLATION] texture-loader: amp13/amp.js:207  const loader = new THREE.TextureLoader();
+  [VIOLATION] touch-detect: amp13/amp.js:2496  && matchMedia('(pointer: coarse)').matches)
+  [VIOLATION] viewport-retype: harness.js:393  const tw = vw < 600 ? size * tileScale() : size;
+  [VIOLATION] viewport-retype: harness.js:582  const ph = vw < 600;
+  [VIOLATION] viewport-retype: harness.js:714  const margin = vw < 600 ? 16 : 24;
+  [VIOLATION] viewport-retype: harness.js:715  const phone = vw < 600;
+  [VIOLATION] touch-detect: index.html:60  document.head.appendChild(Object.assign(document.createElement('link'), { rel: 'preload', as: 'image', crossOrigin: 'anonymous', id: 'ztop', href: 'assets/' + (
+  [VIOLATION] setup-stage: index.html:140  function setupStage(renderer, scene, camera, focus) {
+  [VIOLATION] touch-detect: index.html:1760  const TOUCH = (window.matchMedia && matchMedia('(pointer: coarse)').matches) || 'ontouchstart' in window;
+  [VIOLATION] texture-loader: index.html:1784  const loader = new THREE.TextureLoader();
+  [VIOLATION] touch-detect: index.html:1805  try { if (!(window.matchMedia && matchMedia('(pointer: coarse)').matches)) AMP7_SLOTS.push(new THREE.PointLight(0x000000, 0, 1, 0)); } catch (_) { }
+  [allowlisted #2] orbit-drag: index.html:2949  if (mode === 'walk') { if (FLY.active) return; P.yaw -= dx * s; P.pitch = Math.max(-1.35, Math.min(1.35, P.pitch - dy * s)); }
+  [VIOLATION] orbit-drag: index.html:2950  else { showYaw -= dx * s * 1.2; showPitch = Math.max(-1.35, Math.min(1.45, showPitch + dy * s * 1.2)); showT = 0; }   // v3: full orbit incl. underneath
+  [VIOLATION] retired-names: index.html:3557  function amp6PlaceV1(THREE, box, qs) {   // amp6 place v2: v1 kept for reference (one compromise for desktop + phone), not called
+  [VIOLATION] touch-detect: index.html:3586  if (window.innerWidth > 0 && window.innerHeight > 0) views.push({ w: window.innerWidth, h: window.innerHeight, touch: !!(window.matchMedia && matchMedia('(point
+  [VIOLATION] retired-names: index.html:3649  function amp6PlaceV2(THREE, box, qs, why, opt) {   // amp6 place v3: opt = { pin: {x, z, yaw, g, s}, quiet }
+  [VIOLATION] touch-detect: index.html:3655  try { touch = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches); } catch (_) { touch = false; }
+  [VIOLATION] retired-names: index.html:3777  function amp6Place3(THREE, box, qs, why) {
+  [VIOLATION] retired-names: index.html:3780  const r2 = amp6PlaceV2(THREE, box, qs, why, { quiet: true });
+  [VIOLATION] retired-names: index.html:3788  try { r1 = amp6PlaceV1(THREE, box, qs); p1 = window.__ampPlace || {}; }
+  [VIOLATION] retired-names: index.html:3795  const r = amp6PlaceV2(THREE, box, qs, why, { quiet: true,
+  [VIOLATION] touch-detect: index.html:3865  try { touch = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches); } catch (_) { touch = false; }
+  [VIOLATION] retired-names: index.html:4026  function amp7PlaceAuto(THREE, box, qs, why) { return amp8Drain(amp7PlaceAutoGen(THREE, box, qs, why)); }   // amp8: sync wrapper
+  [VIOLATION] touch-detect: index.html:4195  try { touch = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches); } catch (_) { touch = false; }
+  [VIOLATION] retired-names: index.html:4418  function amp7AfterIntro() {
+  [VIOLATION] font-check: photo-tv/photo-tv.js:133  const ok = () => { try { return document.fonts.check(spec, NEON_TEXT); } catch (_) { return false; } };
+  [VIOLATION] retired-names: photo-tv/photo-tv.js:536  async function computePlacement(scene, camera, ampMissing, S) {
+  [VIOLATION] viewport-retype: photo-tv/photo-tv.js:782  const D = P.depth || 600, th = Math.tan(c.fov * Math.PI / 360), Hv = 2 * D * th, Wv = Hv * c.aspect, ph = innerWidth < 600 || innerWidth < innerHeight;
+  [VIOLATION] retired-names: photo-tv/photo-tv.js:851  const pl = PANEL ? { T: new THREE.Vector3(0, -9999, 0), yaw: 0, sc: 1, info: { panel: true } } : await computePlacement(scene, camera, !!opts.ampMissing, S);
+  [VIOLATION] viewport-retype: photo-tv/speed-layout.js:20  C = innerWidth < 600 || innerWidth < innerHeight ? (innerHeight < 760 ? SHORT : PHONE) : DESK;
+  [VIOLATION] window-globals: photo-tv/speed-layout.js:37  new name window.__speedLayout: window.__speedLayout = { applied: Date.now(), C };
+  [VIOLATION] window-globals: photos.js:153  new name window.__photosOrder: try { window.__photosOrder = ids.slice(); } catch (_) { /* ignore */ }
+  [VIOLATION] window-globals: vendor/three/build/three.module.min.js:6  new name window.__THREE__: const t="170",e={LEFT:0,MIDDLE:1,RIGHT:2,ROTATE:0,DOLLY:1,PAN:2},n={ROTATE:0,PAN:1,DOLLY_PAN:2,DOLLY_ROTATE:3},i=0,r=1,s=2,a=3,o=0,l=
+  [VIOLATION] window-globals: vendor/three/build/three.module.min.js:6  new name window.__THREE__: const t="170",e={LEFT:0,MIDDLE:1,RIGHT:2,ROTATE:0,DOLLY:1,PAN:2},n={ROTATE:0,PAN:1,DOLLY_PAN:2,DOLLY_ROTATE:3},i=0,r=1,s=2,a=3,o=0,l=
+  [VIOLATION] touch-detect: walk-help.js:16  const mq = window.matchMedia ? matchMedia('(pointer: coarse)') : null;
+  [VIOLATION] touch-detect: walk-help.js:17  const isTouch = () => (mq ? mq.matches : 'ontouchstart' in window);
+  [VIOLATION] retired-names: widgets.js:215  function photosWidget() {
+  [VIOLATION] retired-names: zuniga3d.js:0  retired path zuniga3d.js is back
+  [VIOLATION] retired-names: photos.js:0  retired path photos.js is back
+  [VIOLATION] retired-names: photos/photos.json:0  retired path photos/photos.json is back
+  [VIOLATION] retired-names: photo-tv/speed-layout.js:0  retired path photo-tv/speed-layout.js is back
+  [VIOLATION] retired-names: amp10/:0  retired path amp10/ is back
+  [VIOLATION] retired-names: amp13/assets/fonts/zuniga-mission-v3.typeface.json:0  retired path amp13/assets/fonts/zuniga-mission-v3.typeface.json is back
+  [VIOLATION] models-list: shared/models.js:1  shared/models.js missing or MODELS empty
+  [VIOLATION] model-scan: amp13/amp.js:504  const g = new THREE.ExtrudeGeometry(s, {
+  [VIOLATION] model-scan: amp13/amp.js:590  const g = new THREE.BufferGeometry();
+  [VIOLATION] model-scan: amp13/amp.js:652  add('bezel', new THREE.CylinderGeometry(1, 1, 0.3, 24), H, 0, 0, 0, 0, 0.15);                  // round ring
+  [VIOLATION] model-scan: amp13/amp.js:653  add('bezel', new THREE.CylinderGeometry(0.88, 1, 0.12, 24), H, 0, 0, 0, 0, 0.36);               // chamfer step (knurled look)
+  [VIOLATION] model-scan: amp13/amp.js:654  add('nut', new THREE.CylinderGeometry(0.6, 0.6, 0.34, 6), H, 0, 0, 0, 0, 0.59);                  // hex nut
+  [VIOLATION] model-scan: amp13/amp.js:656  const lev = new THREE.CylinderGeometry(0.11, 0.2, L, 10);                                         // tapered: thin at the tip
+  [VIOLATION] model-scan: amp13/amp.js:662  const ball = new THREE.SphereGeometry(0.26, 12, 8); ball.translate(tip.x, tip.y, tip.z);
+  [VIOLATION] model-scan: amp13/amp.js:672  const geo = new THREE.BufferGeometry();
+  [VIOLATION] model-scan: amp13/amp.js:693  return new THREE.ExtrudeGeometry(s, {
+  [VIOLATION] model-scan: amp13/amp.js:708  const g = new THREE.ShapeGeometry(s, 4);
+  [VIOLATION] model-scan: amp13/amp.js:726  const g = new THREE.LatheGeometry(profile, 48);
+  [VIOLATION] model-scan: amp13/amp.js:827  const g = new THREE.BufferGeometry();
+  [VIOLATION] model-scan: amp13/amp.js:842  const ext = new THREE.ExtrudeGeometry(knobHeadShape(), {
+  [VIOLATION] model-scan: amp13/amp.js:878  const g = new THREE.BufferGeometry();
+  [VIOLATION] model-scan: amp13/amp.js:922  const g = new THREE.BufferGeometry();
+  [VIOLATION] model-scan: amp13/amp.js:963  const bezelGeo = new THREE.LatheGeometry([
+  [VIOLATION] model-scan: amp13/amp.js:970  const bezel = new THREE.Mesh(bezelGeo, new THREE.MeshStandardMaterial({
+  [VIOLATION] model-scan: amp13/amp.js:977  const jewelGeo = new THREE.LatheGeometry([
+  [VIOLATION] model-scan: amp13/amp.js:993  const jewel = new THREE.Mesh(jewelGeo, jewelMat);
+  [VIOLATION] model-scan: amp13/amp.js:1002  const core = new THREE.Mesh(new THREE.SphereGeometry(R * 0.38, 10, 6), coreMat);
+  [VIOLATION] model-scan: amp13/amp.js:1029  const halo = new THREE.Mesh(new THREE.PlaneGeometry(size, size), haloMat);
+  [VIOLATION] model-scan: amp13/amp.js:1090  const geometry = bag.own(new THREE.BufferGeometry());
+  [VIOLATION] model-scan: amp13/amp.js:1096  const mesh = new THREE.Mesh(geometry, material);
+  [VIOLATION] model-scan: amp13/amp.js:1128  const m = new THREE.Mesh(geometry, material);
+  [VIOLATION] model-scan: amp13/amp.js:1138  const geometry = new THREE.BoxGeometry(w, h, d);
+  [VIOLATION] model-scan: amp13/amp.js:1148  const geometry = new THREE.ExtrudeGeometry(
+  [VIOLATION] model-scan: amp13/amp.js:1164  cached(`plane:${w}:${h}`, () => new THREE.PlaneGeometry(w, h)),
+  [VIOLATION] model-scan: amp13/amp.js:1172  const geometry = new THREE.CylinderGeometry(radius, radius, depth, segments);
+  [VIOLATION] model-scan: amp13/amp.js:1190  new THREE.TorusGeometry(radius * 0.78, 0.025, 5, 16));
+  [VIOLATION] model-scan: amp13/amp.js:1203  return mesh(parent, new THREE.TubeGeometry(
+  [VIOLATION] model-scan: amp13/amp.js:1239  const grilleGeo = bag.own(new THREE.PlaneGeometry(grilleW, grilleH));
+  [VIOLATION] model-scan: amp13/amp.js:1312  const gemGeo = cached('gem', () => new THREE.SphereGeometry(0.13, 12, 8));
+  [VIOLATION] model-scan: amp13/amp.js:1407  const handleGeo = bag.own(new THREE.BufferGeometry());
+  [VIOLATION] model-scan: amp13/amp.js:1508  const g = new THREE.SphereGeometry(0.085, 10, 4, 0, Math.PI * 2, 0, Math.PI / 2);
+  [VIOLATION] model-scan: amp13/amp.js:1578  const bezelGeo = bag.own(new THREE.ExtrudeGeometry(bezelShape, {
+  [VIOLATION] model-scan: amp13/amp.js:1660  const rearGeo = bag.own(new THREE.ExtrudeGeometry(rearShape, {
+  [VIOLATION] model-scan: amp13/amp.js:1681  const rimGeo = physicalUV(new THREE.ExtrudeGeometry(rimShape, {
+  [VIOLATION] model-scan: amp13/amp.js:1694  const speakerGeo = bag.own(new THREE.CircleGeometry(5.55, 48));
+  [VIOLATION] model-scan: amp13/amp.js:1700  const magnetGeo = bag.own(new THREE.CircleGeometry(3.5, 40));
+  [VIOLATION] model-scan: amp13/amp.js:1820  new THREE.BoxGeometry(W + 0.6, H + HANDLE_LIFT + FOOT_H + 0.3, D + 0.6),
+  [allowlisted #1] model-scan: amp13/index.html:101  const floor = new THREE.Mesh(
+  [allowlisted #1] model-scan: amp13/index.html:102  new THREE.CircleGeometry(90, 48),
+  [VIOLATION] model-scan: index.html:160  const panelGeo = new THREE.PlaneGeometry(1, 1);
+  [VIOLATION] model-scan: index.html:166  const p = new THREE.Mesh(panelGeo, m);
+  [VIOLATION] model-scan: index.html:188  const dome = new THREE.SphereGeometry(30, 32, 16);
+  [VIOLATION] model-scan: index.html:197  envScene.add(new THREE.Mesh(dome, new THREE.MeshBasicMaterial({
+  [VIOLATION] model-scan: index.html:291  const floor = new THREE.Mesh(new THREE.CircleGeometry(FR, 72), floorMat);
+  [VIOLATION] model-scan: index.html:296  const catcher = new THREE.Mesh(new THREE.PlaneGeometry(R * 6, R * 6),
+  [VIOLATION] model-scan: index.html:556  const geo = new THREE.BufferGeometry();
+  [VIOLATION] model-scan: index.html:567  const add = (geo, mat, x = 0, y = 0, z = 0, parent = group) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = t
+  [VIOLATION] model-scan: index.html:569  const collider = (geo, x = 0, y = 0, z = 0, parent = group) => { const m = new THREE.Mesh(geo, colMat); m.position.set(x, y, z); m.visible = false; parent.add(m
+  [VIOLATION] model-scan: index.html:571  const cylZ = (rt, rb, h, seg = 20) => { const g = new THREE.CylinderGeometry(rt, rb, h, seg); g.rotateX(Math.PI / 2); return g; };
+  [VIOLATION] model-scan: index.html:600  collider(flat(new THREE.ShapeGeometry(bd_shape(outline))), 0, 0, 0);
+  [VIOLATION] model-scan: index.html:624  const screwHead = new THREE.SphereGeometry(.07, 14, 7, 0, Math.PI * 2, 0, Math.PI / 2); screwHead.scale(1, .45, 1);
+  [VIOLATION] model-scan: index.html:625  const screwSlot = new THREE.BoxGeometry(.1, .012, .016);
+  [VIOLATION] model-scan: index.html:641  collider(flat(new THREE.ShapeGeometry(bd_shape(guardPts))), 0, .06, 0);
+  [VIOLATION] model-scan: index.html:650  const c = new THREE.Mesh(new THREE.BoxGeometry(w, .28, h), colMat); c.position.set(0, -.14, 0); c.visible = false; g.add(c); colliders.push(c);
+  [VIOLATION] model-scan: index.html:661  const barrel = new THREE.CapsuleGeometry(.17, .6, 6, 18); barrel.rotateX(Math.PI / 2);
+  [VIOLATION] model-scan: index.html:662  const riser = new THREE.BoxGeometry(.26, .2, .5), shaft = cylZ(.03, .03, 1, 8), headFront = cylZ(.055, .055, .06, 12);
+  [VIOLATION] model-scan: index.html:674  collider(new THREE.BoxGeometry(3.2, .12, 1.5), 0, .06, 0);
+  [VIOLATION] model-scan: index.html:675  collider(new THREE.BoxGeometry(3.0, .35, .3), 0, .295, .6);
+  [VIOLATION] model-scan: index.html:676  collider(new THREE.BoxGeometry(2.6, .5, 1.0), 0, .37, -.15);                 // saddle crowns: top at Y = .62
+  [VIOLATION] model-scan: index.html:697  const knobLathe = new THREE.LatheGeometry([[.372, 0], [.372, .05], [.36, .3], [.345, .315], [.33, .345], [.325, .37], [.322, .52], [.31, .575], [.29, .6], [0, .
+  [VIOLATION] model-scan: index.html:698  const knobSkirt = new THREE.CylinderGeometry(.362, .378, .3, 48, 1, true);
+  [VIOLATION] model-scan: index.html:699  const knobDisc = flat(new THREE.CircleGeometry(.29, 48));
+  [VIOLATION] model-scan: index.html:700  const knobCol = new THREE.CylinderGeometry(.38, .38, .6, 12);
+  [VIOLATION] model-scan: index.html:706  const c = new THREE.Mesh(knobCol, colMat); c.position.y = .3; c.visible = false; g.add(c); colliders.push(c);
+  [VIOLATION] model-scan: index.html:714  add(new THREE.CylinderGeometry(.21, .21, .02, 24), mSatin, 0, .01, 0, g);
+  [VIOLATION] model-scan: index.html:715  add(new THREE.CylinderGeometry(.17, .18, .07, 24), mChrome, 0, .055, 0, g);
+  [VIOLATION] model-scan: index.html:716  add(new THREE.SphereGeometry(.07, 16, 10), mChrome, 0, .09, 0, g);
+  [VIOLATION] model-scan: index.html:718  add(new THREE.CylinderGeometry(.03, .036, .32, 10), mChrome, 0, .16, 0, lev);
+  [VIOLATION] model-scan: index.html:719  add(new THREE.CapsuleGeometry(.055, .1, 4, 12), mBlackGloss, 0, .36, 0, lev);
+  [VIOLATION] model-scan: index.html:720  const c = new THREE.Mesh(new THREE.CylinderGeometry(.2, .2, .45, 10), colMat); c.position.y = .22; c.visible = false; g.add(c); colliders.push(c);
+  [VIOLATION] model-scan: index.html:734  const lg = new THREE.LatheGeometry(prof, 28); lg.rotateX(Math.PI / 2); add(lg, mChrome, 0, 0, .025, o);
+  [VIOLATION] model-scan: index.html:735  const sl = new THREE.BoxGeometry(.13, .02, .02); [0, Math.PI / 2].forEach(r => { const m = add(sl, mBlack, 0, 0, .4, o); m.rotation.z = r; m.castShadow = false;
+  [VIOLATION] model-scan: index.html:760  add(new THREE.CylinderGeometry(.375, .375, .04, 28), mBlackGloss, JACK_X, -BD_T - .018, JACK_Z);                                   // jack barrel face (black, s
+  [VIOLATION] model-scan: index.html:761  add(new THREE.CylinderGeometry(.29, .29, .012, 24), mBlack, JACK_X, -BD_T - .044, JACK_Z);                                          // flat matte nut ring
+  [VIOLATION] model-scan: index.html:762  add(new THREE.CylinderGeometry(.13, .13, .012, 16), new THREE.MeshStandardMaterial({ color: 0x000000, roughness: .95 }), JACK_X, -BD_T - .056, JACK_Z);   // dar
+  [VIOLATION] model-scan: index.html:776  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribut
+  [VIOLATION] model-scan: index.html:867  const g = new THREE.BufferGeometry();
+  [VIOLATION] model-scan: index.html:891  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), cmat);
+  [VIOLATION] model-scan: index.html:896  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 16), cmat);
+  [VIOLATION] model-scan: index.html:903  const screwGeo = new THREE.SphereGeometry(0.065, M ? 12 : 20, M ? 6 : 10, 0, Math.PI * 2, 0, Math.PI / 2);
+  [VIOLATION] model-scan: index.html:904  const slotGeo = new THREE.BoxGeometry(0.085, 0.02, 0.014);
+  [VIOLATION] model-scan: index.html:907  const dome = vis(new THREE.Mesh(screwGeo, chrome)); dome.scale.set(1, 0.58, 1); g.add(dome);
+  [VIOLATION] model-scan: index.html:908  const s1 = new THREE.Mesh(slotGeo, dark); s1.position.y = 0.031; g.add(s1);
+  [VIOLATION] model-scan: index.html:909  const s2 = new THREE.Mesh(slotGeo, dark); s2.position.y = 0.031; s2.rotation.y = Math.PI / 2; g.add(s2);
+  [VIOLATION] model-scan: index.html:920  const cover = vis(new THREE.Mesh(geo, [satin, chrome, chrome]));
+  [VIOLATION] model-scan: index.html:938  const plate = vis(new THREE.Mesh(plateGeo, chrome)); plate.position.set(0, PLATE_T, PZ); bridge.add(plate);
+  [VIOLATION] model-scan: index.html:943  const b = vis(new THREE.Mesh(bg, chrome)); b.position.set(sx * 1.395, BLK_T, PZ); bridge.add(b);
+  [VIOLATION] model-scan: index.html:947  const floor = new THREE.Mesh(new THREE.BoxGeometry(2.46, 0.004, 1.26), floorMat); floor.position.set(0, PLATE_T + 0.002, PZ); floor.receiveShadow = true; bridge
+  [VIOLATION] model-scan: index.html:979  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  [VIOLATION] model-scan: index.html:989  sg.add(vis(new THREE.Mesh(saddleGeo, sadChrome)));
+  [VIOLATION] model-scan: index.html:995  const rim = new THREE.Mesh(new THREE.RingGeometry(hr, hr * 1.25, 24), rimMat), hole = new THREE.Mesh(new THREE.CircleGeometry(hr, 24), holeMat);
+  [VIOLATION] model-scan: index.html:1025  const skirtGeo = new THREE.LatheGeometry(skirtP, kSeg), bodyGeo = new THREE.LatheGeometry(bodyP, kSeg), topGeo = new THREE.LatheGeometry(topP, kSeg);
+  [VIOLATION] model-scan: index.html:1033  g.add(vis(new THREE.Mesh(skirtGeo, kSkirtMat)));
+  [VIOLATION] model-scan: index.html:1034  g.add(vis(new THREE.Mesh(bodyGeo, kBodyMat)));
+  [VIOLATION] model-scan: index.html:1035  g.add(vis(new THREE.Mesh(topGeo, new THREE.MeshPhysicalMaterial({ color: kCol, map: capTex, roughness: 0.5, clearcoat: 0.2, clearcoatRoughness: 0.35, specularIn
+  [VIOLATION] model-scan: index.html:1056  const slot = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.03, 0.70), dark); slot.position.y = GUARD + 0.004; sel.add(slot);
+  [VIOLATION] model-scan: index.html:1057  const selPlate = vis(new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.01, 0.62), selChrome)); selPlate.position.y = GUARD + 0.016; sel.add(selPlate);
+  [VIOLATION] model-scan: index.html:1061  const blade = vis(new THREE.Mesh(new THREE.BoxGeometry(0.06, LEV, 0.022), selChrome)); blade.position.y = LEV / 2; lever.add(blade);
+  [VIOLATION] model-scan: index.html:1062  const collar = vis(new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.045, 0.05, M ? 12 : 20), selChrome)); collar.position.y = 0.035; lever.add(collar);
+  [VIOLATION] model-scan: index.html:1063  const tipGeo = new THREE.LatheGeometry([[0.0, 0], [0.05, 0.0], [0.056, 0.03], [0.068, 0.14], [0.086, 0.28], [0.096, 0.35], [0.094, 0.39], [0.08, 0.43], [0.05, 0
+  [VIOLATION] model-scan: index.html:1065  const tip = vis(new THREE.Mesh(tipGeo, selBlack)); tip.position.y = LEV - 0.1; lever.add(tip);
+  [VIOLATION] model-scan: index.html:1099  const g = new THREE.ExtrudeGeometry(sh, { depth: y1 - y0, bevelEnabled: false, steps: 1 });
+  [VIOLATION] model-scan: index.html:1116  const out = new THREE.BufferGeometry();
+  [VIOLATION] model-scan: index.html:1125  const m = new THREE.Mesh(geo, mat); (parent || group).add(m); return m;
+  [VIOLATION] model-scan: index.html:1184  const fretGeo = new THREE.CylinderGeometry(0.045, 0.045, 1, Q.mobile ? 8 : 12, 1);
+  [VIOLATION] model-scan: index.html:1195  const dotGeo = new THREE.CylinderGeometry(0.11, 0.11, 0.02, 20);
+  [VIOLATION] model-scan: index.html:1196  const sideDotGeo = new THREE.SphereGeometry(0.035, 10, 8);
+  [VIOLATION] model-scan: index.html:1210  const nut = nk_mesh(new THREE.BoxGeometry(1.72, 0.34, 0.19), nutMat);
+  [VIOLATION] model-scan: index.html:1212  const slotGeo = new THREE.BoxGeometry(0.03, 0.02, 0.2);
+  [VIOLATION] model-scan: index.html:1274  const g = new THREE.BufferGeometry();
+  [VIOLATION] model-scan: index.html:1299  const g = new THREE.BufferGeometry();
+  [VIOLATION] model-scan: index.html:1331  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribut
+  [VIOLATION] model-scan: index.html:1344  const backCap = new THREE.ShapeGeometry(capShape);
+  [VIOLATION] model-scan: index.html:1351  const faceCap = new THREE.ShapeGeometry(headShape);
+  [VIOLATION] model-scan: index.html:1365  const tg = new THREE.ExtrudeGeometry(new THREE.Shape(pts), { depth: 0.025, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.02, bevelSegments: 3, curveSe
+  [VIOLATION] model-scan: index.html:1371  const sh = new THREE.SphereGeometry(0.06, 14, 7, 0, PI * 2, 0, PI / 2); sh.scale(1, 0.45, 1);
+  [VIOLATION] model-scan: index.html:1375  for (const r of [0, PI / 2]) { const sl = nk_mesh(new THREE.BoxGeometry(0.08, 0.012, 0.014), slotMat); sl.position.copy(p0).addScaledVector(HN, 0.022); sl.quate
+  [VIOLATION] model-scan: index.html:1381  const unitCyl = new THREE.CylinderGeometry(1, 1, 1, Q.mobile ? 6 : 8, 1);
+  [VIOLATION] model-scan: index.html:1385  const m = new THREE.Mesh(unitCyl, mat);
+  [VIOLATION] model-scan: index.html:1421  const fbCol = new THREE.Mesh(nk_prism(fbInset, 0.33, 0.35), colliderMat); fbCol.visible = false; group.add(fbCol); colliders.push(fbCol);
+  [VIOLATION] model-scan: index.html:1423  const gapCol = new THREE.Mesh(new THREE.BoxGeometry(1.64, 0.02, 0.24), colliderMat); gapCol.position.set(0, 0.34, NUT_Z + 0.04 - 0.12); gapCol.visible = false; 
+  [VIOLATION] model-scan: index.html:1424  const nutCol = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.02, 0.19), colliderMat); nutCol.position.set(0, 0.41, nutZ); nutCol.visible = false; group.add(nutCo
+  [VIOLATION] model-scan: index.html:1425  const headCol = new THREE.Mesh(faceCap.clone(), colliderMat); headCol.visible = false; group.add(headCol); colliders.push(headCol);
+  [VIOLATION] model-scan: index.html:1428  const pc = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 1.6, 12), colliderMat);
+  [VIOLATION] model-scan: index.html:1532  const m = new THREE.Mesh(geo, mat);
+  [VIOLATION] model-scan: index.html:1644  const washerGeo = new THREE.CylinderGeometry(0.25, 0.255, 0.035, 32);   // Nov 13: real washer ~0.5 dia
+  [VIOLATION] model-scan: index.html:1645  const nutGeo = new THREE.CylinderGeometry(0.205, 0.205, 0.12, 6);
+  [VIOLATION] model-scan: index.html:1646  const postGeo = new THREE.CylinderGeometry(0.12, 0.12, 0.45, 20);
+  [VIOLATION] model-scan: index.html:1647  const tipGeo = new THREE.CylinderGeometry(0.095, 0.12, 0.03, 20);
+  [VIOLATION] model-scan: index.html:1648  const holeGeo = new THREE.CylinderGeometry(0.03, 0.03, 0.26, 10);
+  [VIOLATION] model-scan: index.html:1649  const wrapThin = new THREE.TorusGeometry(0.128, 0.011, 7, 28);
+  [VIOLATION] model-scan: index.html:1650  const wrapThick = new THREE.TorusGeometry(0.133, 0.018, 7, 28);
+  [VIOLATION] model-scan: index.html:1651  const housingGeo = new THREE.ExtrudeGeometry(tn_roundRect(0.62, 0.75, 0.17), {
+  [VIOLATION] model-scan: index.html:1653  const housCylGeo = new THREE.CylinderGeometry(0.285, 0.285, 0.40, 40);   // v4: sheet SIDE 0.45" incl. cap
+  [VIOLATION] model-scan: index.html:1655  const noseGeo = new THREE.CylinderGeometry(0.08, 0.16, 0.42, 40, 1, false);   // v4: slimmer so it stays inside the shorter barrel (it was poking through the Ta
+  [VIOLATION] model-scan: index.html:1656  const capGeo = new THREE.CylinderGeometry(0.275, 0.265, 0.045, 36);
+  [VIOLATION] model-scan: index.html:1657  const capFaceGeo = new THREE.CircleGeometry(0.262, 36);
+  [VIOLATION] model-scan: index.html:1658  const collarGeo = new THREE.CylinderGeometry(0.1, 0.1, 0.09, 18);
+  [VIOLATION] model-scan: index.html:1659  const shaftGeo = new THREE.CylinderGeometry(0.07, 0.07, 1, 14);
+  [VIOLATION] model-scan: index.html:1660  const paddleGeo = new THREE.ExtrudeGeometry(tn_paddleShape(), {
+  [VIOLATION] model-scan: index.html:1663  const screwGeo = new THREE.CylinderGeometry(0.045, 0.045, 0.03, 12);
+  [VIOLATION] model-scan: index.html:1728  const bodyGeo = new THREE.ExtrudeGeometry(bodyShape, {
+  [VIOLATION] model-scan: index.html:1733  tn_mesh(new THREE.BoxGeometry(0.72, 0.27, 0.72), blackMat, C, 0, -0.60 - 0.135, -0.04);
+  [VIOLATION] model-scan: index.html:1734  const disp = tn_mesh(new THREE.PlaneGeometry(0.67, 0.67), dispMat, C, 0, -0.60 - 0.27 - 0.002, -0.04, true);
+  [VIOLATION] model-scan: index.html:1738  tn_mesh(new THREE.BoxGeometry(0.16, 0.72, 0.42), blackMat, C, jx - 0.075, -0.22, 0);   // v4: slimmer jaw hugging the edge
+  [VIOLATION] model-scan: index.html:1739  tn_mesh(new THREE.BoxGeometry(0.34, 0.09, 0.42), blackMat, C, jx + 0.02, 0.095, 0);
+  [VIOLATION] model-scan: index.html:1740  tn_mesh(new THREE.BoxGeometry(0.24, 0.04, 0.36), rubberMat, C, jx + 0.08, 0.025, 0, true);
+  [VIOLATION] model-scan: index.html:1741  const hinge = tn_mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.46, 16), blackMat, C, jx - 0.15, -0.64, 0);
+  [VIOLATION] model-scan: index.html:1744  tn_mesh(new THREE.SphereGeometry(0.06, 12, 10), chromeDark, C, jx - 0.15, -0.64, 0.27, true);
+  [VIOLATION] model-scan: index.html:1900  const mesh = new THREE.Mesh(geo, mat);
+  [VIOLATION] model-scan: index.html:1935  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), smat);
+  [VIOLATION] model-scan: index.html:1952  const veil = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), veilMat);
+  [VIOLATION] model-scan: index.html:1973  const sub = new THREE.Mesh(sgeo, mat);
+  [VIOLATION] model-scan: index.html:1988  const sh = new THREE.Mesh(sgeo, shadowMat);
+  [VIOLATION] model-scan: index.html:2861  { const bc0 = BODY.colliders[0], bk = new THREE.Mesh(bc0.geometry, bc0.material); bk.position.set(0, -1.75, 0); bk.visible = false; BODY.group.add(bk); bk.updat
+  [VIOLATION] model-scan: index.html:3391  if (BOOT.word) { wm = new THREE.Mesh(BOOT.word.geometry, BOOT.word.material.clone()); wm.material.transparent = false; wm.material.opacity = 1; wm.visible = fal
+  [VIOLATION] model-scan: photo-tv/photo-tv.js:127  const g = new THREE.ShapeGeometry(rrShape(w / 2, h / 2, h * 0.1), 6), p = g.attributes.position, uv = g.attributes.uv;
+  [VIOLATION] model-scan: photo-tv/photo-tv.js:223  const g = new THREE.CylinderGeometry(0.015, 0.0055, len, 8, 1);
+  [VIOLATION] model-scan: photo-tv/photo-tv.js:226  const s = new THREE.SphereGeometry(0.014, 8, 6); s.translate(b.x, b.y, b.z);
+  [VIOLATION] model-scan: photo-tv/photo-tv.js:261  const g = new THREE.ShapeGeometry(sh, 10);
+  [VIOLATION] model-scan: photo-tv/photo-tv.js:269  const mesh = new THREE.Mesh(g, m); mesh.name = name; mesh.renderOrder = -0.9; mesh.raycast = () => {}; grp.add(mesh); return mesh;
+  [VIOLATION] model-scan: photo-tv/photo-tv.js:301  const add = (geo, mat, x, y, z, parent = root) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); parent.add(m); meshes.push(m); return m; };
+  [VIOLATION] model-scan: photo-tv/photo-tv.js:302  const ext = (shape, o) => new THREE.ExtrudeGeometry(shape, Object.assign({ steps: 1, curveSegments: 6, bevelEnabled: true }, o));
+  [VIOLATION] model-scan: photo-tv/photo-tv.js:317  add(new THREE.ShapeGeometry(new THREE.Shape(pp)), panelM, 0, 0, PFZ + 0.002, ped);
+  [VIOLATION] model-scan: photo-tv/photo-tv.js:319  add(new THREE.TubeGeometry(trimC, 110, 0.0035, 4, true), brass, 0, 0, PFZ + 0.004, ped);
+  [VIOLATION] model-scan: photo-tv/photo-tv.js:322  add(new THREE.ShapeGeometry(gShape), grilleM, 0, 0.145, PFZ + 0.004, ped);
+  [VIOLATION] model-scan: photo-tv/photo-tv.js:323  { const pts = gShape.getPoints(8).map(p => new THREE.Vector3(p.x, p.y, 0)); add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 48, 0.004, 4, true
+  [VIOLATION] model-scan: photo-tv/photo-tv.js:325  const kg = new THREE.CylinderGeometry(0.03, 0.033, 0.03, 18); kg.rotateX(Math.PI / 2);
+  [VIOLATION] model-scan: photo-tv/photo-tv.js:326  const kr = new THREE.CylinderGeometry(0.038, 0.038, 0.006, 18); kr.rotateX(Math.PI / 2);
+  [VIOLATION] model-scan: photo-tv/photo-tv.js:327  const bt = new THREE.CylinderGeometry(0.014, 0.015, 0.014, 12); bt.rotateX(Math.PI / 2);
+  [VIOLATION] model-scan: photo-tv/photo-tv.js:328  const tickG = []; for (let i = 0; i < 5; i++) { const a = (-0.95 + i * 0.475), t = new THREE.BoxGeometry(0.004, 0.011, 0.003); t.translate(0, 0.056, 0); t.rotat
+  [VIOLATION] model-scan: photo-tv/photo-tv.js:335  const mark = new THREE.Mesh(new THREE.BoxGeometry(0.004, 0.02, 0.004), panelM); mark.position.set(0, 0.016, 0.0165); mark.rotation.z = sx * 0.5; k.add(mark);
+  [VIOLATION] model-scan: photo-tv/photo-tv.js:343  const tb = new THREE.TorusGeometry(1, 0.0035, 4, 40); tb.scale(PLW - 0.004, PLH - 0.004, 1); tb.translate(0, 0, 0.1245); add(tb, brass, 0, SIGN.y, 0, ped);
+  [VIOLATION] model-scan: photo-tv/photo-tv.js:344  const hg = []; for (const sx of [-1, 1]) { const c = new THREE.CylinderGeometry(0.007, 0.007, 0.05, 8); c.translate(sx * PLW * 0.62, SIGN.y + PLH + 0.012, 0.02)
+  [VIOLATION] model-scan: photo-tv/photo-tv.js:352  const coreMesh = add(new THREE.PlaneGeometry(SIGN.w, ph), letterM, 0, SIGN.y, STAND ? PFZ + 0.0085 : 0.1278, ped); coreMesh.renderOrder = 7; coreMesh.name = 'si
+  [VIOLATION] model-scan: photo-tv/photo-tv.js:355  const glowMesh = tex.signGlow ? add(new THREE.PlaneGeometry(SIGN.w, ph), neonGlowM, 0, SIGN.y, STAND ? PFZ + 0.0095 : 0.129, ped) : null;
+  [VIOLATION] model-scan: photo-tv/photo-tv.js:365  if (STAND && !BOXY) add(new THREE.LatheGeometry(neckPts, 20), brass, 0, NECK_Y, 0);
+  [VIOLATION] model-scan: photo-tv/photo-tv.js:376  add(new THREE.ShapeGeometry(rrShape(0.29 * HS, 0.198 * HS, 0.1 * HS)), panelM, 0, sy, CAB.fz + 0.001);   // dark well behind the glass corners
+  [VIOLATION] model-scan: photo-tv/photo-tv.js:378  add(new THREE.ShapeGeometry(ns), panelM, 0, CAB.neonY, CAB.fz + 0.002);
+  [VIOLATION] model-scan: photo-tv/photo-tv.js:379  { const pts = ns.getPoints(8).map(p => new THREE.Vector3(p.x, p.y, 0)); add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 64, 0.0035, 4, true), 
+  [VIOLATION] model-scan: photo-tv/photo-tv.js:385  const sg = new THREE.PlaneGeometry(SCR_W, SCR_H, 18, 12);
+  [VIOLATION] model-scan: photo-tv/photo-tv.js:394  { const v = []; for (let i = 0; i < 5; i++) { const b = new THREE.BoxGeometry(0.007, 0.004, 0.034); b.translate(-0.30 + i * 0.016, 0.2405, 0.03); v.push(b); } a
+  [VIOLATION] model-scan: photo-tv/photo-tv.js:396  const pvG = new THREE.CylinderGeometry(0.03, 0.03, 0.045, 18); pvG.rotateZ(Math.PI / 2);
+  [VIOLATION] model-scan: photo-tv/photo-tv.js:397  const capG = new THREE.CylinderGeometry(0.02, 0.02, 0.012, 14); capG.rotateZ(Math.PI / 2);
+  [VIOLATION] model-scan: photo-tv/photo-tv.js:401  if (STAND && !BOXY) add(new THREE.TubeGeometry(c, 24, 0.0075, 6, false), brass, 0, 0, 0, head);
+  [VIOLATION] model-scan: photo-tv/photo-tv.js:420  const mkS = (x, w, y0, y1, a) => { const g = new THREE.PlaneGeometry(w, y1 - y0, 1, 4), p = g.attributes.position, c = new Float32Array(p.count * 3);
+  [VIOLATION] model-scan: photo-tv/photo-tv.js:429  const cyl = (r0, r1, h, y, seg = 14) => { const g = new THREE.CylinderGeometry(r0, r1, h, seg, 1); g.translate(0, y, 0); return g; };
+  [VIOLATION] model-scan: photo-tv/photo-tv.js:430  const box = (w, h, d, x, y, z) => { const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y, z); return g; };
+  [VIOLATION] model-scan: photo-tv/photo-tv.js:438  const g = new THREE.LatheGeometry(pts, 16), pos = g.attributes.position, col = new Float32Array(pos.count * 3);
+  [VIOLATION] model-scan: photo-tv/photo-tv.js:453  getter: (() => { const d = new THREE.SphereGeometry(r * 0.72, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2); d.scale(1, 0.6, 1); d.translate(0, h * 0.88, 0); return me
+  [VIOLATION] model-scan: photo-tv/photo-tv.js:479  const bg = []; for (const x of [-0.215, -0.128, -0.043, 0.043, 0.128, 0.215]) { const s = new THREE.SphereGeometry(0.0042, 6, 4); s.translate(x, topY - 0.006, 0
+  [VIOLATION] model-scan: photo-tv/photo-tv.js:742  const glow = new THREE.Mesh(new THREE.PlaneGeometry(SCR_W * 1.3, SCR_H * 1.42), panelGlowM); glow.renderOrder = -1.5; glow.position.z = -0.01; panel.add(glow);
+  [VIOLATION] model-scan: zuniga3d.js:55  const mesh = new THREE.Mesh(geo, mat);
+  [VIOLATION] model-scan: zuniga3d.js:89  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), smat);
+  [VIOLATION] model-scan: zuniga3d.js:106  const veil = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), veilMat);
+  [VIOLATION] model-scan: zuniga3d.js:127  const sub = new THREE.Mesh(sgeo, mat);
+  [VIOLATION] model-scan: zuniga3d.js:142  const sh = new THREE.Mesh(sgeo, shadowMat);
+FAIL t640u-module-boundaries
+(361 ms)
