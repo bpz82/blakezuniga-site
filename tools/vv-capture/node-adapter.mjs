@@ -37,6 +37,21 @@ export function makeSameAlbum(model, index) {
     return false;
   };
 }
+/** THE one scoring function (t976u): synthetic evaluate() and tools/vv-capture/real-eval.mjs both call it. Greedy one-to-one match of predicted sleeves to ground-truth
+ * sleeves by quad IoU >= iouMin (best pairs first); a ground-truth sleeve with no match counts as missed. Returns {falseSleeves, rows}, rows = one per scored GT sleeve
+ * {gi, g, want (index id or undefined), s (matched predicted sleeve or null), ids, ok1 (top-1 is the same album), ok5}. Sleeves flagged g.unsure are left out of rows. */
+export function scorePhoto(out, gtSleeves, { targets, sameAlbum, iouMin = 0.4 }) {
+  const pairs = []; gtSleeves.forEach((g, gi) => out.sleeves.forEach((s, si) => { const iou = quadIoU(s.quad, g.quad, 4); if (iou >= iouMin) pairs.push({ gi, si, iou }); }));
+  pairs.sort((a, b) => b.iou - a.iou); const gUsed = new Set(), sUsed = new Set(), match = new Map();
+  for (const q of pairs) if (!gUsed.has(q.gi) && !sUsed.has(q.si)) { gUsed.add(q.gi); sUsed.add(q.si); match.set(q.gi, q.si); }
+  const rows = [];
+  gtSleeves.forEach((g, gi) => {
+    if (g.unsure) return;
+    const want = targets[g.recordId], si = match.get(gi), s = si === undefined ? null : out.sleeves[si], ids = s ? s.candidates.map((c) => c.id) : [];
+    rows.push({ gi, g, want, s, ids, ok1: !!(s && want && sameAlbum(ids[0], want)), ok5: !!(s && want && ids.some((x) => sameAlbum(x, want))) });
+  });
+  return { falseSleeves: out.sleeves.length - sUsed.size, rows };
+}
 export function loadManifest() { return JSON.parse(readFileSync(join(CACHE, 'synthetic/manifest.json'), 'utf8')); }
 
 /** Run the recognizer over a split of the INTERIM SYNTHETIC set and score it. Missed sleeves count as wrong. */
@@ -49,21 +64,17 @@ export async function evaluate({ split, model, limit = Infinity, config = {}, fi
     const img = await loadRgba(join(CACHE, 'synthetic', p.file)), t0 = Date.now(), c0 = process.cpuUsage(), out = await rec.recognize(img); const dt = Date.now() - t0, cu = process.cpuUsage(c0);
     M.times.push(dt); M.cpuMs.push(Math.round((cu.user + cu.system) / 1000));   // process CPU time (all threads incl. native onnxruntime): load-robust box CPU, NOT phone time
     if (out.debug) debugAll.push({ photo: p.file, gt: p.sleeves.map((g) => ({ quad: g.quad, id: targets[g.recordId] })), cands: out.debug }); for (const k of Object.keys(M.stageMs)) M.stageMs[k] += out.timing[k] || 0; M.networkCalls += out.stats.networkCalls; M.predicted += out.sleeves.length;
-    const pairs = []; p.sleeves.forEach((g, gi) => out.sleeves.forEach((s, si) => { const iou = quadIoU(s.quad, g.quad, 4); if (iou >= 0.4) pairs.push({ gi, si, iou }); }));
-    pairs.sort((a, b) => b.iou - a.iou); const gUsed = new Set(), sUsed = new Set(), match = new Map();
-    for (const q of pairs) if (!gUsed.has(q.gi) && !sUsed.has(q.si)) { gUsed.add(q.gi); sUsed.add(q.si); match.set(q.gi, q.si); }
-    M.falseSleeves += out.sleeves.length - sUsed.size;
-    p.sleeves.forEach((g, gi) => {
-      M.sleeves++; const want = targets[g.recordId], si = match.get(gi), s = si === undefined ? null : out.sleeves[si], rr = RECORDS.find((r) => r.id === g.recordId);
+    const sc = scorePhoto(out, p.sleeves, { targets, sameAlbum }); M.falseSleeves += sc.falseSleeves;
+    for (const r of sc.rows) {
+      const { g, want, s, ids, ok1, ok5 } = r, rr = RECORDS.find((x) => x.id === g.recordId); M.sleeves++;
       if (s) M.found++;
-      const ids = s ? s.candidates.map((c) => c.id) : [], ok1 = !!(s && want && sameAlbum(ids[0], want));
       if (want) { M.inIndexSleeves++; if (ok1) M.inIndexTop1++; } else { M.unknownSleeves++; if (s && s.status === 'unknown') M.unknownHandled++; }
-      if (ok1) M.top1++; if (s && want && ids.some((x) => sameAlbum(x, want))) M.top5++;
+      if (ok1) M.top1++; if (ok5) M.top5++;
       if (!ok1) {
         const wi = want ? index.entries.find((e) => e.id === want) : null;
-        M.misses.push({ photo: p.file, recordId: g.recordId, notInIndex: !want, trueAlbum: wi ? wi.artist + ' - ' + wi.album : rr.artist + ' - ' + rr.album + (want ? '' : ' [NOT IN CATALOG INDEX]'), predicted: s ? (s.candidates[0] ? s.candidates[0].artist + ' - ' + s.candidates[0].album : '(unknown sleeve, type-it)') : '(sleeve not found)', score: s?.candidates[0]?.score ?? null, status: s ? s.status : 'missed', visible: g.visible, inTop5: !!(s && want && ids.some((x) => sameAlbum(x, want))) });
+        M.misses.push({ photo: p.file, recordId: g.recordId, notInIndex: !want, trueAlbum: wi ? wi.artist + ' - ' + wi.album : rr.artist + ' - ' + rr.album + (want ? '' : ' [NOT IN CATALOG INDEX]'), predicted: s ? (s.candidates[0] ? s.candidates[0].artist + ' - ' + s.candidates[0].album : '(unknown sleeve, type-it)') : '(sleeve not found)', score: s?.candidates[0]?.score ?? null, status: s ? s.status : 'missed', visible: g.visible, inTop5: ok5 });
       }
-    });
+    }
     log(p.file, dt + 'ms', 'sleeves', p.sleeves.length, 'pred', out.sleeves.length);
   }
   const pctOf = (arr) => { const s = [...arr].sort((a, b) => a - b); return (q) => s[Math.min(s.length - 1, Math.floor(q * s.length))]; }, pct = pctOf(M.times), cpct = pctOf(M.cpuMs);
