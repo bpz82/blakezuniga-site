@@ -8,8 +8,9 @@ import { downscaleToMax, orderQuad, polyArea, quadBBox, quadIoU } from './geomet
 export const FINDER_DEFAULTS = Object.freeze({
   maxEdge: 480,            // analysis resolution (long edge)
   maxLines: 70,
-  linkAngle: 0.4,          // edge pixels chain only if their gradient directions agree within ~23 deg
+  linkAngles: Object.freeze([0.2, 0.4]),  // edge pixels chain only if their gradient directions agree within ~11 deg (tight pass) / ~23 deg (loose pass)
   minSegPixels: 10, minSegLength: 12,
+  ransacMinPixels: 24, ransacComps: 30, ransacLines: 4, ransacTrials: 40,   // peel straight runs off non-straight chains
   mergeAngle: 0.06, mergeDist: 2.5, gapFill: 4,   // collinear segments merge into one line (3.4 deg, 2.5 px); gaps up to 4 px are bridged
   minAreaFrac: 0.012, maxAreaFrac: 0.7,
   minAspect: 0.55, maxAspect: 1.8,
@@ -60,10 +61,44 @@ function edgeMap(img, w, h) {
 // Edge-pixel chaining -> straight segments -> merged collinear lines. Replaces a Hough accumulator, whose peak suppression merged the
 // near-parallel edges of stacked sleeves. Each returned line keeps an occupancy prefix-sum along its direction (`pre`), so coverage() can tell
 // an occluded side (partly empty) from a missing one.
-function segmentLines(E, w, h, o) {
+// One edge-pixel set -> a segment {th, rho, c, s, len, mx, my, t0, t1}, or null if it is too short or not straight.
+function segFromPixels(pix, w, o) {
+  let mx = 0, my = 0; for (const i of pix) { mx += i % w; my += (i / w) | 0; } mx /= pix.length; my /= pix.length;
+  let sxx = 0, syy = 0, sxy = 0; for (const i of pix) { const ex = i % w - mx, ey = ((i / w) | 0) - my; sxx += ex * ex; syy += ey * ey; sxy += ex * ey; }
+  const tr = sxx + syy, det = sxx * syy - sxy * sxy, disc = Math.sqrt(Math.max(0, tr * tr / 4 - det)), l1 = tr / 2 + disc, l2 = Math.max(0, tr / 2 - disc);
+  const sd1 = Math.sqrt(l1 / pix.length), sd2 = Math.sqrt(l2 / pix.length), len = sd1 * Math.sqrt(12);   // uniform-length estimate of the extent
+  if (len < o.minSegLength || sd2 > Math.max(1.1, 0.045 * len)) return null;                           // too short or not straight
+  const ang = 0.5 * Math.atan2(2 * sxy, sxx - syy), ux = Math.cos(ang), uy = Math.sin(ang);            // principal axis (line direction)
+  let th = Math.atan2(ux, -uy); if (th < 0) th += Math.PI; if (th >= Math.PI) th -= Math.PI;             // normal angle in [0,pi)
+  const c = Math.cos(th), s = Math.sin(th), rho = mx * c + my * s; let t0 = Infinity, t1 = -Infinity;
+  for (const i of pix) { const t = (i % w - mx) * (-s) + (((i / w) | 0) - my) * c; if (t < t0) t0 = t; if (t > t1) t1 = t; }
+  return { th, rho, c, s, len: t1 - t0, mx, my, tmid: 0, t0, t1 };
+}
+// Determinism note: sampling is seeded (fixed LCG); the trig (atan2/sin/cos/hypot) is the same as the pre-round-2 finder, and exact cross-engine bit-identity of it is not proven (nice-to-fix, tracked in finder-round2 notes).
+// Deterministic RANSAC (fixed LCG, no Math.random: the recognizer must give the same answer twice) that peels up to o.ransacLines straight runs off one non-straight chain.
+function splitStraight(pix, w, o, out) {
+  let seed = (pix.length * 2654435761 + pix[0] * 40503) >>> 0; const rnd = (n) => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed % n; };
+  let rest = pix;
+  for (let it = 0; it < o.ransacLines && rest.length >= o.minSegPixels; it++) {
+    const stride = Math.max(1, Math.floor(rest.length / 250)), sub = []; for (let k = 0; k < rest.length; k += stride) sub.push(rest[k]);
+    let bn = 0, bx = 0, by = 0, bnx = 0, bny = 0;
+    for (let tr = 0; tr < o.ransacTrials; tr++) {
+      const a = sub[rnd(sub.length)], b = sub[rnd(sub.length)], ax = a % w, ay = (a / w) | 0, dx = (b % w) - ax, dy = ((b / w) | 0) - ay, L = Math.hypot(dx, dy); if (L < 8) continue;
+      const nx = -dy / L, ny = dx / L; let n = 0; for (const q of sub) if (Math.abs((q % w - ax) * nx + (((q / w) | 0) - ay) * ny) < 1.1) n++;
+      if (n > bn) { bn = n; bx = ax; by = ay; bnx = nx; bny = ny; }
+    }
+    if (bn * stride < o.minSegPixels) break;
+    const inl = [], oth = []; for (const q of rest) (Math.abs((q % w - bx) * bnx + (((q / w) | 0) - by) * bny) < 1.3 ? inl : oth).push(q);
+    const tp = (q) => (q % w - bx) * bny - (((q / w) | 0) - by) * bnx; inl.sort((p, q) => tp(p) - tp(q));
+    let run = [inl[0]]; const flush = () => { if (run.length >= o.minSegPixels) { const sg = segFromPixels(run, w, o); if (sg) out.push(sg); } };
+    for (let k = 1; k < inl.length; k++) { if (tp(inl[k]) - tp(inl[k - 1]) > o.gapFill + 1) { flush(); run = []; } run.push(inl[k]); }
+    flush(); rest = oth;
+  }
+}
+function chainSegments(E, w, h, o, linkAngle) {
   const N = w * h, parent = new Int32Array(N).fill(-1);
   const find = (a) => { while (parent[a] !== a) { parent[a] = parent[parent[a]]; a = parent[a]; } return a; };
-  const angOK = (i, j) => { let d = Math.abs(E.ang[i] - E.ang[j]) % Math.PI; d = Math.min(d, Math.PI - d); return d < o.linkAngle; };
+  const angOK = (i, j) => { let d = Math.abs(E.ang[i] - E.ang[j]) % Math.PI; d = Math.min(d, Math.PI - d); return d < linkAngle; };
   for (let i = 0; i < N; i++) if (E.keep[i]) parent[i] = i;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const i = y * w + x; if (!E.keep[i]) continue;
@@ -74,20 +109,19 @@ function segmentLines(E, w, h, o) {
   }
   const comps = new Map();
   for (let i = 0; i < N; i++) if (E.keep[i]) { const r = find(i); let c = comps.get(r); if (!c) comps.set(r, c = []); c.push(i); }
-  const segs = [];
-  for (const pix of comps.values()) {
-    if (pix.length < o.minSegPixels) continue;
-    let mx = 0, my = 0; for (const i of pix) { mx += i % w; my += (i / w) | 0; } mx /= pix.length; my /= pix.length;
-    let sxx = 0, syy = 0, sxy = 0; for (const i of pix) { const ex = i % w - mx, ey = ((i / w) | 0) - my; sxx += ex * ex; syy += ey * ey; sxy += ex * ey; }
-    const tr = sxx + syy, det = sxx * syy - sxy * sxy, disc = Math.sqrt(Math.max(0, tr * tr / 4 - det)), l1 = tr / 2 + disc, l2 = Math.max(0, tr / 2 - disc);
-    const sd1 = Math.sqrt(l1 / pix.length), sd2 = Math.sqrt(l2 / pix.length), len = sd1 * Math.sqrt(12);   // uniform-length estimate of the extent
-    if (len < o.minSegLength || sd2 > Math.max(1.1, 0.045 * len)) continue;                              // too short or not straight
-    const ang = 0.5 * Math.atan2(2 * sxy, sxx - syy), ux = Math.cos(ang), uy = Math.sin(ang);            // principal axis (line direction)
-    let th = Math.atan2(ux, -uy); if (th < 0) th += Math.PI; if (th >= Math.PI) th -= Math.PI;             // normal angle in [0,pi)
-    const c = Math.cos(th), s = Math.sin(th), rho = mx * c + my * s; let t0 = Infinity, t1 = -Infinity;
-    for (const i of pix) { const t = (i % w - mx) * (-s) + (((i / w) | 0) - my) * c; if (t < t0) t0 = t; if (t > t1) t1 = t; }
-    segs.push({ th, rho, c, s, len: t1 - t0, mx, my, tmid: 0, t0, t1 });
-  }
+  const segs = [], bad = [];
+  for (const pix of comps.values()) { if (pix.length < o.minSegPixels) continue; const sg = segFromPixels(pix, w, o); if (sg) segs.push(sg); else if (pix.length >= o.ransacMinPixels) bad.push(pix); }
+  // A chain that is not straight (a sleeve side fused with background texture, a neighbouring side or glare) is not thrown away: straight runs are peeled off it
+  bad.sort((x, y) => y.length - x.length);
+  for (const pix of bad.slice(0, o.ransacComps)) splitStraight(pix, w, o, segs);
+  return segs;
+}
+function segmentLines(E, w, h, o) {
+  // Two chaining passes: a TIGHT link angle keeps a sleeve side from fusing with the neighbouring side at a shared corner (a fused chain is not straight and
+  // would be thrown away); a LOOSE one still chains the noisy gradient directions of blurred / JPEG'd / dim edges. Duplicates collapse in the merge below.
+  // Back-compat: a scalar o.linkAngle (the pre-round-2 option) means ONE pass at that angle and wins over o.linkAngles. Only the first 3 passes are used (bounded work).
+  const passes = typeof o.linkAngle === 'number' ? [o.linkAngle] : o.linkAngles.slice(0, 3);
+  const segs = []; for (const la of passes) segs.push(...chainSegments(E, w, h, o, la));
   segs.sort((a, b) => b.len - a.len);
   const diag = Math.ceil(Math.hypot(w, h)), L = 2 * diag + 1, lines = [];
   const tOfPt = (ln, x, y) => (x - ln.px) * ln.dx + (y - ln.py) * ln.dy;
@@ -217,7 +251,7 @@ export function findSleeveCandidates(img, options = {}) {
     if (gain > 1.05) for (let i = 0; i < small.data.length; i++) if ((i & 3) !== 3) small.data[i] = small.data[i] * gain;
   }
   const E = edgeMap(small, w, h), { lines, diag } = segmentLines(E, w, h, o);
-  if (o.debugOut) Object.assign(o.debugOut, { lines, scale, w, h, edgePixels: E.keep.reduce((a, v) => a + v, 0), hi: E.hi });
+  if (o.debugOut) Object.assign(o.debugOut, { lines, scale, w, h, edgePixels: E.keep.reduce((a, v) => a + v, 0), hi: E.hi, keep: E.keep, nms: E.mag, coverage: (ln, pa, pb) => coverage(ln, pa, pb, diag) });
   let cands = assembleQuads(lines, diag, w, h, o).sort((a, b) => b.score - a.score).slice(0, o.featureTop);
   for (const c of cands) {   // re-rank by appearance: flat grid cells lose, busy/contrasting quads win
     const f = quadFeatures(small, E.raw, w, h, c.quad); c.contrast = f.contrast; c.activity = f.activity;

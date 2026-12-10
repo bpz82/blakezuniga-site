@@ -1,5 +1,5 @@
 {
- "label": "INTERIM SYNTHETIC - not real photos",
+ "label": "INTERIM SYNTHETIC - not real photos; DEV/TEST split is by PHOTO not by ALBUM (same 111 covers in both); build-index drops distractors near-identical to a target (DUP filter, cosine >= 0.96)",
  "split": "test",
  "generator": "t947u-synth-v1",
  "seed": 947,
@@ -8,21 +8,21 @@
  "indexAlbums": 2644,
  "photos": 100,
  "sleeves": 466,
- "top1InIndexPct": 72.35955056179775,
- "top1StrictPct": 69.09871244635193,
- "top5InIndexPct": 74.6067415730337,
- "sleeveRecallPct": 79.6137339055794,
- "falseSleeves": 77,
- "predicted": 448,
+ "top1InIndexPct": 78.42696629213484,
+ "top1StrictPct": 74.89270386266094,
+ "top5InIndexPct": 82.02247191011236,
+ "sleeveRecallPct": 87.55364806866953,
+ "falseSleeves": 71,
+ "predicted": 479,
  "notInIndexSleeves": 21,
  "notInIndexFlaggedUnknown": 1,
- "medianMs": 1058,
- "p90Ms": 1282,
+ "medianMs": 2613,
+ "p90Ms": 3207,
  "meanStageMs": {
-  "findMs": 466,
-  "warpMs": 94,
-  "embedMs": 384,
-  "matchMs": 100,
+  "findMs": 680,
+  "warpMs": 132,
+  "embedMs": 1546,
+  "matchMs": 181,
   "ocrMs": 0
  },
  "boxNote": "native onnxruntime on a server CPU; NOT phone time",
@@ -36,23 +36,12 @@
  "misses": [
   {
    "photo": "photo-009.jpg",
-   "recordId": "093",
-   "notInIndex": false,
-   "trueAlbum": "Toto - Toto IV",
-   "predicted": "(sleeve not found)",
-   "score": null,
-   "status": "missed",
-   "visible": 0.913,
-   "inTop5": false
-  },
-  {
-   "photo": "photo-009.jpg",
    "recordId": "050",
    "notInIndex": false,
    "trueAlbum": "Led Zeppelin - In Through the out Door (1994 Remaster)",
-   "predicted": "(sleeve not found)",
-   "score": null,
-   "status": "missed",
+   "predicted": "Bob Dylan - The Basement Tapes",
+   "score": 0.628,
+   "status": "unknown",
    "visible": 0.874,
    "inTop5": false
   },
@@ -69,35 +58,35 @@
   },
   {
    "photo": "photo-011.jpg",
-   "recordId": "020",
-   "notInIndex": false,
-   "trueAlbum": "Rush - Rush",
-   "predicted": "(sleeve not found)",
-   "score": null,
-   "status": "missed",
-   "visible": 1,
-   "inTop5": false
-  },
-  {
-   "photo": "photo-011.jpg",
    "recordId": "052",
    "notInIndex": false,
    "trueAlbum": "Pink Floyd - Meddle",
    "predicted": "Grateful Dead - Dick's Picks Vol. 17: Boston Garden, Boston, MA 9/25/91",
-   "score": 0.5166,
+   "score": 0.5183,
    "status": "unknown",
    "visible": 0.992,
    "inTop5": false
   },
   {
-   "photo": "photo-015.jpg",
-   "recordId": "007",
+   "photo": "photo-011.jpg",
+   "recordId": "008",
    "notInIndex": false,
-   "trueAlbum": "John Lennon - Imagine",
+   "trueAlbum": "The Beatles - Rubber Soul (Remastered 2009)",
    "predicted": "(sleeve not found)",
    "score": null,
    "status": "missed",
    "visible": 1,
+   "inTop5": false
+  },
+  {
+   "photo": "photo-015.jpg",
+   "recordId": "041",
+   "notInIndex": false,
+   "trueAlbum": "The Beatles - Yellow Submarine (Remastered 2009)",
+   "predicted": "(unknown sleeve, type-it)",
+   "score": null,
+   "status": "unknown",
+   "visible": 0.997,
    "inTop5": false
   },
   {
@@ -106,42 +95,9 @@
    "notInIndex": true,
    "trueAlbum": "The Beatles - The White Album [NOT IN CATALOG INDEX]",
    "predicted": "The Beatles - The Beatles (Remastered 2009)",
-   "score": 0.9114,
+   "score": 0.9058,
    "status": "check",
    "visible": 1,
-   "inTop5": false
-  },
-  {
-   "photo": "photo-015.jpg",
-   "recordId": "023",
-   "notInIndex": false,
-   "trueAlbum": "Lynyrd Skynyrd - Street Survivors",
-   "predicted": "(sleeve not found)",
-   "score": null,
-   "status": "missed",
-   "visible": 1,
-   "inTop5": false
-  },
-  {
-   "photo": "photo-017.jpg",
-   "recordId": "085",
-   "notInIndex": false,
-   "trueAlbum": "ZZ Top - Eliminator",
-   "predicted": "(sleeve not found)",
-   "score": null,
-   "status": "missed",
-   "visible": 0.979,
-   "inTop5": false
-  },
-  {
-   "photo": "photo-017.jpg",
-   "recordId": "040",
-   "notInIndex": false,
-   "trueAlbum": "Queen - News Of The World",
-   "predicted": "(sleeve not found)",
-   "score": null,
-   "status": "missed",
-   "visible": 0.974,
    "inTop5": false
   },
   {
@@ -153,17 +109,6 @@
    "score": null,
    "status": "missed",
    "visible": 0.994,
-   "inTop5": false
-  },
-  {
-   "photo": "photo-017.jpg",
-   "recordId": "034",
-   "notInIndex": false,
-   "trueAlbum": "Roy Buchanan - Roy Buchanan",
-   "predicted": "(sleeve not found)",
-   "score": null,
-   "status": "missed",
-   "visible": 1,
    "inTop5": false
   },
   {
@@ -200,34 +145,12 @@
    "inTop5": false
   },
   {
-   "photo": "photo-021.jpg",
-   "recordId": "097",
-   "notInIndex": false,
-   "trueAlbum": "Tom Petty & the Heartbreakers - Damn The Torpedoes (Deluxe Edition)",
-   "predicted": "(sleeve not found)",
-   "score": null,
-   "status": "missed",
-   "visible": 1,
-   "inTop5": false
-  },
-  {
-   "photo": "photo-021.jpg",
-   "recordId": "104",
-   "notInIndex": false,
-   "trueAlbum": "Paul McCartney - Give My Regards To Broad Street",
-   "predicted": "(sleeve not found)",
-   "score": null,
-   "status": "missed",
-   "visible": 1,
-   "inTop5": false
-  },
-  {
    "photo": "photo-023.jpg",
    "recordId": "064",
    "notInIndex": false,
    "trueAlbum": "George Harrison - All Things Must Pass",
    "predicted": "Fleetwood Mac - Bare Trees",
-   "score": 0.9748,
+   "score": 0.9809,
    "status": "confident",
    "visible": 0.861,
    "inTop5": false
@@ -237,21 +160,43 @@
    "recordId": "069",
    "notInIndex": false,
    "trueAlbum": "Wings - At the Speed of Sound",
-   "predicted": "(sleeve not found)",
+   "predicted": "(unknown sleeve, type-it)",
    "score": null,
-   "status": "missed",
+   "status": "unknown",
    "visible": 0.81,
    "inTop5": false
+  },
+  {
+   "photo": "photo-031.jpg",
+   "recordId": "004",
+   "notInIndex": false,
+   "trueAlbum": "Led Zeppelin - Led Zeppelin II (Deluxe Edition)",
+   "predicted": "Little River Band - Diamantina Cocktail (Remastered 2022)",
+   "score": 0.5563,
+   "status": "unknown",
+   "visible": 0.859,
+   "inTop5": true
   },
   {
    "photo": "photo-033.jpg",
    "recordId": "099",
    "notInIndex": true,
    "trueAlbum": "Black Sabbath - Attention! Black Sabbath Volume One [NOT IN CATALOG INDEX]",
+   "predicted": "John Mayall & the Bluesbreakers - Blues Breakers",
+   "score": 0.8314,
+   "status": "check",
+   "visible": 0.983,
+   "inTop5": false
+  },
+  {
+   "photo": "photo-033.jpg",
+   "recordId": "050",
+   "notInIndex": false,
+   "trueAlbum": "Led Zeppelin - In Through the out Door (1994 Remaster)",
    "predicted": "(sleeve not found)",
    "score": null,
    "status": "missed",
-   "visible": 0.983,
+   "visible": 0.751,
    "inTop5": false
   },
   {
@@ -315,42 +260,9 @@
    "notInIndex": false,
    "trueAlbum": "Aretha Franklin - Lady Soul (With Bonus Selections)",
    "predicted": "Grateful Dead - Built to Last (2013 Remaster)",
-   "score": 0.7125,
+   "score": 0.7186,
    "status": "check",
    "visible": 0.997,
-   "inTop5": false
-  },
-  {
-   "photo": "photo-043.jpg",
-   "recordId": "083",
-   "notInIndex": false,
-   "trueAlbum": "The Beatles - A Hard Day's Night (Remastered 2009)",
-   "predicted": "(unknown sleeve, type-it)",
-   "score": null,
-   "status": "unknown",
-   "visible": 0.999,
-   "inTop5": false
-  },
-  {
-   "photo": "photo-045.jpg",
-   "recordId": "041",
-   "notInIndex": false,
-   "trueAlbum": "The Beatles - Yellow Submarine (Remastered 2009)",
-   "predicted": "Nilsson - Pandemonium Shadow Show",
-   "score": 0.6099,
-   "status": "unknown",
-   "visible": 0.846,
-   "inTop5": true
-  },
-  {
-   "photo": "photo-049.jpg",
-   "recordId": "105",
-   "notInIndex": false,
-   "trueAlbum": "Supertramp - Breakfast In America (Deluxe Edition)",
-   "predicted": "(sleeve not found)",
-   "score": null,
-   "status": "missed",
-   "visible": 0.848,
    "inTop5": false
   },
   {
@@ -369,22 +281,22 @@
    "recordId": "052",
    "notInIndex": false,
    "trueAlbum": "Pink Floyd - Meddle",
-   "predicted": "(sleeve not found)",
-   "score": null,
-   "status": "missed",
+   "predicted": "America - Back Pages",
+   "score": 0.4923,
+   "status": "unknown",
    "visible": 0.843,
-   "inTop5": false
+   "inTop5": true
   },
   {
-   "photo": "photo-051.jpg",
-   "recordId": "078",
+   "photo": "photo-053.jpg",
+   "recordId": "026",
    "notInIndex": false,
-   "trueAlbum": "The Beatles - Revolver (Remastered 2009)",
-   "predicted": "(sleeve not found)",
-   "score": null,
-   "status": "missed",
-   "visible": 0.812,
-   "inTop5": false
+   "trueAlbum": "The Allman Brothers Band - Brothers And Sisters (Super Deluxe)",
+   "predicted": "Gary Hutchison - Blues Covers Rock",
+   "score": 0.6165,
+   "status": "unknown",
+   "visible": 0.87,
+   "inTop5": true
   },
   {
    "photo": "photo-053.jpg",
@@ -392,7 +304,7 @@
    "notInIndex": false,
    "trueAlbum": "George Harrison - The Concert for Bangladesh",
    "predicted": "Jerry Jeff Walker - Gypsy Songman",
-   "score": 0.5238,
+   "score": 0.4942,
    "status": "unknown",
    "visible": 0.833,
    "inTop5": false
@@ -403,7 +315,7 @@
    "notInIndex": false,
    "trueAlbum": "Eagles - Their Greatest Hits 1971-1975 (2013 Remaster)",
    "predicted": "Rush - Caress Of Steel",
-   "score": 0.5945,
+   "score": 0.5716,
    "status": "unknown",
    "visible": 0.998,
    "inTop5": false
@@ -414,7 +326,7 @@
    "notInIndex": true,
    "trueAlbum": "Black Sabbath - Attention! Black Sabbath Volume One [NOT IN CATALOG INDEX]",
    "predicted": "John Mayall & the Bluesbreakers - Blues Breakers",
-   "score": 0.7525,
+   "score": 0.7439,
    "status": "check",
    "visible": 1,
    "inTop5": false
@@ -424,33 +336,11 @@
    "recordId": "067",
    "notInIndex": false,
    "trueAlbum": "Grateful Dead - In the Dark",
-   "predicted": "(sleeve not found)",
-   "score": null,
-   "status": "missed",
+   "predicted": "Frank Zappa & the Mothers of Invention - Studio Tan",
+   "score": 0.4993,
+   "status": "unknown",
    "visible": 0.751,
-   "inTop5": false
-  },
-  {
-   "photo": "photo-065.jpg",
-   "recordId": "010",
-   "notInIndex": false,
-   "trueAlbum": "J.J. Cale - Naturally",
-   "predicted": "(sleeve not found)",
-   "score": null,
-   "status": "missed",
-   "visible": 0.798,
-   "inTop5": false
-  },
-  {
-   "photo": "photo-065.jpg",
-   "recordId": "068",
-   "notInIndex": false,
-   "trueAlbum": "Rory Gallagher - Against The Grain (Remastered 2017)",
-   "predicted": "(sleeve not found)",
-   "score": null,
-   "status": "missed",
-   "visible": 0.857,
-   "inTop5": false
+   "inTop5": true
   },
   {
    "photo": "photo-067.jpg",
@@ -458,7 +348,7 @@
    "notInIndex": false,
    "trueAlbum": "Seals & Crofts - Summer Breeze",
    "predicted": "ZZ Top - ZZ Top's First Album",
-   "score": 0.8241,
+   "score": 0.8205,
    "status": "check",
    "visible": 1,
    "inTop5": true
@@ -468,9 +358,9 @@
    "recordId": "030",
    "notInIndex": true,
    "trueAlbum": "Jimi Hendrix - The Essential Jimi Hendrix [NOT IN CATALOG INDEX]",
-   "predicted": "(unknown sleeve, type-it)",
+   "predicted": "(sleeve not found)",
    "score": null,
-   "status": "unknown",
+   "status": "missed",
    "visible": 1,
    "inTop5": false
   },
@@ -497,25 +387,25 @@
    "inTop5": false
   },
   {
-   "photo": "photo-079.jpg",
-   "recordId": "092",
+   "photo": "photo-077.jpg",
+   "recordId": "051",
    "notInIndex": false,
-   "trueAlbum": "James Taylor - Sweet Baby James (2019 Remaster)",
-   "predicted": "Ron Baker - Folk Rock",
-   "score": 0.7943,
-   "status": "check",
-   "visible": 0.864,
+   "trueAlbum": "Bob Dylan - Bob Dylan's Greatest Hits",
+   "predicted": "Commander Cody - Country Rockers Commander Cody and His Lost Planet Airmen, Vol. 1",
+   "score": 0.4395,
+   "status": "unknown",
+   "visible": 0.827,
    "inTop5": false
   },
   {
    "photo": "photo-079.jpg",
-   "recordId": "084",
+   "recordId": "092",
    "notInIndex": false,
-   "trueAlbum": "Dr. Hook - A Little Bit More",
+   "trueAlbum": "James Taylor - Sweet Baby James (2019 Remaster)",
    "predicted": "(sleeve not found)",
    "score": null,
    "status": "missed",
-   "visible": 0.835,
+   "visible": 0.864,
    "inTop5": false
   },
   {
@@ -534,10 +424,21 @@
    "recordId": "100",
    "notInIndex": false,
    "trueAlbum": "Seals & Crofts - Summer Breeze",
-   "predicted": "(sleeve not found)",
-   "score": null,
-   "status": "missed",
+   "predicted": "ZZ Top - ZZ Top's First Album",
+   "score": 0.7967,
+   "status": "check",
    "visible": 0.836,
+   "inTop5": true
+  },
+  {
+   "photo": "photo-083.jpg",
+   "recordId": "052",
+   "notInIndex": false,
+   "trueAlbum": "Pink Floyd - Meddle",
+   "predicted": "Rush - Snakes & Arrows",
+   "score": 0.7404,
+   "status": "check",
+   "visible": 1,
    "inTop5": false
   },
   {
@@ -546,7 +447,7 @@
    "notInIndex": true,
    "trueAlbum": "Jimi Hendrix - The Essential Jimi Hendrix [NOT IN CATALOG INDEX]",
    "predicted": "Seals & Crofts - Seals & Crofts",
-   "score": 0.8886,
+   "score": 0.83,
    "status": "check",
    "visible": 1,
    "inTop5": false
@@ -568,9 +469,20 @@
    "notInIndex": false,
    "trueAlbum": "Rush - Hemispheres (40th Anniversary)",
    "predicted": "Stevie Wonder - In Square Circle",
-   "score": 0.5568,
+   "score": 0.5509,
    "status": "unknown",
    "visible": 1,
+   "inTop5": true
+  },
+  {
+   "photo": "photo-089.jpg",
+   "recordId": "005",
+   "notInIndex": false,
+   "trueAlbum": "J.J. Cale - Shades",
+   "predicted": "The Who - Live At Hull",
+   "score": 0.7456,
+   "status": "check",
+   "visible": 0.846,
    "inTop5": true
   },
   {
@@ -585,10 +497,10 @@
    "inTop5": false
   },
   {
-   "photo": "photo-089.jpg",
-   "recordId": "072",
+   "photo": "photo-091.jpg",
+   "recordId": "083",
    "notInIndex": false,
-   "trueAlbum": "James Taylor - Mud Slide Slim and the Blue Horizon (2019 Remaster)",
+   "trueAlbum": "The Beatles - A Hard Day's Night (Remastered 2009)",
    "predicted": "(sleeve not found)",
    "score": null,
    "status": "missed",
@@ -597,22 +509,11 @@
   },
   {
    "photo": "photo-093.jpg",
-   "recordId": "095",
-   "notInIndex": false,
-   "trueAlbum": "The Who - Who's Next (Deluxe Edition)",
-   "predicted": "(sleeve not found)",
-   "score": null,
-   "status": "missed",
-   "visible": 0.996,
-   "inTop5": false
-  },
-  {
-   "photo": "photo-093.jpg",
    "recordId": "099",
    "notInIndex": true,
    "trueAlbum": "Black Sabbath - Attention! Black Sabbath Volume One [NOT IN CATALOG INDEX]",
    "predicted": "John Coltrane - Cattin' With Coltrane And Quinichette",
-   "score": 0.809,
+   "score": 0.8141,
    "status": "check",
    "visible": 1,
    "inTop5": false
@@ -633,8 +534,8 @@
    "recordId": "070",
    "notInIndex": true,
    "trueAlbum": "Kris Kristofferson - Me and Bobby McGee [NOT IN CATALOG INDEX]",
-   "predicted": "John Mayall & the Bluesbreakers - Silver Tones - The Best Of John Mayall",
-   "score": 0.7006,
+   "predicted": "Queen - Greatest Hits III",
+   "score": 0.71,
    "status": "check",
    "visible": 0.968,
    "inTop5": false
@@ -644,9 +545,9 @@
    "recordId": "061",
    "notInIndex": false,
    "trueAlbum": "Pink Floyd - The Dark Side Of The Moon (Live at Wembley 1974) [2023 Master]",
-   "predicted": "(sleeve not found)",
-   "score": null,
-   "status": "missed",
+   "predicted": "Maxime COTTIN - Jazz Fusion Backing Tracks, Vol. 1",
+   "score": 0.5601,
+   "status": "unknown",
    "visible": 1,
    "inTop5": false
   },
@@ -656,7 +557,7 @@
    "notInIndex": true,
    "trueAlbum": "The Beatles - The White Album [NOT IN CATALOG INDEX]",
    "predicted": "The Beatles - The Beatles (Remastered 2009)",
-   "score": 0.8434,
+   "score": 0.8426,
    "status": "check",
    "visible": 0.999,
    "inTop5": false
@@ -667,7 +568,7 @@
    "notInIndex": false,
    "trueAlbum": "AC/DC - Back In Black",
    "predicted": "The_Mountain - Blues Rock",
-   "score": 0.904,
+   "score": 0.9106,
    "status": "check",
    "visible": 0.999,
    "inTop5": false
@@ -700,7 +601,7 @@
    "notInIndex": false,
    "trueAlbum": "Pink Floyd - The Dark Side Of The Moon (Live at Wembley 1974) [2023 Master]",
    "predicted": "ZZ Top - Afterburner",
-   "score": 0.4574,
+   "score": 0.4719,
    "status": "unknown",
    "visible": 0.989,
    "inTop5": false
@@ -711,7 +612,7 @@
    "notInIndex": false,
    "trueAlbum": "Led Zeppelin - Led Zeppelin IV (Deluxe Edition)",
    "predicted": "Tom Petty & the Heartbreakers - Southern Accents",
-   "score": 0.7127,
+   "score": 0.7202,
    "status": "check",
    "visible": 1,
    "inTop5": false
@@ -722,31 +623,9 @@
    "notInIndex": true,
    "trueAlbum": "Black Sabbath - Attention! Black Sabbath Volume One [NOT IN CATALOG INDEX]",
    "predicted": "John Mayall & the Bluesbreakers - Blues Breakers",
-   "score": 0.8161,
+   "score": 0.825,
    "status": "check",
    "visible": 1,
-   "inTop5": false
-  },
-  {
-   "photo": "photo-107.jpg",
-   "recordId": "022",
-   "notInIndex": false,
-   "trueAlbum": "Lynyrd Skynyrd - Best of the Rest",
-   "predicted": "(sleeve not found)",
-   "score": null,
-   "status": "missed",
-   "visible": 0.981,
-   "inTop5": false
-  },
-  {
-   "photo": "photo-107.jpg",
-   "recordId": "055",
-   "notInIndex": false,
-   "trueAlbum": "Little River Band - Sleeper Catcher (Remastered 2022)",
-   "predicted": "(sleeve not found)",
-   "score": null,
-   "status": "missed",
-   "visible": 0.999,
    "inTop5": false
   },
   {
@@ -766,7 +645,7 @@
    "notInIndex": false,
    "trueAlbum": "John Coltrane - A Love Supreme: The Complete Masters",
    "predicted": "Ray LaMontagne - Gossip In The Grain (Expanded Edition)",
-   "score": 0.7188,
+   "score": 0.7174,
    "status": "check",
    "visible": 0.771,
    "inTop5": false
@@ -788,7 +667,7 @@
    "notInIndex": false,
    "trueAlbum": "Pink Floyd - The Wall",
    "predicted": "Fine - Jazz dreams",
-   "score": 0.6628,
+   "score": 0.6615,
    "status": "unknown",
    "visible": 0.866,
    "inTop5": false
@@ -820,21 +699,10 @@
    "recordId": "006",
    "notInIndex": false,
    "trueAlbum": "J.J. Cale - Grasshopper",
-   "predicted": "The Who - Live At Leeds (Expanded Edition)",
-   "score": 0.5661,
+   "predicted": "Toto - Tambu",
+   "score": 0.5632,
    "status": "unknown",
    "visible": 0.843,
-   "inTop5": false
-  },
-  {
-   "photo": "photo-111.jpg",
-   "recordId": "062",
-   "notInIndex": false,
-   "trueAlbum": "AC/DC - Highway to Hell",
-   "predicted": "(sleeve not found)",
-   "score": null,
-   "status": "missed",
-   "visible": 0.998,
    "inTop5": false
   },
   {
@@ -843,20 +711,9 @@
    "notInIndex": true,
    "trueAlbum": "Kris Kristofferson - Me and Bobby McGee [NOT IN CATALOG INDEX]",
    "predicted": "Frank Sinatra - Moonlight Sinatra",
-   "score": 0.7606,
+   "score": 0.7562,
    "status": "check",
    "visible": 0.982,
-   "inTop5": false
-  },
-  {
-   "photo": "photo-117.jpg",
-   "recordId": "060",
-   "notInIndex": false,
-   "trueAlbum": "Lorde - Solar Power",
-   "predicted": "(sleeve not found)",
-   "score": null,
-   "status": "missed",
-   "visible": 0.987,
    "inTop5": false
   },
   {
@@ -864,9 +721,9 @@
    "recordId": "030",
    "notInIndex": true,
    "trueAlbum": "Jimi Hendrix - The Essential Jimi Hendrix [NOT IN CATALOG INDEX]",
-   "predicted": "Seals & Crofts - Seals & Crofts",
-   "score": 0.7195,
-   "status": "check",
+   "predicted": "(sleeve not found)",
+   "score": null,
+   "status": "missed",
    "visible": 1,
    "inTop5": false
   },
@@ -876,7 +733,7 @@
    "notInIndex": false,
    "trueAlbum": "Frank Zappa - Joe’s Garage",
    "predicted": "Frank Zappa & the Mothers of Invention - Joe's Garage Acts I, II & III",
-   "score": 1.2467,
+   "score": 1.265,
    "status": "confident",
    "visible": 1,
    "inTop5": false
@@ -942,7 +799,7 @@
    "notInIndex": true,
    "trueAlbum": "The Beatles - The White Album [NOT IN CATALOG INDEX]",
    "predicted": "The Beatles - The Beatles (Remastered 2009)",
-   "score": 0.7576,
+   "score": 0.7592,
    "status": "check",
    "visible": 1,
    "inTop5": false
@@ -952,9 +809,9 @@
    "recordId": "071",
    "notInIndex": false,
    "trueAlbum": "George Harrison - The Concert for Bangladesh",
-   "predicted": "(sleeve not found)",
-   "score": null,
-   "status": "missed",
+   "predicted": "Rory Gallagher - All Around Man – Live In London",
+   "score": 0.5868,
+   "status": "unknown",
    "visible": 0.972,
    "inTop5": false
   },
@@ -986,7 +843,7 @@
    "notInIndex": false,
    "trueAlbum": "Seals & Crofts - Summer Breeze",
    "predicted": "ZZ Top - ZZ Top's First Album",
-   "score": 0.8335,
+   "score": 0.822,
    "status": "check",
    "visible": 0.993,
    "inTop5": true
@@ -997,20 +854,9 @@
    "notInIndex": false,
    "trueAlbum": "Queen - A Night At The Opera",
    "predicted": "Styx - Caught In The Act - Live",
-   "score": 0.5858,
+   "score": 0.5884,
    "status": "unknown",
    "visible": 0.831,
-   "inTop5": false
-  },
-  {
-   "photo": "photo-137.jpg",
-   "recordId": "048",
-   "notInIndex": false,
-   "trueAlbum": "Eagles - Eagles (2013 Remaster)",
-   "predicted": "(sleeve not found)",
-   "score": null,
-   "status": "missed",
-   "visible": 0.854,
    "inTop5": false
   },
   {
@@ -1030,75 +876,31 @@
    "notInIndex": false,
    "trueAlbum": "The Beatles - Abbey Road (Remastered 2009)",
    "predicted": "Paul McCartney - Paul Is Live",
-   "score": 1.0298,
+   "score": 0.9817,
    "status": "check",
    "visible": 1,
    "inTop5": true
-  },
-  {
-   "photo": "photo-141.jpg",
-   "recordId": "024",
-   "notInIndex": false,
-   "trueAlbum": "Santana - Oneness- Silver Dreams Golden Reality",
-   "predicted": "(sleeve not found)",
-   "score": null,
-   "status": "missed",
-   "visible": 1,
-   "inTop5": false
   },
   {
    "photo": "photo-143.jpg",
    "recordId": "061",
    "notInIndex": false,
    "trueAlbum": "Pink Floyd - The Dark Side Of The Moon (Live at Wembley 1974) [2023 Master]",
-   "predicted": "(sleeve not found)",
-   "score": null,
-   "status": "missed",
+   "predicted": "Jiro Inagaki and His Soul Media - Funky Stuff",
+   "score": 0.5938,
+   "status": "unknown",
    "visible": 0.812,
-   "inTop5": false
-  },
-  {
-   "photo": "photo-145.jpg",
-   "recordId": "039",
-   "notInIndex": false,
-   "trueAlbum": "Stevie Wonder - Songs In The Key Of Life",
-   "predicted": "(sleeve not found)",
-   "score": null,
-   "status": "missed",
-   "visible": 0.819,
-   "inTop5": false
+   "inTop5": true
   },
   {
    "photo": "photo-145.jpg",
    "recordId": "030",
    "notInIndex": true,
    "trueAlbum": "Jimi Hendrix - The Essential Jimi Hendrix [NOT IN CATALOG INDEX]",
-   "predicted": "(sleeve not found)",
-   "score": null,
-   "status": "missed",
-   "visible": 0.834,
-   "inTop5": false
-  },
-  {
-   "photo": "photo-147.jpg",
-   "recordId": "086",
-   "notInIndex": false,
-   "trueAlbum": "Fleetwood Mac - Rumours",
-   "predicted": "Jethro Tull - Repeat - The Best of Jethro Tull, Vol. II",
-   "score": 0.7387,
+   "predicted": "Bob Dylan - The Bootleg Volume 6: Bob Dylan Live 1964 - Concert At Philharmonic Hall",
+   "score": 0.7012,
    "status": "check",
-   "visible": 1,
-   "inTop5": false
-  },
-  {
-   "photo": "photo-147.jpg",
-   "recordId": "012",
-   "notInIndex": false,
-   "trueAlbum": "Queen - A Day At The Races",
-   "predicted": "(sleeve not found)",
-   "score": null,
-   "status": "missed",
-   "visible": 1,
+   "visible": 0.834,
    "inTop5": false
   },
   {
@@ -1118,7 +920,7 @@
    "notInIndex": true,
    "trueAlbum": "Kris Kristofferson - Me and Bobby McGee [NOT IN CATALOG INDEX]",
    "predicted": "John Coltrane - Cattin' With Coltrane And Quinichette",
-   "score": 0.8628,
+   "score": 0.8595,
    "status": "check",
    "visible": 0.986,
    "inTop5": false
@@ -1128,21 +930,10 @@
    "recordId": "023",
    "notInIndex": false,
    "trueAlbum": "Lynyrd Skynyrd - Street Survivors",
-   "predicted": "(sleeve not found)",
-   "score": null,
-   "status": "missed",
-   "visible": 0.997,
-   "inTop5": false
-  },
-  {
-   "photo": "photo-149.jpg",
-   "recordId": "013",
-   "notInIndex": false,
-   "trueAlbum": "Queen - The Game (Deluxe Edition)",
-   "predicted": "Black Sabbath - Sabotage (2014 Remaster)",
-   "score": 0.7012,
+   "predicted": "Orquesta Nacional de Jazz de México - Jazz & Flow",
+   "score": 0.8259,
    "status": "check",
-   "visible": 1,
+   "visible": 0.997,
    "inTop5": true
   },
   {
@@ -1154,17 +945,6 @@
    "score": null,
    "status": "missed",
    "visible": 1,
-   "inTop5": false
-  },
-  {
-   "photo": "photo-151.jpg",
-   "recordId": "056",
-   "notInIndex": false,
-   "trueAlbum": "Simon & Garfunkel - Bridge Over Troubled Water",
-   "predicted": "The Beatles - A Hard Day's Night (Remastered 2009)",
-   "score": 0.7389,
-   "status": "check",
-   "visible": 0.826,
    "inTop5": false
   },
   {
@@ -1190,26 +970,15 @@
    "inTop5": false
   },
   {
-   "photo": "photo-155.jpg",
-   "recordId": "032",
-   "notInIndex": false,
-   "trueAlbum": "Eagles - Their Greatest Hits 1971-1975 (2013 Remaster)",
-   "predicted": "(sleeve not found)",
-   "score": null,
-   "status": "missed",
-   "visible": 0.79,
-   "inTop5": false
-  },
-  {
    "photo": "photo-157.jpg",
    "recordId": "004",
    "notInIndex": false,
    "trueAlbum": "Led Zeppelin - Led Zeppelin II (Deluxe Edition)",
-   "predicted": "The Beatles - Anthology 1",
-   "score": 0.7363,
-   "status": "check",
+   "predicted": "(sleeve not found)",
+   "score": null,
+   "status": "missed",
    "visible": 0.749,
-   "inTop5": true
+   "inTop5": false
   },
   {
    "photo": "photo-159.jpg",
@@ -1224,25 +993,14 @@
   },
   {
    "photo": "photo-159.jpg",
-   "recordId": "014",
-   "notInIndex": false,
-   "trueAlbum": "Jim Croce - I Got a Name",
-   "predicted": "(sleeve not found)",
-   "score": null,
-   "status": "missed",
-   "visible": 0.975,
-   "inTop5": false
-  },
-  {
-   "photo": "photo-159.jpg",
    "recordId": "052",
    "notInIndex": false,
    "trueAlbum": "Pink Floyd - Meddle",
-   "predicted": "(sleeve not found)",
-   "score": null,
-   "status": "missed",
+   "predicted": "Grateful Dead - Long Strange Trip (Motion Picture Soundtrack)",
+   "score": 0.5746,
+   "status": "unknown",
    "visible": 0.996,
-   "inTop5": false
+   "inTop5": true
   },
   {
    "photo": "photo-159.jpg",
@@ -1250,7 +1008,7 @@
    "notInIndex": false,
    "trueAlbum": "Frank Zappa - Joe’s Garage",
    "predicted": "Frank Zappa & the Mothers of Invention - Little Dots",
-   "score": 0.6797,
+   "score": 0.6811,
    "status": "unknown",
    "visible": 1,
    "inTop5": false
@@ -1261,7 +1019,7 @@
    "notInIndex": true,
    "trueAlbum": "Black Sabbath - Attention! Black Sabbath Volume One [NOT IN CATALOG INDEX]",
    "predicted": "John Coltrane - Cattin' With Coltrane And Quinichette",
-   "score": 0.7752,
+   "score": 0.7688,
    "status": "check",
    "visible": 0.995,
    "inTop5": false
@@ -1272,7 +1030,7 @@
    "notInIndex": true,
    "trueAlbum": "Jimi Hendrix - The Essential Jimi Hendrix [NOT IN CATALOG INDEX]",
    "predicted": "Bob Dylan - New Morning",
-   "score": 0.8764,
+   "score": 0.8851,
    "status": "check",
    "visible": 1,
    "inTop5": false
@@ -1282,20 +1040,20 @@
    "recordId": "011",
    "notInIndex": false,
    "trueAlbum": "Jerry Jeff Walker - Five Years Gone",
-   "predicted": "Ray LaMontagne - Supernova",
-   "score": 0.631,
-   "status": "unknown",
+   "predicted": "(sleeve not found)",
+   "score": null,
+   "status": "missed",
    "visible": 0.979,
-   "inTop5": true
+   "inTop5": false
   },
   {
    "photo": "photo-167.jpg",
    "recordId": "070",
    "notInIndex": true,
    "trueAlbum": "Kris Kristofferson - Me and Bobby McGee [NOT IN CATALOG INDEX]",
-   "predicted": "(sleeve not found)",
-   "score": null,
-   "status": "missed",
+   "predicted": "John Coltrane - Cattin' With Coltrane And Quinichette",
+   "score": 0.7681,
+   "status": "check",
    "visible": 0.951,
    "inTop5": false
   },
@@ -1304,19 +1062,8 @@
    "recordId": "054",
    "notInIndex": true,
    "trueAlbum": "The Beatles - The White Album [NOT IN CATALOG INDEX]",
-   "predicted": "(sleeve not found)",
-   "score": null,
-   "status": "missed",
-   "visible": 1,
-   "inTop5": false
-  },
-  {
-   "photo": "photo-167.jpg",
-   "recordId": "046",
-   "notInIndex": false,
-   "trueAlbum": "AC/DC - Back In Black",
-   "predicted": "Toto - Isolation",
-   "score": 0.6645,
+   "predicted": "Soulwax - Nite Versions",
+   "score": 0.6407,
    "status": "unknown",
    "visible": 1,
    "inTop5": false
@@ -1327,7 +1074,7 @@
    "notInIndex": false,
    "trueAlbum": "Little River Band - Sleeper Catcher (Remastered 2022)",
    "predicted": "Pink Floyd - Obscured by Clouds",
-   "score": 0.5341,
+   "score": 0.5371,
    "status": "unknown",
    "visible": 0.998,
    "inTop5": false
@@ -1356,22 +1103,11 @@
   },
   {
    "photo": "photo-171.jpg",
-   "recordId": "008",
-   "notInIndex": false,
-   "trueAlbum": "The Beatles - Rubber Soul (Remastered 2009)",
-   "predicted": "The Allman Brothers Band - Idlewild South",
-   "score": 0.7025,
-   "status": "check",
-   "visible": 0.999,
-   "inTop5": true
-  },
-  {
-   "photo": "photo-171.jpg",
    "recordId": "030",
    "notInIndex": true,
    "trueAlbum": "Jimi Hendrix - The Essential Jimi Hendrix [NOT IN CATALOG INDEX]",
    "predicted": "Bob Dylan - New Morning",
-   "score": 0.8889,
+   "score": 0.912,
    "status": "check",
    "visible": 1,
    "inTop5": false
@@ -1382,21 +1118,10 @@
    "notInIndex": false,
    "trueAlbum": "Fleetwood Mac - Rumours",
    "predicted": "Seals & Crofts - Summer Breeze",
-   "score": 0.6821,
+   "score": 0.6539,
    "status": "unknown",
    "visible": 0.966,
    "inTop5": true
-  },
-  {
-   "photo": "photo-173.jpg",
-   "recordId": "035",
-   "notInIndex": false,
-   "trueAlbum": "Tom Waits - The Early Years Vol. 2",
-   "predicted": "(sleeve not found)",
-   "score": null,
-   "status": "missed",
-   "visible": 0.885,
-   "inTop5": false
   },
   {
    "photo": "photo-175.jpg",
@@ -1404,7 +1129,7 @@
    "notInIndex": false,
    "trueAlbum": "Pink Floyd - The Dark Side Of The Moon (Live at Wembley 1974) [2023 Master]",
    "predicted": "Commander Cody - Country Rockers Commander Cody and His Lost Planet Airmen, Vol. 1",
-   "score": 0.6678,
+   "score": 0.5659,
    "status": "unknown",
    "visible": 0.901,
    "inTop5": false
@@ -1414,9 +1139,9 @@
    "recordId": "027",
    "notInIndex": false,
    "trueAlbum": "Dire Straits - Making Movies",
-   "predicted": "(unknown sleeve, type-it)",
+   "predicted": "(sleeve not found)",
    "score": null,
-   "status": "unknown",
+   "status": "missed",
    "visible": 0.958,
    "inTop5": false
   },
@@ -1429,6 +1154,17 @@
    "score": null,
    "status": "missed",
    "visible": 0.996,
+   "inTop5": false
+  },
+  {
+   "photo": "photo-179.jpg",
+   "recordId": "085",
+   "notInIndex": false,
+   "trueAlbum": "ZZ Top - Eliminator",
+   "predicted": "(sleeve not found)",
+   "score": null,
+   "status": "missed",
+   "visible": 0.989,
    "inTop5": false
   },
   {
@@ -1469,9 +1205,9 @@
    "recordId": "070",
    "notInIndex": true,
    "trueAlbum": "Kris Kristofferson - Me and Bobby McGee [NOT IN CATALOG INDEX]",
-   "predicted": "(sleeve not found)",
-   "score": null,
-   "status": "missed",
+   "predicted": "Jim Croce - Photographs & Memories: His Greatest Hits",
+   "score": 0.7669,
+   "status": "check",
    "visible": 1,
    "inTop5": false
   },
@@ -1480,11 +1216,11 @@
    "recordId": "044",
    "notInIndex": false,
    "trueAlbum": "Queen - Jazz (Deluxe Edition)",
-   "predicted": "(sleeve not found)",
-   "score": null,
-   "status": "missed",
+   "predicted": "Steely Dan - Greatest Hits",
+   "score": 0.4995,
+   "status": "unknown",
    "visible": 0.849,
-   "inTop5": false
+   "inTop5": true
   },
   {
    "photo": "photo-183.jpg",
@@ -1495,17 +1231,6 @@
    "score": null,
    "status": "missed",
    "visible": 0.999,
-   "inTop5": false
-  },
-  {
-   "photo": "photo-185.jpg",
-   "recordId": "011",
-   "notInIndex": false,
-   "trueAlbum": "Jerry Jeff Walker - Five Years Gone",
-   "predicted": "(sleeve not found)",
-   "score": null,
-   "status": "missed",
-   "visible": 1,
    "inTop5": false
   },
   {
@@ -1525,7 +1250,7 @@
    "notInIndex": false,
    "trueAlbum": "Frank Zappa - Joe’s Garage",
    "predicted": "Frank Zappa & the Mothers of Invention - Joe's Garage Acts I, II & III",
-   "score": 0.985,
+   "score": 1.1666,
    "status": "confident",
    "visible": 0.732,
    "inTop5": false
@@ -1542,14 +1267,14 @@
    "inTop5": false
   },
   {
-   "photo": "photo-189.jpg",
-   "recordId": "016",
+   "photo": "photo-191.jpg",
+   "recordId": "015",
    "notInIndex": false,
-   "trueAlbum": "Aretha Franklin - Lady Soul (With Bonus Selections)",
+   "trueAlbum": "Santana - Illuminations",
    "predicted": "(sleeve not found)",
    "score": null,
    "status": "missed",
-   "visible": 0.991,
+   "visible": 1,
    "inTop5": false
   },
   {
@@ -1568,22 +1293,11 @@
    "recordId": "107",
    "notInIndex": false,
    "trueAlbum": "Fleetwood Mac - Fleetwood Mac (Deluxe Edition)",
-   "predicted": "(sleeve not found)",
-   "score": null,
-   "status": "missed",
+   "predicted": "Seals & Crofts - The Longest Road",
+   "score": 0.6666,
+   "status": "unknown",
    "visible": 0.993,
-   "inTop5": false
-  },
-  {
-   "photo": "photo-199.jpg",
-   "recordId": "112",
-   "notInIndex": false,
-   "trueAlbum": "Violent Femmes - Violent Femmes (Deluxe Edition)",
-   "predicted": "(sleeve not found)",
-   "score": null,
-   "status": "missed",
-   "visible": 0.999,
-   "inTop5": false
+   "inTop5": true
   },
   {
    "photo": "photo-199.jpg",
@@ -1591,20 +1305,9 @@
    "notInIndex": false,
    "trueAlbum": "Led Zeppelin - Led Zeppelin IV (Deluxe Edition)",
    "predicted": "Tom Petty & the Heartbreakers - Southern Accents",
-   "score": 0.5709,
+   "score": 0.5714,
    "status": "unknown",
    "visible": 0.995,
-   "inTop5": false
-  },
-  {
-   "photo": "photo-199.jpg",
-   "recordId": "050",
-   "notInIndex": false,
-   "trueAlbum": "Led Zeppelin - In Through the out Door (1994 Remaster)",
-   "predicted": "(sleeve not found)",
-   "score": null,
-   "status": "missed",
-   "visible": 0.956,
    "inTop5": false
   },
   {
