@@ -95,3 +95,5 @@ async function notes() {
 
 const run = { 'mock-checkout': mockCheckout, success, notes }[document.body.dataset.page];
 if (run) run();
+// t952u (Blake: a small back button top-left): the one mount line (shared/zp-back-home.js) for the success and notes pages; the mock checkout stands in for Stripe and gets none. A failed import just means no button.
+if (run && document.body.dataset.page !== 'mock-checkout') import('../shared/zp-back-home.js').then((B) => B.mount(document)).catch((e) => console.warn('[zp] back button unavailable:', e && e.message ? e.message : e));

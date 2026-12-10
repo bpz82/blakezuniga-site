@@ -19,6 +19,6 @@
 </head>
 <body class="zpc-page">
 <main id="zp-chat"></main>
-<script type="module">import { mount } from '../shared/zp-chat-ui.js'; mount(document.getElementById('zp-chat'));</script>
+<script type="module">import { mount } from '../shared/zp-chat-ui.js'; import { mount as backHome } from '../shared/zp-back-home.js'; mount(document.getElementById('zp-chat')); backHome(document);</script>
 </body>
 </html>
