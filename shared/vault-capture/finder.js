@@ -7,6 +7,7 @@ import { downscaleToMax, orderQuad, polyArea, quadBBox, quadIoU } from './geomet
 
 export const FINDER_DEFAULTS = Object.freeze({
   maxEdge: 480,            // analysis resolution (long edge)
+  extraScales: Object.freeze([]), extraScaleWeight: 1,   // extra analysis long edges (multi-scale; chosen on DEV) and the score weight of their quads
   maxLines: 70,
   linkAngles: Object.freeze([0.2, 0.4]),  // edge pixels chain only if their gradient directions agree within ~11 deg (tight pass) / ~23 deg (loose pass)
   minSegPixels: 10, minSegLength: 12,
@@ -239,10 +240,9 @@ function quadFeatures(small, raw, w, h, quad) {
   return { contrast: (cont[0] + cont[1] + cont[2]) / 3, activity: act / n };
 }
 
-/** img: {data RGBA, width, height}. Returns candidate quads in ORIGINAL pixel coordinates, best first. */
-export function findSleeveCandidates(img, options = {}) {
-  const o = { ...FINDER_DEFAULTS, ...options };
-  const ds = downscaleToMax(img, o.maxEdge), scale = ds.scale, w = ds.img.width, h = ds.img.height;
+// one analysis scale: quads (scored, appearance-reranked) in ORIGINAL pixel coordinates, before non-max suppression
+function proposeAtScale(img, o, maxEdge) {
+  const ds = downscaleToMax(img, maxEdge), scale = ds.scale, w = ds.img.width, h = ds.img.height;
   const small = { data: new Uint8ClampedArray(ds.img.data), width: w, height: h };
   { // dim photos: stretch so the bright end sits near 200 (edges are measured in absolute gradient units)
     const hist = new Uint32Array(256); for (let i = 0; i < small.data.length; i += 16) hist[(small.data[i] + small.data[i + 1] + small.data[i + 2]) / 3 | 0]++;
@@ -258,7 +258,16 @@ export function findSleeveCandidates(img, options = {}) {
     c.look = Math.max(0.05, Math.min(1, Math.max(f.contrast / o.contrastFull, f.activity / o.activityFull)));
     c.score *= c.look;
   }
-  cands = cands.sort((a, b) => b.score - a.score);
+  return cands.map((c) => ({ quad: c.quad.map(([x, y]) => [x / scale, y / scale]), score: c.score, support: c.support, contrast: c.contrast, activity: c.activity, look: c.look }));
+}
+
+/** img: {data RGBA, width, height}. Returns candidate quads in ORIGINAL pixel coordinates, best first.
+ * Multi-scale: the edge/line pass runs at maxEdge and at every extra long edge in o.extraScales (a finer scale catches small sleeves whose sides
+ * are too short at maxEdge); quads from all scales go through one non-max suppression, so a sleeve found at two scales is reported once. */
+export function findSleeveCandidates(img, options = {}) {
+  const o = { ...FINDER_DEFAULTS, ...options };
+  const scales = [o.maxEdge, ...(o.extraScales || [])], step = Math.max(1, 3 * Math.max(img.width, img.height) / o.maxEdge);
+  const cands = scales.flatMap((m, si) => proposeAtScale(img, si ? { ...o, debugOut: null } : o, m).map((c) => (si ? { ...c, score: c.score * o.extraScaleWeight } : c))).sort((a, b) => b.score - a.score);
   const kept = [];
   for (const c of cands) {
     const bb = quadBBox(c.quad); let dup = false;
@@ -266,9 +275,9 @@ export function findSleeveCandidates(img, options = {}) {
       const kb = k._bb, ix = Math.min(bb[2], kb[2]) - Math.max(bb[0], kb[0]), iy = Math.min(bb[3], kb[3]) - Math.max(bb[1], kb[1]);
       if (ix <= 0 || iy <= 0) continue; const ba = (bb[2] - bb[0]) * (bb[3] - bb[1]), ka = (kb[2] - kb[0]) * (kb[3] - kb[1]);
       if (ix * iy / (ba + ka - ix * iy) < o.nmsIoU * 0.6) continue;
-      if (quadIoU(c.quad, k.quad, 3) >= o.nmsIoU) { dup = true; break; }
+      if (quadIoU(c.quad, k.quad, step) >= o.nmsIoU) { dup = true; break; }
     }
     if (!dup) { c._bb = bb; kept.push(c); if (kept.length >= o.maxCandidates) break; }
   }
-  return kept.map((c) => ({ quad: c.quad.map(([x, y]) => [x / scale, y / scale]), score: c.score, support: c.support, contrast: c.contrast, activity: c.activity, look: c.look }));
+  return kept.map(({ _bb, ...c }) => c);
 }

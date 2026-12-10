@@ -39,6 +39,7 @@ out('TOP-5 (in-index):', f1(r.inIndexTop5Pct) + '%', '| sleeve recall (a sleeve 
 out('not-in-index records (' + r.unknownSleeves + ' sleeves): flagged unknown / type-it:', r.unknownHandled + '/' + r.unknownSleeves);
 out('network calls during the run:', r.networkCalls, '(offline harness: no OCR / live search wired; the live path is covered by the contract check)');
 out('SPEED on THIS box (native onnxruntime, multi-core; NOT phone time; excludes JPEG decode): median', r.medianMs, 'ms, p90', r.p90Ms, 'ms per photo | mean stage ms', JSON.stringify(r.meanStageMs), '| bar < ' + BAR_MS + ' ms (box time is optimistic: a phone WASM run is several times slower)');
+out('box CPU ms, NOT phone (process user+system CPU per recognize call, all threads incl. onnxruntime; load-robust; informational, not a bar): median', r.medianCpuMs, 'ms, p90', r.p90CpuMs, 'ms per photo');
 out('SIZES: model download', (modelBytes / 1e6).toFixed(1), 'MB (onnx weights + config, free Hugging Face CDN or self-host; the weights file is under the 25 MiB Pages cap) | index', idx.binBytes + idx.metaBytes, 'bytes (bin', idx.binBytes, '+ meta', idx.metaBytes + ')');
 out('wall time of this run:', ((Date.now() - t0) / 1000).toFixed(0), 's');
 out('--- every miss (' + r.misses.length + ') : photo | record | true album => predicted album | score | status | visible fraction ---');
@@ -49,6 +50,6 @@ out((okMs ? 'PASS' : 'FAIL') + ' box-time speed (NOT phone; native onnxruntime, 
 out(okAcc && okMs ? 'PASS t947u-capture-accuracy (INTERIM SYNTHETIC)' : 'FAIL t947u-capture-accuracy (INTERIM SYNTHETIC)');
 const json = { label: 'INTERIM SYNTHETIC - not real photos; DEV/TEST split is by PHOTO not by ALBUM (same 111 covers in both); build-index drops distractors near-identical to a target (DUP filter, cosine >= 0.96)', split: SPLIT, generator: mf.version, seed: mf.seed, manifestSha256: mf.manifestSha256, model: r.embedderName, indexAlbums: r.indexCount, photos: r.photos, sleeves: r.sleeves,
   top1InIndexPct: r.inIndexTop1Pct, top1StrictPct: r.top1Pct, top5InIndexPct: r.inIndexTop5Pct, sleeveRecallPct: r.recallPct, falseSleeves: r.falseSleeves, predicted: r.predicted, notInIndexSleeves: r.unknownSleeves, notInIndexFlaggedUnknown: r.unknownHandled,
-  medianMs: r.medianMs, p90Ms: r.p90Ms, meanStageMs: r.meanStageMs, boxNote: 'native onnxruntime on a server CPU; NOT phone time', modelBytes, indexBytes: idx.binBytes + idx.metaBytes, bars: { top1: BAR_TOP1, ms: BAR_MS }, pass: okAcc && okMs, misses: r.misses };
+  medianMs: r.medianMs, p90Ms: r.p90Ms, medianCpuMs: r.medianCpuMs, p90CpuMs: r.p90CpuMs, meanStageMs: r.meanStageMs, boxNote: 'native onnxruntime on a server CPU; NOT phone time', modelBytes, indexBytes: idx.binBytes + idx.metaBytes, bars: { top1: BAR_TOP1, ms: BAR_MS }, pass: okAcc && okMs, misses: r.misses };
 writeFileSync(path.join(LOGDIR, 't947u-capture-accuracy.json'), JSON.stringify(json, null, 1));
 flush(okAcc && okMs ? 0 : 1);

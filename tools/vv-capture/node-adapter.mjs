@@ -44,10 +44,11 @@ export async function evaluate({ split, model, limit = Infinity, config = {}, fi
   const man = loadManifest(), { index, targets } = loadIndexFiles(model), emb = embedder || await nodeEmbedder(model);
   const sameAlbum = makeSameAlbum(model, index), rec = createRecognizer({ embedder: emb, index, config, finderOptions, ocr, fetchFn, decodeImage });
   const photos = man.photos.filter((p) => p.split === split).slice(0, limit);
-  const debugAll = [], M = { photos: photos.length, sleeves: 0, top1: 0, top5: 0, found: 0, falseSleeves: 0, predicted: 0, misses: [], times: [], stageMs: { findMs: 0, warpMs: 0, embedMs: 0, matchMs: 0, ocrMs: 0 }, networkCalls: 0, inIndexSleeves: 0, inIndexTop1: 0, unknownSleeves: 0, unknownHandled: 0 };
+  const debugAll = [], M = { photos: photos.length, sleeves: 0, top1: 0, top5: 0, found: 0, falseSleeves: 0, predicted: 0, misses: [], times: [], cpuMs: [], stageMs: { findMs: 0, warpMs: 0, embedMs: 0, matchMs: 0, ocrMs: 0 }, networkCalls: 0, inIndexSleeves: 0, inIndexTop1: 0, unknownSleeves: 0, unknownHandled: 0 };
   for (const p of photos) {
-    const img = await loadRgba(join(CACHE, 'synthetic', p.file)), t0 = Date.now(), out = await rec.recognize(img); const dt = Date.now() - t0;
-    M.times.push(dt); if (out.debug) debugAll.push({ photo: p.file, gt: p.sleeves.map((g) => ({ quad: g.quad, id: targets[g.recordId] })), cands: out.debug }); for (const k of Object.keys(M.stageMs)) M.stageMs[k] += out.timing[k] || 0; M.networkCalls += out.stats.networkCalls; M.predicted += out.sleeves.length;
+    const img = await loadRgba(join(CACHE, 'synthetic', p.file)), t0 = Date.now(), c0 = process.cpuUsage(), out = await rec.recognize(img); const dt = Date.now() - t0, cu = process.cpuUsage(c0);
+    M.times.push(dt); M.cpuMs.push(Math.round((cu.user + cu.system) / 1000));   // process CPU time (all threads incl. native onnxruntime): load-robust box CPU, NOT phone time
+    if (out.debug) debugAll.push({ photo: p.file, gt: p.sleeves.map((g) => ({ quad: g.quad, id: targets[g.recordId] })), cands: out.debug }); for (const k of Object.keys(M.stageMs)) M.stageMs[k] += out.timing[k] || 0; M.networkCalls += out.stats.networkCalls; M.predicted += out.sleeves.length;
     const pairs = []; p.sleeves.forEach((g, gi) => out.sleeves.forEach((s, si) => { const iou = quadIoU(s.quad, g.quad, 4); if (iou >= 0.4) pairs.push({ gi, si, iou }); }));
     pairs.sort((a, b) => b.iou - a.iou); const gUsed = new Set(), sUsed = new Set(), match = new Map();
     for (const q of pairs) if (!gUsed.has(q.gi) && !sUsed.has(q.si)) { gUsed.add(q.gi); sUsed.add(q.si); match.set(q.gi, q.si); }
@@ -65,7 +66,7 @@ export async function evaluate({ split, model, limit = Infinity, config = {}, fi
     });
     log(p.file, dt + 'ms', 'sleeves', p.sleeves.length, 'pred', out.sleeves.length);
   }
-  const sorted = [...M.times].sort((a, b) => a - b), pct = (q) => sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))];
-  return { ...M, debugAll, top1Pct: 100 * M.top1 / M.sleeves, inIndexTop1Pct: 100 * M.inIndexTop1 / Math.max(1, M.inIndexSleeves), top5Pct: 100 * M.top5 / M.sleeves, inIndexTop5Pct: 100 * M.top5 / Math.max(1, M.inIndexSleeves), recallPct: 100 * M.found / M.sleeves, medianMs: pct(0.5), p90Ms: pct(0.9), meanStageMs: Object.fromEntries(Object.entries(M.stageMs).map(([k, v]) => [k, Math.round(v / photos.length)])), embedderName: emb.name, indexCount: index.count };
+  const pctOf = (arr) => { const s = [...arr].sort((a, b) => a - b); return (q) => s[Math.min(s.length - 1, Math.floor(q * s.length))]; }, pct = pctOf(M.times), cpct = pctOf(M.cpuMs);
+  return { ...M, debugAll, top1Pct: 100 * M.top1 / M.sleeves, inIndexTop1Pct: 100 * M.inIndexTop1 / Math.max(1, M.inIndexSleeves), top5Pct: 100 * M.top5 / M.sleeves, inIndexTop5Pct: 100 * M.top5 / Math.max(1, M.inIndexSleeves), recallPct: 100 * M.found / M.sleeves, medianMs: pct(0.5), p90Ms: pct(0.9), medianCpuMs: cpct(0.5), p90CpuMs: cpct(0.9), meanStageMs: Object.fromEntries(Object.entries(M.stageMs).map(([k, v]) => [k, Math.round(v / photos.length)])), embedderName: emb.name, indexCount: index.count };
 }
 export { searchIndex };

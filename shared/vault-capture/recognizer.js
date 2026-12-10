@@ -16,6 +16,7 @@ import { itunesSearchAlbums, textSim } from './catalog.js';
 export const RECOGNIZER_DEFAULTS = Object.freeze({
   maxCandidates: 40,       // finder quads considered (cheap: warp + thumbnail only)
   maxEmbed: 12,            // finder quads that reach the neural model (the cost knob; chosen on DEV)
+  chooseIoU: 0.6,          // a quad overlapping an already chosen one this much is not embedded again
   orderMix: 0.8,           // ordering of quads for the model: (1-mix)*thumbnail evidence + mix*finder score
   tThumbMin: 0.3,          // a quad whose best thumbnail match is below this never reaches the model
   cropSize: 224, inset: 0.02,
@@ -36,6 +37,35 @@ const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 /** Monotone in (best fused score, margin over the runner-up). 0..1. Exported so tests can assert the ordering contract. */
 export function confidenceOf(s1, s2, cfg = RECOGNIZER_DEFAULTS) {
   return clamp01(0.7 * clamp01((s1 - cfg.tAccept) / (cfg.tConfident - cfg.tAccept + 0.1)) + 0.3 * clamp01((s1 - s2) / (cfg.tMargin * 2.5)));
+}
+
+/** Pure: which warped candidates reach the model. pre: [{c:{quad,score,look}, ts (best thumbnail cosine)}]. Best (thumbnail evidence + finder score) first,
+ * near-duplicates of an already chosen quad skipped, at most cfg.maxEmbed. Exported so the offline tuner replays exactly this code. */
+export function chooseForEmbed(pre, cfg = RECOGNIZER_DEFAULTS) {
+  const rank = (x) => (1 - cfg.orderMix) * x.ts + cfg.orderMix * Math.min(1, x.c.score), order = pre.filter((x) => x.ts >= cfg.tThumbMin).sort((a, b) => rank(b) - rank(a)), chosen = [];
+  for (const x of order) { if (chosen.length >= cfg.maxEmbed) break; if (chosen.some((k) => quadIoU(x.c.quad, k.c.quad, 4) >= cfg.chooseIoU)) continue; chosen.push(x); }
+  return chosen;
+}
+
+/** Pure: index status of a kept sleeve. */
+export function statusOf(s, cfg = RECOGNIZER_DEFAULTS) { return s.s1 >= cfg.tConfident && s.s1 - s.s2 >= cfg.tMargin ? 'confident' : 'check'; }
+
+/** Pure: which embedded candidates become known-album sleeves (kept) and which strong-looking quads become unknown-album sleeves.
+ * scored: [{...pre item, top:[{i,score}], s1, s2}]. Exported so the offline tuner replays exactly this code. */
+export function decideSleeves(pre, scored, cfg = RECOGNIZER_DEFAULTS) {
+  const kept = [];
+  for (const s of scored.filter((x) => x.s1 >= cfg.tAccept).sort((a, b) => b.s1 - a.s1)) {
+    const dup = kept.some((k) => { const iou = quadIoU(s.c.quad, k.c.quad, 4); return iou >= cfg.overlapIoU || (iou >= cfg.sameIdIoU && k.top[0].i === s.top[0].i); });
+    if (!dup) kept.push(s);
+  }
+  // unknown (not-in-index) sleeves: a strong-looking quad that matched nothing well (embedded below the accept bar, or never worth a model run because
+  // no catalog thumbnail resembles it) and overlaps nothing already kept. Capped so a cluttered table cannot flood the review list.
+  const unknown = [], scoredOf = new Map(scored.map((x) => [x.i, x]));
+  for (const x of pre.filter((p) => { const sc = scoredOf.get(p.i); return (!sc || sc.s1 < cfg.tAccept) && p.c.look >= cfg.unknownMinLook && p.c.score >= cfg.unknownMinScore; }).sort((a, b) => b.c.score - a.c.score)) {
+    if (unknown.length >= cfg.maxUnknown) break;
+    if (![...kept, ...unknown].some((k) => quadIoU(x.c.quad, k.c.quad, 4) >= 0.1)) unknown.push({ ...x, vec: scoredOf.get(x.i)?.vec || null, top: scoredOf.get(x.i)?.top || null });
+  }
+  return { kept, unknown };
 }
 
 export function createRecognizer({ embedder, index, finder = findSleeveCandidates, ocr = null, fetchFn = null, decodeImage = null, now = () => Date.now(), config = {}, finderOptions = {} } = {}) {
@@ -75,27 +105,14 @@ export function createRecognizer({ embedder, index, finder = findSleeveCandidate
     t = now();
     const pre = found.map((c, i) => { const crop = warpQuadToSquare(img, insetQuad(c.quad, cfg.inset), cfg.cropSize), th = thumbDescriptor(crop), tt = searchThumb(index, th, 1)[0]; return { c, i, crop, th, ts: tt ? tt.score : 0 }; });
     const warpMs = now() - t;
-    // pick the few worth a model run: best thumbnail evidence first, drop near-duplicates of an already chosen quad
-    const rank = (x) => (1 - cfg.orderMix) * x.ts + cfg.orderMix * Math.min(1, x.c.score), order = pre.filter((x) => x.ts >= cfg.tThumbMin).sort((a, b) => rank(b) - rank(a)), chosen = [];
-    for (const x of order) { if (chosen.length >= cfg.maxEmbed) break; if (chosen.some((k) => quadIoU(x.c.quad, k.c.quad, 4) >= 0.6)) continue; chosen.push(x); }
+    const chosen = chooseForEmbed(pre, cfg);
     t = now(); const vecs = chosen.length ? await embedder.embed(chosen.map((x) => x.crop)) : []; const embedMs = now() - t; stats.embedded = vecs.length;
     t = now();
     const scored = chosen.map((x, k) => { const top = searchIndex(index, { vec: vecs[k], thumb: x.th }, cfg.topK, { wThumb: cfg.wThumb }); return { ...x, vec: vecs[k], top, s1: top[0]?.score ?? 0, s2: top[1]?.score ?? 0 }; });
-    if (dbg) for (const x of pre) { const s = scored.find((y) => y.i === x.i); dbg.push({ quad: x.c.quad, finderScore: x.c.score, look: x.c.look, thumb: x.ts, embedded: !!s, s1: s ? s.s1 : null, top1: s ? s.top[0].i : null }); }
-    const kept = [];
-    for (const s of scored.filter((x) => x.s1 >= cfg.tAccept).sort((a, b) => b.s1 - a.s1)) {
-      const dup = kept.some((k) => { const iou = quadIoU(s.c.quad, k.c.quad, 4); return iou >= cfg.overlapIoU || (iou >= cfg.sameIdIoU && k.top[0].i === s.top[0].i); });
-      if (!dup) kept.push(s);
-    }
-    // unknown (not-in-index) sleeves: a strong-looking quad that matched nothing well (embedded below the accept bar, or never worth a model run because
-    // no catalog thumbnail resembles it) and overlaps nothing already kept. Capped so a cluttered table cannot flood the review list.
-    const unknown = [], scoredOf = new Map(scored.map((x) => [x.i, x]));
-    for (const x of pre.filter((p) => { const sc = scoredOf.get(p.i); return (!sc || sc.s1 < cfg.tAccept) && p.c.look >= cfg.unknownMinLook && p.c.score >= cfg.unknownMinScore; }).sort((a, b) => b.c.score - a.c.score)) {
-      if (unknown.length >= cfg.maxUnknown) break;
-      if (![...kept, ...unknown].some((k) => quadIoU(x.c.quad, k.c.quad, 4) >= 0.1)) unknown.push({ ...x, vec: scoredOf.get(x.i)?.vec || null, top: scoredOf.get(x.i)?.top || null });
-    }
+    if (dbg) for (const x of pre) { const s = scored.find((y) => y.i === x.i); dbg.push({ quad: x.c.quad, finderScore: x.c.score, look: x.c.look, thumb: x.ts, embedded: !!s, s1: s ? s.s1 : null, top1: s ? s.top[0].i : null, ...(cfg.debug === 'full' ? { th: Array.from(x.th), vec: s ? Array.from(s.vec) : null } : {}) }); }
+    const { kept, unknown } = decideSleeves(pre, scored, cfg);
     const matchMs = now() - t, sleeves = [];
-    for (const s of kept) sleeves.push({ box: quadBBox(s.c.quad).map(Math.round), quad: s.c.quad, candidates: s.top.map(cand), confidence: Math.round(confidenceOf(s.s1, s.s2, cfg) * 1e3) / 1e3, status: s.s1 >= cfg.tConfident && s.s1 - s.s2 >= cfg.tMargin ? 'confident' : 'check', via: 'index' });
+    for (const s of kept) sleeves.push({ box: quadBBox(s.c.quad).map(Math.round), quad: s.c.quad, candidates: s.top.map(cand), confidence: Math.round(confidenceOf(s.s1, s.s2, cfg) * 1e3) / 1e3, status: statusOf(s, cfg), via: 'index' });
     for (const s of unknown) {
       let live = null; try { if (ocr && fetchFn && decodeImage) { const v = s.vec || (await embedder.embed([s.crop]))[0]; live = await liveLookup(s.crop, v, stats); } } catch { live = null; }
       const best = live?.cands?.[0];
