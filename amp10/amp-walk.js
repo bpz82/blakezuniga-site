@@ -37,6 +37,8 @@
  * and falls back to exiting the amp. Never console.error.
  */
 
+import { LOOK_SENS } from '../shared/look-sens.js';   // t967u/t689u r2: the one home of the look sensitivities
+
 const DEFAULT_BOX = {
   xMin: -19.875 / 2, xMax: 19.875 / 2,
   yMin: 0.55, yMax: 0.55 + 19,
@@ -51,7 +53,7 @@ const WALK_FOV = 72;
 // site1-amp9/index.html: SPEED/SPRINT/ACCEL/DECEL line 1742, LOOK_DAMP line 1743, SENS_TOUCH/SENS_MOUSE line 1827,
 // pitch clamp ±1.35 line 1837, TOUCH line 1658. Guitar SPEED 7.6 world u/s; world = inches x3 on both.
 export const GUITAR_WALK = Object.freeze({ SPEED: 7.6, SPRINT: 1.6, ACCEL: 8, DECEL: 11, LOOK_DAMP: 22,
-  SENS_TOUCH: 0.0048, SENS_MOUSE: 0.0026, PITCH_MAX: 1.35 });
+  SENS_TOUCH: LOOK_SENS.touch, SENS_MOUSE: LOOK_SENS.mouse, PITCH_MAX: 1.35 });   // t967u/t689u r2: from shared/look-sens.js (0.6x, Blake t689u)
 const SPEED = GUITAR_WALK.SPEED / 3, SPRINT = GUITAR_WALK.SPRINT, ACCEL = GUITAR_WALK.ACCEL, DECEL = GUITAR_WALK.DECEL;   // in/s
 const LOOK_DAMP = GUITAR_WALK.LOOK_DAMP, UP_DAMP = 12;   // 1/s; UP_DAMP settles the edge roll in ~0.25 s
 const SENS_TOUCH = GUITAR_WALK.SENS_TOUCH, SENS_MOUSE = GUITAR_WALK.SENS_MOUSE;   // amp9: one mouse sens (locked or drag), like the guitar

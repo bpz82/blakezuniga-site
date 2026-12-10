@@ -1,12 +1,22 @@
 WARNING: Multiple instances of Three.js being imported.
-  amp touch: 100px yaw base -0.479999 now -0.287999 (x0.599999508); 40px pitch base -0.192000 now -0.115200 (x0.600000000)
-PASS (a) amp walker touch drag: yaw per pixel is 0.6x of the base (ratio 0.599999508, tol 0.00001)
-PASS (a) amp walker touch drag: pitch per pixel is 0.6x of the base (ratio 0.600000000, tol 0.00001)
-PASS (a) amp walker touch drag: same direction as the base
-  amp mouse: 100px yaw base -0.259999 now -0.155999 (x0.599998266); 40px pitch base -0.104000 now -0.062400 (x0.600000000)
-PASS (a) amp walker mouse drag: yaw per pixel is 0.6x of the base (ratio 0.599998266, tol 0.00001)
-PASS (a) amp walker mouse drag: pitch per pixel is 0.6x of the base (ratio 0.600000000, tol 0.00001)
-PASS (a) amp walker mouse drag: same direction as the base
+  amp13/amp-walk.js touch: 100px yaw base -0.479999 now -0.287999 (x0.599999508); 40px pitch base -0.192000 now -0.115200 (x0.600000000)
+PASS (a) amp13/amp-walk.js touch drag: yaw per pixel is 0.6x of the base (ratio 0.599999508, tol 0.00001)
+PASS (a) amp13/amp-walk.js touch drag: pitch per pixel is 0.6x of the base (ratio 0.600000000, tol 0.00001)
+PASS (a) amp13/amp-walk.js touch drag: same direction as the base
+  amp13/amp-walk.js mouse: 100px yaw base -0.259999 now -0.155999 (x0.599998266); 40px pitch base -0.104000 now -0.062400 (x0.600000000)
+PASS (a) amp13/amp-walk.js mouse drag: yaw per pixel is 0.6x of the base (ratio 0.599998266, tol 0.00001)
+PASS (a) amp13/amp-walk.js mouse drag: pitch per pixel is 0.6x of the base (ratio 0.600000000, tol 0.00001)
+PASS (a) amp13/amp-walk.js mouse drag: same direction as the base
+  amp10/amp-walk.js touch: 100px yaw base -0.479999 now -0.287999 (x0.599999508); 40px pitch base -0.192000 now -0.115200 (x0.600000000)
+PASS (a) amp10/amp-walk.js touch drag: yaw per pixel is 0.6x of the base (ratio 0.599999508, tol 0.00001)
+PASS (a) amp10/amp-walk.js touch drag: pitch per pixel is 0.6x of the base (ratio 0.600000000, tol 0.00001)
+PASS (a) amp10/amp-walk.js touch drag: same direction as the base
+  amp10/amp-walk.js mouse: 100px yaw base -0.259999 now -0.155999 (x0.599998266); 40px pitch base -0.104000 now -0.062400 (x0.600000000)
+PASS (a) amp10/amp-walk.js mouse drag: yaw per pixel is 0.6x of the base (ratio 0.599998266, tol 0.00001)
+PASS (a) amp10/amp-walk.js mouse drag: pitch per pixel is 0.6x of the base (ratio 0.600000000, tol 0.00001)
+PASS (a) amp10/amp-walk.js mouse drag: same direction as the base
+PASS (a) amp13/amp-walk.js imports LOOK_SENS from ../shared/look-sens.js and GUITAR_WALK.SENS_* read it
+PASS (a) amp10/amp-walk.js imports LOOK_SENS from ../shared/look-sens.js and GUITAR_WALK.SENS_* read it
 PASS (b) index.html lookBy home orbit drag touch: yaw x0.600000000000, pitch x0.600000000000 of the base (0.6 +- 1e-9)
 PASS (b) show touch: pitch clamp unchanged (1.450 -> 1.450)
 PASS (b) index.html lookBy home orbit drag mouse: yaw x0.600000000000, pitch x0.600000000000 of the base (0.6 +- 1e-9)
@@ -16,10 +26,14 @@ PASS (b) walk touch: pitch clamp unchanged (-1.350 -> -1.350)
 PASS (b) index.html lookBy walker look mouse: yaw x0.600000000000, pitch x0.600000000000 of the base (0.6 +- 1e-9)
 PASS (b) walk mouse: pitch clamp unchanged (-1.350 -> -1.350)
 PASS (b) index.html reads SENS_* from the shared module: const SENS_TOUCH = LOOK_SENS.touch, SENS_MOUSE = LOOK_SENS.mouse;   //
-PASS (c) amp walker touch follows the shared module (number x2 in a temp copy -> yaw x2.000002775)
-PASS (c) amp walker mouse follows the shared module (number x2 in a temp copy -> yaw x2.000005779)
+PASS (c) amp13/amp-walk.js touch follows the shared module (number x2 in a temp copy -> yaw x2.000002775)
+PASS (c) amp13/amp-walk.js mouse follows the shared module (number x2 in a temp copy -> yaw x2.000005779)
+PASS (c) amp10/amp-walk.js touch follows the shared module (number x2 in a temp copy -> yaw x2.000002775)
+PASS (c) amp10/amp-walk.js mouse follows the shared module (number x2 in a temp copy -> yaw x2.000005779)
 PASS (c) index.html lookBy touch follows the shared module (x2.000000000000 for a doubled number)
 PASS (c) index.html lookBy mouse follows the shared module (x2.000000000000 for a doubled number)
-PASS (c) the new sensitivity literals (.00288, .00156) are in no reader file
-PASS (c) the pre-change literals (0.0048, 0.0026) are gone from the reader files
+PASS (c) tree scan looked at 75 text files (sanity: > 20)
+PASS (c) the pre-change literals (.0048 / .0026) are in no non-check, non-vendor file of the tree
+PASS (c) the new literals (.00288 / .00156) are in no file but shared/look-sens.js
+PASS (c) shared/look-sens.js holds the two new numbers (.00288, .00156)
 PASS t689u-look-sens

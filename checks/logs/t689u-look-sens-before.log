@@ -1,25 +1,41 @@
+# t689u-look-sens BEFORE (r2): this check run in a git-archive extract of 681e7bc (amp10/amp-walk.js still has the old literals), base tree = 1e80911
+# The original before run on 1e80911 failed 15 assertions; this run shows the extended check catches the amp10 gap (8 FAIL).
 WARNING: Multiple instances of Three.js being imported.
-  amp touch: 100px yaw base -0.479999 now -0.479999 (x1.000000000); 40px pitch base -0.192000 now -0.192000 (x1.000000000)
-FAIL (a) amp walker touch drag: yaw per pixel is 0.6x of the base (ratio 1.000000000, tol 0.00001)
-FAIL (a) amp walker touch drag: pitch per pixel is 0.6x of the base (ratio 1.000000000, tol 0.00001)
-PASS (a) amp walker touch drag: same direction as the base
-  amp mouse: 100px yaw base -0.259999 now -0.259999 (x1.000000000); 40px pitch base -0.104000 now -0.104000 (x1.000000000)
-FAIL (a) amp walker mouse drag: yaw per pixel is 0.6x of the base (ratio 1.000000000, tol 0.00001)
-FAIL (a) amp walker mouse drag: pitch per pixel is 0.6x of the base (ratio 1.000000000, tol 0.00001)
-PASS (a) amp walker mouse drag: same direction as the base
-FAIL (b) index.html lookBy home orbit drag touch: yaw x1.000000000000, pitch x1.000000000000 of the base (0.6 +- 1e-9)
+  amp13/amp-walk.js touch: 100px yaw base -0.479999 now -0.287999 (x0.599999508); 40px pitch base -0.192000 now -0.115200 (x0.600000000)
+PASS (a) amp13/amp-walk.js touch drag: yaw per pixel is 0.6x of the base (ratio 0.599999508, tol 0.00001)
+PASS (a) amp13/amp-walk.js touch drag: pitch per pixel is 0.6x of the base (ratio 0.600000000, tol 0.00001)
+PASS (a) amp13/amp-walk.js touch drag: same direction as the base
+  amp13/amp-walk.js mouse: 100px yaw base -0.259999 now -0.155999 (x0.599998266); 40px pitch base -0.104000 now -0.062400 (x0.600000000)
+PASS (a) amp13/amp-walk.js mouse drag: yaw per pixel is 0.6x of the base (ratio 0.599998266, tol 0.00001)
+PASS (a) amp13/amp-walk.js mouse drag: pitch per pixel is 0.6x of the base (ratio 0.600000000, tol 0.00001)
+PASS (a) amp13/amp-walk.js mouse drag: same direction as the base
+  amp10/amp-walk.js touch: 100px yaw base -0.479999 now -0.479999 (x1.000000000); 40px pitch base -0.192000 now -0.192000 (x1.000000000)
+FAIL (a) amp10/amp-walk.js touch drag: yaw per pixel is 0.6x of the base (ratio 1.000000000, tol 0.00001)
+FAIL (a) amp10/amp-walk.js touch drag: pitch per pixel is 0.6x of the base (ratio 1.000000000, tol 0.00001)
+PASS (a) amp10/amp-walk.js touch drag: same direction as the base
+  amp10/amp-walk.js mouse: 100px yaw base -0.259999 now -0.259999 (x1.000000000); 40px pitch base -0.104000 now -0.104000 (x1.000000000)
+FAIL (a) amp10/amp-walk.js mouse drag: yaw per pixel is 0.6x of the base (ratio 1.000000000, tol 0.00001)
+FAIL (a) amp10/amp-walk.js mouse drag: pitch per pixel is 0.6x of the base (ratio 1.000000000, tol 0.00001)
+PASS (a) amp10/amp-walk.js mouse drag: same direction as the base
+PASS (a) amp13/amp-walk.js imports LOOK_SENS from ../shared/look-sens.js and GUITAR_WALK.SENS_* read it
+FAIL (a) amp10/amp-walk.js imports LOOK_SENS from ../shared/look-sens.js and GUITAR_WALK.SENS_* read it
+PASS (b) index.html lookBy home orbit drag touch: yaw x0.600000000000, pitch x0.600000000000 of the base (0.6 +- 1e-9)
 PASS (b) show touch: pitch clamp unchanged (1.450 -> 1.450)
-FAIL (b) index.html lookBy home orbit drag mouse: yaw x1.000000000000, pitch x1.000000000000 of the base (0.6 +- 1e-9)
+PASS (b) index.html lookBy home orbit drag mouse: yaw x0.600000000000, pitch x0.600000000000 of the base (0.6 +- 1e-9)
 PASS (b) show mouse: pitch clamp unchanged (1.450 -> 1.450)
-FAIL (b) index.html lookBy walker look touch: yaw x1.000000000000, pitch x1.000000000000 of the base (0.6 +- 1e-9)
+PASS (b) index.html lookBy walker look touch: yaw x0.600000000000, pitch x0.600000000000 of the base (0.6 +- 1e-9)
 PASS (b) walk touch: pitch clamp unchanged (-1.350 -> -1.350)
-FAIL (b) index.html lookBy walker look mouse: yaw x1.000000000000, pitch x1.000000000000 of the base (0.6 +- 1e-9)
+PASS (b) index.html lookBy walker look mouse: yaw x0.600000000000, pitch x0.600000000000 of the base (0.6 +- 1e-9)
 PASS (b) walk mouse: pitch clamp unchanged (-1.350 -> -1.350)
-FAIL (b) index.html reads SENS_* from the shared module: const SENS_TOUCH = .0048, SENS_MOUSE = .0026;
-FAIL (c) amp walker touch follows the shared module (number x2 in a temp copy -> yaw x1.000000000)
-FAIL (c) amp walker mouse follows the shared module (number x2 in a temp copy -> yaw x1.000000000)
-FAIL (c) index.html lookBy touch follows the shared module (x1.000000000000 for a doubled number)
-FAIL (c) index.html lookBy mouse follows the shared module (x1.000000000000 for a doubled number)
-FAIL (c) the new sensitivity literals () are in no reader file
-FAIL (c) the pre-change literals (0.0048, 0.0026) are gone from the reader files: amp13/amp-walk.js has 0.0048; amp13/amp-walk.js has 0.0026
-FAIL t689u-look-sens: 15 assertion(s) failed
+PASS (b) index.html reads SENS_* from the shared module: const SENS_TOUCH = LOOK_SENS.touch, SENS_MOUSE = LOOK_SENS.mouse;   //
+PASS (c) amp13/amp-walk.js touch follows the shared module (number x2 in a temp copy -> yaw x2.000002775)
+PASS (c) amp13/amp-walk.js mouse follows the shared module (number x2 in a temp copy -> yaw x2.000005779)
+FAIL (c) amp10/amp-walk.js touch follows the shared module (number x2 in a temp copy -> yaw x1.000000000)
+FAIL (c) amp10/amp-walk.js mouse follows the shared module (number x2 in a temp copy -> yaw x1.000000000)
+PASS (c) index.html lookBy touch follows the shared module (x2.000000000000 for a doubled number)
+PASS (c) index.html lookBy mouse follows the shared module (x2.000000000000 for a doubled number)
+PASS (c) tree scan looked at 73 text files (sanity: > 20)
+FAIL (c) the pre-change literals (.0048 / .0026) are in no non-check, non-vendor file of the tree: amp10/amp-walk.js:54
+PASS (c) the new literals (.00288 / .00156) are in no file but shared/look-sens.js
+PASS (c) shared/look-sens.js holds the two new numbers (.00288, .00156)
+FAIL t689u-look-sens: 8 assertion(s) failed
