@@ -1,0 +1,8 @@
+t938u retarget proof for checks/t921u-vault-community.mjs: each line injects ONE bug into a fresh copy of the tree and runs the retargeted check there (expected: exit 1)
+CONTROL green unmutated copy -> exit 0
+RED  mutation 1: a Report button comes back on others' comments  -> exit 1  first failing: FAIL rows: no Report / Reported / Delete button on anyone's comment (Blake: "We don't need delete or report buttons"), and no Approve / Hide for an ordinary user
+RED  mutation 2: a Delete button comes back on own comments  -> exit 1  first failing: FAIL rows: no Report / Reported / Delete button on anyone's comment (Blake: "We don't need delete or report buttons"), and no Approve / Hide for an ordinary user
+RED  mutation 3: a comment body is set through innerHTML  -> exit 1  first failing: FAIL the client never uses innerHTML / insertAdjacentHTML / document.write / eval, and defines no window globals
+RED  mutation 4: a refused rating is not rolled back  -> exit 1  first failing: FAIL a refused rating rolls back: the previous square is highlighted again and the server's sentence is shown
+GREEN (as documented) mutation 5: the rating block comes first (before the composer) (OUT OF SCOPE: this check does not pin block order; t936u-vv-h10-ui does)  -> exit 0
+4 of 4 in-scope injected bugs turned checks/t921u-vault-community.mjs red

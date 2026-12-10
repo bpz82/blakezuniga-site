@@ -1,0 +1,11 @@
+t938u retarget proof for checks/t921u-vault-popup-unchanged.mjs: each line injects ONE bug into a fresh copy of the tree and runs the retargeted check there (expected: exit 1)
+CONTROL green unmutated copy -> exit 0
+RED  mutation 1: a service link points elsewhere (href gets a suffix)  -> exit 1  first failing: FAIL API 404 (GitHub Pages today): popup (4 records/modes) is identical to 9c3ebd3 :: 404 (GitHub Pages today) / tap 0
+RED  mutation 2: a service circle is dropped (YouTube never shown)  -> exit 1  first failing: FAIL API 404 (GitHub Pages today): popup (4 records/modes) is identical to 9c3ebd3 :: 404 (GitHub Pages today) / tap 0
+GREEN (as documented) mutation 3: the "Not on X" sentence changes (OUT OF SCOPE: the four sampled records have all links, so no sentence is drawn; t936u-vv-h10-ui pins the wording)  -> exit 0
+RED  mutation 4: links lose target=_blank  -> exit 1  first failing: FAIL API 404 (GitHub Pages today): popup (4 records/modes) is identical to 9c3ebd3 :: 404 (GitHub Pages today) / tap 0
+RED  mutation 5: the sign-in control moves above the service row  -> exit 1  first failing: FAIL API ok: the control sits in the card BELOW the service buttons (.vv-actions) and the Copy button
+GREEN (as documented) mutation 6: an OLD css rule changes (.vv-t font-size 17px -> 18px) (OUT OF SCOPE: this check compares markup, not CSS values; t921u-vv-motion pins old rules)  -> exit 0
+RED  mutation 7: Copy circle is dropped from the row  -> exit 1  first failing: FAIL API 404 (GitHub Pages today): popup (4 records/modes) is identical to 9c3ebd3 :: 404 (GitHub Pages today) / tap 0
+RED  mutation 8: the community box is placed after the hidden text field instead of before it  -> exit 1  first failing: FAIL API ok + record ok: ONE community section sits right below the account control and above the hidden copy field
+6 of 6 in-scope injected bugs turned checks/t921u-vault-popup-unchanged.mjs red

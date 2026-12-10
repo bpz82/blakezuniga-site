@@ -1,0 +1,8 @@
+t938u retarget proof for checks/t921u-vv-motion.mjs: each line injects ONE bug into a fresh copy of the tree and runs the retargeted check there (expected: exit 1)
+CONTROL green unmutated copy -> exit 0
+RED  mutation 1: an OLD css rule changes (.vv-btn min-height 44px -> 40px)  -> exit 1  first failing: FAIL CSS vs 9c3ebd3: all 55 rules are still present and byte-identical (none changed, none removed) :: .vv-btn {display:flex;align-items:center;justify-content:center;min
+RED  mutation 2: a NEW rule outside the allow-list is added (.vv-search colour)  -> exit 1  first failing: FAIL CSS vs 9c3ebd3: only added rules are .vv-cell content-visibility / contain-intrinsic-size / overflow-clip inside @supports and the t936u H10 rules (.vv-actions .vv-i
+RED  mutation 3: a rule for a non-listed selector is added INSIDE the t938u media query (.vv-grid gap)  -> exit 1  first failing: FAIL CSS vs 9c3ebd3: only added rules are .vv-cell content-visibility / contain-intrinsic-size / overflow-clip inside @supports and the t936u H10 rules (.vv-actions .vv-i
+RED  mutation 4: the t938u media query is changed (min-width 900 -> 600), so its rules are no longer the allowed ones  -> exit 1  first failing: FAIL CSS vs 9c3ebd3: only added rules are .vv-cell content-visibility / contain-intrinsic-size / overflow-clip inside @supports and the t936u H10 rules (.vv-actions .vv-i
+RED  mutation 5: an old rule is deleted (.vv-cell:hover .vv-cover)  -> exit 1  first failing: FAIL CSS vs 9c3ebd3: all 55 rules are still present and byte-identical (none changed, none removed) :: .vv-cell:hover .vv-cover {transform:translateY(-2px)}
+5 of 5 injected bugs turned checks/t921u-vv-motion.mjs red
