@@ -3,6 +3,7 @@
  *   mountVaultBack(doc = document) -> the <a class="vv-back"> it added, or null.
  * Shown ONLY when a valid ?return=<origin> (shared/return-origin.js allowlist) is in the URL or remembered in sessionStorage for this tab.
  * No valid return (normal visitors) -> nothing is added, no style injected, no layout change. Plain same-tab link to <origin>/ (no target, no history tricks).
+ * z-index 30: above the full-screen .zg-panel--full (harness.css z-index 20) so the arrow is visible and tappable; below the record popup .vv-pop (50), which should cover it.
  * Never throws; storage failures are swallowed. Look = the ZP back arrow (quiet, muted ink, chevron path), 44x44 tap target, fixed top-left.
  */
 import { returnOriginFrom } from './return-origin.js';
@@ -12,7 +13,7 @@ const CLASS = 'vv-back';
 const STYLE_ID = 'vv-back-style';
 const LABEL = 'Back';
 
-const CSS = `.${CLASS}{position:fixed;top:max(16px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));z-index:6;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;margin:0;padding:0;border:0;border-radius:999px;background:transparent;color:rgba(241,233,230,.62);text-decoration:none;-webkit-tap-highlight-color:transparent}
+const CSS = `.${CLASS}{position:fixed;top:max(16px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));z-index:30;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;margin:0;padding:0;border:0;border-radius:999px;background:transparent;color:rgba(241,233,230,.62);text-decoration:none;-webkit-tap-highlight-color:transparent}
 .${CLASS}:hover{color:rgba(241,233,230,.95)}
 .${CLASS}:focus-visible{outline:2px solid rgba(241,233,230,.95);outline-offset:2px}
 .${CLASS} svg{display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}

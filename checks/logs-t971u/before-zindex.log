@@ -1,0 +1,46 @@
+PASS shared/return-origin.js exports returnOriginFrom
+PASS accepts https://blakezuniga.com :: https://blakezuniga.com
+PASS accepts https://www.blakezuniga.com/ :: https://www.blakezuniga.com
+PASS accepts https://bz-zp-test.pages.dev :: https://bz-zp-test.pages.dev
+PASS accepts https://abc123.bz-zp-test.pages.dev/x?y=1#z :: https://abc123.bz-zp-test.pages.dev
+PASS accepts https://bz-zp-preview.pages.dev :: https://bz-zp-preview.pages.dev
+PASS accepts https://t970u.bz-zp-preview.pages.dev :: https://t970u.bz-zp-preview.pages.dev
+PASS rejects "https://blakezuniga.com.evil.com" :: null
+PASS rejects "https://evilbz-zp-test.pages.dev" :: null
+PASS rejects "https://evil.com/?https://blakezuniga.com" :: null
+PASS rejects "http://blakezuniga.com" :: null
+PASS rejects "javascript:alert(1)" :: null
+PASS rejects "//evil.com" :: null
+PASS rejects "https://user:pw@blakezuniga.com" :: null
+PASS rejects "https://blakezuniga.com:8443" :: null
+PASS rejects "https://evil.com@blakezuniga.com.evil.com" :: null
+PASS rejects " https://blakezuniga.com" :: null
+PASS rejects "" :: null
+PASS rejects null :: null
+PASS rejects undefined :: null
+PASS rejects "https://vault.blakezuniga.com" :: null
+PASS rejects "https://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa :: null
+PASS shared/vault-back.js exports mountVaultBack
+PASS ?return=<test origin> -> exactly one <a>
+PASS href is <origin>/ :: https://abc.bz-zp-test.pages.dev/
+PASS plain same-tab link: no target, no rel hacks, accessible label Back
+PASS chevron path M14.5 5.5 8 12l6.5 6.5
+PASS origin remembered in sessionStorage
+PASS second mount on the same page adds no second <a>
+PASS stored value reused on a page with no param
+PASS no param and no storage -> no arrow, no style, nothing added
+PASS hostile param -> no arrow, nothing stored
+PASS hostile param + hostile stored value -> no arrow
+PASS throwing storage still works with the param
+PASS throwing storage and no param -> no arrow, no throw
+PASS no document -> null, no throw
+PASS vault-only index.html imports shared/vault-back.js and calls mountVaultBack
+PASS static markup has no back arrow
+PASS back mount is guarded so the vault loads regardless
+PASS return-origin.js is pure (no import statements, no DOM, no storage)
+PASS vault-back.js imports only ./return-origin.js; one storage key const; no window globals
+FAIL .vv-back z-index > .zg-panel z-index (harness.css) :: arrow 6 vs panel 20
+PASS .vv-back z-index < .vv-pop z-index (record popup still covers it) :: arrow 6 vs pop 50
+PASS title padding selector .zg-panel--full .zg-head padding-left >= 66px present
+PASS returnOriginFrom block equals the ZP line file (informational, machine-local)
+FAIL: 1 failing

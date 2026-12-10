@@ -84,6 +84,15 @@ t('back mount is guarded so the vault loads regardless', /try \{ mountVaultBack\
 const modSrc = src('shared/return-origin.js'), vbSrc = src('shared/vault-back.js');
 t('return-origin.js is pure (no import statements, no DOM, no storage)', modSrc.length > 0 && !/^\s*import\s/m.test(modSrc) && !/document|sessionStorage|window\./.test(modSrc.replace(/\/\*[\s\S]*?\*\//g, '')));
 t('vault-back.js imports only ./return-origin.js; one storage key const; no window globals', /from '\.\/return-origin\.js'/.test(vbSrc) && (vbSrc.match(/^import\s/gm) || []).length === 1 && /const RETURN_KEY = '/.test(vbSrc) && !/window\.__|globalThis\./.test(vbSrc));
+// z-index row: the arrow must paint above the full-screen panel (harness.css), else it is invisible and unclickable (found in the real-browser walk).
+const css = src('harness.css');
+const zOf = (re, text) => { const m = re.exec(text); return m ? Number(m[1]) : NaN; };
+const arrowZ = zOf(/\.\$\{CLASS\}\{[^}]*?z-index:(\d+)/, vbSrc);
+const panelZ = zOf(/\.zg-panel\s*\{[^}]*?z-index:\s*(\d+)/, css);
+t('.vv-back z-index > .zg-panel z-index (harness.css)', Number.isFinite(arrowZ) && Number.isFinite(panelZ) && arrowZ > panelZ, `arrow ${arrowZ} vs panel ${panelZ}`);
+const popZ = zOf(/\.vv-pop\{[^}]*?z-index:(\d+)/, src('apps/vinyl-vault/vinyl-vault.js'));
+t('.vv-back z-index < .vv-pop z-index (record popup still covers it)', arrowZ < popZ, `arrow ${arrowZ} vs pop ${popZ}`);
+t('title padding selector .zg-panel--full .zg-head padding-left >= 66px present', /\.zg-panel--full \.zg-head\{padding-left:max\(66px,/.test(vbSrc));
 const zp = '/workspace/website/zp-return-t970u-wt/shared/zp-main-origin.js';
 if (existsSync(zp)) {
   const zs = readFileSync(zp, 'utf8'); const blk = (s) => s.slice(s.indexOf('/*\n * t970u'));
