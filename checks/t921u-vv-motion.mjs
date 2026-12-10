@@ -328,6 +328,15 @@ const mineCss = parse(cssOf(readFileSync(VVFILE, 'utf8')));
 const countOf = (rules) => { const m = new Map(); for (const r of rules) { const k = r.key + ' {' + r.decl + '}'; m.set(k, (m.get(k) || 0) + 1); } return m; };
 const mineMap = countOf(mineCss);
 const ALLOWED = /^(content-visibility|contain-intrinsic-size|overflow|overflow-clip-margin)$/;
+// MEASUREMENT CHANGE (t936u, Blake Dec 9 2026, H10 "Reel to Reel"): these NEW rules may be added, nothing else, and no old rule may change (still asserted above): the 44px circle row
+// (.vv-actions, .vv-ico), the sign-in pill (.vv-signin), the visually hidden status line (.vv-sr) and the colour names (custom properties --vv-* on .vv).
+const T936U_SELECTORS = new Set(['.vv-actions', '.vv-actions .vv-only', '.vv-ico', '.vv-ico:hover', '.vv-ico svg', '.vv-signin', '.vv-signin:hover', '.vv-sr']);
+// MEASUREMENT CHANGE (t938u, Blake Dec 9 2026 7:32 PM ET "the pop up on laptop is way too small", approved by name 7:37 PM): ONE more kind of added rule, only inside the exact media query
+// below and only for these selectors (the laptop / desktop popup: two-column card, bigger cover, text and circles). Outside that query nothing is added; old rules stay byte-identical.
+const T938U_MEDIA = '@media (min-width:900px) and (min-height:520px) > ';
+const T938U_SELECTORS = new Set(['.vv-card', '.vv-card > :not(.vv-cover):not(.vv-x)', '.vv-card > .vv-cover', '.vv-card img', '.vv-x', '.vv-t', '.vv-y', '.vv-track', '.vv-actions', '.vv-ico', '.vv-ico svg', '.vv-actions .vv-only', '.vv-card .vv-spin', '.vv-signin']);
+const isT938u = (key) => key.startsWith(T938U_MEDIA) && T938U_SELECTORS.has(key.slice(T938U_MEDIA.length));
+const isT936u = (sel, props) => isT938u(sel) || T936U_SELECTORS.has(sel) || (sel === '.vv' && props.length > 0 && props.every((p) => /^--vv-/.test(p)));
 for (const ref of ['9c3ebd3', '4eb241e']) {
   const src = gitShow(ref);
   if (!src) { t(`reference ${ref} readable with git`, false, 'no git history here'); continue; }
@@ -341,8 +350,8 @@ for (const ref of ['9c3ebd3', '4eb241e']) {
     t(`CSS vs ${ref}: the ${fam} rules (${mine.length}) are identical at rest`, mine.length > 0 && mine.every((r) => (mineMap.get(r.key + ' {' + r.decl + '}') || 0) >= 1));
   }
   const added = [...mineMap].filter(([k, n]) => n > (refMap.get(k) || 0));
-  const bad = added.filter(([k]) => { const m = k.match(/^(.*?) \{(.*)\}$/); const props = m[2].split(';').map((d) => d.split(':')[0]); return !(m[1].startsWith('@supports ') && /\.vv-cell$/.test(m[1]) && props.every((p) => ALLOWED.test(p))); });
-  t(`CSS vs ${ref}: only added rules are .vv-cell content-visibility / contain-intrinsic-size / overflow-clip inside @supports, nothing else`, bad.length === 0, bad.map(([k]) => k).join(' | '));
+  const bad = added.filter(([k]) => { const m = k.match(/^(.*?) \{(.*)\}$/); const props = m[2].split(';').map((d) => d.split(':')[0]); return !(m[1].startsWith('@supports ') && /\.vv-cell$/.test(m[1]) && props.every((p) => ALLOWED.test(p))) && !isT936u(m[1], props); });
+  t(`CSS vs ${ref}: only added rules are .vv-cell content-visibility / contain-intrinsic-size / overflow-clip inside @supports and the t936u H10 rules (.vv-actions .vv-ico .vv-signin .vv-sr, --vv-* names) and the t938u laptop rules (one @media query, 14 named selectors), nothing else`, bad.length === 0, bad.map(([k]) => k).join(' | '));
   const cellProps = refRules.filter((r) => /(^|[ >,])\.vv-cell$/.test(r.key)).flatMap((r) => r.decl.split(';').map((d) => d.split(':')[0]));
   t(`CSS vs ${ref}: an added property never overrides one the old .vv-cell rule set`, !cellProps.some((p) => ALLOWED.test(p)));
 }
