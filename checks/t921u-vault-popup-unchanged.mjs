@@ -11,6 +11,10 @@
 // section (2b) asserts the new community section (see below). Fail-before for 2b: checks/logs/t921u-vault-popup-unchanged-p2-before.log (tip 4eb241e); pass-after: ...-p2-after.log.
 // Evidence (new check: FAIL before, PASS after): checks/logs/t921u-vault-popup-unchanged-before.log (pristine export of 9c3ebd3, exit 1),
 //   checks/logs/t921u-vault-popup-unchanged-after.log (this commit, exit 0).
+// MEASUREMENT CHANGE (t936u, Blake Dec 9 2026 "Have + build the UI like h10." / "We don't need delete or report buttons."): the popup's service + Copy buttons are now 44px circles
+// (icon only, aria-label = the old button text) in ONE row (.vv-actions replaces the .vv-btns grid), and the sign-in control carries .vv-signin. "Identical to 9c3ebd3" therefore means:
+// every byte OUTSIDE that row is identical, and the row says the same thing (same services with the same links, same Copy, same "Not on X" / "only on vinyl" sentences) in the new form.
+// Nothing else is loosened. The unknown-class tests also accept classes the lazy modules define in their OWN <style> (vault-community.js, vault-account.js).
 import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, existsSync, readdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -64,6 +68,16 @@ async function run(mod, { me, action = 'tap', pick = 0, extra, rec } = {}) {
   const pop = rootEl.all((e) => e.has('vv-pop'))[0];
   return { h, dom, host, rootEl, pop, shown: pop ? visible(pop) : '', requests, atMount, cells };
 }
+const ROW = /<div class="vv-(?:btns|actions)"[^>]*>([\s\S]*?)<\/div>/;
+const rowSig = (html) => {
+  const row = (html.match(ROW) || [])[1] || '';
+  const links = [...row.matchAll(/<a class="vv-btn[^"]*"([^>]*)>([\s\S]*?)<\/a>/g)].map((m) => [(/aria-label="([^"]*)"/.exec(m[1]) || [])[1] || m[2].replace(/<[^>]*>/g, ''), (/href="([^"]*)"/.exec(m[1]) || [])[1], (/target="([^"]*)"/.exec(m[1]) || [])[1], (/rel="([^"]*)"/.exec(m[1]) || [])[1]]);
+  const copy = /<button class="vv-btn vv-(?:copy|ico)"[^>]*(?:aria-label="Copy"|>Copy<)/.test(row);
+  const sentences = [...row.matchAll(/<p class="vv-only"[^>]*>([\s\S]*?)<\/p>/g)].map((m) => m[1]);
+  return JSON.stringify({ links, copy, sentences });
+};
+// same popup apart from the button row; and the row says the same thing
+const eqPop = (a, b) => a.replace(ROW, '<ROW/>') === b.replace(ROW, '<ROW/>') && rowSig(a) === rowSig(b) && a.length > 200 && /<ROW\/>/.test(a.replace(ROW, '<ROW/>'));
 const R = (status, body, headers) => new Response(typeof body === 'string' ? body : JSON.stringify(body), { status, headers });
 
 // ================= (1) the API is absent or unusable: identical to 9c3ebd3 =================
@@ -80,7 +94,7 @@ let allSame = true, firstDiff = '';
 for (const [label, me] of Object.entries(absent)) {
   for (const [action, pick] of mix) {
     const a = await run(ref, { me, action, pick }), b = await run(mine, { me, action, pick });
-    const same = a.shown === b.shown && a.shown.length > 200;
+    const same = eqPop(a.shown, b.shown);
     if (!same && allSame) { allSame = false; firstDiff = `${label} / ${action} ${pick}`; }
     a.h.unmount(); b.h.unmount();
   }
@@ -88,7 +102,7 @@ for (const [label, me] of Object.entries(absent)) {
 }
 {
   const a = await run(ref, { me: absent['404 (GitHub Pages today)'], action: 'tap', pick: 0 }), b = await run(mine, { me: absent['404 (GitHub Pages today)'], action: 'tap', pick: 0 });
-  t('API missing: no "Sign in" text anywhere visible in the popup', !/sign in|rate & comment|@/i.test(b.shown.replace(/<[^>]*>/g, ' ')) && a.shown === b.shown);
+  t('API missing: no "Sign in" text anywhere visible in the popup', !/sign in|rate & comment|@/i.test(b.shown.replace(/<[^>]*>/g, ' ')) && eqPop(a.shown, b.shown));
   t('API missing: the mount makes NO /api/vault request and does not fetch vault-account.js', !b.atMount.some((r) => /api\/vault|vault-account/.test(r)) && b.atMount.length === 1 && /records\.json$/.test(b.atMount[0]), b.atMount.join(' | '));
   t('API missing: opening the popup makes exactly ONE extra request (GET /api/vault/me), never vault-account.js', b.requests.filter((r) => /api\/vault/.test(r)).join() === 'GET /api/vault/me' && !b.requests.some((r) => /vault-account/.test(r)) && a.requests.length + 1 === b.requests.length, b.requests.join(' | '));
   const second = b.cells[1]; await second.click(); await tick();
@@ -105,11 +119,11 @@ try {
   t('API ok, signed out: exactly one "Sign in to rate & comment" button, a .vv-btn, visible', ctl.length === 1 && ctl[0].has('vv-btn') && !ctl[0].hidden);
   const card = out.pop.children[0];
   const idx = (txt) => card.children.findIndex((c) => c instanceof Object && c.textContent === txt);
-  const btnsIdx = card.children.findIndex((c) => c.has && c.has('vv-btns'));
-  t('API ok: the control sits in the card BELOW the service buttons (.vv-btns) and the Copy button', btnsIdx >= 0 && card.children.indexOf(ctl[0]) > btnsIdx);
+  const btnsIdx = card.children.findIndex((c) => c.has && c.has('vv-actions'));
+  t('API ok: the control sits in the card BELOW the service buttons (.vv-actions) and the Copy button', btnsIdx >= 0 && card.children.indexOf(ctl[0]) > btnsIdx);
   const ref0 = await run(ref, { me: () => R(404, '') });
-  const strip = (s) => s.replace(/<button class="vv-btn vv-spin"[^>]*>Sign in to rate &amp; comment<\/button>|<button class="vv-btn vv-spin"[^>]*>Sign in to rate & comment<\/button>/, '');
-  t('API ok: apart from that one control the popup equals 9c3ebd3', strip(out.shown) === ref0.shown && out.shown !== ref0.shown, '');
+  const strip = (s) => s.replace(/<button class="vv-btn vv-spin vv-signin"[^>]*>Sign in to rate &amp; comment<\/button>|<button class="vv-btn vv-spin vv-signin"[^>]*>Sign in to rate & comment<\/button>/, '');
+  t('API ok: apart from that one control the popup equals 9c3ebd3', eqPop(strip(out.shown), ref0.shown) && out.shown !== strip(out.shown), '');
   void idx;
   ref0.h.unmount(); out.h.unmount();
 
@@ -129,31 +143,31 @@ try {
 try {
   const meOk = () => R(200, { ok: true, signedIn: false, username: null, sitekey: '' });
   const ref0 = await run(ref, { me: () => R(404, '') });
-  const stripCtl = (s) => s.replace(/<button class="vv-btn vv-spin"[^>]*>Sign in to rate &amp; comment<\/button>|<button class="vv-btn vv-spin"[^>]*>Sign in to rate & comment<\/button>/, '');
+  const stripCtl = (s) => s.replace(/<button class="vv-btn vv-spin vv-signin"[^>]*>Sign in to rate &amp; comment<\/button>|<button class="vv-btn vv-spin vv-signin"[^>]*>Sign in to rate & comment<\/button>/, '');
   const recFail = { '404': () => R(404, ''), '503 {ok:false}': () => R(503, { ok: false }), '200 {ok:false}': () => R(200, { ok: false }), 'network error': () => { throw new TypeError('Failed to fetch'); }, 'not JSON': () => R(200, '<html>') };
   for (const [label, rec] of Object.entries(recFail)) {
     const o = await run(mine, { me: meOk, rec });
-    t(`record API ${label}: the popup is the piece-1 popup (control only, no community section visible)`, stripCtl(o.shown) === ref0.shown && /rate &amp; comment|rate & comment/.test(o.shown) && !/Add a comment|ratings?<|Be the first/.test(o.shown), '');
+    t(`record API ${label}: the popup is the piece-1 popup (control only, no community section visible)`, eqPop(stripCtl(o.shown), ref0.shown) && /rate &amp; comment|rate & comment/.test(o.shown) && !/Add a comment|ratings?<|Be the first/.test(o.shown), '');
     o.h.unmount();
   }
   const summary = { ok: true, record_key: '001', avg: 8.4, count: 37, mine: null, owner: false, commentMax: 500, scoreMin: 1, scoreMax: 10, next: null, comments: [{ id: 'cmt_' + 'a'.repeat(32), username: 'blakefan', at: Date.now() - 3 * 3600e3, body: 'Great <b>record</b>', state: 'visible', mine: false }] };
   const o = await run(mine, { me: meOk, rec: () => R(200, summary) });
   const card = o.pop.children[0];
   const ctlIdx = card.children.findIndex((c) => c.textContent === 'Sign in to rate & comment');
-  const secIdx = card.children.findIndex((c) => c.all && c.tagName === 'DIV' && !c.has('vv-btns') && !c.has('vv-cover') && c.all((e) => e.has('vv-search')).length === 1);
+  const secIdx = card.children.findIndex((c) => c.all && c.tagName === 'DIV' && c.has('vv-cm'));
   t('API ok + record ok: ONE community section sits right below the account control and above the hidden copy field', ctlIdx >= 0 && secIdx === ctlIdx + 1 && !card.children[secIdx].hidden);
   const sec = card.children[secIdx];
-  t('section: rating line "8.4 / 10 · 37 ratings", ten buttons 1..10, a .vv-search comment box, a Post .vv-btn, the comment as plain text',
+  t('section: rating line "8.4 / 10 · 37 ratings", ten buttons 1..10, a .vv-cm-field comment box, a Post .vv-cm-btn, the comment as plain text',
     sec.textContent.includes('8.4 / 10 · 37 ratings') && sec.all((e) => e.tagName === 'BUTTON' && /^(?:[1-9]|10)$/.test(e.textContent)).length === 10
-    && sec.all((e) => e.tagName === 'INPUT' && e.has('vv-search')).length === 1 && sec.all((e) => e.tagName === 'BUTTON' && e.textContent === 'Post' && e.has('vv-btn')).length === 1
-    && sec.textContent.includes('Great <b>record</b>') && sec.all((e) => e.tagName === 'B').length === 0);
+    && sec.all((e) => e.tagName === 'INPUT' && e.has('vv-cm-field')).length === 1 && sec.all((e) => e.tagName === 'BUTTON' && e.textContent === 'Post' && e.has('vv-cm-btn')).length === 1
+    && sec.textContent.includes('Great <b>record</b>') && sec.all((e) => e.tagName === 'B' && !e.has('vv-cm-big')).length === 0);
   const used = new Set(); const walk = (e) => { for (const c of e.className.split(/\s+/)) if (c) used.add(c); e.children.forEach((k) => k instanceof Object && k.className !== undefined && walk(k)); };
   walk(sec);
-  const css = readFileSync(VV, 'utf8').match(/const CSS = `([\s\S]*?)`;/)[1];
+  const css = readFileSync(VV, 'utf8').match(/const CSS = `([\s\S]*?)`;/)[1] + (readFileSync(path.join(ROOT, 'apps/vinyl-vault/vault-community.js'), 'utf8').match(/const CSS = `([\s\S]*?)`;/) || [])[1];
   const unknownCls = [...used].filter((c) => !new RegExp('\\.' + c.replace(/[-]/g, '\\-') + '(?![\\w-])').test(css));
-  t('section: built only from classes the existing Vinyl Vault CSS already defines (no new design)', unknownCls.length === 0 && used.has('vv-btn') && used.has('vv-search'), unknownCls.join(','));
+  t('section: built only from classes the Vinyl Vault CSS or the module\'s own <style> defines (no undefined class)', unknownCls.length === 0 && used.has('vv-cm-btn') && used.has('vv-cm-field'), unknownCls.join(','));
   const kept = card.children.slice(); card.children = card.children.filter((c) => c !== sec && c.textContent !== 'Sign in to rate & comment');
-  t('API ok + record ok: apart from the control and the section the popup equals 9c3ebd3', visible(o.pop) === ref0.shown && ref0.shown.length > 200);
+  t('API ok + record ok: apart from the control, the section and the button row (same content) the popup equals 9c3ebd3', eqPop(visible(o.pop), ref0.shown));
   card.children = kept;
   t('requests: records.json, ONE /api/vault/me, ONE record read for the tapped record, nothing else', o.requests.filter((r) => /api\/vault/.test(r)).join() === 'GET /api/vault/me,GET /api/vault/record?r=' + o.pop.dataset.id, o.requests.join(' | '));
   ref0.h.unmount(); o.h.unmount();
@@ -185,9 +199,9 @@ try {
   t('sheet: opens on the tap, inside the Vinyl Vault root, as a .vv-pop dialog', !!sheet && sheet.has('vv-pop') && sheet.getAttribute('role') === 'dialog' && sheet.parent === out.rootEl);
   const usedClasses = new Set(); const walk = (e) => { for (const c of e.className.split(/\s+/)) if (c) usedClasses.add(c); e.children.forEach((k) => k instanceof Object && k.className !== undefined && walk(k)); };
   walk(sheet);
-  const css = readFileSync(VV, 'utf8').match(/const CSS = `([\s\S]*?)`;/)[1];
+  const css = readFileSync(VV, 'utf8').match(/const CSS = `([\s\S]*?)`;/)[1] + (readFileSync(path.join(ROOT, 'apps/vinyl-vault/vault-account.js'), 'utf8').match(/const CSS = `([\s\S]*?)`;/) || [])[1];
   const unknown = [...usedClasses].filter((c) => !new RegExp('\\.' + c.replace(/[-]/g, '\\-') + '(?![\\w-])').test(css));
-  t('sheet: built only from classes the existing Vinyl Vault CSS already defines (no new design)', unknown.length === 0 && usedClasses.has('vv-btn') && usedClasses.has('vv-card'), unknown.join(','));
+  t('sheet: built only from classes the Vinyl Vault CSS or the sheet\'s own <style> defines (no undefined class)', unknown.length === 0 && usedClasses.has('vv-btn') && usedClasses.has('vv-card'), unknown.join(','));
   t('sheet: the Turnstile widget is rendered with the key the API gave, and its script is requested only now (or already present)', widgets.length >= 1 && widgets[0].o.sitekey === '1x00000000000000000000AA');
   const inputs = () => sheet.all((e) => e.tagName === 'INPUT' && !e.hidden), btns = () => sheet.all((e) => e.tagName === 'BUTTON' && !e.hidden && e.has('vv-spin'));
   const go = () => btns().find((b) => !/^(Back|Use a different email|Not now)$/.test(b.textContent));
@@ -239,7 +253,7 @@ if (!process.env.T921U_NOGIT_CHILD) {
   const ex = mkdtempSync(path.join(tmpdir(), 'vvexport-'));
   mkdirSync(path.join(ex, 'checks/lib'), { recursive: true });
   mkdirSync(path.join(ex, 'apps/vinyl-vault'), { recursive: true });
-  for (const f of ['checks/t921u-vault-popup-unchanged.mjs', 'checks/lib/t921u-fake-dom.mjs', 'apps/vinyl-vault/vinyl-vault.js', 'apps/vinyl-vault/vv-motion.js', 'apps/vinyl-vault/vault-account.js', 'apps/vinyl-vault/vault-api.js', 'apps/vinyl-vault/vault-community.js', 'apps/vinyl-vault/records.json']) writeFileSync(path.join(ex, f), readFileSync(path.join(ROOT, f)));
+  for (const f of ['checks/t921u-vault-popup-unchanged.mjs', 'checks/lib/t921u-fake-dom.mjs', 'apps/vinyl-vault/vinyl-vault.js', 'apps/vinyl-vault/vv-motion.js', 'apps/vinyl-vault/vv-icons.js', 'apps/vinyl-vault/vault-account.js', 'apps/vinyl-vault/vault-api.js', 'apps/vinyl-vault/vault-community.js', 'apps/vinyl-vault/records.json']) writeFileSync(path.join(ex, f), readFileSync(path.join(ROOT, f)));
   let code = 0, out = '';
   try { out = execFileSync(process.execPath, [path.join(ex, 'checks/t921u-vault-popup-unchanged.mjs')], { cwd: ex, env: { ...process.env, T921U_NOGIT_CHILD: '1', GIT_DIR: path.join(ex, '.no-such-git') }, stdio: ['ignore', 'pipe', 'pipe'], timeout: 120000 }).toString(); } catch (e) { code = e.status || 1; out = String(e.stderr || '') + String(e.stdout || ''); }
   // with no git history the tree's own file stands in for 9c3ebd3, so the two assertions that need a DIFFERENT reference (reference readable; the one extra /me request vs the reference) may fail by design;
