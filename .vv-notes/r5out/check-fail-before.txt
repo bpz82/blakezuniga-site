@@ -1,0 +1,12 @@
+PASS (A) all views: a query equal to view 1 of album 3 finds album 3 first :: top 3
+PASS (A) views [1]: still album 3 (same score as all views) :: score 1.500 vs 1.500
+FAIL (A) views [0]: view 1 is not searched, so the exact match is no longer found at that score :: score 1.500 vs 1.500
+FAIL (A) searchThumb honours views too :: 1.000 vs 1.000
+PASS (A) an out-of-range view list falls back to all views (never an empty search)
+FAIL (B) addExtraViews exists
+PASS (C) default (tCheck 0): only the clear winner is kept (round-4 behaviour) :: kept 1
+FAIL (C) tCheck 0.6: the two near-tie boxes (s1 0.70, 0.68) are kept too, the weak 0.5 one and the overlapping duplicate are not :: kept 0
+FAIL (C) the added boxes are status check (never confident, never silently accepted)
+FAIL (C) maxCheck bounds how many are added (1) :: kept 1
+FAIL (D) synth-views.mjs loads :: Cannot find module '/workspace/website/vv-capture-t947u/r5/old/tools/vv-capture/synth-views.mjs' imp
+FAIL t976u-recognizer-r5 (7 failing)

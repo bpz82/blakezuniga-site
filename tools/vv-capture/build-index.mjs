@@ -1,8 +1,15 @@
 // tools/vv-capture/build-index.mjs : builds the reference index from the gathered CATALOG artwork (never apps/vinyl-vault/covers).
-// Usage: node build-index.mjs [--model dinov2-small] [--views 2] [--cache /abs/cache]
+// Usage: node build-index.mjs [--model dinov2-small] [--views 2] [--cache /abs/cache] [--out-name dinov2-small-r5] [--seed-cache <dir>] [--synth-views glare,persp,cool] [--extra-views <manifest.json>]
 // Reads  <cache>/catalog/items.json (+ art/*.jpg downloaded by gather-deezer.mjs)
-// Writes <cache>/index/<model>/vv-index.json + vv-index.bin (the browser files) and targets.json (harness-only: repo record id -> index entry id).
+// Writes <cache>/index/<out-name or model>/vv-index.json + vv-index.bin (the browser files) and targets.json (harness-only: repo record id -> index entry id).
 // View 0 = the clean artwork. View 1 = the same artwork degraded like a phone photo of a sleeve (soft, dim, warm) so a dim/blurry crop has a near neighbour.
+// t976u round 5:
+//   --out-name  writes to <cache>/index/<out-name>, never over another index (the round-4 index stays reproducible).
+//   --seed-cache  reads an existing emb-cache (READ ONLY) so views already embedded are not embedded again; the new cache is written to the out dir.
+//   --synth-views  appends photo-like views made from CATALOG artwork only (synth-views.mjs); the same recipe for every album, targets and distractors alike.
+//   --extra-views <manifest>  {"<index entry id>": "<image file>"}: adds that album's real crop as ONE more view of THAT album (the other albums repeat their view 0, which never changes a search).
+//     PRODUCTION capability only. The crops live in the private cache, never in the repo. NO reported real-photo score may use it: every record is in exactly one real photo, so a crop of its own
+//     sleeve is the answer itself (leak). Contract-tested on synthetic inputs by checks/t976u-recognizer-r5.mjs.
 // Distractors whose artwork is an identical edition of a target album (embedding cosine >= DUP) are dropped: they are the same album, not "other albums".
 import sharp from 'sharp';
 import { readFileSync, writeFileSync, mkdirSync, statSync, existsSync } from 'node:fs';
@@ -10,41 +17,52 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as transformers from '@huggingface/transformers';
 import { createEmbedder } from '../../shared/vault-capture/embedder.js';
-import { serializeIndex } from '../../shared/vault-capture/index.js';
+import { serializeIndex, addExtraViews } from '../../shared/vault-capture/index.js';
 import { thumbDescriptor, THUMB_T } from '../../shared/vault-capture/descriptor.js';
+import { SYNTH_VIEWS } from './synth-views.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
 const CACHE = arg('cache', join(HERE, '../../../cache')), MODEL = arg('model', 'dinov2-small'), VIEWS = Number(arg('views', 2)), DUP = 0.96;
+const OUTNAME = arg('out-name', MODEL), SEED = arg('seed-cache', null), SYNTH = String(arg('synth-views', '')).split(',').filter(Boolean), EXTRA = arg('extra-views', null);
+for (const n of SYNTH) if (!SYNTH_VIEWS[n]) throw new Error('unknown synth view ' + n);
+const extraMap = EXTRA ? JSON.parse(readFileSync(EXTRA, 'utf8')) : null, SYNTH_N = VIEWS + SYNTH.length, TOTAL = SYNTH_N + (extraMap ? 1 : 0);
 const items = JSON.parse(readFileSync(join(CACHE, 'catalog/items.json'), 'utf8')).filter((x) => x.artFile);
-const out = join(CACHE, 'index', MODEL); mkdirSync(out, { recursive: true });
+const out = join(CACHE, 'index', OUTNAME); mkdirSync(out, { recursive: true });
 const ecJson = join(out, 'emb-cache.ids.json'), ecBin = join(out, 'emb-cache.f32');
+const seedJson = existsSync(ecJson) ? ecJson : SEED ? join(SEED, 'emb-cache.ids.json') : ecJson, seedBin = existsSync(ecJson) ? ecBin : SEED ? join(SEED, 'emb-cache.f32') : ecBin;
 const cache = new Map(); let dim = 0;
-if (existsSync(ecJson) && existsSync(ecBin)) { const ids = JSON.parse(readFileSync(ecJson, 'utf8')), buf = readFileSync(ecBin), f = new Float32Array(buf.buffer, buf.byteOffset, buf.byteLength / 4); dim = f.length / ids.length; ids.forEach((id, i) => cache.set(id, f.slice(i * dim, (i + 1) * dim))); }
-const keyOf = (it, v) => (v === 0 ? it.id : it.id + '#v' + v);
+if (existsSync(seedJson) && existsSync(seedBin)) { const ids = JSON.parse(readFileSync(seedJson, 'utf8')), buf = readFileSync(seedBin), f = new Float32Array(buf.buffer, buf.byteOffset, buf.byteLength / 4); dim = f.length / ids.length; ids.forEach((id, i) => cache.set(id, f.slice(i * dim, (i + 1) * dim))); }
+const names = ['v0', 'v1'].slice(0, VIEWS).concat(SYNTH), keyOf = (it, v) => (v === 0 ? it.id : v < VIEWS ? it.id + '#v' + v : it.id + '#' + names[v]), extraKey = (it) => it.id + '#extra';
 const rgba = async (pipeline) => { const { data, info } = await pipeline.removeAlpha().ensureAlpha().raw().toBuffer({ resolveWithObject: true }); return { data, width: info.width, height: info.height }; };
-// view 0: as downloaded. view 1: 192 px, blur 1.6, gain 0.62, warm cast. (A fixed, documented degradation; the harness never sees these parameters tuned on TEST.)
-const viewImage = (it, v) => (v === 0 ? rgba(sharp(it.artFile)) : rgba(sharp(it.artFile).resize(192, 192).blur(1.6).linear([0.66, 0.6, 0.48], [0, 0, 0])));
-const need = []; for (const it of items) for (let v = 0; v < VIEWS; v++) if (!cache.has(keyOf(it, v))) need.push([it, v]);
+const extraImage = (f) => rgba(sharp(f).resize(224, 224, { fit: 'fill' }));
+// view 0: as downloaded. view 1: 192 px, blur 1.6, gain 0.62, warm cast. views >= 2: synth-views.mjs. (Fixed, documented degradations; the harness never sees these parameters tuned on TEST.)
+const viewImage = async (it, v) => (v === 0 ? rgba(sharp(it.artFile)) : v < VIEWS ? rgba(sharp(it.artFile).resize(192, 192).blur(1.6).linear([0.66, 0.6, 0.48], [0, 0, 0])) : rgba(await SYNTH_VIEWS[names[v]](it.artFile)));
+const need = []; for (const it of items) for (let v = 0; v < SYNTH_N; v++) if (!cache.has(keyOf(it, v))) need.push([it, v]);
+const extraNeed = extraMap ? items.filter((it) => extraMap[it.id] && !cache.has(extraKey(it))) : [];
 let emb = null; const t0 = Date.now();
-if (need.length) {
-  emb = await createEmbedder({ transformers, model: MODEL, cacheDir: join(CACHE, 'models') });
+if (need.length || extraNeed.length) {
+  const th = Number(process.env.VV_THREADS || 0);   // box load: VV_THREADS=1 keeps the build to one core
+  emb = await createEmbedder({ transformers, model: MODEL, cacheDir: join(CACHE, 'models'), ...(th ? { sessionOptions: { intraOpNumThreads: th, interOpNumThreads: 1 } } : {}) });
   for (let i = 0; i < need.length; i += 16) {
     const chunk = need.slice(i, i + 16), vs = await emb.embed(await Promise.all(chunk.map(([it, v]) => viewImage(it, v))));
     chunk.forEach(([it, v], k) => cache.set(keyOf(it, v), vs[k])); dim = emb.dim; if ((i / 16) % 20 === 0) console.log('embedded', i + chunk.length, '/', need.length, ((Date.now() - t0) / 1000).toFixed(0) + 's');
   }
-  const ids = [...cache.keys()], f = new Float32Array(ids.length * dim); ids.forEach((id, i) => f.set(cache.get(id), i * dim)); writeFileSync(ecJson, JSON.stringify(ids)); writeFileSync(ecBin, Buffer.from(f.buffer));
+  if (extraNeed.length) { const vs = await emb.embed(await Promise.all(extraNeed.map((it) => extraImage(extraMap[it.id])))); extraNeed.forEach((it, k) => cache.set(extraKey(it), vs[k])); dim = emb.dim; }
+  const ids = [...cache.keys()].filter((k) => !k.endsWith('#extra')), f = new Float32Array(ids.length * dim); ids.forEach((id, i) => f.set(cache.get(id), i * dim)); writeFileSync(ecJson, JSON.stringify(ids)); writeFileSync(ecBin, Buffer.from(f.buffer));   // real crops never enter the persistent cache
 }
 const dotv = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return s; };
 const targets = items.filter((x) => x.role === 'target'), kept = []; let dropped = 0;
 for (const it of items) { if (it.role !== 'target' && targets.some((t) => dotv(cache.get(it.id), cache.get(t.id)) >= DUP)) { dropped++; continue; } kept.push(it); }
 const albums = [];
 for (const it of kept) {
-  const views = []; for (let v = 0; v < VIEWS; v++) views.push({ vec: cache.get(keyOf(it, v)), thumb: thumbDescriptor(await viewImage(it, v), THUMB_T) });
+  const views = []; for (let v = 0; v < SYNTH_N; v++) views.push({ vec: cache.get(keyOf(it, v)), thumb: thumbDescriptor(await viewImage(it, v), THUMB_T) });
+
   albums.push({ meta: { id: it.id, source: it.source, artist: it.artist, album: it.album, year: it.year, artworkUrl: it.artworkUrl, artSha256: it.artSha256 }, views });
 }
-const { metaJson, bin } = serializeIndex(albums, { model: MODEL, dim, thumbDim: THUMB_T * THUMB_T * 3, extra: { built: 't947u-stage1', note: 'catalog artwork only', droppedIdenticalArtDistractors: dropped } });
+const extraViews = new Map(); if (extraMap) for (const it of kept) if (extraMap[it.id]) extraViews.set(it.id, { vec: cache.get(extraKey(it)), thumb: thumbDescriptor(await extraImage(extraMap[it.id]), THUMB_T) });
+const { metaJson, bin } = serializeIndex(extraMap ? addExtraViews(albums, extraViews) : albums, { model: MODEL, dim, thumbDim: THUMB_T * THUMB_T * 3, extra: { built: SYNTH.length || extraMap ? 't976u-round5' : 't947u-stage1', viewNames: names.concat(extraMap ? ['extra-real-crop'] : []), note: extraMap ? 'catalog artwork + owner real crops (PRODUCTION index, never scored)' : 'catalog artwork only', droppedIdenticalArtDistractors: dropped } });
 writeFileSync(join(out, 'vv-index.json'), JSON.stringify(metaJson)); writeFileSync(join(out, 'vv-index.bin'), Buffer.from(bin));
 const tg = {}; for (const it of kept) if (it.role === 'target') tg[it.recordId] = it.id; writeFileSync(join(out, 'targets.json'), JSON.stringify(tg));
 const roles = {}; for (const it of kept) roles[it.role] = (roles[it.role] || 0) + 1;
-console.log('index', MODEL, 'dim', dim, 'views', VIEWS, 'thumbDim', THUMB_T * THUMB_T * 3, 'albums', albums.length, roles, 'dropped identical-art distractors', dropped, 'json', statSync(join(out, 'vv-index.json')).size, 'B bin', statSync(join(out, 'vv-index.bin')).size, 'B', 'build', ((Date.now() - t0) / 1000).toFixed(0) + 's');
+console.log('index', MODEL, 'dim', dim, 'views', TOTAL, 'thumbDim', THUMB_T * THUMB_T * 3, 'albums', albums.length, roles, 'dropped identical-art distractors', dropped, 'json', statSync(join(out, 'vv-index.json')).size, 'B bin', statSync(join(out, 'vv-index.bin')).size, 'B', 'build', ((Date.now() - t0) / 1000).toFixed(0) + 's');

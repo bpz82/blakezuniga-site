@@ -40,7 +40,7 @@ for (const [si, axes] of grid.stages.entries()) {
   for (const combo of product(axes)) {
     const cand = { config: { ...state.config }, finder: { ...state.finder }, lattice: { ...state.lattice } };
     for (const [ax, v] of combo) { if (ax.target === 'config') cand.config[ax.key] = v; else if (ax.target === 'lattice') cand.lattice[ax.key] = v; else cand.finder[ax.key] = v; }
-    const { config, finderOptions } = build(cand), r = await evalReal({ photos: tune, config, finderOptions, embedder: emb });
+    const { config, finderOptions } = build(cand), r = await evalReal({ photos: tune, config, finderOptions, embedder: emb, indexName: grid.base.index });
     const meanEmb = r.embedded.reduce((a, b) => a + b, 0) / r.embedded.length, obj = r.top1 - 2 * r.falseSleeves - 0.02 * meanEmb;
     trace.push({ stage: si + 1, combo: Object.fromEntries(combo.map(([ax, v]) => [ax.key, v])), top1: r.top1, top1Pct: r.top1Pct, top5Pct: r.top5Pct, recallPct: r.recallPct, falseSleeves: r.falseSleeves, meanEmbedded: +meanEmb.toFixed(1), obj: +obj.toFixed(2) });
     console.error('stage', si + 1, JSON.stringify(trace[trace.length - 1].combo), 'top1', r.top1Pct + '%', 'false', r.falseSleeves, 'emb', meanEmb.toFixed(1), 'obj', obj.toFixed(2));
@@ -48,6 +48,6 @@ for (const [si, axes] of grid.stages.entries()) {
   }
   state = best.cand;
 }
-const chosen = { tunedOn: tune, ...build(state), command: 'node tools/vv-capture/real-tune.mjs --tune ' + tune.join(',') + (arg('grid') ? ' --grid ' + arg('grid') : ''), trace };
+const chosen = { tunedOn: tune, ...(grid.base.index ? { index: grid.base.index } : {}), ...build(state), command: 'node tools/vv-capture/real-tune.mjs --tune ' + tune.join(',') + (arg('grid') ? ' --grid ' + arg('grid') : ''), trace };
 if (arg('out')) writeFileSync(arg('out'), JSON.stringify(chosen, null, 1) + '\n');
 console.log(JSON.stringify({ tunedOn: chosen.tunedOn, config: chosen.config, finderOptions: chosen.finderOptions }));

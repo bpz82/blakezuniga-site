@@ -35,8 +35,8 @@ export async function evalFinder({ photos, finderOptions = {}, finder = findSlee
 }
 
 /** Full recognizer on the real photos. Returns the metrics object. */
-export async function evalReal({ photos, config = {}, finderOptions = {}, embedder = null, oracle = false, model = 'dinov2-small' }) {
-  const { index, targets } = loadIndexFiles(model), emb = embedder || await nodeEmbedder(model), same = makeSameAlbum(model, index); let CUR = null;
+export async function evalReal({ photos, config = {}, finderOptions = {}, embedder = null, oracle = false, model = "dinov2-small", indexName = model }) {
+  const { index, targets } = loadIndexFiles(model, indexName), emb = embedder || await nodeEmbedder(model), same = makeSameAlbum(model, index, indexName); let CUR = null;
   const rec = createRecognizer({ embedder: emb, index, config, finderOptions, decodeImage, ...(oracle ? { finder: () => CUR.sleeves.map((g) => ({ quad: g.quad, score: 1, look: 1 })) } : {}) });
   const M = { per: [], fals: 0, pred: 0, cpu: [], wall: [], embedded: [], misses: [] };
   for (const n of photos) {
@@ -59,6 +59,6 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
   if (photos.some((n) => n === 4 || n === 5) && !flag('--heldout')) { console.error('refusing: photos 4,5 are the held-out TEST of round 4 (pass --heldout only when they are the TUNE set of a swapped run)'); process.exit(2); }
   const ci = process.argv.indexOf('--chosen'), chosen = ci > 0 ? readJsonArg('@' + process.argv[ci + 1]) : null;   // --chosen <real-tune.mjs --out file>
   const config = chosen ? chosen.config : readJsonArg(args[1]), finderOptions = chosen ? chosen.finderOptions : readJsonArg(args[2]);
-  const res = flag('--finder-only') ? await evalFinder({ photos, finderOptions }) : await evalReal({ photos, config, finderOptions, oracle: !!process.env.ORACLE });
+  const res = flag('--finder-only') ? await evalFinder({ photos, finderOptions }) : await evalReal({ photos, config, finderOptions, oracle: !!process.env.ORACLE, indexName: (chosen && chosen.index) || process.env.VV_INDEX || undefined });
   console.log(JSON.stringify(res, null, 1));
 }

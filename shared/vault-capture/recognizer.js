@@ -21,6 +21,8 @@ export const RECOGNIZER_DEFAULTS = Object.freeze({
   orderMix: 0.8,           // ordering of quads for the model: (1-mix)*thumbnail evidence + mix*finder score
   tThumbMin: 0.3,          // a quad whose best thumbnail match is below this never reaches the model
   cropSize: 224, inset: 0.02,
+  tCheck: 0, maxCheck: 8,  // t976u: a scored box below the accept bar but with fused top-1 >= tCheck is reported as status 'check' (0 = off, round-4 behaviour); at most maxCheck
+  viewMask: null,          // t976u: which index views are searched (null = all; e.g. [0,1] = the round-4 views of a round-5 index)
   wThumb: 0.5,             // fusion weight of the thumbnail cosine next to the embedding cosine
   tAccept: 0.9,            // accept score (s1 + wMargin * margin) needed to call a candidate a sleeve of a known album (round 3 on DEV)
   tConfident: 0.95, tMargin: 0.05,   // confident = fused score high AND clear of the runner-up
@@ -69,7 +71,7 @@ export function chooseForEmbed(pre, cfg = RECOGNIZER_DEFAULTS) {
 }
 
 /** Pure: index status of a kept sleeve. */
-export function statusOf(s, cfg = RECOGNIZER_DEFAULTS) { if (s.s1 - s.s2 < cfg.unknownMargin && s.s1 < cfg.tConfident) return 'unknown'; return s.s1 >= cfg.tConfident && s.s1 - s.s2 >= cfg.tMargin ? 'confident' : 'check'; }
+export function statusOf(s, cfg = RECOGNIZER_DEFAULTS) { if (s.weak) return 'check'; if (s.s1 - s.s2 < cfg.unknownMargin && s.s1 < cfg.tConfident) return 'unknown'; return s.s1 >= cfg.tConfident && s.s1 - s.s2 >= cfg.tMargin ? 'confident' : 'check'; }
 
 /** Pure: which embedded candidates become known-album sleeves (kept) and which strong-looking quads become unknown-album sleeves.
  * scored: [{...pre item, top:[{i,score}], s1, s2}]. Exported so the offline tuner replays exactly this code. */
@@ -78,6 +80,16 @@ export function decideSleeves(pre, scored, cfg = RECOGNIZER_DEFAULTS) {
   for (const s of scored.filter((x) => acc(x) >= cfg.tAccept).sort((a, b) => acc(b) - acc(a))) {
     const dup = kept.some((k) => { const iou = quadIoU(s.c.quad, k.c.quad, 4); return iou >= cfg.overlapIoU || (iou >= cfg.sameIdIoU && k.top[0].i === s.top[0].i); });
     if (!dup) kept.push(s);
+  }
+  // t976u "found but dropped": a real box whose best album is decent but misses the accept bar (a near-tie, a dim sleeve) is reported for the user to CHECK instead of vanishing
+  // (it costs one false sleeve only when the box is not a sleeve). tCheck 0 = off (round 4). Weak sleeves are always status 'check', never 'confident'.
+  if (cfg.tCheck > 0) {
+    let weak = 0;
+    for (const s of scored.filter((x) => !kept.includes(x) && x.s1 >= cfg.tCheck).sort((a, b) => b.s1 - a.s1)) {
+      if (weak >= cfg.maxCheck) break;
+      if (kept.some((k) => { const iou = quadIoU(s.c.quad, k.c.quad, 4); return iou >= cfg.overlapIoU || (iou >= cfg.sameIdIoU && k.top[0].i === s.top[0].i); })) continue;
+      s.weak = true; kept.push(s); weak++;
+    }
   }
   // unknown (not-in-index) sleeves: a strong-looking quad that matched nothing well (embedded below the accept bar, or never worth a model run because
   // no catalog thumbnail resembles it) and overlaps nothing already kept. Capped so a cluttered table cannot flood the review list.
@@ -130,18 +142,18 @@ export function createRecognizer({ embedder, index, finder = findSleeveCandidate
     let t = now(); const found = finder(img, fopts).slice(0, cfg.maxCandidates); const findMs = now() - t; stats.candidates = found.length;
     // cheap stage: warp + thumbnail verify every candidate
     t = now();
-    const pre = found.map((c, i) => { const crop = warpQuadToSquare(img, insetQuad(c.quad, cfg.inset), cfg.cropSize), th = thumbDescriptor(crop), tt = searchThumb(index, th, 1)[0]; return { c, i, crop, th, ts: tt ? tt.score : 0 }; });
+    const pre = found.map((c, i) => { const crop = warpQuadToSquare(img, insetQuad(c.quad, cfg.inset), cfg.cropSize), th = thumbDescriptor(crop), tt = searchThumb(index, th, 1, { views: cfg.viewMask })[0]; return { c, i, crop, th, ts: tt ? tt.score : 0 }; });
     const warpMs = now() - t;
     const chosen = chooseForEmbed(pre, cfg);
     t = now(); const vecs = chosen.length ? await embedder.embed(chosen.map((x) => x.crop)) : []; const embedMs = now() - t; stats.embedded = vecs.length;
     t = now();
-    const scored = chosen.map((x, k) => { const top = searchIndex(index, { vec: vecs[k], thumb: x.th }, cfg.topK, { wThumb: cfg.wThumb }); return { ...x, vec: vecs[k], top, s1: top[0]?.score ?? 0, s2: top[1]?.score ?? 0 }; });
+    const scored = chosen.map((x, k) => { const top = searchIndex(index, { vec: vecs[k], thumb: x.th }, cfg.topK, { wThumb: cfg.wThumb, views: cfg.viewMask }); return { ...x, vec: vecs[k], top, s1: top[0]?.score ?? 0, s2: top[1]?.score ?? 0 }; });
     if (cfg.rerankInsets.length) {   // near-ties: a few extra crops of the same quad, averaged embedding, search again
       const near = scored.filter((x) => x.s1 - x.s2 < cfg.rerankMargin).sort((a, b) => b.s1 - a.s1).slice(0, cfg.maxRerank);
       if (near.length) {
         const crops = near.flatMap((x) => cfg.rerankInsets.map((f) => warpQuadToSquare(img, insetQuad(x.c.quad, f), cfg.cropSize))), t1 = now(), ev = await embedder.embed(crops), R = cfg.rerankInsets.length;
         stats.embedded += ev.length; stats.rerankMs = now() - t1;
-        near.forEach((x, k) => { const v = Float32Array.from(x.vec); for (let r = 0; r < R; r++) { const e = ev[k * R + r]; for (let d = 0; d < v.length; d++) v[d] += e[d]; } for (let d = 0; d < v.length; d++) v[d] /= R + 1; const top = searchIndex(index, { vec: v, thumb: x.th }, cfg.topK, { wThumb: cfg.wThumb }); Object.assign(x, { top, s1: top[0]?.score ?? 0, s2: top[1]?.score ?? 0 }); });
+        near.forEach((x, k) => { const v = Float32Array.from(x.vec); for (let r = 0; r < R; r++) { const e = ev[k * R + r]; for (let d = 0; d < v.length; d++) v[d] += e[d]; } for (let d = 0; d < v.length; d++) v[d] /= R + 1; const top = searchIndex(index, { vec: v, thumb: x.th }, cfg.topK, { wThumb: cfg.wThumb, views: cfg.viewMask }); Object.assign(x, { top, s1: top[0]?.score ?? 0, s2: top[1]?.score ?? 0 }); });
       }
     }
     if (dbg) for (const x of pre) { const s = scored.find((y) => y.i === x.i); dbg.push({ quad: x.c.quad, finderScore: x.c.score, look: x.c.look, thumb: x.ts, embedded: !!s, s1: s ? s.s1 : null, top1: s ? s.top[0].i : null, ...(cfg.debug === 'full' ? { th: Array.from(x.th), vec: s ? Array.from(s.vec) : null } : {}) }); }

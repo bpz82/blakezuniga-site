@@ -1,0 +1,83 @@
+// t976u-recognizer-r5 (round 5): behaviours added to lift real-photo accuracy. SYNTHETIC / fixture inputs only (the real photos are private and not in the repo).
+// Node 22+, no model, no network, a few seconds. Exit 0 = PASS, 1 = FAIL.
+// (A) index.js: the `views` option restricts which index views are searched (a round-5 index holds several photo-like views per album; the tuner picks which).
+// (B) index.js addExtraViews(): an album's extra view (a real crop, production only) is found by a query that looks like it; albums without one repeat view 0, so no other search changes.
+// (C) recognizer.js decideSleeves(): tCheck reports a box that misses the accept bar but has a decent top-1 as status 'check' (found-but-dropped); off by default; capped; no duplicates.
+// (D) tools/vv-capture/synth-views.mjs: every named photo-like view is a 224 px image, differs from the clean artwork, and is deterministic.
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import path from 'node:path';
+import os from 'node:os';
+import { createRequire } from 'node:module';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+let fails = 0;
+const t = (name, ok, info = '') => { if (!ok) fails++; console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${info ? ' :: ' + info : ''}`); };
+const imp = (rel) => import(pathToFileURL(path.join(ROOT, rel)).href);
+const I = await imp('shared/vault-capture/index.js'), R = await imp('shared/vault-capture/recognizer.js');
+
+const rng = (a) => () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let x = Math.imul(a ^ (a >>> 15), 1 | a); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+const unit = (v) => { let s = 0; for (const x of v) s += x * x; s = Math.sqrt(s) || 1; return Float32Array.from(v, (x) => x / s); };
+const rv = (r, n) => unit(Array.from({ length: n }, () => r() - 0.5));
+const DIM = 24, TD = 12, N = 20, r = rng(11);
+const mk = (k, views) => ({ meta: { id: 'fake:' + k, source: 'fake', artist: 'A' + k, album: 'B' + k, year: 1970, artworkUrl: 'https://example.invalid/' + k }, views });
+const albums = Array.from({ length: N }, (_, k) => mk(k, [{ vec: rv(r, DIM), thumb: rv(r, TD) }, { vec: rv(r, DIM), thumb: rv(r, TD) }]));
+const build = (al) => { const s = I.serializeIndex(al, { model: 'fake', dim: DIM, thumbDim: TD }); return I.parseIndex(s.metaJson, s.bin); };
+
+// ---- (A) views option ----
+{
+  const idx = build(albums), q = { vec: albums[3].views[1].vec, thumb: albums[3].views[1].thumb };   // looks exactly like album 3's SECOND view
+  const all = I.searchIndex(idx, q, 3), v1 = I.searchIndex(idx, q, 3, { views: [1] }), v0 = I.searchIndex(idx, q, 3, { views: [0] });
+  t('(A) all views: a query equal to view 1 of album 3 finds album 3 first', all[0].i === 3, 'top ' + all[0].i);
+  t('(A) views [1]: still album 3 (same score as all views)', v1[0].i === 3 && Math.abs(v1[0].score - all[0].score) < 1e-4, 'score ' + v1[0].score.toFixed(3) + ' vs ' + all[0].score.toFixed(3));
+  t('(A) views [0]: view 1 is not searched, so the exact match is no longer found at that score', v0[0].score < all[0].score - 0.3, 'score ' + v0[0].score.toFixed(3) + ' vs ' + all[0].score.toFixed(3));
+  const th0 = I.searchThumb(idx, q.thumb, 1, { views: [0] })[0], thAll = I.searchThumb(idx, q.thumb, 1)[0];
+  t('(A) searchThumb honours views too', th0.score < thAll.score - 0.3, th0.score.toFixed(3) + ' vs ' + thAll.score.toFixed(3));
+  const bad = I.searchIndex(idx, q, 3, { views: [9] });
+  t('(A) an out-of-range view list falls back to all views (never an empty search)', bad[0].i === 3);
+}
+
+// ---- (B) addExtraViews ----
+{
+  const crop = { vec: rv(r, DIM), thumb: rv(r, TD) };   // stands in for a real crop of album 7's own sleeve
+  const plain = build(albums), ext = typeof I.addExtraViews === 'function' ? build(I.addExtraViews(albums, new Map([['fake:7', crop]]))) : null;
+  t('(B) addExtraViews exists', !!ext);
+  if (ext) {
+    const hit = I.searchIndex(ext, crop, 1)[0], miss = I.searchIndex(plain, crop, 1)[0];
+    t('(B) a query like the real crop now finds ITS album (7) with a near-perfect score', hit.i === 7 && hit.score > 1.3, 'top ' + hit.i + ' ' + hit.score.toFixed(3));
+    t('(B) without the extra view the same query does not', miss.i !== 7 || miss.score < 1.0, 'top ' + miss.i + ' ' + miss.score.toFixed(3));
+    let same = 0; for (let k = 0; k < N; k++) { const q = albums[k].views[0], a = I.searchIndex(plain, q, 1)[0], b = I.searchIndex(ext, q, 1)[0]; if (a.i === b.i && Math.abs(a.score - b.score) < 1e-3) same++; }
+    t('(B) every other album repeats its view 0: queries for the clean views are unchanged (20/20)', same === N, same + '/' + N);
+    t('(B) the index now has 3 views per album', ext.views === 3, 'views ' + ext.views);
+  }
+}
+
+// ---- (C) tCheck: found but dropped ----
+{
+  const quad = (x) => [[x, 0], [x + 100, 0], [x + 100, 100], [x, 100]], mkc = (x, s1, s2, id) => ({ i: x, c: { quad: quad(x), score: 0.8, look: 0.8 }, top: [{ i: id, score: s1 }, { i: id + 1, score: s2 }], s1, s2 });
+  const scored = [mkc(0, 0.95, 0.5, 1), mkc(300, 0.70, 0.66, 2), mkc(600, 0.5, 0.2, 3), mkc(900, 0.68, 0.64, 4), mkc(310, 0.69, 0.67, 5)];   // 0 accepted; 300 and 900 near-ties; 600 weak; 310 overlaps 300
+  const pre = scored.map((s) => ({ i: s.i, c: s.c, ts: 0.5, crop: null }));
+  const off = R.decideSleeves(pre, scored), on = R.decideSleeves(pre, scored, { ...R.RECOGNIZER_DEFAULTS, tCheck: 0.6, maxCheck: 8 }), cap = R.decideSleeves(pre, scored, { ...R.RECOGNIZER_DEFAULTS, tCheck: 0.6, maxCheck: 1 });
+  t('(C) default (tCheck 0): only the clear winner is kept (round-4 behaviour)', off.kept.length === 1, 'kept ' + off.kept.length);
+  t('(C) tCheck 0.6: the two near-tie boxes (s1 0.70, 0.68) are kept too, the weak 0.5 one and the overlapping duplicate are not', on.kept.length === 3 && !on.kept.some((k) => k.i === 600 || k.i === 310), 'kept ' + on.kept.map((k) => k.i).join(','));
+  t('(C) the added boxes are status check (never confident, never silently accepted)', on.kept.filter((k) => k.weak).length === 2 && on.kept.filter((k) => k.weak).every((k) => R.statusOf(k) === 'check'));
+  t('(C) maxCheck bounds how many are added (1)', cap.kept.length === 2, 'kept ' + cap.kept.length);
+}
+
+// ---- (D) synthetic photo-like views ----
+{
+  let S = null; try { S = await imp('tools/vv-capture/synth-views.mjs'); } catch (e) { t('(D) synth-views.mjs loads', false, String(e.message).slice(0, 100)); }
+  if (S) {
+    const sharp = createRequire(path.join(ROOT, 'tools/vv-capture/synth-views.mjs'))('sharp'), dir = mkdtempSync(path.join(os.tmpdir(), 'vv-synth-')), file = path.join(dir, 'art.png');
+    const px = Buffer.alloc(300 * 300 * 3); for (let y = 0; y < 300; y++) for (let x = 0; x < 300; x++) { const o = (y * 300 + x) * 3; px[o] = (x * 255 / 300) | 0; px[o + 1] = (y * 255 / 300) | 0; px[o + 2] = ((x + y) % 64) * 4; }
+    await sharp(px, { raw: { width: 300, height: 300, channels: 3 } }).png().toFile(file);
+    const base = await sharp(file).resize(224, 224, { fit: 'fill' }).removeAlpha().raw().toBuffer();
+    for (const name of ['glare', 'persp', 'cool']) {
+      const f = S.SYNTH_VIEWS[name]; if (!f) { t('(D) view ' + name + ' exists', false); continue; }
+      const a = await (await f(file)).removeAlpha().raw().toBuffer({ resolveWithObject: true }), b = await (await f(file)).removeAlpha().raw().toBuffer();
+      let d = 0; for (let k = 0; k < base.length; k += 7) d += Math.abs(a.data[k] - base[k]);
+      t('(D) ' + name + ': 224 x 224, differs from the clean artwork, deterministic', a.info.width === 224 && a.info.height === 224 && d / (base.length / 7) > 4 && Buffer.compare(a.data, b) === 0, 'size ' + a.info.width + 'x' + a.info.height + ' mean diff ' + (d / (base.length / 7)).toFixed(1));
+    }
+  }
+}
+console.log(fails ? `FAIL t976u-recognizer-r5 (${fails} failing)` : 'PASS t976u-recognizer-r5'); process.exit(fails ? 1 : 0);

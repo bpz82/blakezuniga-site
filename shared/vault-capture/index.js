@@ -49,29 +49,34 @@ export function parseIndex(metaJson, bin, { center = true } = {}) {
 function centre(index, vec) { if (!index.mean) return vec; const c = new Float32Array(index.dim); let n = 0; for (let d = 0; d < index.dim; d++) { c[d] = vec[d] - index.mean[d]; n += c[d] * c[d]; } n = Math.sqrt(n) || 1; for (let d = 0; d < index.dim; d++) c[d] /= n; return c; }
 
 // best row per album, then top-k albums. rowScores: Float32Array(count*views). Returns [{i (album), row (winning row), score}] best first.
-function topAlbums(rowScores, V, k) {
-  const best = [];
+// views (t976u): optional list of view indices to consider (null = all). Lets one index file hold several photo-like views and the caller choose which are searched.
+function topAlbums(rowScores, V, k, views = null) {
+  const best = [], fv = views ? views.filter((v) => v >= 0 && v < V) : [], vs = fv.length ? fv : null;
   for (let a = 0, N = rowScores.length / V; a < N; a++) {
-    let row = a * V, s = rowScores[row]; for (let v = 1; v < V; v++) if (rowScores[a * V + v] > s) { s = rowScores[a * V + v]; row = a * V + v; }
+    let row = a * V + (vs ? vs[0] : 0), s = rowScores[row]; for (let v = vs ? 0 : 1; v < (vs ? vs.length : V); v++) { const r = a * V + (vs ? vs[v] : v); if (rowScores[r] > s) { s = rowScores[r]; row = r; } }
     if (best.length < k || s > best[best.length - 1].score) { best.push({ i: a, row, score: s }); best.sort((x, y) => y.score - x.score); if (best.length > k) best.pop(); }
   }
   return best;
 }
 
 /** Thumbnail-only top-k (cheap; no model). Returns [{i, score}]. */
-export function searchThumb(index, thumb, k = 5) {
+export function searchThumb(index, thumb, k = 5, { views = null } = {}) {
   const { thumbDim, thumbs } = index, V = index.views, rows = index.count * V, s = new Float32Array(rows);
   for (let r = 0; r < rows; r++) { let u = 0; const o = r * thumbDim; for (let d = 0; d < thumbDim; d++) u += thumbs[o + d] * thumb[d]; s[r] = u; }
-  return topAlbums(s, V, k);
+  return topAlbums(s, V, k, views);
 }
 
 /** Fused top-k: embedding cosine (centred) + wThumb * thumbnail cosine, best view per album. Returns [{i, score, sEmb, sThumb}]. */
-export function searchIndex(index, q, k = 5, { wThumb = FUSION_DEFAULT.wThumb } = {}) {
+export function searchIndex(index, q, k = 5, { wThumb = FUSION_DEFAULT.wThumb, views = null } = {}) {
   const { dim, thumbDim, vecs, thumbs } = index, V = index.views, rows = index.count * V, vec = centre(index, q.vec), s = new Float32Array(rows), se = new Float32Array(rows), st = new Float32Array(rows);
   for (let r = 0; r < rows; r++) {
     let a = 0, o = r * dim; for (let d = 0; d < dim; d++) a += vecs[o + d] * vec[d];
     let u = 0; o = r * thumbDim; for (let d = 0; d < thumbDim; d++) u += thumbs[o + d] * q.thumb[d];
     se[r] = a; st[r] = u; s[r] = a + wThumb * u;
   }
-  return topAlbums(s, V, k).map((t) => ({ i: t.i, score: t.score, sEmb: se[t.row], sThumb: st[t.row] }));
+  return topAlbums(s, V, k, views).map((t) => ({ i: t.i, score: t.score, sEmb: se[t.row], sThumb: st[t.row] }));
 }
+
+/** t976u (production only): add ONE view to every album = that album's extra view if `extra` (Map album id -> {vec, thumb}) has one, else a repeat of its view 0 (a repeat never changes a
+ * search: best view per album). Pure; build-index.mjs --extra-views and checks/t976u-recognizer-r5.mjs both use it. The extra views are real crops of the owner's own sleeves: never score with them. */
+export function addExtraViews(albums, extra) { return albums.map((a) => ({ ...a, views: [...a.views, extra.get(a.meta.id) || a.views[0]] })); }

@@ -19,15 +19,15 @@ export async function decodeImage(buf) { const { data, info } = await sharp(Buff
 
 let _tf; export async function transformers() { return (_tf ||= await import('@huggingface/transformers')); }
 export async function nodeEmbedder(model, opts = {}) { const th = Number(process.env.VV_THREADS || 0); return createEmbedder({ transformers: await transformers(), model, cacheDir: join(CACHE, 'models'), ...(th ? { sessionOptions: { intraOpNumThreads: th, interOpNumThreads: 1 } } : {}), ...opts }); }
-export function loadIndexFiles(model) {
-  const dir = join(CACHE, 'index', model), meta = JSON.parse(readFileSync(join(dir, 'vv-index.json'), 'utf8')), bin = readFileSync(join(dir, 'vv-index.bin'));
+export function loadIndexFiles(model, dirName = model) {
+  const dir = join(CACHE, "index", dirName), meta = JSON.parse(readFileSync(join(dir, 'vv-index.json'), 'utf8')), bin = readFileSync(join(dir, 'vv-index.bin'));
   const index = parseIndex(meta, bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.byteLength));
   return { index, targets: JSON.parse(readFileSync(join(dir, 'targets.json'), 'utf8')), meta, binBytes: bin.length, metaBytes: readFileSync(join(dir, 'vv-index.json')).length };
 }
 const RECORDS = JSON.parse(readFileSync(join(REPO, 'apps/vinyl-vault/records.json'), 'utf8')).map((r) => ({ id: r.id, artist: r.artist, album: r.album }));   // text only; covers are never read here
 /** Same-album test for scoring: identical id, same normalised title + compatible artist (e.g. "(Remaster)" vs plain), or the catalog entries carry the same artwork (raw embedding cosine >= 0.9). */
-export function makeSameAlbum(model, index) {
-  const dir = join(CACHE, 'index', model); let raw = null, pos = null;
+export function makeSameAlbum(model, index, dirName = model) {
+  const dir = join(CACHE, "index", dirName); let raw = null, pos = null;
   try { const ids = JSON.parse(readFileSync(join(dir, 'emb-cache.ids.json'), 'utf8')), buf = readFileSync(join(dir, 'emb-cache.f32')), f = new Float32Array(buf.buffer, buf.byteOffset, buf.byteLength / 4), d = f.length / ids.length; raw = { f, d }; pos = new Map(ids.map((id, i) => [id, i])); } catch { /* no cache: text rule only */ }
   const byId = new Map(index.entries.map((e) => [e.id, e]));
   return (a, b) => {
@@ -63,9 +63,9 @@ export function sumCounts(list) { const out = Object.fromEntries(SCORE_COUNT_KEY
 export function loadManifest() { return JSON.parse(readFileSync(join(CACHE, 'synthetic/manifest.json'), 'utf8')); }
 
 /** Run the recognizer over a split of the INTERIM SYNTHETIC set and score it. Missed sleeves count as wrong. */
-export async function evaluate({ split, model, limit = Infinity, config = {}, finderOptions = {}, embedder = null, ocr = null, fetchFn = null, log = () => {} }) {
-  const man = loadManifest(), { index, targets } = loadIndexFiles(model), emb = embedder || await nodeEmbedder(model);
-  const sameAlbum = makeSameAlbum(model, index), rec = createRecognizer({ embedder: emb, index, config, finderOptions, ocr, fetchFn, decodeImage });
+export async function evaluate({ split, model, indexName = model, limit = Infinity, config = {}, finderOptions = {}, embedder = null, ocr = null, fetchFn = null, log = () => {} }) {
+  const man = loadManifest(), { index, targets } = loadIndexFiles(model, indexName), emb = embedder || await nodeEmbedder(model);
+  const sameAlbum = makeSameAlbum(model, index, indexName), rec = createRecognizer({ embedder: emb, index, config, finderOptions, ocr, fetchFn, decodeImage });
   const photos = man.photos.filter((p) => p.split === split).slice(0, limit);
   const debugAll = [], M = { photos: photos.length, sleeves: 0, top1: 0, top5: 0, found: 0, falseSleeves: 0, predicted: 0, misses: [], times: [], cpuMs: [], stageMs: { findMs: 0, warpMs: 0, embedMs: 0, matchMs: 0, ocrMs: 0 }, networkCalls: 0, inIndexSleeves: 0, inIndexTop1: 0, unknownSleeves: 0, unknownHandled: 0 };
   for (const p of photos) {
