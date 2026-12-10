@@ -62,7 +62,7 @@ function serveDir(root) {
     if (fs.existsSync(nf)) return send(res, 404, nf);
     res.writeHead(404, { 'content-type': 'text/plain' }).end('not found');
   });
-  return new Promise((ok) => srv.listen(0, '127.0.0.1', () => ok({ url: 'http://127.0.0.1:' + srv.address().port, close: () => srv.close() })));
+  return new Promise((ok) => srv.listen(0, '127.0.0.1', () => ok({ url: 'http://127.0.0.1:' + srv.address().port, close: () => { try { srv.closeAllConnections(); } catch (_) { } return new Promise((ok) => srv.close(() => ok())); } })));
 }
 async function resolveSource(s, closers) {
   if (/^https?:\/\//i.test(s)) return s.replace(/\/+$/, '');
@@ -142,6 +142,17 @@ const PIXELS = async ({ a, b, c, dpr }) => {
   return { floor: noise.pct, diff: pick.pct, outside: 100 * outN / N, bbox: outN ? [Math.round(x0 * s), Math.round(y0 * s), Math.round((x1 - x0 + 1) * s), Math.round((y1 - y0 + 1) * s)] : null, png: out.toDataURL('image/png') };
 };
 
+// t971u: bounded close (ENV PHONE_DIFF_CLOSE_MS, default 10 s). Never throws.
+const CLOSE_MAX_MS = +(process.env.PHONE_DIFF_CLOSE_MS || 10000);
+async function closeQuietly(x, notes) {
+  let timer;
+  try {
+    await Promise.race([x.close(), new Promise((ok) => { timer = setTimeout(() => { if (notes) notes.push(`close did not finish in ${CLOSE_MAX_MS / 1000} s, continued`); ok(); }, CLOSE_MAX_MS); })]);
+  } catch (e) {
+    if (notes) notes.push('close failed (ignored): ' + String(e && e.message || e).slice(0, 100));
+  } finally { clearTimeout(timer); }
+}
+
 // ---------- capture ----------
 async function capture(browser, base, pageDef, width, o) {
   const height = widthOnlyPhone(width) ? 852 : 800, mobile = widthOnlyPhone(width);
@@ -189,7 +200,11 @@ async function capture(browser, base, pageDef, width, o) {
     tm.shot = Date.now() - T0; if (o.verbose) console.error(base, pageDef.name, width, JSON.stringify(tm));
     return { status, geo, png, notes, notReady };
   } catch (e) { return { status, geo: { els: [], docW: 0, docH: 0 }, png: null, notes: notes.concat('capture error: ' + e.message.slice(0, 120)), error: true }; }
-  finally { await ctx.close(); }
+  finally {
+    // t971u: a context that is already gone (browser crashed / closed) used to throw out of this finally and abort the whole run before the report was written,
+    // and a hung close ran into the outer timeout. Close with a limit; a failed or slow close is a note, never a lost report.
+    await closeQuietly(ctx, notes);
+  }
 }
 
 // ---------- diff ----------
@@ -265,7 +280,7 @@ async function main() {
     results.push(r);
     console.log(`${tag.padEnd(22)} status ${a.status}/${c.status} elements ${a.geo.els.length}/${c.geo.els.length} changed ${r.changes.length} expected ${r.expected.length} noise ${(r.noise || []).length}` + (r.pixel ? ` pixel floor ${r.pixel.floor.toFixed(2)}% preview ${r.pixel.diff.toFixed(2)}% outside-mask ${r.pixel.outside.toFixed(2)}%${r.pixel.flag ? ' FLAG' : ''}` : '') + (r.error ? ' ERROR' : ''));
   }
-  await browser.close(); closers.forEach((f) => f());
+  await closeQuietly(browser, null); for (const f of closers) { try { await Promise.race([Promise.resolve(f()), new Promise((ok) => setTimeout(ok, CLOSE_MAX_MS))]); } catch (_) { /* ignore */ } }
 
   // ---------- report ----------
   const bad = results.filter((r) => r.changes.length || r.error || r.unstable || (o.pixelsFail && r.pixel && r.pixel.flag));
