@@ -1,0 +1,10 @@
+== control: .mut-tmp = HEAD tree + r4 working files, unmutated
+PASS t479u-vv-seo   (exit 0)
+PASS t495u-bz-seo-ai   (exit 0)
+== mutated: ONE char (X) inserted in the first HTML comment of .mut-tmp/index.html
+FAIL f. index.html identical to baseline outside the JSON-LD block (t495u: -.seo-copy CSS line, -.seo-copy div, +alternate link)
+FAIL t479u-vv-seo (1 failing)
+FAIL t479u-vv-seo (1 failing)   (exit 1)
+FAIL D. index.html identical to baseline outside JSON-LD except: -.seo-copy CSS line, -.seo-copy div, +alternate link
+FAIL t495u-bz-seo-ai (1 failing)
+FAIL t495u-bz-seo-ai (1 failing)   (exit 1)

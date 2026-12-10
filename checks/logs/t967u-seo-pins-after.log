@@ -42,8 +42,8 @@ ok   f. widgets.js does not reference collection.jsonld or the build script
 ok   f. harness.js does not reference collection.jsonld or the build script
 ok   f. apps/vinyl-vault/vinyl-vault.js does not reference collection.jsonld or the build script
 ok   f. 404.html does not reference collection.jsonld or the build script
-     index.html raw 342096 -> 348342 (delta 6246 B); gzip-6 106422 -> 108804 (delta 2382 B); gzip-9 106211 -> 108593 (delta 2382 B)
-FAIL g. index.html gzip delta < 2304 B
+     index.html raw 342096 -> 348180 (delta 6084 B); gzip-6 106422 -> 108721 (delta 2299 B); gzip-9 106211 -> 108509 (delta 2298 B)
+ok   g. index.html gzip delta < 2304 B
      records.json 420022 -> 394303 (delta -25719 B)
 ok   g. records equal ba754ae list minus 081/102/111 (same order, deep-equal)
 ok   g. records.json adds only id 114 after the ba754ae-minus-three list
@@ -55,7 +55,7 @@ ok   g. vinyl-vault.js not in the first-paint module set
 ok   h. robots.txt keeps Sitemap: https://blakezuniga.com/sitemap.xml
 ok   i. no Zuniga Philosophy / layout editor / photo manager files
 ok   i. no ?zp=1 / ?edit=1 hook in index.html
-FAIL t479u-vv-seo (1 failing)
+PASS t479u-vv-seo
 ok   A. no .seo-copy CSS rule or element left in index.html — 0 mention(s)
 ok   A. exactly one <noscript> block — 1
 ok   A. <noscript> has no attributes (not styled or hidden)
@@ -117,6 +117,6 @@ ok   D. records.json adds only id 114 The Edgar Winter Group — They Only Come 
 ok   t802u: removed ids 081, 102, 111 and their artist+album are absent from records.json
 ok   D. collection.jsonld is 111 MusicAlbums including They Only Come Out at Night
 ok   D. sitemap.xml lists the new 114 cover plus the OG image
-     index.html raw 342272 -> 348342 (delta 6070 B); gzip-6 106469 -> 108804 (delta 2335 B); gzip-9 106257 -> 108593 (delta 2336 B)
-FAIL D. index.html gzip-6 and gzip-9 deltas each < 2304 B
-FAIL t495u-bz-seo-ai (1 failing)
+     index.html raw 342272 -> 348180 (delta 5908 B); gzip-6 106469 -> 108721 (delta 2252 B); gzip-9 106257 -> 108509 (delta 2252 B)
+ok   D. index.html gzip-6 and gzip-9 deltas each < 2304 B
+PASS t495u-bz-seo-ai

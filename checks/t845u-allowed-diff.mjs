@@ -188,8 +188,8 @@ T845U_INDEX.push(
 // ONE shared/look-sens.js. ONLY these two hunks are added (an import line and the SENS constant line); every OLD occurs once at its turn; any other byte of index.html still fails both SEO checks.
 // First-paint delta: one static import specifier in index.html's guitar module script (no new link/preload tag, so T857U_TAGS is unchanged).
 T845U_INDEX.push(
-  ["import { phoneTierFromTouch, touchInputNow, reducedMotion, LIGHT_SLOT_COARSE, anisoForTier } from './shared/device.js';   // t965u\n", "import { phoneTierFromTouch, touchInputNow, reducedMotion, LIGHT_SLOT_COARSE, anisoForTier } from './shared/device.js';   // t965u\nimport { LOOK_SENS } from './shared/look-sens.js';   // t967u/t689u: the look-around sensitivities (one file)\n"],
-  ["const SENS_TOUCH = .0048, SENS_MOUSE = .0026;\n", "const SENS_TOUCH = LOOK_SENS.touch, SENS_MOUSE = LOOK_SENS.mouse;   // t967u/t689u: shared/look-sens.js owns the numbers (0.6x, Blake t689u)\n"],
+  ["import { phoneTierFromTouch, touchInputNow, reducedMotion, LIGHT_SLOT_COARSE, anisoForTier } from './shared/device.js';   // t965u\n", "import { phoneTierFromTouch, touchInputNow, reducedMotion, LIGHT_SLOT_COARSE, anisoForTier } from './shared/device.js';   // t965u\nimport L from './shared/look-sens.js';\n"],
+  ["const SENS_TOUCH = .0048, SENS_MOUSE = .0026;\n", "const SENS_TOUCH = L.touch, SENS_MOUSE = L.mouse;\n"],
 );
 export const T967U_REFS = { removed: [], added: ["index.html:import:./shared/look-sens.js"] };
 T857U_T926U_REFS.removed.push(...T967U_REFS.removed); T857U_T926U_REFS.added.push(...T967U_REFS.added);

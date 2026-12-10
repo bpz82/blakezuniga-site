@@ -130,9 +130,9 @@ async function lookByRun(tree, mode, touch, dx, dy) {
   const c = cutLookBy(tree);
   if (!c.sens || !c.lookBy) throw new Error('index.html lookBy / SENS_ line not found in ' + tree);
   const lsFile = path.join(tree, 'shared/look-sens.js');
-  const ls = fs.existsSync(lsFile) ? (await import(pathToFileURL(lsFile).href)).LOOK_SENS : undefined;
+  const ls = fs.existsSync(lsFile) ? (await import(pathToFileURL(lsFile).href)).default : undefined;
   const body = `${c.sens}\n${c.lookBy}\nlookBy(${dx}, ${dy}, ${touch});\nreturn mode === 'walk' ? { yaw: P.yaw, pitch: P.pitch } : { yaw: showYaw, pitch: showPitch };`;
-  return new Function('LOOK_SENS', 'document', 'mode', 'FLY', 'P', 'showYaw', 'showPitch', 'showT', body)(ls, { body: { dataset: { mode: 'guitar' } } }, mode, { active: false }, { yaw: 0, pitch: 0 }, 0, 0, 0);
+  return new Function('L', 'document', 'mode', 'FLY', 'P', 'showYaw', 'showPitch', 'showT', body)(ls, { body: { dataset: { mode: 'guitar' } } }, mode, { active: false }, { yaw: 0, pitch: 0 }, 0, 0, 0);
 }
 for (const mode of ['show', 'walk']) for (const touch of [true, false]) {
   const base = await lookByRun(baseTree, mode, touch, 100, 40);
@@ -143,7 +143,7 @@ for (const mode of ['show', 'walk']) for (const touch of [true, false]) {
   ok(bc.pitch === cc.pitch, `(b) ${mode} ${touch ? 'touch' : 'mouse'}: pitch clamp unchanged (${f(bc.pitch, 3)} -> ${f(cc.pitch, 3)})`);
 }
 { const c = cutLookBy(root);
-  ok(c.sens && /LOOK_SENS\.touch/.test(c.sens) && /LOOK_SENS\.mouse/.test(c.sens) && /import \{ LOOK_SENS \} from '\.\/shared\/look-sens\.js'/.test(c.src), `(b) index.html reads SENS_* from the shared module: ${c.sens && c.sens.slice(0, 70)}`);
+  ok(c.sens && /\bL\.touch/.test(c.sens) && /\bL\.mouse/.test(c.sens) && /^import L from '\.\/shared\/look-sens\.js';$/m.test(c.src), `(b) index.html reads SENS_* from the shared module: ${c.sens && c.sens.slice(0, 70)}`);
 }
 
 // ---------- (c) one value, one file ----------
