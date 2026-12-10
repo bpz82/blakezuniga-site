@@ -3,7 +3,7 @@
 ## What to merge, per line (all branches are local, nothing pushed, nothing deployed, no site file edited, no file deleted)
 | line | branch | tip | based on | how to merge |
 |---|---|---|---|---|
-| MAIN / launch candidate | preview-checks-main-int-t963u | 8626748 | preview-launch-t965u bbdf520 (already merged in) | fast-forward `preview-launch-t965u` to it (`git merge --ff-only preview-checks-main-int-t963u` from the candidate worktree); only checks/, tools/ and logs change, no site file |
+| MAIN / launch candidate | preview-checks-main-int-t963u | 5134328 | preview-launch-t965u bbdf520 (already merged in) | fast-forward `preview-launch-t965u` to it (`git merge --ff-only preview-checks-main-int-t963u` from the candidate worktree); only checks/, tools/ and logs change, no site file |
 | SLIDE | preview-checks-slide-int-t963u | ba2133b | preview-home-slide-t948u 756d81b | fast-forward; same MAIN converts that apply (SLIDE has no t640u-module-boundaries, so the counter fix is n/a) |
 | VV | preview-checks-vv-int-t963u | fcc497b | preview-vv-community-p1 8ccc8a6 | fast-forward |
 | ZP | preview-checks-zp-int-t963u | 06258a7 | preview-zp-backbtn-t952u 39fcbcb + the sample convert 795c055 | fast-forward / merge |
@@ -22,7 +22,7 @@ Candidate + d320ca7 conflicts only in checks/REGISTRY.md (both sides append rows
 ## Suite results (one command each; GREEN* = no --target given, there is no deployed preview yet: add `--target <preview url>` to get a plain GREEN)
 | line | command result |
 |---|---|
-| MAIN 8626748 | SUITE GREEN* 22/22 (458 s) |
+| MAIN 5134328 (suite ran on 8626748; the tip adds only this note) | SUITE GREEN* 22/22 (458 s) |
 | SLIDE ba2133b | SUITE GREEN* 20/20 (401 s) |
 | VV fcc497b | SUITE GREEN* 24/24 (16.7 s) |
 | ZP | first full run at 96b920d: RED 46/55 (3855 s) deployed==exported: 99/99 served files byte-identical to zp.blakezuniga.com. Reds and causes: t479u + t495u (MAIN/VV SEO checks mis-registered on the ZP line, red before my change too; delete group A), proof-zp-button (old byte pin '(g) stray files' flagged my new check files; FIXED in 9cc7639/06258a7: check files are not site files, plant on index.html still fails), t640u-asset-never-black (red on a PRISTINE 39fcbcb export too: this box's Chrome after the restore, not my change), t640u-device-one-source + t640u-orbit-shared (software-GL browser rows: `__amp7Shown` never true, screenshot timeout; same reds as the pre-change run), ENV t640u-orbit-direction + t640u-zp-adopts-shared (600 s timeouts under load), SKIP t770u-zp-chat-sage real-data rows (private data absent: SKIP is never green by design). Rerun on 06258a7: see FINAL REPORT. |
