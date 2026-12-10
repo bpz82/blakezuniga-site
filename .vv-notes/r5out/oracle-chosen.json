@@ -1,0 +1,126 @@
+{
+ "photos": [
+  1,
+  2,
+  3
+ ],
+ "sleeves": 66,
+ "inIndex": 64,
+ "top1": 54,
+ "top1Pct": 84.4,
+ "top5Pct": 87.5,
+ "recallPct": 93.9,
+ "recallInIdxPct": 93.8,
+ "falseSleeves": 0,
+ "predicted": 63,
+ "notInIndex": 2,
+ "notInIndexFlaggedUnknown": 2,
+ "embedded": [
+  24,
+  23,
+  20
+ ],
+ "cpuMs": [
+  3342,
+  3083,
+  2487
+ ],
+ "wallMs": [
+  3270,
+  2997,
+  2387
+ ],
+ "medianCpuMs": 3083,
+ "misses": [
+  {
+   "photo": 1,
+   "id": "004",
+   "label": "Led Zeppelin — Led Zeppelin II",
+   "got": "The Beatles - Anthology 1 @0.62 [unknown]",
+   "inTop5": false,
+   "rank": -1,
+   "variant": ""
+  },
+  {
+   "photo": 1,
+   "id": "014",
+   "label": "Jim Croce — I Got a Name",
+   "got": "Country Channel - Outlaw Country Music @0.60 [unknown]",
+   "inTop5": false,
+   "rank": -1,
+   "variant": "real sleeve is the original sepia I Got a Name photo (cigarette, \"I GOT A NAME\" printed); index art is a different photo"
+  },
+  {
+   "photo": 1,
+   "id": "023",
+   "label": "Lynyrd Skynyrd — Street Survivors",
+   "got": "Paul McCartney - Band On The Run @0.62 [check]",
+   "inTop5": false,
+   "rank": -1,
+   "variant": "real sleeve is the no-flames reissue; index art has flames"
+  },
+  {
+   "photo": 2,
+   "id": "033",
+   "label": "Black Sabbath — We Sold Our Soul for Rock 'n' Roll",
+   "got": "Eagles - The Long Run (2013 Remaster) @0.74 [unknown]",
+   "inTop5": true,
+   "rank": 1,
+   "variant": ""
+  },
+  {
+   "photo": 2,
+   "id": "036",
+   "label": "Queen — A Night at the Opera",
+   "got": "ZZ Top - ZZ Top's First Album @0.64 [unknown]",
+   "inTop5": false,
+   "rank": -1,
+   "variant": ""
+  },
+  {
+   "photo": 2,
+   "id": "041",
+   "label": "The Beatles — Yellow Submarine",
+   "got": "NOT FOUND",
+   "inTop5": false,
+   "rank": -1,
+   "variant": ""
+  },
+  {
+   "photo": 2,
+   "id": "045",
+   "label": "Led Zeppelin — Led Zeppelin IV",
+   "got": "NOT FOUND",
+   "inTop5": false,
+   "rank": -1,
+   "variant": ""
+  },
+  {
+   "photo": 2,
+   "id": "046",
+   "label": "AC/DC — Back in Black",
+   "got": "NOT FOUND",
+   "inTop5": false,
+   "rank": -1,
+   "variant": ""
+  },
+  {
+   "photo": 3,
+   "id": "053",
+   "label": "Rush — Hemispheres",
+   "got": "Yes - The Ladder @0.43 [unknown]",
+   "inTop5": true,
+   "rank": 3,
+   "variant": ""
+  },
+  {
+   "photo": 3,
+   "id": "061",
+   "label": "Pink Floyd — The Dark Side of the Moon",
+   "got": "NOT FOUND",
+   "inTop5": false,
+   "rank": -1,
+   "variant": ""
+  }
+ ]
+}

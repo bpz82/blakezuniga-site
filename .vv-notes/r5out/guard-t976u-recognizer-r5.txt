@@ -1,0 +1,18 @@
+PASS (A) all views: a query equal to view 1 of album 3 finds album 3 first :: top 3
+PASS (A) views [1]: still album 3 (same score as all views) :: score 1.500 vs 1.500
+PASS (A) views [0]: view 1 is not searched, so the exact match is no longer found at that score :: score 0.502 vs 1.500
+PASS (A) searchThumb honours views too :: 0.512 vs 1.000
+PASS (A) an out-of-range view list falls back to all views (never an empty search)
+PASS (B) addExtraViews exists
+PASS (B) a query like the real crop now finds ITS album (7) with a near-perfect score :: top 7 1.500
+PASS (B) without the extra view the same query does not :: top 2 0.678
+PASS (B) every other album repeats its view 0: queries for the clean views are unchanged (20/20) :: 20/20
+PASS (B) the index now has 3 views per album :: views 3
+PASS (C) default (tCheck 0): only the clear winner is kept (round-4 behaviour) :: kept 1
+PASS (C) tCheck 0.6: the two near-tie boxes (s1 0.70, 0.68) are kept too, the weak 0.5 one and the overlapping duplicate are not :: kept 0,300,900
+PASS (C) the added boxes are status check (never confident, never silently accepted)
+PASS (C) maxCheck bounds how many are added (1) :: kept 2
+PASS (D) glare: 224 x 224, differs from the clean artwork, deterministic :: size 224x224 mean diff 33.4
+PASS (D) persp: 224 x 224, differs from the clean artwork, deterministic :: size 224x224 mean diff 35.5
+PASS (D) cool: 224 x 224, differs from the clean artwork, deterministic :: size 224x224 mean diff 16.1
+PASS t976u-recognizer-r5
