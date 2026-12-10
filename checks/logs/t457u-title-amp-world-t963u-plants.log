@@ -1,0 +1,5 @@
+t457u-title-amp-world (t452u fold) plants, t963u M2
+plant-1 /tmp/t963u-m2-t457u-title-amp-world-plant-1 layout/title.js:134 fk = 1 (no fov factor in show): OLD t457u-title-amp-world PASS (never measured show); NEW FAIL (show fov 72 ratio 0.4739, fov 95 0.3155)
+plant-3 /tmp/t963u-m2-t457u-title-amp-world-plant-3 layout/title.js:134 fk = sqrt(fov factor): OLD PASS; NEW FAIL (0.6884, 0.5617)
+real code: NEW PASS (3 show rows 1.0000); old t452u on real code: 3 show rows ok + 2 stale amp rows FAIL (logs/t452u-title-amp-size-t963u-old.log)
+harmless plant: n/a (no byte pin in either file)
