@@ -1,0 +1,17 @@
+info 393: base tiles 3 widths [102.08,102.08,102.08]; tree tiles 4 widths [102.08,102.08,102.08,102.08]
+PASS a 393: every tile's rendered size equals the base 9c3ebd3 tile size
+PASS a 393: row top equals base (655.92 vs 655.92)
+PASS 393: tree has more tiles than base (4 vs 3)
+info 393: overflows the viewport at rest: true
+PASS b 393: a right-to-left drag scrolls the row (tile 0 left 15.96 -> -79.34)
+PASS c 393: last tile (Zuniga Philosophy) fully inside the viewport at the end (l 274.96, r 377.04 of 393)
+PASS c 393: last tile is the hit target at its centre (tappable)
+info 1280: base tiles 3 widths [123.84,123.84,123.84]; tree tiles 4 widths [123.84,123.84,123.84,123.84]
+PASS a 1280: every tile's rendered size equals the base 9c3ebd3 tile size
+PASS a 1280: row top equals base (588.36 vs 588.36)
+PASS 1280: tree has more tiles than base (4 vs 3)
+info 1280: overflows the viewport at rest: false
+PASS b 1280: no overflow at this width (all tiles fit; nothing to scroll)
+PASS c 1280: last tile (Zuniga Philosophy) fully inside the viewport at the end (l 795.38, r 919.22 of 1280)
+PASS c 1280: last tile is the hit target at its centre (tappable)
+ALL PASS
