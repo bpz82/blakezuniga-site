@@ -58,7 +58,8 @@ export function scorePhoto(out, gtSleeves, { targets, sameAlbum, iouMin = 0.4 })
   return { falseSleeves: out.sleeves.length - sUsed.size, rows, counts };
 }
 /** Sum of scorePhoto() counts over several photos (so no caller adds up hits itself). */
-export function sumCounts(list) { const out = {}; for (const c of list) for (const k of Object.keys(c)) out[k] = (out[k] || 0) + c[k]; return out; }
+export const SCORE_COUNT_KEYS = Object.freeze(['sleeves', 'found', 'inIndex', 'inIndexTop1', 'inIndexTop5', 'top1', 'top5', 'foundInIndex', 'notInIndex', 'notInIndexFlaggedUnknown']);
+export function sumCounts(list) { const out = Object.fromEntries(SCORE_COUNT_KEYS.map((k) => [k, 0])); for (const c of list) for (const k of Object.keys(c)) out[k] = (out[k] || 0) + c[k]; return out; }
 export function loadManifest() { return JSON.parse(readFileSync(join(CACHE, 'synthetic/manifest.json'), 'utf8')); }
 
 /** Run the recognizer over a split of the INTERIM SYNTHETIC set and score it. Missed sleeves count as wrong. */

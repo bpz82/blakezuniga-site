@@ -60,7 +60,8 @@ export function chooseForEmbed(pre, cfg = RECOGNIZER_DEFAULTS) {
   }
   // adaptive budget (GPT review t976u): dedup the WHOLE list (the finder caps it at maxCandidates), count the DISTINCT plausible quads (finder score >= budgetMinScore) in it,
   // and select plausible quads first, so low-score junk ranked above them cannot take their slots. maxEmbedCap bounds how many are embedded (CPU).
-  for (const x of order) { if (distinct.some((k) => quadIoU(x.c.quad, k.c.quad, 4) >= cfg.chooseIoU)) continue; distinct.push(x); }
+  const plausibleFirst = [...order.filter((x) => x.c.score >= cfg.budgetMinScore), ...order.filter((x) => !(x.c.score >= cfg.budgetMinScore))];   // plausible quads win an overlap against junk
+  for (const x of plausibleFirst) { if (distinct.some((k) => quadIoU(x.c.quad, k.c.quad, 4) >= cfg.chooseIoU)) continue; distinct.push(x); }
   const plausible = distinct.filter((x) => x.c.score >= cfg.budgetMinScore), rest = distinct.filter((x) => !(x.c.score >= cfg.budgetMinScore));
   const budget = Math.min(cap, Math.max(cfg.maxEmbed, plausible.length));
   for (const x of [...plausible, ...rest]) { if (chosen.length >= budget) break; chosen.push(x); }

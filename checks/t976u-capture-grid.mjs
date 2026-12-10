@@ -95,4 +95,14 @@ if (L) {
 
 }
 
+{
+  const R = await imp('shared/vault-capture/recognizer.js'), pre = [];
+  // GPT re-review case: 20 distinct sleeves, each overlapped by a junk quad that ranks ABOVE it (thumbnail evidence), so overlap removal ran before the plausibility test
+  for (let k = 0; k < 20; k++) { const x = k * 160; pre.push({ c: { score: 0.05, quad: [[x + 12, 0], [x + 112, 0], [x + 112, 100], [x + 12, 100]] }, ts: 0.99, tag: 'junk' }); pre.push({ c: { score: 0.9, quad: [[x, 0], [x + 100, 0], [x + 100, 100], [x, 100]] }, ts: 0.6, tag: 'sleeve' }); }
+  const ad = R.chooseForEmbed(pre, { ...R.RECOGNIZER_DEFAULTS, orderMix: 0, maxEmbedCap: 30 }), nS = ad.filter((x) => x.tag === 'sleeve').length;
+  t('(C) overlap with junk: adaptive budget keeps all 20 sleeves when each is overlapped by a higher-ranked junk quad', nS === 20, 'sleeves ' + nS + '/' + ad.length);
+  const A = await imp('tools/vv-capture/node-adapter.mjs');
+  t('(E) sumCounts([]) returns zero-valued count fields', A.sumCounts([]).sleeves === 0 && A.sumCounts([]).inIndexTop1 === 0, JSON.stringify(A.sumCounts([])));
+}
+
 finish();
