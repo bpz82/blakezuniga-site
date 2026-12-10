@@ -144,7 +144,7 @@ const bpBody = (() => { try { return /export function widthOnlyPhone\(vw\) \{\s*
 // t965u review-r2 (ChatGPT): no other binding of the name may shadow the import (e.g. a destructured parameter default): in comment-stripped
 // harness.js the name appears exactly once in the import and otherwise only as the call `widthOnlyPhone(vw)` (4 sites today).
 const jsCode = js.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"\\])\/\/.*$/gm, '$1');
-const bpUses = (() => { const all = jsCode.match(/\bwidthOnlyPhone\b/g) || []; const calls = jsCode.match(/\bwidthOnlyPhone\(vw\)/g) || []; const imp = jsCode.match(/import \{ widthOnlyPhone \} from '\.\/shared\/device\.js';/g) || []; return imp.length === 1 && calls.length >= 4 && all.length === calls.length + 1; })();
+const bpUses = (() => { const all = jsCode.match(/\bwidthOnlyPhone\b/g) || []; const calls = jsCode.match(/\bwidthOnlyPhone\(vw\)/g) || []; const imp = jsCode.match(/import \{ widthOnlyPhone \} from '\.\/shared\/device\.js';/g) || []; return imp.length === 1 && calls.length >= 4 && all.length === calls.length + 1 && !/\\u\{?[0-9a-fA-F]/.test(jsCode.replace(/'[^'\n]*'|"[^"\n]*"|`[^`]*`/g, '')); })();   // t965u review-r3: no unicode-escaped identifier outside strings (it would hide a shadowing binding from the name count)
 t('phone breakpoint still vw < 600 (t640u predicates: or widthOnlyPhone(vw) from shared/device.js, body exactly `return vw < 600;`, evaluated equal to vw < 600, and never shadowed)', bpOld || (bpNew && bpBody && bpUses));
 
 function tileSize(vw, nTiles, sc, sl = 0) {
