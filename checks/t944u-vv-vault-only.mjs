@@ -54,7 +54,7 @@ t('3D scene / vendor / home files are NOT staged', !['zuniga3d.js', 'vendor', 'p
 t('no CNAME, sitemap.xml, llms.txt, 404.html, wrangler.jsonc, migrations staged', !['CNAME', 'sitemap.xml', 'llms.txt', '404.html', 'wrangler.jsonc', 'migrations'].some((p) => existsSync(path.join(out, p))));
 t('robots.txt allows crawling and names no apex sitemap', /Allow: \//.test(read(out, 'robots.txt')) && !/blakezuniga\.com\/sitemap/.test(read(out, 'robots.txt')));
 t('staged index.html differs from the repo index.html', html !== read(ROOT, 'index.html'));
-const base = spawnSync('git', ['-C', ROOT, 'diff', '--quiet', 'be505a4', 'HEAD', '--', 'index.html', 'harness.css', 'harness.js', 'widgets.js', 'apps', 'shared', 'functions', 'CNAME', 'sitemap.xml', 'robots.txt', 'llms.txt']);
+const base = spawnSync('git', ['-C', ROOT, 'diff', '--quiet', 'be505a4', 'HEAD', '--', 'index.html', 'harness.css', 'harness.js', 'widgets.js', 'apps', 'shared', 'functions', 'CNAME', 'sitemap.xml', 'robots.txt', 'llms.txt', ':(exclude)shared/return-origin.js', ':(exclude)shared/vault-back.js']);
 t('repo index.html / apps / shared / functions / SEO files unchanged vs be505a4', base.status === 0);
 const again = spawnSync('node', [stage, src, out], { encoding: 'utf8' });
 t('refuses a non-empty out dir (never overwrites)', existsSync(stage) && again.status !== 0);

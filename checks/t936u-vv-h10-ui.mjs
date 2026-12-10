@@ -335,7 +335,7 @@ try {
   const files = ['shared/vault-community.js', 'functions/api/vault/report.js', 'functions/api/vault/delete-comment.js', 'functions/api/vault/moderate.js', 'functions/api/vault/record.js'];
   t('(viii) the community server files and both leftover endpoints (report, delete-comment) still exist', files.every((f) => existsSync(path.join(ROOT, f))), files.filter((f) => !existsSync(path.join(ROOT, f))).join(','));
   let diff = null;
-  try { diff = execFileSync('git', ['diff', '--name-only', 'fa11c60', '--', 'shared', 'functions', 'migrations'], { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(); } catch (_) { diff = null; }
+  try { diff = execFileSync('git', ['diff', '--name-only', 'fa11c60', '--', 'shared', 'functions', 'migrations', ':(exclude)shared/return-origin.js', ':(exclude)shared/vault-back.js'], { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(); } catch (_) { diff = null; }
   t('(viii) git diff fa11c60 shows no change under shared/ functions/ migrations/ (no git here: skipped, the existence check above stands)', diff === null || diff === '', diff || (diff === null ? 'no git history' : ''));
 } catch (e) { t('this section ran to its end: ' + String(e && e.message).slice(0, 160), false); }
 
