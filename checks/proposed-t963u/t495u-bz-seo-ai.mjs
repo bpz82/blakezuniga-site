@@ -204,17 +204,20 @@ t('D. the alternate link points at a file that exists (collection.jsonld)', has(
 const HIDE = [/clip\s*:\s*rect\(/gi, /clip-path\s*:\s*inset\(\s*50%\s*\)/gi, /width\s*:\s*1px\s*;\s*height\s*:\s*1px/gi, /sr-only|visually-hidden|seo-copy/gi, /text-indent\s*:\s*-\d{3,}/gi];
 const hideCount = (x) => HIDE.reduce((a, re) => a + count(x, re), 0);
 t('D. no hidden-text CSS in index.html (1px box, clip, sr-only, text-indent)', hideCount(html) === 0, `${hideCount(html)}`);
-const cssFiles = listed.filter((p) => /\.css$/.test(p) && !p.startsWith('checks/') && has(p));
+const cssFiles = listed.filter((p) => /\.css$/.test(p) && has(p)); // t963u round 2 (O37): every listed css, no directory skipped
 const cssHid = cssFiles.filter((p) => hideCount(rd(p)) > 0);
 t('D. no tracked CSS file holds hidden-text rules', cssHid.length === 0, cssHid.join(', ') || `${cssFiles.length} css files`);
 // the formerly byte-pinned files, by what they do:
 t('D. CNAME names the site host (blakezuniga.com)', (rd('CNAME') || '').trim() === 'blakezuniga.com');
 const robots = rd('robots.txt') || '';
-t('D. robots.txt allows crawling and names the sitemap (no "Disallow: /")', /^User-agent: \*/m.test(robots) && /^Allow: \/\s*$/m.test(robots) && !/^Disallow:\s*\/\s*$/m.test(robots) && /^Sitemap: https:\/\/blakezuniga\.com\/sitemap\.xml\s*$/m.test(robots));
+t('D. robots.txt allows crawling and names the sitemap (no "Disallow: /")', /^User-agent: \*/m.test(robots) && /^Allow: \/\s*$/m.test(robots) && !/^Disallow:\s*\S/mi.test(robots) && /* t963u round 2 (O39): no Disallow rule with any path */ /^Sitemap: https:\/\/blakezuniga\.com\/sitemap\.xml\s*$/m.test(robots));
 let lay = null; try { lay = JSON.parse(rd('layout.json')); } catch (_) {}
-t('D. layout.json parses with a version, a desktop and a phone layout', !!lay && lay.version != null && !!lay.desktop && typeof lay.desktop === 'object' && !!lay.phone && typeof lay.phone === 'object');
+const LAYOUT_KEYS = ['amp', 'guitar', 'neon', 'panel', 'title', 'camera', 'tiles']; // t963u round 2 (O49): both layouts carry every scene item the home reads
+t('D. layout.json parses with a version and a desktop and a phone layout that each carry amp, guitar, neon, panel, title, camera and tiles', !!lay && lay.version != null && ['desktop', 'phone'].every((k) => lay[k] && typeof lay[k] === 'object' && LAYOUT_KEYS.every((q) => lay[k][q] != null && typeof lay[k][q] === 'object' && Object.keys(lay[k][q]).length > 0)), lay ? Object.keys(lay.phone || {}).join(',') : 'missing');
 const nf = rd('404.html') || '';
 t('D. 404.html is noindex, canonical to the site, and has a title', /<meta name="robots" content="noindex,follow">/.test(nf) && /<link rel="canonical" href="https:\/\/blakezuniga\.com\/">/.test(nf) && /<title>[^<]+<\/title>/.test(nf));
+// t963u round 2 (O50): the error page still tells the visitor and offers the way home
+t('D. 404.html shows an h1 "Page not found" and a link home (href="/")', /<h1>\s*Page not found\s*<\/h1>/.test(nf) && /<a href="\/">[^<]+<\/a>/.test(nf));
 try {
   const ids = await import(pathToFileURL(path.join(root, 'widget-ids.js')).href);
   const w = await import(pathToFileURL(path.join(root, 'widgets.js')).href);
@@ -229,6 +232,8 @@ try {
   const rest = recA.filter((r) => String(r.id) !== '114');
   // DATA FINGERPRINT (reason: the catalog text a visitor sees; one changed year / album / link on an untouched record must be a deliberate edit)
   t('D. data fingerprint: the 110 records other than 114 unchanged (sha256 of canonical JSON)', rest.length === 110 && sha(rest) === '32efd6521366a7f1f6d360aeedade5c39443f4323b681dbf1bb6822893ea85e0', `${rest.length}: ${sha(rest).slice(0, 12)}`);
+  // t963u round 2 (O52/O53/O55/O56): ids unique and exactly ONE 114, the last record (a second 114 cannot hide behind adjusted counts)
+  t('D. record ids are unique and exactly one record has id 114', new Set(recA.map((x) => String(x.id))).size === recA.length && recA.filter((x) => String(x.id) === '114').length === 1);
   const last = recA[recA.length - 1] || {};
   t('D. records.json ends with id 114 The Edgar Winter Group — They Only Come Out at Night (1972)',
     last.id === '114' && last.artist === 'The Edgar Winter Group' && last.album === 'They Only Come Out at Night' && last.year === 1972);
@@ -248,6 +253,10 @@ const seoBytes = Buffer.from(blocks.join('\n') + (alt[0] || ''));
 const g6 = gzipSync(seoBytes, { level: 6 }).length, g9 = gzipSync(seoBytes, { level: 9 }).length;
 info(`SEO data in index.html: raw ${seoBytes.length} B, gzip-6 ${g6} B, gzip-9 ${g9} B`);
 t('D. SEO data in index.html (JSON-LD blocks + alternate link) costs < 2304 B gzip-6 and gzip-9', g6 < 2304 && g9 < 2304);
+// t963u round 2 (O57): WHOLE-page gzip too. Ceiling = gzip of the 58d2532 page (size constants: 106469 B at level 6, 106257 B at level 9) + the 2304 B budget.
+const wg6 = gzipSync(Buffer.from(html), { level: 6 }).length, wg9 = gzipSync(Buffer.from(html), { level: 9 }).length;
+info(`whole index.html gzip: level 6 ${wg6} B (ceiling ${106469 + 2304}), level 9 ${wg9} B (ceiling ${106257 + 2304})`);
+t('D. whole index.html gzip stays under the 58d2532 page size + 2304 B (level 6 and 9)', wg6 < 106469 + 2304 && wg9 < 106257 + 2304);
 
 console.log(fails ? `FAIL t495u-bz-seo-ai (${fails} failing)` : 'PASS t495u-bz-seo-ai');
 process.exit(fails ? 1 : 0);

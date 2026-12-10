@@ -1,3 +1,4 @@
+# real-code run of checks/proposed-t963u/t495u-bz-seo-ai.mjs (round 2) 00:42:58 - 00:42:59
 ok   A. no .seo-copy CSS rule or element left in index.html — 0 mention(s)
 ok   A. exactly one <noscript> block — 1
 ok   A. <noscript> has no attributes (not styled or hidden)
@@ -33,7 +34,7 @@ ok   C. llms.txt lists the key pages and entity @ids
 ok   C. llms.txt uses all six phrases
 ok   C. llms.txt reads naturally (each multi-word phrase <= 6 times, no bare keyword-list line, < 4 KB)
 ok   C. llms.txt has no secrets (key / token / password patterns)
-     script-src + link tags: 30
+     script-src + link tags: 31
 ok   D. every first-paint <script src> / <link> is same-origin (no CDN or third-party host)
 ok   D. every local <script src> / <link href> target exists in the tree
 ok   D. no first-paint tag fetches anything from apps/vinyl-vault/ (no script, preload, modulepreload, prefetch, stylesheet); the one rel=alternate is the only such tag
@@ -42,16 +43,21 @@ ok   D. no hidden-text CSS in index.html (1px box, clip, sr-only, text-indent) �
 ok   D. no tracked CSS file holds hidden-text rules — 6 css files
 ok   D. CNAME names the site host (blakezuniga.com)
 ok   D. robots.txt allows crawling and names the sitemap (no "Disallow: /")
-ok   D. layout.json parses with a version, a desktop and a phone layout
+ok   D. layout.json parses with a version and a desktop and a phone layout that each carry amp, guitar, neon, panel, title, camera and tiles — title,amp,guitar,panel,neon,tiles,camera,explore
 ok   D. 404.html is noindex, canonical to the site, and has a title
+ok   D. 404.html shows an h1 "Page not found" and a link home (href="/")
 ok   D. widgets.js registers the vinyl-vault tile; ids unique and all in widget-ids ACTIVE; no retired id — contact,collaborative-projects,vinyl-vault,zuniga-philosophy
 ok   D. vinyl-vault.js loads in Node with no DOM (pure at import) and exports coverAlt + mountVinylVault
 ok   D. data fingerprint: the 110 records other than 114 unchanged (sha256 of canonical JSON) — 110: 32efd6521366
+ok   D. record ids are unique and exactly one record has id 114
 ok   D. records.json ends with id 114 The Edgar Winter Group — They Only Come Out at Night (1972)
 ok   t802u: removed ids 081, 102, 111 and their artist+album are absent from records.json
 ok   D. collection.jsonld has one MusicAlbum per record (collectionSize = records.length) including They Only Come Out at Night
 ok   D. sitemap.xml lists the 114 cover plus one image per record and the OG image
      SEO data in index.html: raw 2962 B, gzip-6 971 B, gzip-9 970 B
 ok   D. SEO data in index.html (JSON-LD blocks + alternate link) costs < 2304 B gzip-6 and gzip-9
+     whole index.html gzip: level 6 108649 B (ceiling 108773), level 9 108441 B (ceiling 108561)
+ok   D. whole index.html gzip stays under the 58d2532 page size + 2304 B (level 6 and 9)
 PASS t495u-bz-seo-ai
+
 EXIT 0

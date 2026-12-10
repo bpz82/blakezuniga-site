@@ -81,3 +81,46 @@ plant 16 [HARMLESS] HARMLESS: comment line added to harness.js and amp-transit.c
    OLD exit 1 FAIL D. harness.js equals baseline + t845u hunks only // FAIL D. amp-transit.css byte-identical to baseline // FAIL t495u-bz-seo-ai (2 failing)
    NEW exit 0   => as required
 SUMMARY: behavior plants all FAIL in NEW: true; harmless (OLD 1 / NEW 0); real-code NEW exit 0
+
+# ===== ROUND 2 (reviewer r1 fixes; new = checks/proposed-t963u/t495u-bz-seo-ai.mjs, old = checks/t495u-bz-seo-ai.mjs untouched) =====
+round2 plant 1 [BEHAVIOR] record 003 gets id 114 (second 114 hidden among counts)
+   dir: /tmp/t963u-m1-m1-t495u-plant-1r2
+   change: apps/vinyl-vault/records.json: "id": "003", -> "id": "114",
+   OLD exit 1 FAIL D. records equal baseline minus 081/102/111 (same order, deep-equal) // FAIL t495u-bz-seo-ai (1 failing)
+   NEW exit 1 FAIL D. data fingerprint: the 110 records other than 114 unchanged (sha256 of canonical JSON) — 109: 98337d0a69da // FAIL D. record ids are unique and exactly one record has id 114 // FAIL t495u-bz-seo-ai (2 failing)  => as required
+round2 plant 2 [BEHAVIOR] robots.txt gains Disallow: /apps/
+   dir: /tmp/t963u-m1-m1-t495u-plant-2r2
+   change: robots.txt: appended
+   OLD exit 1 FAIL D. robots.txt byte-identical to baseline // FAIL t495u-bz-seo-ai (1 failing)
+   NEW exit 1 FAIL D. robots.txt allows crawling and names the sitemap (no "Disallow: /") // FAIL t495u-bz-seo-ai (1 failing)  => as required
+round2 plant 3 [BEHAVIOR] 404.html h1 no longer says Page not found
+   dir: /tmp/t963u-m1-m1-t495u-plant-3r2
+   change: 404.html: <h1>Page not found</h1> -> <h1>Oops</h1>
+   OLD exit 1 FAIL D. 404.html byte-identical to baseline // FAIL t495u-bz-seo-ai (1 failing)
+   NEW exit 1 FAIL D. 404.html shows an h1 "Page not found" and a link home (href="/") // FAIL t495u-bz-seo-ai (1 failing)  => as required
+round2 plant 4 [BEHAVIOR] 404.html loses the link home
+   dir: /tmp/t963u-m1-m1-t495u-plant-4r2
+   change: 404.html: <a href="/"> -> <span>
+   OLD exit 1 FAIL D. 404.html byte-identical to baseline // FAIL t495u-bz-seo-ai (1 failing)
+   NEW exit 1 FAIL D. 404.html shows an h1 "Page not found" and a link home (href="/") // FAIL t495u-bz-seo-ai (1 failing)  => as required
+round2 plant 5 [BEHAVIOR] layout.json phone layout key renamed (phone layout missing)
+   dir: /tmp/t963u-m1-m1-t495u-plant-5r2
+   change: layout.json: "phone" -> "phone_old"
+   OLD exit 1 FAIL D. layout.json byte-identical to baseline // FAIL t495u-bz-seo-ai (1 failing)
+   NEW exit 1 FAIL D. layout.json parses with a version and a desktop and a phone layout that each carry amp, guitar, neon, panel, title, camera and tiles // FAIL t495u-bz-seo-ai (1 failing)  => as required
+round2 plant 6 [BEHAVIOR] untracked css under checks/ holds a clip:rect hidden-text rule
+   dir: /tmp/t963u-m1-m1-t495u-plant-6r2
+   change: checks/zz-t963u.css: written
+   OLD exit 1 FAIL D. no CSS file gains hidden-text rules — checks/zz-t963u.css // FAIL t495u-bz-seo-ai (1 failing)
+   NEW exit 1 FAIL D. no tracked CSS file holds hidden-text rules — checks/zz-t963u.css // FAIL t495u-bz-seo-ai (1 failing)  => as required
+round2 plant 7 [BEHAVIOR] large non-SEO addition in index.html (4 KB incompressible comment)
+   dir: /tmp/t963u-m1-m1-t495u-plant-7r2
+   change: index.html: </head> -> <!-- 400bf28542f9c091ae6165264daf17366ff699f47cd1b4769dd5628
+   OLD exit 1 FAIL D. index.html identical to baseline outside JSON-LD except: -.seo-copy CSS line, -.seo-copy div, +alternate link // FAIL D. index.html gzip-6 and gzip-9 deltas each < 2304 B // FAIL t495u-bz-seo-ai (2 failing)
+   NEW exit 1 FAIL D. whole index.html gzip stays under the 58d2532 page size + 2304 B (level 6 and 9) // FAIL t495u-bz-seo-ai (1 failing)  => as required
+round2 plant 8 [HARMLESS] HARMLESS: comment in harness.js and chrome.css
+   dir: /tmp/t963u-m1-m1-t495u-plant-8r2
+   change: harness.js: appended | chrome.css: appended
+   OLD exit 1 FAIL D. harness.js equals baseline + t845u hunks only // FAIL D. chrome.css equals baseline + t845u hunks only // FAIL t495u-bz-seo-ai (2 failing)
+   NEW exit 0   => as required
+ROUND2 SUMMARY m1-t495u: all plants as required: true
