@@ -80,6 +80,21 @@ const CSS = `
 .vv-cm-s:hover{color:#fff4f0}
 .vv-cm-on,.vv-cm-on:hover{color:#ff9d91}
 .vv-cm-on::before{width:19px;height:13px;border:1px solid var(--cm-text);border-radius:3px;background:linear-gradient(90deg,var(--cm-coral) 44%,#482623 44% 56%,var(--cm-coral) 56%)}
+/* t938u (added rules only): the same laptop / desktop condition as the popup card in vinyl-vault.js, where the card is two columns and these sit in the wider details column. */
+@media (min-width:900px) and (min-height:520px){
+  .vv-cm{margin-top:20px}
+  .vv-cm-field{min-height:54px;padding:11px 16px;font-size:18px}
+  .vv-cm-btn{min-height:52px;padding:6px 18px;font-size:16px}
+  .vv-cm-c{grid-template-columns:44px minmax(0,1fr) auto;padding:9px 10px 13px 12px}
+  .vv-cm-avatar{width:38px;height:38px;margin-top:9px}
+  .vv-cm-meta{font-size:13px}
+  .vv-cm-u{font-size:17px}
+  .vv-cm-body{font-size:19px}
+  .vv-cm-line{font-size:16px}
+  .vv-cm-big{font-size:88px}
+  .vv-cm-seg{height:18px}
+  .vv-cm-s{min-height:48px;font-size:15px}
+}
 `;
 
 export function mountCommunity(box, opts) {

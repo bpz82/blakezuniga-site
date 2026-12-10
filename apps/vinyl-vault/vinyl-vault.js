@@ -109,6 +109,28 @@ const CSS = `
 .vv-signin{width:100%;margin:14px 0 9px;background:transparent;border-color:var(--vv-pill)}
 .vv-signin:hover{background:transparent;box-shadow:inset 0 0 0 1px var(--vv-coral)}
 .vv-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+/* t938u laptop / desktop popup (Blake Dec 9 7:32 PM "the pop up on laptop is way too small", added rules only; phones and short landscape screens keep every rule above).
+   From 900x520 CSS px up the card is a two-column grid: the cover on the left (a square sized by the room under the header, --vv-top, and by the width), the details on the
+   right (title, year, circles, sign-in, comments, rating, in the same DOM order: no wrapper elements). Text and the circles scale with the width. The community area's own sizes
+   scale in vault-community.js under the same condition. */
+@media (min-width:900px) and (min-height:520px){
+  .vv-card{--vv-cov:min(calc(100vh - var(--vv-top,0px) - 84px),46vw,720px);--vv-det:clamp(320px,34vw,560px);--vv-circ:clamp(56px,5vw,84px);
+    display:grid;grid-template-columns:var(--vv-cov) minmax(0,1fr);grid-template-rows:repeat(8,min-content) 1fr;column-gap:28px;
+    width:min(100%,calc(var(--vv-cov) + var(--vv-det) + 70px));padding:20px;border-radius:22px}
+  .vv-card > :not(.vv-cover):not(.vv-x){grid-column:2}
+  .vv-card > .vv-cover{grid-column:1;grid-row:1/-1;align-self:start;border-radius:12px}
+  .vv-card img{border-radius:12px}
+  .vv-x{width:48px;height:48px;font-size:30px}
+  .vv-t{margin:2px 60px 0 0;font-size:clamp(22px,2.3vw,38px);line-height:1.15}
+  .vv-y{margin:8px 0 0;font-size:clamp(15px,1.4vw,20px)}
+  .vv-track{margin:10px 0 0;font-size:clamp(16px,1.4vw,20px)}
+  .vv-actions{gap:14px;margin-top:20px}
+  .vv-ico{flex:0 0 var(--vv-circ);width:var(--vv-circ);height:var(--vv-circ);min-height:var(--vv-circ)}
+  .vv-ico svg{width:calc(var(--vv-circ) / 2);height:calc(var(--vv-circ) / 2)}
+  .vv-actions .vv-only{font-size:clamp(14px,1.2vw,17px)}
+  .vv-card .vv-spin{min-height:clamp(50px,4.4vw,62px);font-size:clamp(14px,1.3vw,18px)}
+  .vv-signin{margin:20px 0 10px}
+}
 `;
 
 // safe relative image path: segments start with a letter/digit, so no "..", no ".", no scheme, no leading slash
