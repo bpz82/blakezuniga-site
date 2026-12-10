@@ -1,0 +1,83 @@
+# t495u-bz-seo-ai plants (new = checks/proposed-t963u/t495u-bz-seo-ai.mjs, old = checks/t495u-bz-seo-ai.mjs); 2026-12-10T03:46:52.140Z
+REAL CODE: OLD exit 0  NEW exit 0
+plant 1 [BEHAVIOR] add modulepreload for vinyl-vault.js to index.html
+   change: replace in index.html: <link rel="alternate" type="application/ld+json" h -> <link rel="alternate" type="application/ld+json" h
+   dir: /tmp/t963u-m1-t495u-bz-seo-ai-plant-1
+   OLD exit 1 FAIL D. first-paint script/link tags unchanged except the one alternate jsonld link and the exact t857u self-hosting delta (T857U_TAGS: removed + added, multise // FAIL D. index.html identical to baseline outside JSON-LD except: -.seo-copy CSS line, -.seo-copy div, +alternate link // FAIL t495u-bz-seo-ai (2 failing)
+   NEW exit 1 FAIL D. no first-paint tag fetches anything from apps/vinyl-vault/ (no script, preload, modulepreload, prefetch, stylesheet); the one rel=alternate is the only  // FAIL t495u-bz-seo-ai (1 failing)  => as required
+plant 2 [BEHAVIOR] alternate link points at a missing file
+   change: replace in index.html: href="apps/vinyl-vault/collection.jsonld"> -> href="apps/vinyl-vault/collection-gone.jsonld">
+   dir: /tmp/t963u-m1-t495u-bz-seo-ai-plant-2
+   OLD exit 1 FAIL B. index.html has exactly one rel=alternate application/ld+json link to collection.jsonld — <link rel="alternate" type="application/ld+json" href="apps/vin // FAIL B. collection.jsonld is referenced by index.html only through that link (no preload, script, fetch) // FAIL D. first-paint script/link tags unchanged except the one alternate jsonld link and the exact t857u self-hosting delta (T857U_TAGS: removed + added, multise
+   NEW exit 1 FAIL B. index.html has exactly one rel=alternate application/ld+json link to collection.jsonld — <link rel="alternate" type="application/ld+json" href="apps/vin // FAIL B. collection.jsonld is referenced by index.html only through that link (no preload, script, fetch) // FAIL D. every local <script src> / <link href> target exists in the tree — <link rel="alternate" type="application/ld+json" href="apps/vinyl-vault/collection-go  => as required
+plant 3 [BEHAVIOR] hidden 1px text rule added to harness.css
+   change: append to harness.css
+   dir: /tmp/t963u-m1-t495u-bz-seo-ai-plant-3
+   OLD exit 1 FAIL D. no CSS file gains hidden-text rules — harness.css // FAIL D. harness.css equals baseline + t845u hunks only // FAIL t495u-bz-seo-ai (2 failing)
+   NEW exit 1 FAIL D. no tracked CSS file holds hidden-text rules — harness.css // FAIL t495u-bz-seo-ai (1 failing)  => as required
+plant 4 [BEHAVIOR] hidden text CSS added in index.html <style>
+   change: replace in index.html: <style>/* site1: canvas appears -> <style>.x{clip-path:inset(50%)}/* site1: canvas ap
+   dir: /tmp/t963u-m1-t495u-bz-seo-ai-plant-4
+   OLD exit 1 FAIL D. index.html identical to baseline outside JSON-LD except: -.seo-copy CSS line, -.seo-copy div, +alternate link // FAIL D. no hidden-text CSS in index.html (1px box, clip, sr-only, text-indent) — before 5 -> after 1 // FAIL t495u-bz-seo-ai (2 failing)
+   NEW exit 1 FAIL D. no hidden-text CSS in index.html (1px box, clip, sr-only, text-indent) — 1 // FAIL t495u-bz-seo-ai (1 failing)  => as required
+plant 5 [BEHAVIOR] noscript h1 removed
+   change: replace in index.html:   <h1>Blake Z (Blake Zuniga) — Music</h1>\n -> 
+   dir: /tmp/t963u-m1-t495u-bz-seo-ai-plant-5
+   OLD exit 1 FAIL A. <noscript> is byte-identical to the baseline fallback (same facts) // FAIL A. <noscript> holds one h1 and the existing bio // FAIL D. index.html identical to baseline outside JSON-LD except: -.seo-copy CSS line, -.seo-copy div, +alternate link
+   NEW exit 1 FAIL A. <noscript> holds one h1 and the existing bio // FAIL t495u-bz-seo-ai (1 failing)  => as required
+plant 6 [BEHAVIOR] Person sameAs gains an instagram URL
+   change: replace in index.html: "https://link.me/bpz82", -> "https://link.me/bpz82","https://www.instagram.com
+   dir: /tmp/t963u-m1-t495u-bz-seo-ai-plant-6
+   OLD exit 1 FAIL B. Person sameAs holds only verified URLs (no duplicates) — https://www.instagram.com/x // FAIL B. JSON-LD has no www.thecurltapes.com, instagram, bandcamp or music.apple.com/profile // FAIL t495u-bz-seo-ai (2 failing)
+   NEW exit 1 FAIL B. Person sameAs holds only verified URLs (no duplicates) — https://www.instagram.com/x // FAIL B. JSON-LD has no www.thecurltapes.com, instagram, bandcamp or music.apple.com/profile // FAIL t495u-bz-seo-ai (2 failing)  => as required
+plant 7 [BEHAVIOR] record 050 album text edited (untouched record)
+   change: replace in apps/vinyl-vault/records.json: "album": "In Through the Out Door" -> "album": "In Through The Out Door"
+   dir: /tmp/t963u-m1-t495u-bz-seo-ai-plant-7
+   OLD exit 1 FAIL D. records equal baseline minus 081/102/111 (same order, deep-equal) // FAIL t495u-bz-seo-ai (1 failing)
+   NEW exit 1 FAIL D. data fingerprint: the 110 records other than 114 unchanged (sha256 of canonical JSON) — 110: 9c4c3f0a8187 // FAIL t495u-bz-seo-ai (1 failing)  => as required
+plant 8 [BEHAVIOR] third-party script tag added to index.html head
+   change: replace in index.html: <link rel="alternate" type="application/ld+json" h -> <link rel="alternate" type="application/ld+json" h
+   dir: /tmp/t963u-m1-t495u-bz-seo-ai-plant-8
+   OLD exit 1 FAIL D. first-paint script/link tags unchanged except the one alternate jsonld link and the exact t857u self-hosting delta (T857U_TAGS: removed + added, multise // FAIL D. inline <script> / <style> block counts unchanged // FAIL D. index.html identical to baseline outside JSON-LD except: -.seo-copy CSS line, -.seo-copy div, +alternate link
+   NEW exit 1 FAIL D. every first-paint <script src> / <link> is same-origin (no CDN or third-party host) — <script src="https://cdn.example.com/track.js"> // FAIL t495u-bz-seo-ai (1 failing)  => as required
+plant 9 [BEHAVIOR] CNAME changed
+   change: write CNAME
+   dir: /tmp/t963u-m1-t495u-bz-seo-ai-plant-9
+   OLD exit 1 FAIL D. CNAME byte-identical to baseline // FAIL t495u-bz-seo-ai (1 failing)
+   NEW exit 1 FAIL D. CNAME names the site host (blakezuniga.com) // FAIL t495u-bz-seo-ai (1 failing)  => as required
+plant 10 [BEHAVIOR] robots.txt blocks everything
+   change: replace in robots.txt: Allow: / -> Disallow: /
+   dir: /tmp/t963u-m1-t495u-bz-seo-ai-plant-10
+   OLD exit 1 FAIL D. robots.txt byte-identical to baseline // FAIL t495u-bz-seo-ai (1 failing)
+   NEW exit 1 FAIL D. robots.txt allows crawling and names the sitemap (no "Disallow: /") // FAIL t495u-bz-seo-ai (1 failing)  => as required
+plant 11 [BEHAVIOR] layout.json no longer parses
+   change: append to layout.json
+   dir: /tmp/t963u-m1-t495u-bz-seo-ai-plant-11
+   OLD exit 1 FAIL D. layout.json byte-identical to baseline // FAIL t495u-bz-seo-ai (1 failing)
+   NEW exit 1 FAIL D. layout.json parses with a version, a desktop and a phone layout // FAIL t495u-bz-seo-ai (1 failing)  => as required
+plant 12 [BEHAVIOR] widgets.js no longer registers the vault tile
+   change: replace in widgets.js:   vinylVaultWidget(),   // Vinyl Vault (Blake, 23  -> 
+   dir: /tmp/t963u-m1-t495u-bz-seo-ai-plant-12
+   OLD exit 1 FAIL D. widgets.js equals baseline + t845u hunks only // FAIL t495u-bz-seo-ai (1 failing)
+   NEW exit 1 FAIL D. widgets.js registers the vinyl-vault tile; ids unique and all in widget-ids ACTIVE; no retired id — contact,collaborative-projects,zuniga-philosophy // FAIL t495u-bz-seo-ai (1 failing)  => as required
+plant 13 [BEHAVIOR] vinyl-vault.js stops exporting coverAlt
+   change: replace in apps/vinyl-vault/vinyl-vault.js: export function coverAlt(r) -> function coverAlt(r)
+   dir: /tmp/t963u-m1-t495u-bz-seo-ai-plant-13
+   OLD exit 1 FAIL D. apps/vinyl-vault/vinyl-vault.js byte-identical to baseline // FAIL t495u-bz-seo-ai (1 failing)
+   NEW exit 1 FAIL D. vinyl-vault.js loads in Node with no DOM (pure at import) and exports coverAlt + mountVinylVault // FAIL t495u-bz-seo-ai (1 failing)  => as required
+plant 14 [BEHAVIOR] collection.jsonld collectionSize 111 -> 110
+   change: replace in apps/vinyl-vault/collection.jsonld: "collectionSize": 111 -> "collectionSize": 110
+   dir: /tmp/t963u-m1-t495u-bz-seo-ai-plant-14
+   OLD exit 1 FAIL D. collection.jsonld is 111 MusicAlbums including They Only Come Out at Night // FAIL t495u-bz-seo-ai (1 failing)
+   NEW exit 1 FAIL D. collection.jsonld has one MusicAlbum per record (collectionSize = records.length) including They Only Come Out at Night // FAIL t495u-bz-seo-ai (1 failing)  => as required
+plant 15 [BEHAVIOR] 404.html loses its noindex
+   change: replace in 404.html: <meta name="robots" content="noindex,follow"> -> 
+   dir: /tmp/t963u-m1-t495u-bz-seo-ai-plant-15
+   OLD exit 1 FAIL D. 404.html byte-identical to baseline // FAIL t495u-bz-seo-ai (1 failing)
+   NEW exit 1 FAIL D. 404.html is noindex, canonical to the site, and has a title // FAIL t495u-bz-seo-ai (1 failing)  => as required
+plant 16 [HARMLESS] HARMLESS: comment line added to harness.js and amp-transit.css
+   change: append to harness.js | append to amp-transit.css
+   dir: /tmp/t963u-m1-t495u-bz-seo-ai-plant-16
+   OLD exit 1 FAIL D. harness.js equals baseline + t845u hunks only // FAIL D. amp-transit.css byte-identical to baseline // FAIL t495u-bz-seo-ai (2 failing)
+   NEW exit 0   => as required
+SUMMARY: behavior plants all FAIL in NEW: true; harmless (OLD 1 / NEW 0); real-code NEW exit 0
