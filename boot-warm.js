@@ -5,7 +5,7 @@
 
 // the distinct (material set + geometry layout + receiveShadow) meshes whose programs the first views need; the word, its blob shadow and the veil
 // were drawn in the first frames and are skipped; `force` meshes count even while hidden (stage floor / catcher, the word clone).
-export function warmEntries(scene, G, STAGE, BOOT, meshes, wm) {
+export function warmEntries({ scene, G, STAGE, BOOT, meshes, wm }) {
   const skip = new Set([BOOT.word, BOOT.wordShadow, BOOT.wordVeil]);
   const key = (o) => { const g = o.geometry; return (Array.isArray(o.material) ? o.material : [o.material]).map((m) => m.uuid).join('+') + '|' + (g ? Object.keys(g.attributes).join(',') + (g.index ? 'i' : '') : '') + '|' + (o.receiveShadow ? 1 : 0); };
   const force = new Set([STAGE.floor, STAGE.catcher]); if (wm) force.add(wm);
@@ -23,10 +23,10 @@ export function makeWarmTarget(rt) {
 
 // Start the program links for every guitar mesh NOW (the model is built, the shadow flags are set) so they overlap the rest of the module's
 // start-up and the texture uploads; bootFinish's own compile step then finds every program cached. Returns the number of compile calls made.
-export function earlyCompile(renderer, scene, camera, G, STAGE, BOOT) {
+export function earlyCompile({ renderer, scene, camera, G, STAGE, BOOT }) {
   if (!renderer.extensions.has('KHR_parallel_shader_compile')) return 0;
   const meshes = []; scene.traverse((o) => { if (o.isMesh) meshes.push(o); });
-  const entries = warmEntries(scene, G, STAGE, BOOT, meshes, null);
+  const entries = warmEntries({ scene, G, STAGE, BOOT, meshes, wm: null });
   const rt = STAGE.composer.renderTarget1;
   const tmp = makeWarmTarget(rt);
   const prev = renderer.getRenderTarget(); let n = 0;

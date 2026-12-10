@@ -23,15 +23,16 @@ const mk = (ext, compileThrows) => {
   return { renderer, scene, camera: {}, G, STAGE, BOOT: { t: {} }, log, rt1 };
 };
 
+const early = (m) => BW.earlyCompile({ renderer: m.renderer, scene: m.scene, camera: m.camera, G: m.G, STAGE: m.STAGE, BOOT: m.BOOT });
 // (b) no extension: no-op
-{ const m = mk(false); const n = BW.earlyCompile(m.renderer, m.scene, m.camera, m.G, m.STAGE, m.BOOT); t('b. no KHR_parallel_shader_compile: returns 0, compile() and setRenderTarget() never called, no RT created', n === 0 && m.log.compiles === 0 && m.log.sets.length === 0); }
+{ const m = mk(false); const n = early(m); t('b. no KHR_parallel_shader_compile: returns 0, compile() and setRenderTarget() never called, no RT created', n === 0 && m.log.compiles === 0 && m.log.sets.length === 0); }
 // (a1) extension: compiles each distinct entry into an RT identical in type/format/samples/depth/stencil/colorSpace, then restores
-{ const m = mk(true); const n = BW.earlyCompile(m.renderer, m.scene, m.camera, m.G, m.STAGE, m.BOOT); const r = m.log.rts[0]; const o = r && r.o;
+{ const m = mk(true); const n = early(m); const r = m.log.rts[0]; const o = r && r.o;
   t('a. extension: compile() called once per distinct entry', n >= 1 && m.log.compiles === n, `n=${n}`);
   t('a. early RT has the same type/format/samples/depth/stencil/colorSpace as composer.renderTarget1 (cache-hit precondition)', o && o.type === 1016 && o.format === 1023 && o.samples === 2 && o.depthBuffer === true && o.stencilBuffer === false && o.colorSpace === 'srgb-linear');
   t('a. render target restored to previous (null) and temp RT disposed', m.log.sets.at(-1) === null && r.disposed); }
 // (a2) a throwing compile: render target still restored (finally), error propagates to the caller's catch
-{ const m = mk(true, true); let threw = false; try { BW.earlyCompile(m.renderer, m.scene, m.camera, m.G, m.STAGE, m.BOOT); } catch (_) { threw = true; }
+{ const m = mk(true, true); let threw = false; try { early(m); } catch (_) { threw = true; }
   t('c. throwing compile(): propagates (caller must catch) but setRenderTarget(prev) still ran', threw && m.log.sets.at(-1) === null); }
 
 // ---- the REAL boot line from index.html
