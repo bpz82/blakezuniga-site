@@ -60,8 +60,8 @@
  * black bakelite. The raised white inlay follows the crown.
  */
 import * as THREE from '../vendor/three/build/three.module.min.js';
-import { PHONE_TIER, LIGHT_SLOT_COARSE } from '../shared/device.js';   // t965u (as t640u step 6): the device rules (F4/F5)
-import { loadSkin } from '../shared/skin.js';   // t965u B2 (as t640u step 7, F3): amp textures load through the skin
+import { ampPhoneTierNow, LIGHT_SLOT_COARSE } from '../shared/device.js';   // t965u (as t640u step 6): the device rules (F4/F5)
+import { loadSkin, resolveSkin } from '../shared/skin.js';   // t965u B2 (as t640u step 7, F3): amp textures load through the skin
 import AMP_SKIN from './amp.skin.js';   // t965u B2: the amp's files per device tier
 
 export const AMP_ID = 'amp';
@@ -165,7 +165,7 @@ const lerp = (a, b, t) => a + (b - a) * clamp01(t);
 const smooth = t => { t = clamp01(t); return t * t * (3 - 2 * t); };
 
 // amp10 (Blake t196u) 10d: same device class test as the page (coarse pointer or small screen)
-const AMP10_PHONE = PHONE_TIER;   // t965u: alias of shared/device.js PHONE_TIER (the page's MOBILE; same formula)
+const AMP10_PHONE = ampPhoneTierNow();   // t965u: shared/device.js ampPhoneTierNow(), read once when this (lazy) module evaluates, as the old inline IIFE did
 
 function defaultBase() {
   return new URL('./assets/', import.meta.url).href;
@@ -173,12 +173,15 @@ function defaultBase() {
 
 function resources() {
   const owned = new Set();
+  let disposed = false;   // t965u F2: set by dispose(); a late texture (shared/assets.js background retry) checks it through `isDisposed`
   return {
+    get isDisposed() { return disposed; },
     own(value) {
       if (value) owned.add(value);
       return value;
     },
     dispose() {
+      disposed = true;
       for (const value of owned) {
         try { value.dispose?.(); } catch (_) {}
       }
@@ -210,8 +213,24 @@ function disposeObject(object) {
 // loadSkin loads them through shared/assets.js loadTexture (failed files are null, as before; a background retry that lands late
 // is NOT in the returned map, and this line does not use it). base is the resolved absolute asset base (a '/'-ended URL), so
 // base + file is the same URL `new URL(file, base)` gave. mountAmp and prefetchAmpTextures both come through here (one path).
-function loadTextures(base, aniso, bag) {
-  return loadSkin(THREE, { ...AMP_SKIN, base }, { tier: AMP10_PHONE, aniso, own: v => bag.own(v) });
+// t965u F3 (ChatGPT review): the old code resolved each file with `new URL(file, base).href`; shared/skin.js concatenates base + file,
+// which differs for a base with a query / fragment (and any base that is not a plain '/'-ended directory). So the tier's file is
+// picked by resolveSkin (the ONE owner of tier selection; base '' gives the bare file), resolved here with `new URL(file, base).href`,
+// and the manifest passed on has base '' and those absolute URLs: same URLs, same order, same tier choice as before the move.
+// t965u F2: a background retry can land after the mount was disposed; its own() would put the texture in a bag nobody disposes again,
+// so a texture that arrives for a disposed bag is disposed at once (and not kept).
+async function loadTextures(base, aniso, bag, onEach) {   // async as before the move (a bad base rejects instead of throwing)
+  const files = resolveSkin({ ...AMP_SKIN, base: '' }, AMP10_PHONE);
+  const textures = {};
+  for (const key of Object.keys(files)) {
+    const e = AMP_SKIN.textures[key];
+    textures[key] = { desktop: new URL(files[key].url, base).href, color: e.color, repeat: e.repeat, fallback: e.fallback };
+  }
+  const own = v => {
+    if (bag.isDisposed) { try { v && v.dispose && v.dispose(); } catch (_) {} return v; }
+    return bag.own(v);
+  };
+  return loadSkin(THREE, { ...AMP_SKIN, base: '', textures }, { tier: AMP10_PHONE, aniso, own, onEach });
 }
 
 /* amp8 (Blake t174u): start the texture downloads early (during the ZUNIGA intro). Network + off-thread image decode
@@ -227,7 +246,9 @@ export function prefetchAmpTextures(assetBase) {
   const base = resolveBase(assetBase);
   if (PREFETCH && PREFETCH.base === base) return PREFETCH.promise;
   const loose = { own: v => v };   // ownership moves to the mount's bag in mountAmp
-  const promise = loadTextures(base, 1, loose).then(async tx => {
+  // t965u G2: a background retry that succeeds LATE is never in the returned map (shared/skin.js), so no mount can ever own it: dispose it at once
+  const lateDispose = (key, t, info) => { if (info && info.late && t) { try { t.dispose && t.dispose(); } catch (_) {} } };
+  const promise = loadTextures(base, 1, loose, lateDispose).then(async tx => {
     // decode now (off the main thread) so the later texture upload does not decode synchronously
     await Promise.all(Object.values(tx).map(t => (t && t.image && typeof t.image.decode === 'function')
       ? t.image.decode().catch(() => {}) : null));
@@ -2459,7 +2480,7 @@ export async function mountAmp(scene, camera, renderer, opts = {}) {
         ? factoryOrGroup({
           scale: worldScaleOf(root),
           color: PILOT_COLOR,
-          pointLight: opts.pilotLight ?? !LIGHT_SLOT_COARSE   // t965u (F5): the ONE value index.html AMP7_SLOTS reads
+          pointLight: opts.pilotLight ?? !LIGHT_SLOT_COARSE   // t965u (F5): the ONE once-sampled value index.html AMP7_SLOTS reads (paired snapshot; a live read could disagree with the slots)
         })
         : factoryOrGroup;
     } catch (error) {

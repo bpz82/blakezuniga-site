@@ -1,6 +1,6 @@
 // Amp chrome: "Explore the Amp" + Home + walk hint. Visibility is CSS (body[data-mode]).
 // The walk joystick (#amp-joy) is created by amp-walk.js; its look lives in amp-chrome.css.
-import { TOUCH_INPUT } from '../shared/device.js';   // t965u (as t640u step 6): the device rule (F4)
+import { touchInputNow } from '../shared/device.js';   // t965u (as t640u step 6): the device rule (F4)
 
 function makeButton(id, text, ariaLabel) {
   let b = document.getElementById(id);
@@ -21,7 +21,7 @@ function getHandle() {
 
 // amp9 (Blake t188u): the amp walk now captures the mouse on click like the guitar walk; same wording style as the
 // guitar's tip (site1-amp9/index.html HINT_WALK): click to look on desktop, drag to look on touch.
-const HINT_WALK_TOUCH = TOUCH_INPUT;   // t965u: shared/device.js TOUCH_INPUT (same formula)
+const HINT_WALK_TOUCH = touchInputNow();   // t965u: shared/device.js touchInputNow(), at module evaluation as before
 const HINT_WALK = HINT_WALK_TOUCH
   ? 'Walk on the amp · left stick to walk · drag to look'
   : 'Walk on the amp · WASD to walk · click to look (Esc frees the mouse)';
@@ -40,7 +40,7 @@ function makeHint() {
 }
 
 function init() {
-  if (TOUCH_INPUT) document.body.classList.add('touch');   // t965u: shared/device.js TOUCH_INPUT (same formula)
+  if (touchInputNow()) document.body.classList.add('touch');   // t965u: shared/device.js touchInputNow(), at init() as before
 
   const explore = makeButton('zg-explore-amp', 'Explore the Amp');
   const home = makeButton('zg-home-amp', 'Home', 'Back to home');
