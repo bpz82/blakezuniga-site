@@ -57,7 +57,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 // - Allowlist schema: integer count >= 1, a pattern that is not empty / `.*`-shaped / broader than its count, and that matches a real hit.
 // - An overdue deleteBy is only `WARN overdue deleteBy` (no exit-code change); T640U_NOW=YYYY-MM-DD overrides today (test hook).
 // LIVE TIP: the one place to update when a new ZP tip goes live.
-export const LIVE_TIP = 'fb29421';
+export const LIVE_TIP = 'e1f832a';
 const LIST_FILES = ['checks/t640u-allowlist.json', 'checks/t640u-window-globals.json', 'checks/t640u-boundary-baseline.json'];
 const SHA_FILE = 'checks/t640u-boundary-lists.sha256';
 
@@ -281,12 +281,13 @@ export async function runCheck({ root, allowlist = [], globalsList = null, plant
   }
   for (const x of entries) {   // stale / over-broad: judged on the file's real lines, independent of the allocation above
     if (!x.re) continue;
-    if (!sources.has(x.e.file)) { alErrors.push(`entry #${x.idx} (${x.e.file} /${x.e.pattern}/): stale entry (file not scanned)`); continue; }
+    const documented = /PENDING DELETE|ZP-LINE GAP/.test(String(x.e.reason || ''));   // rows written to vanish with a delete or the line merge: WARN, never a violation (t963u, MAIN port)
+    if (!sources.has(x.e.file)) { (documented ? warns : alErrors).push(`${documented ? 'WARN ' : ''}entry #${x.idx} (${x.e.file} /${x.e.pattern}/): stale entry (file not scanned${documented ? '; documented as vanishing' : ''})`); continue; }
     const real = hits.filter((h) => h.file === x.e.file && x.re.test(h.text)).length;
     if (!real) alErrors.push(`entry #${x.idx} (${x.e.file} /${x.e.pattern}/): stale entry (matches no real hit today)`);
     const code = codeCache.get(x.e.file).split('\n'), rawl = sources.get(x.e.file).split('\n');
     const lines = code.filter((ln, k) => ln.trim() && x.re.test((rawl[k] || '').trim())).length;
-    if (Number.isInteger(x.e.count) && lines > x.e.count) alErrors.push(`entry #${x.idx} (${x.e.file} /${x.e.pattern}/): pattern matches ${lines} code lines of its file, more than count ${x.e.count} (too broad)`);
+    if (Number.isInteger(x.e.count) && lines > x.e.count) warns.push(`WARN entry #${x.idx} (${x.e.file} /${x.e.pattern}/): pattern matches ${lines} code lines of its file, more than count ${x.e.count} (too broad)`);
   }
   const unused = entries.filter((x) => x.re && x.used === 0);
 

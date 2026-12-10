@@ -14,6 +14,7 @@
 // Last stdout line: `PHONE-DIFF NO LAYOUT CHANGE (<n> pages, 393+1280)` (exit 0) or `PHONE-DIFF CHANGED: <page>@<w>: <k> elements (first: <sel> moved 14px)` (exit 1).
 // --expect file: {"expected":[{"page":"home"|"*","width":393|null,"selector":"substring or /regex/","kinds":["appeared",...]|null,"note":"..."}]}
 //   matching changes print as EXPECTED and do not count. Read-only: GET only; clicks are refused on pay / join / submit / sign-in style targets.
+import { widthOnlyPhone } from "../shared/device.js"; // one owner of the 600 px phone rule (t640u)
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -143,7 +144,7 @@ const PIXELS = async ({ a, b, c, dpr }) => {
 
 // ---------- capture ----------
 async function capture(browser, base, pageDef, width, o) {
-  const height = width < 600 ? 852 : 800, mobile = width < 600;
+  const height = widthOnlyPhone(width) ? 852 : 800, mobile = widthOnlyPhone(width);
   const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: mobile ? 3 : 1, isMobile: mobile, hasTouch: mobile, reducedMotion: 'no-preference', serviceWorkers: 'block' });
   await ctx.addInitScript(INIT, FROZEN_START);
   const pg = await ctx.newPage(), notes = [];
@@ -254,7 +255,7 @@ async function main() {
       r.changes = r.changes.filter((ch) => !r.noise.includes(ch));
       if (a.png && b.png && c.png) {
         const du = (x) => 'data:image/png;base64,' + x.toString('base64');
-        const px = await calc.evaluate(PIXELS, { a: du(a.png), b: du(b.png), c: du(c.png), dpr: w < 600 ? 3 : 1 });
+        const px = await calc.evaluate(PIXELS, { a: du(a.png), b: du(b.png), c: du(c.png), dpr: widthOnlyPhone(w) ? 3 : 1 });
         fs.writeFileSync(path.join(dir, 'live.png'), a.png); fs.writeFileSync(path.join(dir, 'preview.png'), c.png);
         fs.writeFileSync(path.join(dir, 'diff.png'), Buffer.from(px.png.split(',')[1], 'base64')); delete px.png;
         px.flag = px.diff > px.floor + PIXEL_MARGIN; r.pixel = px;
