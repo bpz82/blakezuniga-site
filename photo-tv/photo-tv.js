@@ -794,7 +794,10 @@ export async function mountPhotoTV(opts) {
         for (const [m, ro, z] of neonParts) {
           const zz = m === tv.signBoard ? fit.zBoard : m === tv.neonMesh ? fit.zLetter : fit.zGlow;
           m.position.set(fit.x, fit.y, zz); m.scale.setScalar(m.userData.s0 * fit.s / NS); m.rotation.z = srz;
-          if (m.renderOrder !== (ph ? 50 + ro : ro) || m.material.transparent !== ph) { m.renderOrder = ph ? 50 + ro : ro; m.material.transparent = ph; m.material.needsUpdate = true; }
+          // t649u / WB-41 (Blake 7:58 PM ET Dec 1 2026 "let the amp cover the sign"): phones draw the plaque like desktop, in the
+          // panel's own pass (opaque list, renderOrder ro < 0), so the amp drawn after it covers it. The old phone-only on-top bump
+          // (renderOrder 50 + ro, transparent -> drawn after every opaque mesh with depthTest off, 2409bf5) is gone.
+          if (m.renderOrder !== ro || m.material.transparent !== false) { m.renderOrder = ro; m.material.transparent = false; m.material.needsUpdate = true; }
         }
         S.neon.inset = fit;
       }
