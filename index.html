@@ -132,6 +132,7 @@ import { mergeVertices } from './vendor/three/examples/jsm/utils/BufferGeometryU
 import { FontLoader } from './vendor/three/examples/jsm/loaders/FontLoader.js';
 import { TextGeometry } from './vendor/three/examples/jsm/geometries/TextGeometry.js';
 import { phoneTierFromTouch, touchInputNow, reducedMotion, LIGHT_SLOT_COARSE, anisoForTier } from './shared/device.js';   // t965u
+import { LOOK_SENS } from './shared/look-sens.js';   // t967u/t689u: the look-around sensitivities (one file)
 let TX = {}, Q = {};
 
 /* stage5 (Grok Nov 14 9:46, Blake 'this is messy'): floor falls off to black (radial albedo falloff, matte, walk fill lights excluded),
@@ -2938,7 +2939,7 @@ jumpEl.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagat
   enterWalk(); IN.jumpIds.add(e.pointerId); cap(jumpEl, e.pointerId); jumpEl.classList.add('down'); });
 for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) jumpEl.addEventListener(ev, e => { const h = window.__ampHandle; if (h && h.walk && typeof h.walk.jump === 'function') h.walk.jump(false); jumpRelease(e.pointerId); });
 
-const SENS_TOUCH = .0048, SENS_MOUSE = .0026;
+const SENS_TOUCH = LOOK_SENS.touch, SENS_MOUSE = LOOK_SENS.mouse;   // t967u/t689u: shared/look-sens.js owns the numbers (0.6x, Blake t689u)
 view.addEventListener('pointerdown', e => {
   e.preventDefault(); hideHint();
   IN.looks.set(e.pointerId, { x: e.clientX, y: e.clientY, t: e.pointerType }); cap(view, e.pointerId);

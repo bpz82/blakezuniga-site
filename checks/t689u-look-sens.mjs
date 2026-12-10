@@ -1,0 +1,165 @@
+// t689u-look-sens (Blake t689u, Dec 2 2026: "turn down the sensitivity 2 or 3 notches ... the actual look around"; ported t967u):
+// the look-around (home orbit drag, guitar walker look, amp walker look) is 0.6x as sensitive as before, and ONE file owns the numbers.
+//   (a) amp walker: the REAL amp13/amp-walk.js in Node (stub renderer element + window capturing the listeners, stub handle like
+//       t641u-amp-walk-tilt). A touch drag and a mouse drag of N px: the camera yaw change and the pitch change per pixel are 0.6x of
+//       what the SAME drag gave in the base tree (git archive of BASE_REF, or T689U_BASE_TREE), ratio 0.6 within RATIO_TOL.
+//   (b) index.html lookBy: the REAL inline function lookBy + the SENS_* line are cut out of index.html (and out of the base tree's
+//       index.html) and run with stub state: the home orbit drag (showYaw/showPitch) and the walker look (P.yaw/P.pitch) per pixel are
+//       0.6x of the base, for touch and mouse. The 1.2 orbit factor and the pitch clamps are unchanged (same ratio, same clamp).
+//   (c) one value, one file: a temp copy of the tree with shared/look-sens.js changed (x2) makes BOTH readers (amp walker, lookBy)
+//       follow (ratio 2 vs the real tree); and no reader file carries the sensitivity numbers (old or new) as a literal.
+// No browser. 'three' via THREE_MODULE or /workspace/website/check-deps/node_modules/three/build/three.module.js (missing -> ENV, exit 2).
+// Env: BASE_REF (default 1e80911), T689U_BASE_TREE or --base DIR (a directory holding the pre-change tree; default: git archive of BASE_REF from
+// the tree this check lives in). Exits nonzero on fail.
+// Evidence: before: checks/logs/t689u-look-sens-before.log (run in a git-archive extract of 1e80911 -> FAIL)
+//           after:  checks/logs/t689u-look-sens-after.log (-> PASS)
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { register } from 'node:module';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const THREE_PATH = process.env.THREE_MODULE || '/workspace/website/check-deps/node_modules/three/build/three.module.js';
+if (!fs.existsSync(THREE_PATH)) { console.log('ENV three not found: ' + THREE_PATH); process.exit(2); }
+const threeUrl = pathToFileURL(THREE_PATH).href;
+register('data:text/javascript,' + encodeURIComponent(`
+export async function resolve(s, c, n) {
+  if (s === 'three') return { url: ${JSON.stringify(threeUrl)}, shortCircuit: true };
+  return n(s, c);
+}`));
+
+const BASE_REF = process.env.BASE_REF || '1e80911';
+const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 't689u-'));
+let baseTree = process.env.T689U_BASE_TREE || (process.argv.indexOf('--base') > 0 ? path.resolve(process.argv[process.argv.indexOf('--base') + 1]) : '');
+if (!baseTree) {
+  baseTree = path.join(tmpRoot, 'base'); fs.mkdirSync(baseTree);
+  try {
+    const tar = execFileSync('git', ['-C', root, 'archive', BASE_REF, 'index.html', 'amp13/amp-walk.js', 'shared'], { maxBuffer: 1 << 28 });
+    fs.writeFileSync(path.join(tmpRoot, 'base.tar'), tar);
+    execFileSync('tar', ['-xf', path.join(tmpRoot, 'base.tar'), '-C', baseTree]);
+  } catch (e) { console.log('ENV cannot git-archive ' + BASE_REF + ': ' + String(e.message).split('\n')[0]); process.exit(2); }
+}
+// (c) temp copy of the tree with the shared number doubled
+const dblTree = path.join(tmpRoot, 'dbl');
+fs.mkdirSync(path.join(dblTree, 'amp13'), { recursive: true }); fs.mkdirSync(path.join(dblTree, 'shared'));
+fs.copyFileSync(path.join(root, 'amp13/amp-walk.js'), path.join(dblTree, 'amp13/amp-walk.js'));
+fs.copyFileSync(path.join(root, 'index.html'), path.join(dblTree, 'index.html'));
+for (const f of fs.readdirSync(path.join(root, 'shared'))) if (f.endsWith('.js')) fs.copyFileSync(path.join(root, 'shared', f), path.join(dblTree, 'shared', f));
+const lsPath = path.join(dblTree, 'shared/look-sens.js');
+const lsSrc = fs.existsSync(lsPath) ? fs.readFileSync(lsPath, 'utf8') : '';
+if (lsSrc) fs.writeFileSync(lsPath, lsSrc.replace(/(touch|mouse):\s*(\.?\d*\.?\d+)/g, (m, k, v) => `${k}: ${(+v) * 2}`));
+
+const RATIO_TOL = 1e-5;   // amp walker: the walk damps yaw/pitch until the remainder is < 1e-6 rad, so the measured angle is exact to ~1e-6 of ~0.3 rad
+const LOOKBY_TOL = 1e-9;
+
+let fails = 0;
+const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; return c; };
+const f = (x, n = 6) => (+x).toFixed(n);
+
+// ---------- (a) the real amp walker ----------
+const noop = () => {};
+const elStub = () => ({ id: '', style: {}, classList: { add: noop, remove: noop }, setAttribute: noop, appendChild: noop, addEventListener: noop, removeEventListener: noop, querySelector: () => null, getBoundingClientRect: () => ({ left: 0, top: 0, width: 100 }), remove: noop, isConnected: true, setPointerCapture: noop, releasePointerCapture: noop, hasPointerCapture: () => false });
+const winL = {}, canL = {};
+globalThis.window = { addEventListener: (t, fn) => (winL[t] ||= []).push(fn), removeEventListener: noop, matchMedia: () => ({ matches: false }) };
+globalThis.matchMedia = window.matchMedia;
+globalThis.document = { body: elStub(), getElementById: () => null, createElement: elStub, addEventListener: noop, removeEventListener: noop, activeElement: null, hidden: false, pointerLockElement: null };
+
+const THREE = await import('three');
+const amp = await import(pathToFileURL(path.join(root, 'amp13/amp.js')).href);
+const box = amp.ampWalkBox();
+const D2R = Math.PI / 180;
+
+async function ampLook(tree, type, dxTotal, dyTotal) {
+  const mod = await import(pathToFileURL(path.join(tree, 'amp13/amp-walk.js')).href);
+  for (const k of Object.keys(winL)) delete winL[k];
+  for (const k of Object.keys(canL)) delete canL[k];
+  const el = Object.assign(elStub(), { addEventListener: (t, fn) => (canL[t] ||= []).push(fn) });
+  const rootObj = new THREE.Object3D(); rootObj.scale.setScalar(3); rootObj.rotation.y = 30 * D2R; rootObj.position.set(5, 0, -3);
+  const cab = new THREE.Object3D(); rootObj.add(cab); rootObj.updateMatrixWorld(true);
+  const camera = new THREE.PerspectiveCamera(50, 390 / 844, 0.1, 1000);
+  const part = new THREE.Object3D(); cab.add(part);
+  part.userData.amp8HandleCollider = { centre: [0, (box.yMax + box.handle.topY) / 2, 0], half: [box.handle.halfX, (box.handle.topY - box.yMax) / 2, box.handle.halfZ] };
+  const handle = { object3d: rootObj, cabinet: cab, handlePart: part, exploring: true, exit: noop };
+  const w = mod.createAmpWalk({ handle, camera, renderer: { domElement: el }, THREE, box });
+  w.enter({}); handle.walk.place('top', 0.5, 0.5, 0);
+  const settle = () => { for (let i = 0; i < 240; i++) w.tick(1 / 60, camera); };
+  settle();
+  const yawOf = () => { const d = new THREE.Vector3(); camera.getWorldDirection(d); return Math.atan2(d.x, d.z); };
+  const y0 = yawOf(), p0 = handle.walk.state().pitch;
+  const ev = (o) => Object.assign({ pointerId: 1, pointerType: type, clientX: 100, clientY: 100, cancelable: false, preventDefault: noop, target: null }, o);
+  for (const fn of canL.pointerdown || []) fn(ev({}));
+  const steps = 10;
+  for (let i = 1; i <= steps; i++) for (const fn of winL.pointermove || []) fn(ev({ clientX: 100 + dxTotal * i / steps, clientY: 100 + dyTotal * i / steps }));
+  settle();
+  let dy = yawOf() - y0; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+  const out = { yaw: dy, pitch: handle.walk.state().pitch - p0 };
+  w.dispose();
+  return out;
+}
+
+const NPX = 100, NPY = 40;
+const ampRes = {};
+for (const type of ['touch', 'mouse']) {
+  const base = await ampLook(baseTree, type, NPX, NPY);
+  const cur = await ampLook(root, type, NPX, NPY);
+  const dbl = await ampLook(dblTree, type, NPX, NPY);
+  ampRes[type] = { base, cur, dbl };
+  const ry = cur.yaw / base.yaw, rp = cur.pitch / base.pitch;
+  console.log(`  amp ${type}: ${NPX}px yaw base ${f(base.yaw)} now ${f(cur.yaw)} (x${f(ry, 9)}); ${NPY}px pitch base ${f(base.pitch)} now ${f(cur.pitch)} (x${f(rp, 9)})`);
+  ok(Number.isFinite(ry) && Math.abs(ry - 0.6) <= RATIO_TOL, `(a) amp walker ${type} drag: yaw per pixel is 0.6x of the base (ratio ${f(ry, 9)}, tol ${RATIO_TOL})`);
+  ok(Number.isFinite(rp) && Math.abs(rp - 0.6) <= RATIO_TOL, `(a) amp walker ${type} drag: pitch per pixel is 0.6x of the base (ratio ${f(rp, 9)}, tol ${RATIO_TOL})`);
+  ok(base.yaw * cur.yaw > 0 && base.pitch * cur.pitch > 0, `(a) amp walker ${type} drag: same direction as the base`);
+}
+
+// ---------- (b) the real inline lookBy in index.html ----------
+function cutLookBy(tree) {
+  const src = fs.readFileSync(path.join(tree, 'index.html'), 'utf8');
+  const sens = src.match(/^const SENS_TOUCH[^\n]*$/m);
+  const lb = src.match(/^function lookBy\(dx, dy, touch\) \{[\s\S]*?\n\}\n/m);
+  return { sens: sens && sens[0], lookBy: lb && lb[0], src };
+}
+async function lookByRun(tree, mode, touch, dx, dy) {
+  const c = cutLookBy(tree);
+  if (!c.sens || !c.lookBy) throw new Error('index.html lookBy / SENS_ line not found in ' + tree);
+  const lsFile = path.join(tree, 'shared/look-sens.js');
+  const ls = fs.existsSync(lsFile) ? (await import(pathToFileURL(lsFile).href)).LOOK_SENS : undefined;
+  const body = `${c.sens}\n${c.lookBy}\nlookBy(${dx}, ${dy}, ${touch});\nreturn mode === 'walk' ? { yaw: P.yaw, pitch: P.pitch } : { yaw: showYaw, pitch: showPitch };`;
+  return new Function('LOOK_SENS', 'document', 'mode', 'FLY', 'P', 'showYaw', 'showPitch', 'showT', body)(ls, { body: { dataset: { mode: 'guitar' } } }, mode, { active: false }, { yaw: 0, pitch: 0 }, 0, 0, 0);
+}
+for (const mode of ['show', 'walk']) for (const touch of [true, false]) {
+  const base = await lookByRun(baseTree, mode, touch, 100, 40);
+  const cur = await lookByRun(root, mode, touch, 100, 40);
+  const ry = cur.yaw / base.yaw, rp = cur.pitch / base.pitch;
+  ok(Math.abs(ry - 0.6) <= LOOKBY_TOL && Math.abs(rp - 0.6) <= LOOKBY_TOL, `(b) index.html lookBy ${mode === 'walk' ? 'walker look' : 'home orbit drag'} ${touch ? 'touch' : 'mouse'}: yaw x${f(ry, 12)}, pitch x${f(rp, 12)} of the base (0.6 +- ${LOOKBY_TOL})`);
+  const bc = await lookByRun(baseTree, mode, touch, 100, 100000), cc = await lookByRun(root, mode, touch, 100, 100000);
+  ok(bc.pitch === cc.pitch, `(b) ${mode} ${touch ? 'touch' : 'mouse'}: pitch clamp unchanged (${f(bc.pitch, 3)} -> ${f(cc.pitch, 3)})`);
+}
+{ const c = cutLookBy(root);
+  ok(c.sens && /LOOK_SENS\.touch/.test(c.sens) && /LOOK_SENS\.mouse/.test(c.sens) && /import \{ LOOK_SENS \} from '\.\/shared\/look-sens\.js'/.test(c.src), `(b) index.html reads SENS_* from the shared module: ${c.sens && c.sens.slice(0, 70)}`);
+}
+
+// ---------- (c) one value, one file ----------
+for (const type of ['touch', 'mouse']) {
+  const r = ampRes[type], ry = r.dbl.yaw / r.cur.yaw;
+  ok(Math.abs(ry - 2) <= RATIO_TOL, `(c) amp walker ${type} follows the shared module (number x2 in a temp copy -> yaw x${f(ry, 9)})`);
+}
+for (const touch of [true, false]) {
+  const cur = await lookByRun(root, 'show', touch, 100, 40), dbl = await lookByRun(dblTree, 'show', touch, 100, 40);
+  ok(Math.abs(dbl.yaw / cur.yaw - 2) <= LOOKBY_TOL, `(c) index.html lookBy ${touch ? 'touch' : 'mouse'} follows the shared module (x${f(dbl.yaw / cur.yaw, 12)} for a doubled number)`);
+}
+{ const readerFiles = [path.join(root, 'index.html'), ...fs.readdirSync(path.join(root, 'amp13')).filter(x => x.endsWith('.js')).map(x => path.join(root, 'amp13', x))];
+  const scan = (nums) => { const hit = []; for (const fl of readerFiles) { const s = fs.readFileSync(fl, 'utf8'); for (const n of nums) if (n && s.includes(n)) hit.push(path.relative(root, fl) + ' has ' + n); } return hit; };
+  const lsRoot = path.join(root, 'shared/look-sens.js');
+  const newNums = [...(fs.existsSync(lsRoot) ? fs.readFileSync(lsRoot, 'utf8') : '').matchAll(/(?:touch|mouse):\s*(\.?\d*\.?\d+)/g)].map(m => m[1]);
+  const oldM = fs.readFileSync(path.join(baseTree, 'amp13/amp-walk.js'), 'utf8').match(/SENS_TOUCH:\s*([\d.]+),\s*SENS_MOUSE:\s*([\d.]+)/);
+  const oldNums = oldM ? [oldM[1], oldM[2]] : [];
+  const h1 = scan(newNums), h2 = scan(oldNums);
+  ok(newNums.length === 2 && h1.length === 0, `(c) the new sensitivity literals (${newNums.join(', ')}) are in no reader file${h1.length ? ': ' + h1.join('; ') : ''}`);
+  ok(oldNums.length === 2 && newNums.join() !== oldNums.join() && h2.length === 0, `(c) the pre-change literals (${oldNums.join(', ')}) are gone from the reader files${h2.length ? ': ' + h2.join('; ') : ''}`);
+}
+
+fs.rmSync(tmpRoot, { recursive: true, force: true });
+console.log(fails ? `FAIL t689u-look-sens: ${fails} assertion(s) failed` : 'PASS t689u-look-sens');
+process.exit(fails ? 1 : 0);

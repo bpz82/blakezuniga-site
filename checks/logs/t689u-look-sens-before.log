@@ -1,0 +1,25 @@
+WARNING: Multiple instances of Three.js being imported.
+  amp touch: 100px yaw base -0.479999 now -0.479999 (x1.000000000); 40px pitch base -0.192000 now -0.192000 (x1.000000000)
+FAIL (a) amp walker touch drag: yaw per pixel is 0.6x of the base (ratio 1.000000000, tol 0.00001)
+FAIL (a) amp walker touch drag: pitch per pixel is 0.6x of the base (ratio 1.000000000, tol 0.00001)
+PASS (a) amp walker touch drag: same direction as the base
+  amp mouse: 100px yaw base -0.259999 now -0.259999 (x1.000000000); 40px pitch base -0.104000 now -0.104000 (x1.000000000)
+FAIL (a) amp walker mouse drag: yaw per pixel is 0.6x of the base (ratio 1.000000000, tol 0.00001)
+FAIL (a) amp walker mouse drag: pitch per pixel is 0.6x of the base (ratio 1.000000000, tol 0.00001)
+PASS (a) amp walker mouse drag: same direction as the base
+FAIL (b) index.html lookBy home orbit drag touch: yaw x1.000000000000, pitch x1.000000000000 of the base (0.6 +- 1e-9)
+PASS (b) show touch: pitch clamp unchanged (1.450 -> 1.450)
+FAIL (b) index.html lookBy home orbit drag mouse: yaw x1.000000000000, pitch x1.000000000000 of the base (0.6 +- 1e-9)
+PASS (b) show mouse: pitch clamp unchanged (1.450 -> 1.450)
+FAIL (b) index.html lookBy walker look touch: yaw x1.000000000000, pitch x1.000000000000 of the base (0.6 +- 1e-9)
+PASS (b) walk touch: pitch clamp unchanged (-1.350 -> -1.350)
+FAIL (b) index.html lookBy walker look mouse: yaw x1.000000000000, pitch x1.000000000000 of the base (0.6 +- 1e-9)
+PASS (b) walk mouse: pitch clamp unchanged (-1.350 -> -1.350)
+FAIL (b) index.html reads SENS_* from the shared module: const SENS_TOUCH = .0048, SENS_MOUSE = .0026;
+FAIL (c) amp walker touch follows the shared module (number x2 in a temp copy -> yaw x1.000000000)
+FAIL (c) amp walker mouse follows the shared module (number x2 in a temp copy -> yaw x1.000000000)
+FAIL (c) index.html lookBy touch follows the shared module (x1.000000000000 for a doubled number)
+FAIL (c) index.html lookBy mouse follows the shared module (x1.000000000000 for a doubled number)
+FAIL (c) the new sensitivity literals () are in no reader file
+FAIL (c) the pre-change literals (0.0048, 0.0026) are gone from the reader files: amp13/amp-walk.js has 0.0048; amp13/amp-walk.js has 0.0026
+FAIL t689u-look-sens: 15 assertion(s) failed

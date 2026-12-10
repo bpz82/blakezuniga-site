@@ -86,7 +86,7 @@
       "file": "index.html",
       "pattern": "showYaw -= dx",
       "count": 1,
-      "reason": "PINNED LIVE CODE: moving it changes the live guitar orbit feel; Blake must OK. Guitar show-mode orbit (index.html: drag with the 1.2 factor, idle spin, damp 12) is inline here. This line has no shared/orbit.js (the ZP line's orbit module came with its t689u 0.6x sensitivity change and is not brought over). createOrbit(cfg) takes sensitivity per cfg (sensMouse / sensTouch, dragK), so it does NOT force 0.6x; adopting it would mean rewriting the live drag / idle-spin / damping loop onto it, a behaviour-risk change to the walker/orbit feel that needs its own batch, a behaviour check and Blake's feel decision.",
+      "reason": "PINNED LIVE CODE: moving it changes the live guitar orbit feel; Blake must OK. Guitar show-mode orbit (index.html: drag with the 1.2 factor, idle spin, damp 12) is inline here. This line has no shared/orbit.js (the ZP line's orbit module is not brought over; its t689u 0.6x sensitivity is ported separately as shared/look-sens.js, t967u, which index.html lookBy and amp13/amp-walk.js read). createOrbit(cfg) takes sensitivity per cfg (sensMouse / sensTouch, dragK); adopting it would mean rewriting the live drag / idle-spin / damping loop onto it, a behaviour-risk change to the walker/orbit feel that needs its own batch, a behaviour check and Blake's feel decision.",
       "ask": "t965u (Blake pt965u: finish the cleanup; Blake Dec 9: a new check with documented allowlist rows needs no extra OK)",
       "deleteBy": "2027-03-01",
       "status": "allowlisted t965u: needs its own batch + Blake feel check"
