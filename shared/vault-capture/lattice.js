@@ -1,0 +1,93 @@
+// shared/vault-capture/lattice.js : grid completion for the sleeve finder (t976u). Pure geometry, no DOM, no model.
+// Sleeves laid out in a grid on a floor are equal squares on ONE plane, so their centres are the image of an integer lattice under one homography H.
+// Given the finder's (noisy, partly missing) quads: pick the best seed quad, read integer lattice coordinates off its local homography, refit H by least squares on
+// the centres that land near lattice points (re-assigning after every refit so the fit grows outwards), then propose EVERY lattice cell inside the grid's extent
+// as a sleeve quad (cell corners = H(i +- half, j +- half)). Missing, occluded or glared sleeves get a proposal; loose quads get snapped to the common lattice.
+// Returns null when there is no grid (fewer than minInliers consistent quads), so scattered / stacked photos keep the plain finder output.
+import { solveHomography, applyH, polyArea, orderQuad } from './geometry.js';
+
+export const LATTICE_DEFAULTS = Object.freeze({
+  latticeHalf: 0.485,      // half the sleeve side in lattice-pitch units (0.5 / (1 + gap)); sleeves in a grid sit a few % apart
+  tol: 0.3,                // max |centre - lattice point| (pitch units) for a quad to count as a lattice member
+  minInliers: 6,           // fewer consistent quads than this -> not a grid
+  maxSeeds: 14,            // seed quads tried (best finder score first): bounded CPU
+  sizeLo: 0.6, sizeHi: 1.7,   // a member's side may differ from the lattice cell's by this factor (rejects quads that cover several cells)
+  extend: 0,               // lattice rings added around the member extent (cells are still dropped when they leave the image)
+  edgeMargin: 0.01,        // a proposed cell must lie inside the image (fraction of its size)
+  maxCells: 36,
+  rmsMax: 0.12,            // refit residual (pitch units) above this -> not a clean grid
+});
+
+const centreOf = (q) => {   // diagonal intersection: exactly the image of the square's centre under a projective map
+  const [a, b, c, d] = q, r = [c[0] - a[0], c[1] - a[1]], s = [d[0] - b[0], d[1] - b[1]], den = r[0] * s[1] - r[1] * s[0];
+  if (Math.abs(den) < 1e-9) return [(a[0] + b[0] + c[0] + d[0]) / 4, (a[1] + b[1] + c[1] + d[1]) / 4];
+  const t = ((b[0] - a[0]) * s[1] - (b[1] - a[1]) * s[0]) / den; return [a[0] + t * r[0], a[1] + t * r[1]];
+};
+function inv3(H) {
+  const [a, b, c, d, e, f, g, h, i] = H, A = e * i - f * h, B = -(d * i - f * g), C = d * h - e * g, det = a * A + b * B + c * C; if (Math.abs(det) < 1e-18) return null;
+  return [A / det, -(b * i - c * h) / det, (b * f - c * e) / det, B / det, (a * i - c * g) / det, -(a * f - c * d) / det, C / det, -(a * h - b * g) / det, (a * e - b * d) / det];
+}
+/** Least-squares homography lattice (u,v) -> image (x,y) from n >= 4 correspondences (normal equations of the DLT, image coords scaled for conditioning). */
+function fitH(pairs, S) {
+  const N = 8, M = Array.from({ length: N }, () => new Float64Array(N + 1));
+  for (const { u, v, x, y } of pairs) {
+    const X = x / S, Y = y / S;
+    for (const [row, rhs] of [[[u, v, 1, 0, 0, 0, -X * u, -X * v], X], [[0, 0, 0, u, v, 1, -Y * u, -Y * v], Y]]) {
+      for (let r = 0; r < N; r++) { for (let c = 0; c < N; c++) M[r][c] += row[r] * row[c]; M[r][N] += row[r] * rhs; }
+    }
+  }
+  for (let c = 0; c < N; c++) {   // gaussian elimination with partial pivoting
+    let p = c; for (let r = c + 1; r < N; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r;
+    if (Math.abs(M[p][c]) < 1e-10) return null;
+    [M[c], M[p]] = [M[p], M[c]];
+    for (let r = c + 1; r < N; r++) { const f = M[r][c] / M[c][c]; for (let k = c; k <= N; k++) M[r][k] -= f * M[c][k]; }
+  }
+  const h = new Array(N);
+  for (let r = N - 1; r >= 0; r--) { let s = M[r][N]; for (let k = r + 1; k < N; k++) s -= M[r][k] * h[k]; h[r] = s / M[r][r]; }
+  // undo the image scaling: x = S * (h0 u + h1 v + h2) / (h6 u + h7 v + 1)
+  return [h[0] * S, h[1] * S, h[2] * S, h[3] * S, h[4] * S, h[5] * S, h[6], h[7], 1];
+}
+const cellQuad = (H, i, j, hs) => orderQuad([[i - hs, j - hs], [i + hs, j - hs], [i + hs, j + hs], [i - hs, j + hs]].map(([u, v]) => applyH(H, u, v)));
+const sideOf = (q) => Math.sqrt(Math.abs(polyArea(q)));
+
+/** cands: finder candidates [{quad, score, ...}] best first. Returns {H, members:[{k,i,j,resid}], cells:[{i,j,quad,member (index into cands or -1)}], rms} or null. */
+export function completeLattice(cands, width, height, options = {}) {
+  const o = { ...LATTICE_DEFAULTS, ...options }, S = Math.max(width, height), hs = o.latticeHalf;
+  if (cands.length < o.minInliers) return null;
+  const cs = cands.map((c) => centreOf(c.quad)); let best = null;
+  const assign = (H, Hinv, tol) => {
+    const byCell = new Map();
+    cands.forEach((c, k) => {
+      const [u, v] = applyH(Hinv, cs[k][0], cs[k][1]), i = Math.round(u), j = Math.round(v), resid = Math.hypot(u - i, v - j); if (resid > tol) return;
+      const ratio = sideOf(c.quad) / (sideOf(cellQuad(H, i, j, hs)) || 1); if (ratio < o.sizeLo || ratio > o.sizeHi) return;
+      const key = i + ',' + j, cur = byCell.get(key); if (!cur || c.score > cands[cur.k].score) byCell.set(key, { k, i, j, resid });
+    });
+    return [...byCell.values()];
+  };
+  for (let si = 0; si < Math.min(o.maxSeeds, cands.length); si++) {
+    const q = cands[si].quad; let H = solveHomography([[-hs, -hs], [hs, -hs], [hs, hs], [-hs, hs]], orderQuad(q)); if (!H) continue;
+    // the seed's own cell is (0,0); orderQuad gives TL,TR,BR,BL like the lattice corners
+    let mem = [], rms = Infinity;
+    for (let it = 0; it < 4; it++) {
+      const Hinv = inv3(H); if (!Hinv) { mem = []; break; }
+      mem = assign(H, Hinv, o.tol * (it === 0 ? 0.7 : 1)); if (mem.length < 4) break;
+      const nH = fitH(mem.map((m) => ({ u: m.i, v: m.j, x: cs[m.k][0], y: cs[m.k][1] })), S); if (!nH) { mem = []; break; }
+      H = nH;
+    }
+    const Hinv = inv3(H); if (!Hinv || mem.length < o.minInliers) continue;
+    mem = assign(H, Hinv, o.tol); if (mem.length < o.minInliers) continue;
+    rms = Math.sqrt(mem.reduce((s, m) => s + m.resid * m.resid, 0) / mem.length);
+    const quality = mem.reduce((s, m) => s + 0.5 + cands[m.k].score, 0) - 8 * rms;   // many consistent members, tight fit, strong quads
+    if (rms <= o.rmsMax && (!best || quality > best.quality)) best = { H, mem, rms, quality };
+  }
+  if (!best) return null;
+  const { H, mem, rms } = best, is = mem.map((m) => m.i), js = mem.map((m) => m.j);
+  const i0 = Math.min(...is) - o.extend, i1 = Math.max(...is) + o.extend, j0 = Math.min(...js) - o.extend, j1 = Math.max(...js) + o.extend, byCell = new Map(mem.map((m) => [m.i + ',' + m.j, m.k]));
+  const cells = [], mx = width * o.edgeMargin, my = height * o.edgeMargin;
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+    const quad = cellQuad(H, i, j, hs); if (quad.some(([x, y]) => x < -mx || x > width + mx || y < -my || y > height + my)) continue;
+    cells.push({ i, j, quad, member: byCell.has(i + ',' + j) ? byCell.get(i + ',' + j) : -1 });
+  }
+  if (cells.length > o.maxCells) return null;
+  return { H, members: mem, cells, rms };
+}

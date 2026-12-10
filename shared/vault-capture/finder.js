@@ -4,6 +4,7 @@
 // (occluded sides are tolerated) -> non-max suppression. Returns candidates; the MATCHER (not this file) decides which are real sleeves,
 // because a real sleeve embeds close to a catalog cover and a false quad does not.
 import { downscaleToMax, orderQuad, polyArea, quadBBox, quadIoU } from './geometry.js';
+import { completeLattice } from './lattice.js';
 
 export const FINDER_DEFAULTS = Object.freeze({
   maxEdge: 480,            // analysis resolution (long edge)
@@ -18,6 +19,8 @@ export const FINDER_DEFAULTS = Object.freeze({
   minSideCoverage: 0.3, minMeanCoverage: 0.5,
   nmsIoU: 0.5, maxCandidates: 24, featureTop: 600,
   contrastFull: 28, activityFull: 14,   // appearance saturates at these (colour distance / gradient units)
+  lattice: false,          // grid completion (t976u, lattice.js): when the quads form a grid of equal squares, return every lattice cell instead (true, or an options object for completeLattice)
+  latticeOthers: 0,        // ...plus this many best non-grid quads (0 = none)
 });
 
 function blur121(src, w, h) {   // separable [1 2 1]/4 on RGBA -> Float32 RGB planes
@@ -258,7 +261,8 @@ function proposeAtScale(img, o, maxEdge) {
     c.look = Math.max(0.05, Math.min(1, Math.max(f.contrast / o.contrastFull, f.activity / o.activityFull)));
     c.score *= c.look;
   }
-  return { scale, cands: cands.map((c) => ({ quad: c.quad.map(([x, y]) => [x / scale, y / scale]), score: c.score, support: c.support, contrast: c.contrast, activity: c.activity, look: c.look })) };
+  const look = (quad) => { const f = quadFeatures(small, E.raw, w, h, quad.map(([x, y]) => [x * scale, y * scale])); return { contrast: f.contrast, activity: f.activity, look: Math.max(0.05, Math.min(1, Math.max(f.contrast / o.contrastFull, f.activity / o.activityFull))) }; };
+  return { scale, look, cands: cands.map((c) => ({ quad: c.quad.map(([x, y]) => [x / scale, y / scale]), score: c.score, support: c.support, contrast: c.contrast, activity: c.activity, look: c.look })) };
 }
 
 /** img: {data RGBA, width, height}. Returns candidate quads in ORIGINAL pixel coordinates, best first.
@@ -282,5 +286,15 @@ export function findSleeveCandidates(img, options = {}) {
     }
     if (!dup) { c._bb = bb; kept.push(c); if (kept.length >= o.maxCandidates) break; }
   }
-  return kept.map(({ _bb, ...c }) => c);
+  const plain = kept.map(({ _bb, ...c }) => c);
+  if (!o.lattice) return plain;
+  // grid completion: snap the quads to one lattice, add the cells nobody proposed (glare, a dark or worn sleeve), drop quads that are not on the grid
+  const L = completeLattice(plain, img.width, img.height, o.lattice === true ? {} : o.lattice); if (!L) return plain;
+  const memberScore = plain.filter((_, k) => L.members.some((m) => m.k === k)).map((c) => c.score).sort((x, y) => x - y), mid = memberScore[memberScore.length >> 1] || 0.3;
+  const cells = L.cells.map((c) => {
+    const base = c.member >= 0 ? plain[c.member] : null, f = base || primary.look(c.quad);
+    return { quad: c.quad, score: base ? base.score : 0.5 * mid * f.look, support: base ? base.support : 0, contrast: f.contrast, activity: f.activity, look: f.look, lattice: [c.i, c.j], proposed: !base };
+  });
+  const others = plain.filter((c) => !cells.some((k) => quadIoU(c.quad, k.quad, step) >= 0.2)).slice(0, o.latticeOthers);
+  return [...cells, ...others].sort((a, b) => b.score - a.score);
 }
