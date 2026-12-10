@@ -2,6 +2,7 @@
 // Sources: Apple iTunes Search/Lookup (artwork), MusicBrainz + Cover Art Archive (artwork fallback). ES module, no globals;
 // every function takes an injectable `fetchFn` (browser fetch or an instrumented Node fetch) so tests can prove what leaves the device.
 // Only TEXT queries (artist/album words) are ever sent. Image bytes are never passed to any fetch here (asserted by t947u-s1 checks).
+// DISCLOSURE for the stage-2 UI: OCR text read from the user's photo is sent to Apple inside the iTunes search URL (?term=...). Text only, never pixels; the UI should say so.
 // Second use (stage 3 verified Apple/Spotify links) will promote this to shared/vault-catalog.js; until then it is single-use and stays here.
 
 const ITUNES = 'https://itunes.apple.com';

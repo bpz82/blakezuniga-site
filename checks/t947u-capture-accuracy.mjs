@@ -31,6 +31,7 @@ const t0 = Date.now(), r = await A.evaluate({ split: SPLIT, model: MODEL, limit:
 const idx = A.loadIndexFiles(MODEL), mf = A.loadManifest();
 const f1 = (x) => x.toFixed(1);
 out('=== INTERIM SYNTHETIC SCORE (generated photos, NOT real shelf photos) ===');
+out('SPLIT NOTE: the DEV/TEST split is by PHOTO, not by ALBUM: the same 111 covers appear in both splits, so this measures new photos of known covers, not new albums. build-index drops distractor albums whose artwork is near-identical to a target (DUP filter, embedding cosine >= 0.96), so the index holds no twin edition of a target.');
 out('split:', SPLIT, '| generator', mf.version, 'seed', mf.seed, 'manifest', mf.manifestSha256.slice(0, 16), '| photos', r.photos, '| sleeves', r.sleeves, '| model', r.embedderName, '(DINOv2-small q8 + 12x12 colour thumbnail, fused) | index albums', r.indexCount);
 out('TOP-1 (in-index records, the headline):', f1(r.inIndexTop1Pct) + '%', '(' + r.inIndexTop1 + '/' + r.inIndexSleeves + ')   bar >=', BAR_TOP1 + '%');
 out('TOP-1 (strict: every sleeve, records absent from every free catalog count as wrong):', f1(r.top1Pct) + '%', '(' + r.top1 + '/' + r.sleeves + ')');
@@ -44,9 +45,9 @@ out('--- every miss (' + r.misses.length + ') : photo | record | true album => p
 for (const m of r.misses) out(m.photo, '|', m.recordId, '|', m.trueAlbum, '=>', m.predicted, '|', m.score, '|', m.status, '|', 'vis', m.visible, m.inTop5 ? '| true album was in the top 5' : '');
 const okAcc = r.inIndexTop1Pct >= BAR_TOP1, okMs = r.medianMs < BAR_MS;
 out((okAcc ? 'PASS' : 'FAIL') + ' accuracy bar (in-index top-1 >= ' + BAR_TOP1 + '% on INTERIM SYNTHETIC TEST): ' + f1(r.inIndexTop1Pct) + '%');
-out((okMs ? 'PASS' : 'FAIL') + ' speed bar on this box (median < ' + BAR_MS + ' ms): ' + r.medianMs + ' ms (not a phone measurement)');
+out((okMs ? 'PASS' : 'FAIL') + ' box-time speed (NOT phone; native onnxruntime, server CPU) bar (median < ' + BAR_MS + ' ms): ' + r.medianMs + ' ms');
 out(okAcc && okMs ? 'PASS t947u-capture-accuracy (INTERIM SYNTHETIC)' : 'FAIL t947u-capture-accuracy (INTERIM SYNTHETIC)');
-const json = { label: 'INTERIM SYNTHETIC - not real photos', split: SPLIT, generator: mf.version, seed: mf.seed, manifestSha256: mf.manifestSha256, model: r.embedderName, indexAlbums: r.indexCount, photos: r.photos, sleeves: r.sleeves,
+const json = { label: 'INTERIM SYNTHETIC - not real photos; DEV/TEST split is by PHOTO not by ALBUM (same 111 covers in both); build-index drops distractors near-identical to a target (DUP filter, cosine >= 0.96)', split: SPLIT, generator: mf.version, seed: mf.seed, manifestSha256: mf.manifestSha256, model: r.embedderName, indexAlbums: r.indexCount, photos: r.photos, sleeves: r.sleeves,
   top1InIndexPct: r.inIndexTop1Pct, top1StrictPct: r.top1Pct, top5InIndexPct: r.inIndexTop5Pct, sleeveRecallPct: r.recallPct, falseSleeves: r.falseSleeves, predicted: r.predicted, notInIndexSleeves: r.unknownSleeves, notInIndexFlaggedUnknown: r.unknownHandled,
   medianMs: r.medianMs, p90Ms: r.p90Ms, meanStageMs: r.meanStageMs, boxNote: 'native onnxruntime on a server CPU; NOT phone time', modelBytes, indexBytes: idx.binBytes + idx.metaBytes, bars: { top1: BAR_TOP1, ms: BAR_MS }, pass: okAcc && okMs, misses: r.misses };
 writeFileSync(path.join(LOGDIR, 't947u-capture-accuracy.json'), JSON.stringify(json, null, 1));

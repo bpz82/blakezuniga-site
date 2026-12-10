@@ -4,6 +4,8 @@
 //   -> per sleeve {box, quad, candidates[top 5], confidence, status}. Weak/unknown sleeves may use the injected OCR + live catalog TEXT search.
 // PRIVACY CONTRACT (asserted by checks/t947u-capture-contract.mjs with an instrumented fetch): the only network calls this file can make are catalog TEXT queries
 // (artist/album words) and public artwork GETs for candidate albums. No photo pixel, crop, embedding or OCR image is ever placed in a request or passed to any fetch.
+// DISCLOSURE for the stage-2 UI: when a sleeve is weak/unknown, the OCR text read from the photo leaves the device inside the iTunes search URL (itunes.apple.com/search?term=...).
+//   That is TEXT only (cover words), never pixels; show this to the user before enabling the live lookup.
 // Everything the core needs is injected: { embedder, index, finder?, ocr?(cropImage)->text, fetchFn?, decodeImage?(ArrayBuffer)->{data,width,height}, now? }.
 import { findSleeveCandidates } from './finder.js';
 import { warpQuadToSquare, quadBBox, quadIoU } from './geometry.js';
