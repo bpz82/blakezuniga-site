@@ -1,0 +1,71 @@
+// tools/vv-capture/node-adapter.mjs : Node-side glue for the recognizer (t947u). The recognizer core itself is environment-free; this file supplies what a browser
+// would supply differently: image decoding (sharp instead of canvas), the transformers.js module (npm instead of CDN) and the on-disk index/cache locations.
+import sharp from 'sharp';
+import { readFileSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createEmbedder } from '../../shared/vault-capture/embedder.js';
+import { parseIndex, searchIndex } from '../../shared/vault-capture/index.js';
+import { createRecognizer } from '../../shared/vault-capture/recognizer.js';
+import { quadIoU } from '../../shared/vault-capture/geometry.js';
+import { norm, artistCompatible } from '../../shared/vault-capture/catalog.js';
+
+export const HERE = dirname(fileURLToPath(import.meta.url));
+export const REPO = join(HERE, '../..');
+export const CACHE = process.env.VV_CAPTURE_CACHE || join(HERE, '../../../cache');
+
+export async function loadRgba(file) { const { data, info } = await sharp(file).removeAlpha().ensureAlpha().raw().toBuffer({ resolveWithObject: true }); return { data: new Uint8ClampedArray(data.buffer, data.byteOffset, data.byteLength), width: info.width, height: info.height }; }
+export async function decodeImage(buf) { const { data, info } = await sharp(Buffer.from(buf)).removeAlpha().ensureAlpha().raw().toBuffer({ resolveWithObject: true }); return { data: new Uint8ClampedArray(data.buffer, data.byteOffset, data.byteLength), width: info.width, height: info.height }; }
+
+let _tf; export async function transformers() { return (_tf ||= await import('@huggingface/transformers')); }
+export async function nodeEmbedder(model, opts = {}) { const th = Number(process.env.VV_THREADS || 0); return createEmbedder({ transformers: await transformers(), model, cacheDir: join(CACHE, 'models'), ...(th ? { sessionOptions: { intraOpNumThreads: th, interOpNumThreads: 1 } } : {}), ...opts }); }
+export function loadIndexFiles(model) {
+  const dir = join(CACHE, 'index', model), meta = JSON.parse(readFileSync(join(dir, 'vv-index.json'), 'utf8')), bin = readFileSync(join(dir, 'vv-index.bin'));
+  const index = parseIndex(meta, bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.byteLength));
+  return { index, targets: JSON.parse(readFileSync(join(dir, 'targets.json'), 'utf8')), meta, binBytes: bin.length, metaBytes: readFileSync(join(dir, 'vv-index.json')).length };
+}
+const RECORDS = JSON.parse(readFileSync(join(REPO, 'apps/vinyl-vault/records.json'), 'utf8')).map((r) => ({ id: r.id, artist: r.artist, album: r.album }));   // text only; covers are never read here
+/** Same-album test for scoring: identical id, same normalised title + compatible artist (e.g. "(Remaster)" vs plain), or the catalog entries carry the same artwork (raw embedding cosine >= 0.9). */
+export function makeSameAlbum(model, index) {
+  const dir = join(CACHE, 'index', model); let raw = null, pos = null;
+  try { const ids = JSON.parse(readFileSync(join(dir, 'emb-cache.ids.json'), 'utf8')), buf = readFileSync(join(dir, 'emb-cache.f32')), f = new Float32Array(buf.buffer, buf.byteOffset, buf.byteLength / 4), d = f.length / ids.length; raw = { f, d }; pos = new Map(ids.map((id, i) => [id, i])); } catch { /* no cache: text rule only */ }
+  const byId = new Map(index.entries.map((e) => [e.id, e]));
+  return (a, b) => {
+    if (a === b) return true; const ea = byId.get(a), eb = byId.get(b); if (!ea || !eb) return false;
+    if (norm(ea.album) === norm(eb.album) && artistCompatible(ea.artist, eb.artist)) return true;
+    if (raw && pos.has(a) && pos.has(b)) { let s = 0; const oa = pos.get(a) * raw.d, ob = pos.get(b) * raw.d; for (let k = 0; k < raw.d; k++) s += raw.f[oa + k] * raw.f[ob + k]; if (s >= 0.9) return true; }
+    return false;
+  };
+}
+export function loadManifest() { return JSON.parse(readFileSync(join(CACHE, 'synthetic/manifest.json'), 'utf8')); }
+
+/** Run the recognizer over a split of the INTERIM SYNTHETIC set and score it. Missed sleeves count as wrong. */
+export async function evaluate({ split, model, limit = Infinity, config = {}, finderOptions = {}, embedder = null, ocr = null, fetchFn = null, log = () => {} }) {
+  const man = loadManifest(), { index, targets } = loadIndexFiles(model), emb = embedder || await nodeEmbedder(model);
+  const sameAlbum = makeSameAlbum(model, index), rec = createRecognizer({ embedder: emb, index, config, finderOptions, ocr, fetchFn, decodeImage });
+  const photos = man.photos.filter((p) => p.split === split).slice(0, limit);
+  const debugAll = [], M = { photos: photos.length, sleeves: 0, top1: 0, top5: 0, found: 0, falseSleeves: 0, predicted: 0, misses: [], times: [], stageMs: { findMs: 0, warpMs: 0, embedMs: 0, matchMs: 0, ocrMs: 0 }, networkCalls: 0, inIndexSleeves: 0, inIndexTop1: 0, unknownSleeves: 0, unknownHandled: 0 };
+  for (const p of photos) {
+    const img = await loadRgba(join(CACHE, 'synthetic', p.file)), t0 = Date.now(), out = await rec.recognize(img); const dt = Date.now() - t0;
+    M.times.push(dt); if (out.debug) debugAll.push({ photo: p.file, gt: p.sleeves.map((g) => ({ quad: g.quad, id: targets[g.recordId] })), cands: out.debug }); for (const k of Object.keys(M.stageMs)) M.stageMs[k] += out.timing[k] || 0; M.networkCalls += out.stats.networkCalls; M.predicted += out.sleeves.length;
+    const pairs = []; p.sleeves.forEach((g, gi) => out.sleeves.forEach((s, si) => { const iou = quadIoU(s.quad, g.quad, 4); if (iou >= 0.4) pairs.push({ gi, si, iou }); }));
+    pairs.sort((a, b) => b.iou - a.iou); const gUsed = new Set(), sUsed = new Set(), match = new Map();
+    for (const q of pairs) if (!gUsed.has(q.gi) && !sUsed.has(q.si)) { gUsed.add(q.gi); sUsed.add(q.si); match.set(q.gi, q.si); }
+    M.falseSleeves += out.sleeves.length - sUsed.size;
+    p.sleeves.forEach((g, gi) => {
+      M.sleeves++; const want = targets[g.recordId], si = match.get(gi), s = si === undefined ? null : out.sleeves[si], rr = RECORDS.find((r) => r.id === g.recordId);
+      if (s) M.found++;
+      const ids = s ? s.candidates.map((c) => c.id) : [], ok1 = !!(s && want && sameAlbum(ids[0], want));
+      if (want) { M.inIndexSleeves++; if (ok1) M.inIndexTop1++; } else { M.unknownSleeves++; if (s && s.status === 'unknown') M.unknownHandled++; }
+      if (ok1) M.top1++; if (s && want && ids.some((x) => sameAlbum(x, want))) M.top5++;
+      if (!ok1) {
+        const wi = want ? index.entries.find((e) => e.id === want) : null;
+        M.misses.push({ photo: p.file, recordId: g.recordId, notInIndex: !want, trueAlbum: wi ? wi.artist + ' - ' + wi.album : rr.artist + ' - ' + rr.album + (want ? '' : ' [NOT IN CATALOG INDEX]'), predicted: s ? (s.candidates[0] ? s.candidates[0].artist + ' - ' + s.candidates[0].album : '(unknown sleeve, type-it)') : '(sleeve not found)', score: s?.candidates[0]?.score ?? null, status: s ? s.status : 'missed', visible: g.visible, inTop5: !!(s && want && ids.some((x) => sameAlbum(x, want))) });
+      }
+    });
+    log(p.file, dt + 'ms', 'sleeves', p.sleeves.length, 'pred', out.sleeves.length);
+  }
+  const sorted = [...M.times].sort((a, b) => a - b), pct = (q) => sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))];
+  return { ...M, debugAll, top1Pct: 100 * M.top1 / M.sleeves, inIndexTop1Pct: 100 * M.inIndexTop1 / Math.max(1, M.inIndexSleeves), top5Pct: 100 * M.top5 / M.sleeves, inIndexTop5Pct: 100 * M.top5 / Math.max(1, M.inIndexSleeves), recallPct: 100 * M.found / M.sleeves, medianMs: pct(0.5), p90Ms: pct(0.9), meanStageMs: Object.fromEntries(Object.entries(M.stageMs).map(([k, v]) => [k, Math.round(v / photos.length)])), embedderName: emb.name, indexCount: index.count };
+}
+export { searchIndex };

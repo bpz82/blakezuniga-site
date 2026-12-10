@@ -1,0 +1,12 @@
+{
+  "name": "vv-capture-tools",
+  "private": true,
+  "type": "module",
+  "description": "Dev-only tooling for the Vinyl Vault shelf-photo recognizer (t947u). Never served.",
+  "dependencies": {
+    "@huggingface/transformers": "^4.3.2",
+    "onnxruntime-web": "^1.31.1",
+    "sharp": "^0.35.6",
+    "tesseract.js": "^7.0.0"
+  }
+}
