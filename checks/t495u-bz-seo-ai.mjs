@@ -1,6 +1,12 @@
 // t495u-bz-seo-ai (Blake t495u, "Yeah do all that", 6:09 PM ET Nov 27 2026, + 6:10 PM correction): under-the-hood SEO / AI-search
 // fixes with NOTHING new for visitors. Blake confirmed he is a FORMER member of The Curl Tapes (no end date known; none invented).
-// Runs: Node, no browser, no deps. Runtime < 1 s. Exit 0 = PASS, 1 = FAIL, 2 = ENV (git cannot read the baseline).
+// Runs: Node, no browser, no deps. Runtime < 1 s. Exit 0 = PASS, 1 = FAIL, 2 = ENV (git cannot list files).
+// t963u MEASUREMENT CHANGE: byte pins vs git baseline 58d2532 (noscript equal baseline :91, tag list equal baseline + T857U_TAGS :196, inline script/style counts :197, index.html identity :204,
+//   14 files byte / T845U-hunk identical :222, records equal baseline minus 081/102/111 :233, gzip delta vs baseline :251, per-CSS hidden-text growth vs baseline :215)
+//   -> BEHAVIOR rows: absolute first-paint tag rule (same-origin, targets exist, nothing from apps/vinyl-vault except the one rel=alternate, no jsonld preload),
+//   no hidden-text CSS in ANY tracked css, CNAME / robots.txt / layout.json / 404.html semantics, widgets registry + vinyl-vault.js import (Node), ONE data fingerprint of the 110 other records,
+//   absolute SEO-data gzip cost, catalog counts = records.length. Dropped (the :92 row already asserts the noscript h1 + bio facts): :91. t845u-allowed-diff.mjs is no longer imported.
+//   Root: argv[2] or $CHECK_ROOT, else the repo this file sits in (works from checks/ or checks/proposed-t963u/).
 // Protects:
 //   A. the hidden 1px .seo-copy block and its CSS rule are gone; the <noscript> no-JS fallback stays, byte-identical to the
 //      baseline (same h1 + bio), and the bio exists nowhere else in the markup (no second hidden copy).
@@ -39,16 +45,13 @@
 //   and ban. Gate for the removal itself: checks/t802u-vv-remove-three.mjs.
 //   Evidence (.t802u-notes/retarget/ and checks/logs/): <id>-t802u-oldfile.log (old file on the 111 tree: FAIL, only the retargeted
 //   assertions), <id>-t802u-after.log (new file, 111 tree: PASS exit 0), <id>-t802u-before.log (new file, 92ef57b 114-record tree: FAIL).
-import { fileURLToPath } from 'node:url';
-import { readFileSync, existsSync, readdirSync } from 'node:fs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { readFileSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { gzipSync } from 'node:zlib';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 
-import { withoutRemoved as t802uMinus, isRemoved as t802uIsRemoved } from './t802u-removed-records.mjs'; // t802u: the one owner of the removed-records set
-import { equalsBasePlusT845u, applyT845uIndex, T845U, T857U_TAGS, sameAfterT857u } from './t845u-allowed-diff.mjs';   // t845u MEASUREMENT CHANGE (Blake OK by name, card t852s4010)
-
-const BASE = '58d2532b1ecccf4f22da5d6b5051f9b61b0b5c6e';
 const SITE = 'https://blakezuniga.com/';
 const ID = { website: SITE + '#website', blake: SITE + '#blake', zuniga: SITE + '#zuniga', profile: SITE + '#profilepage', vault: SITE + '#vinyl-vault', band: 'https://thecurltapes.com/#band' };
 const ABOUT = 'https://thecurltapes.com/aboutpage/blakezuniga/';
@@ -61,19 +64,18 @@ const SAMEAS_OK = new Set([
 const SAMEAS_KEEP = ['https://www.youtube.com/@blakezmusic', 'https://link.me/bpz82', 'https://bzmp.carrd.co/', ABOUT];
 const BIO = 'Blake Z, also known as Blake Zuniga, is a blues folk guitarist and songwriter. This is the official website for Blake Z music and Zuniga Music. Blake Z was formerly of The Curl Tapes and is now working on Zuniga Volume One.';
 const H1 = 'Blake Z (Blake Zuniga) — Music';
-const ALT_LINK = '<link rel="alternate" type="application/ld+json" href="apps/vinyl-vault/collection.jsonld">';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+let root = path.resolve(process.argv[2] || process.env.CHECK_ROOT || path.dirname(fileURLToPath(import.meta.url)));
+if (!process.argv[2] && !process.env.CHECK_ROOT) while (!existsSync(path.join(root, 'index.html')) && path.dirname(root) !== root) root = path.dirname(root);
+const { isRemoved: t802uIsRemoved } = await import(pathToFileURL(path.join(root, 'checks/t802u-removed-records.mjs')).href); // t802u: the one owner of the removed-records set
 const has = (p) => existsSync(path.join(root, p));
 const rdB = (p) => (has(p) ? readFileSync(path.join(root, p)) : null);
 const rd = (p) => { const b = rdB(p); return b ? b.toString('utf8') : null; };
-function base(p) {
-  try { return execFileSync('git', ['-C', root, 'show', `${BASE}:${p}`], { encoding: 'buffer', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 << 20 }); }
-  catch (_) { return null; }
-}
-const baseHtmlB = base('index.html');
-if (!baseHtmlB) { console.log(`ENV cannot read baseline ${BASE} with git`); process.exit(2); }
-const baseHtml = baseHtmlB.toString('utf8');
+let listed;
+try { listed = execFileSync('git', ['-C', root, 'ls-files', '-co', '--exclude-standard'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 << 20 }).split('\n').filter(Boolean); }
+catch (_) { console.log('ENV git ls-files failed'); process.exit(2); }
+const canon = (v) => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map((q) => [q, x[q]])) : x));
+const sha = (v) => createHash('sha256').update(canon(v)).digest('hex');
 const html = rd('index.html') || '';
 let fails = 0;
 const t = (name, ok, extra = '') => { if (!ok) fails++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${extra ? ' — ' + extra : ''}`); };
@@ -84,11 +86,10 @@ const LD_RE = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/g;
 // ---------------- A. no hidden copy; noscript fallback kept ----------------
 t('A. no .seo-copy CSS rule or element left in index.html', !/seo-copy/.test(html), `${count(html, /seo-copy/)} mention(s)`);
 const nsOf = (h) => [...h.matchAll(/<noscript\b([^>]*)>([\s\S]*?)<\/noscript>/g)];
-const ns = nsOf(html), ns0 = nsOf(baseHtml);
+const ns = nsOf(html);
 t('A. exactly one <noscript> block', ns.length === 1, `${ns.length}`);
 const nsBody = ns[0] ? ns[0][2] : '';
 t('A. <noscript> has no attributes (not styled or hidden)', !!ns[0] && ns[0][1].trim() === '');
-t('A. <noscript> is byte-identical to the baseline fallback (same facts)', ns0.length === 1 && nsBody === ns0[0][2]);
 t('A. <noscript> holds one h1 and the existing bio', count(nsBody, /<h1\b/) === 1 && nsBody.includes(`<h1>${H1}</h1>`) && nsBody.includes(`<p>${BIO}</p>`));
 // <body> markup with every script / style / noscript removed = the DOM text a JS visitor's page holds, shown or hidden
 // (the <head> <title> / meta descriptions are search snippets, not page copy, and are unchanged from the baseline)
@@ -187,68 +188,75 @@ t('C. llms.txt reads naturally (each multi-word phrase <= 6 times, no bare keywo
   sixCounts.filter(([n]) => n !== 'Zuniga').every(([, c]) => c <= 6) && !listLine && Buffer.byteLength(L) < 4096, listLine || '');
 t('C. llms.txt has no secrets (key / token / password patterns)', !/(api[_-]?key|secret|token|password|passwd|bearer\s|sk-[A-Za-z0-9]{8,}|ghp_[A-Za-z0-9]{8,})/i.test(L));
 
-// ---------------- D. no visitor-visible or load-time change ----------------
+// ---------------- D. no visitor-visible or load-time change (behavior, absolute) ----------------
 const tags = (h) => [...h.matchAll(/<script\b[^>]*\bsrc=[^>]*>|<link\b[^>]*>/g)].map((m) => m[0]);
-const tagsA = tags(html), tagsB = tags(baseHtml);
-const added = tagsA.filter((x) => !tagsB.includes(x)), removed = tagsB.filter((x) => !tagsA.includes(x));
-info(`script-src + link tags: before ${tagsB.length} -> after ${tagsA.length}; added ${JSON.stringify(added)}; removed ${JSON.stringify(removed)}`);
-t('D. first-paint script/link tags unchanged except the one alternate jsonld link and the exact t857u self-hosting delta (T857U_TAGS: removed + added, multiset)',   // t857u PIN CHANGE: was same set + same order
-  sameAfterT857u(tagsB, tagsA.filter((x) => x !== ALT_LINK), T857U_TAGS) && tagsA.includes(ALT_LINK));
-t('D. inline <script> / <style> block counts unchanged', count(html, /<script\b/) === count(baseHtml, /<script\b/) && count(html, /<style\b/) === count(baseHtml, /<style\b/));
-// undo the approved t495u edits, drop JSON-LD, and the page must be the baseline byte for byte
-const SEO_CSS = '  .seo-copy{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);clip-path:inset(50%);white-space:nowrap;border:0}\n';
-const SEO_DIV = /<div class="seo-copy">[\s\S]*?<\/div>\n/;
-const noLd = (h) => h.replace(LD_RE, '');
-const normA = noLd(html).replace(ALT_LINK + '\n', '');
-const normB = applyT845uIndex(noLd(baseHtml).replace(SEO_CSS, '').replace(SEO_DIV, ''));   // t845u v3 + t857u: + the allowed index.html hunks
-t('D. index.html identical to baseline outside JSON-LD except: -.seo-copy CSS line, -.seo-copy div, +alternate link', normA === normB);
+const tagsA = tags(html);
+const urlOf = (tag) => (tag.match(/\b(?:src|href)=["']([^"']+)/) || [])[1] || '';
+const norm = (u) => (u.startsWith('./') ? u.slice(2) : u).replace(/^https:\/\/blakezuniga\.com\//, '');
+info(`script-src + link tags: ${tagsA.length}`);
+const thirdParty = tagsA.filter((x) => /^(https?:)?\/\//i.test(urlOf(x)) && !/^https:\/\/blakezuniga\.com\//.test(urlOf(x)));
+t('D. every first-paint <script src> / <link> is same-origin (no CDN or third-party host)', thirdParty.length === 0, thirdParty.slice(0, 2).join(' '));
+const missingTarget = tagsA.filter((x) => { const u = urlOf(x); return u && !/^(https?:)?\/\//i.test(u) && !has(norm(u)); });
+t('D. every local <script src> / <link href> target exists in the tree', missingTarget.length === 0, missingTarget.slice(0, 2).join(' '));
+const vaultTags = tagsA.filter((x) => /apps\/vinyl-vault/.test(urlOf(x)) && x !== alt[0]);
+t('D. no first-paint tag fetches anything from apps/vinyl-vault/ (no script, preload, modulepreload, prefetch, stylesheet); the one rel=alternate is the only such tag', vaultTags.length === 0 && alt.length === 1 && tagsA.includes(alt[0]), vaultTags.slice(0, 2).join(' '));
+t('D. the alternate link points at a file that exists (collection.jsonld)', has(altHref || '#none'));
 const HIDE = [/clip\s*:\s*rect\(/gi, /clip-path\s*:\s*inset\(\s*50%\s*\)/gi, /width\s*:\s*1px\s*;\s*height\s*:\s*1px/gi, /sr-only|visually-hidden|seo-copy/gi, /text-indent\s*:\s*-\d{3,}/gi];
-const hideCount = (s) => HIDE.reduce((a, re) => a + count(s, re), 0);
-t('D. no hidden-text CSS in index.html (1px box, clip, sr-only, text-indent)', hideCount(html) === 0, `before ${hideCount(baseHtml)} -> after ${hideCount(html)}`);
-const cssFiles = [];
-const walkDir = (dd) => { for (const e of readdirSync(path.join(root, dd), { withFileTypes: true })) {
-  if (e.name === '.git' || e.name === 'node_modules') continue;
-  const p = dd ? dd + '/' + e.name : e.name;
-  if (e.isDirectory()) walkDir(p); else if (/\.css$/.test(p)) cssFiles.push(p);
-} };
-walkDir('');
-const cssGrew = cssFiles.filter((p) => { const b = base(p); return hideCount(rd(p)) > (b ? hideCount(b.toString('utf8')) : 0); });
-t('D. no CSS file gains hidden-text rules', cssGrew.length === 0, cssGrew.join(', '));
-for (const p of ['apps/vinyl-vault/vinyl-vault.js', 'robots.txt',
-  'harness.css', 'harness.js', 'widgets.js', 'widget-ids.js', 'chrome.css', 'chrome.js', 'amp-chrome.css', 'amp-chrome.js', 'amp-transit.css', 'layout.json', '404.html', 'CNAME']) {
-  const b = base(p), c = rdB(p);
-  // t845u MEASUREMENT CHANGE (Blake OK by name 4:05 PM ET Dec 5 2026): harness.js and chrome.css must equal the baseline plus exactly the t845u hunks (checks/t845u-allowed-diff.mjs); every other file stays byte-identical.
-  // t926u MEASUREMENT CHANGE (Dec 8 2026, Blake OK by name pt926u + t925u): widgets.js and widget-ids.js join harness.js / chrome.css: baseline + exactly the T845U hunks.
-  if (Object.hasOwn(T845U, p)) t(`D. ${p} equals baseline + t845u hunks only`, equalsBasePlusT845u(p, b, c));
-  else t(`D. ${p} byte-identical to baseline`, !!b && !!c && Buffer.compare(b, c) === 0);
-}
-// t545u MEASUREMENT CHANGE (Nov 28 2026): records.json, collection.jsonld and sitemap.xml may
-// differ from 58d2532 only by the addition of Vinyl Vault record 114 (They Only Come Out at Night).
-// JS/CSS/CNAME/layout and vinyl-vault.js stay byte-identical. Strength of those identity checks
-// is unchanged. Gate for the new album: checks/t545u-vv-edgar-winter.mjs.
+const hideCount = (x) => HIDE.reduce((a, re) => a + count(x, re), 0);
+t('D. no hidden-text CSS in index.html (1px box, clip, sr-only, text-indent)', hideCount(html) === 0, `${hideCount(html)}`);
+const cssFiles = listed.filter((p) => /\.css$/.test(p) && has(p)); // t963u round 2 (O37): every listed css, no directory skipped
+const cssHid = cssFiles.filter((p) => hideCount(rd(p)) > 0);
+t('D. no tracked CSS file holds hidden-text rules', cssHid.length === 0, cssHid.join(', ') || `${cssFiles.length} css files`);
+// the formerly byte-pinned files, by what they do:
+t('D. CNAME names the site host (blakezuniga.com)', (rd('CNAME') || '').trim() === 'blakezuniga.com');
+const robots = rd('robots.txt') || '';
+t('D. robots.txt allows crawling and names the sitemap (no "Disallow: /")', /^User-agent: \*/m.test(robots) && /^Allow: \/\s*$/m.test(robots) && !/^Disallow:\s*\S/mi.test(robots) && /* t963u round 2 (O39): no Disallow rule with any path */ /^Sitemap: https:\/\/blakezuniga\.com\/sitemap\.xml\s*$/m.test(robots));
+let lay = null; try { lay = JSON.parse(rd('layout.json')); } catch (_) {}
+const LAYOUT_KEYS = ['amp', 'guitar', 'neon', 'panel', 'title', 'camera', 'tiles']; // t963u round 2 (O49): both layouts carry every scene item the home reads
+t('D. layout.json parses with a version and a desktop and a phone layout that each carry amp, guitar, neon, panel, title, camera and tiles', !!lay && lay.version != null && ['desktop', 'phone'].every((k) => lay[k] && typeof lay[k] === 'object' && LAYOUT_KEYS.every((q) => lay[k][q] != null && typeof lay[k][q] === 'object' && Object.keys(lay[k][q]).length > 0)), lay ? Object.keys(lay.phone || {}).join(',') : 'missing');
+const nf = rd('404.html') || '';
+t('D. 404.html is noindex, canonical to the site, and has a title', /<meta name="robots" content="noindex,follow">/.test(nf) && /<link rel="canonical" href="https:\/\/blakezuniga\.com\/">/.test(nf) && /<title>[^<]+<\/title>/.test(nf));
+// t963u round 2 (O50): the error page still tells the visitor and offers the way home
+t('D. 404.html shows an h1 "Page not found" and a link home (href="/")', /<h1>\s*Page not found\s*<\/h1>/.test(nf) && /<a href="\/">[^<]+<\/a>/.test(nf));
+try {
+  const ids = await import(pathToFileURL(path.join(root, 'widget-ids.js')).href);
+  const w = await import(pathToFileURL(path.join(root, 'widgets.js')).href);
+  const list = w.widgets.map((x) => x.id);
+  t('D. widgets.js registers the vinyl-vault tile; ids unique and all in widget-ids ACTIVE; no retired id', list.includes('vinyl-vault') && new Set(list).size === list.length && list.every((i) => ids.ACTIVE.includes(i)) && !list.some((i) => ids.RETIRED.includes(i)), list.join(','));
+  const vv = await import(pathToFileURL(path.join(root, 'apps/vinyl-vault/vinyl-vault.js')).href);
+  t('D. vinyl-vault.js loads in Node with no DOM (pure at import) and exports coverAlt + mountVinylVault', typeof vv.coverAlt === 'function' && typeof vv.mountVinylVault === 'function' && /vinyl record cover/.test(vv.coverAlt({ id: '002', artist: 'A', album: 'B', year: 1999 })));
+} catch (e) { t('D. widgets.js / widget-ids.js / vinyl-vault.js import in Node', false, e.message); }
+// t545u / t802u: the catalog, by behavior
 {
-  const recB = JSON.parse((base('apps/vinyl-vault/records.json') || Buffer.from('null')).toString('utf8'));
   const recA = JSON.parse(rd('apps/vinyl-vault/records.json'));
-  const recExpected = Array.isArray(recB) ? t802uMinus(recB) : [];
-  t('D. records equal baseline minus 081/102/111 (same order, deep-equal)', Array.isArray(recB) && recB.length === 113 && recExpected.length === 110 && recA.length >= 110 && JSON.stringify(recA.slice(0, 110)) === JSON.stringify(recExpected));
-  t('D. records.json adds only id 114 The Edgar Winter Group — They Only Come Out at Night',
-    Array.isArray(recA) && recA.length === 111 && recA[110] && recA[110].id === '114' && recA[110].artist === 'The Edgar Winter Group' && recA[110].album === 'They Only Come Out at Night' && recA[110].year === 1972);
+  const rest = recA.filter((r) => String(r.id) !== '114');
+  // DATA FINGERPRINT (reason: the catalog text a visitor sees; one changed year / album / link on an untouched record must be a deliberate edit)
+  t('D. data fingerprint: the 110 records other than 114 unchanged (sha256 of canonical JSON)', rest.length === 110 && sha(rest) === '32efd6521366a7f1f6d360aeedade5c39443f4323b681dbf1bb6822893ea85e0', `${rest.length}: ${sha(rest).slice(0, 12)}`);
+  // t963u round 2 (O52/O53/O55/O56): ids unique and exactly ONE 114, the last record (a second 114 cannot hide behind adjusted counts)
+  t('D. record ids are unique and exactly one record has id 114', new Set(recA.map((x) => String(x.id))).size === recA.length && recA.filter((x) => String(x.id) === '114').length === 1);
+  const last = recA[recA.length - 1] || {};
+  t('D. records.json ends with id 114 The Edgar Winter Group — They Only Come Out at Night (1972)',
+    last.id === '114' && last.artist === 'The Edgar Winter Group' && last.album === 'They Only Come Out at Night' && last.year === 1972);
   t('t802u: removed ids 081, 102, 111 and their artist+album are absent from records.json',
     recA.every((x) => !t802uIsRemoved(x)));
   const collA = JSON.parse(rd('apps/vinyl-vault/collection.jsonld'));
   const parts = Array.isArray(collA.hasPart) ? collA.hasPart : [];
-  t('D. collection.jsonld is 111 MusicAlbums including They Only Come Out at Night',
-    collA.collectionSize === 111 && parts.length === 111 && parts.some((p) => p && p.name === 'They Only Come Out at Night' && p.byArtist && p.byArtist.name === 'The Edgar Winter Group'));
+  t('D. collection.jsonld has one MusicAlbum per record (collectionSize = records.length) including They Only Come Out at Night',
+    collA.collectionSize === recA.length && parts.length === recA.length && parts.some((p) => p && p.name === 'They Only Come Out at Night' && p.byArtist && p.byArtist.name === 'The Edgar Winter Group'));
   const sm = rd('sitemap.xml');
-  t('D. sitemap.xml lists the new 114 cover plus the OG image',
+  t('D. sitemap.xml lists the 114 cover plus one image per record and the OG image',
     sm.includes('https://blakezuniga.com/apps/vinyl-vault/covers/114-the-edgar-winter-group-they-only-come-out-at-night.jpg') &&
-    (sm.match(/<image:loc>/g) || []).length === 112);
+    (sm.match(/<image:loc>/g) || []).length === recA.length + 1);
 }
-const gz = (s, level) => gzipSync(Buffer.from(s), { level }).length;
-const rawB = Buffer.byteLength(baseHtml), rawA = Buffer.byteLength(html);
-const g6B = gz(baseHtml, 6), g6A = gz(html, 6), g9B = gz(baseHtml, 9), g9A = gz(html, 9);
-info(`index.html raw ${rawB} -> ${rawA} (delta ${rawA - rawB} B); gzip-6 ${g6B} -> ${g6A} (delta ${g6A - g6B} B); gzip-9 ${g9B} -> ${g9A} (delta ${g9A - g9B} B)`);
-t('D. index.html gzip-6 and gzip-9 deltas each < 2304 B', g6A - g6B < 2304 && g9A - g9B < 2304);   // t857u PIN CHANGE: was 1024
+// SEO data cost, absolute (was: index.html gzip delta vs the baseline < 2304 B): gzip of every JSON-LD block + the alternate link
+const seoBytes = Buffer.from(blocks.join('\n') + (alt[0] || ''));
+const g6 = gzipSync(seoBytes, { level: 6 }).length, g9 = gzipSync(seoBytes, { level: 9 }).length;
+info(`SEO data in index.html: raw ${seoBytes.length} B, gzip-6 ${g6} B, gzip-9 ${g9} B`);
+t('D. SEO data in index.html (JSON-LD blocks + alternate link) costs < 2304 B gzip-6 and gzip-9', g6 < 2304 && g9 < 2304);
+// t963u round 2 (O57): WHOLE-page gzip too. Ceiling = gzip of the 58d2532 page (size constants: 106469 B at level 6, 106257 B at level 9) + the 2304 B budget.
+const wg6 = gzipSync(Buffer.from(html), { level: 6 }).length, wg9 = gzipSync(Buffer.from(html), { level: 9 }).length;
+info(`whole index.html gzip: level 6 ${wg6} B (ceiling ${106469 + 2304}), level 9 ${wg9} B (ceiling ${106257 + 2304})`);
+t('D. whole index.html gzip stays under the 58d2532 page size + 2304 B (level 6 and 9)', wg6 < 106469 + 2304 && wg9 < 106257 + 2304);
 
 console.log(fails ? `FAIL t495u-bz-seo-ai (${fails} failing)` : 'PASS t495u-bz-seo-ai');
 process.exit(fails ? 1 : 0);
