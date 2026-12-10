@@ -127,6 +127,7 @@ const isRel = (s) => /^\.{1,2}\//.test(s);
       if (touch.ontouch) win.ontouchstart = null;
       win.window = win; const ctx = vm.createContext(win);
       vm.runInContext(hs, ctx);
+      vm.runInContext(fs.readFileSync(path.join(root, 'shared/device.js'), 'utf8').replace(/^export /gm, ''), ctx);   // t965u PROPOSED MC: the real shared/device.js source, evaluated under the same stub window, binds PHONE_TIER / TOUCH_INPUT for the real index.html lines
       const out = vm.runInContext(lnTouch.replace(/^const /, 'var ') + '\n' + lnMobile.replace(/^const /, 'var ') + '\nvar THREE = { SRGBColorSpace: 0 };\n' + lnFiles.replace(/^const files = /, 'var files = ') + ';\n[MOBILE, files.top, files.wood];', ctx);
       return { link: links[0], nLinks: links.length, mobile: out[0], top: out[1], wood: out[2] };
     };

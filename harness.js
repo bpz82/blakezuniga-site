@@ -43,6 +43,7 @@
  */
 import { ACTIVE, RETIRED } from './widget-ids.js';
 import { widgets, brokenWidget } from './widgets.js';
+import { widthOnlyPhone } from './shared/device.js';   // t965u (as t640u predicates step): the H9 width-only phone rule (vw < 600), one owner
 
 const ID_RE = /^[a-z][a-z0-9-]{1,31}$/;
 const MAX_TITLE = 32;
@@ -400,7 +401,7 @@ function bindRowPointer(el, fn) {
     if (ring) { ring.scrollLeft = 0; ring.scrollTop = 0; }
     const i = order.findIndex((q) => q.el === el);
     if (i < 0 || maxScroll <= 0) return;
-    const tw = vw < 600 ? size * tileScale() : size;
+    const tw = widthOnlyPhone(vw) ? size * tileScale() : size;
     const x = i * (tw + GAP) - scroll;
     const room = vw - rowX * 2;
     if (x < 0) scroll = Math.max(0, i * (tw + GAP));
@@ -589,7 +590,7 @@ function render() {
   const sc = tileScale();
   // phone (vw < 600): the gap is measured AFTER the scale (visual pitch = size * s + GAP) so the tiles never touch; the
   // scale is about the tile's centre-bottom, so the left edge is shifted by half the growth. Desktop keeps the old math.
-  const ph = vw < 600;
+  const ph = widthOnlyPhone(vw);
   if (ph && sc !== lastSc) { lastSc = sc; layout(); return; }   // tiles.s arrived/changed after layout(): re-centre + re-fit once
   const vwid = ph ? size * sc : size, dx = ph ? -(size - vwid) / 2 : 0;
   // phone: tiles.x may push the row past an edge; keep the whole row inside the viewport (4 px) when it fits, else leave it (it scrolls)
@@ -755,8 +756,8 @@ function layout() {
   } catch (_) {
     /* no insets */
   }
-  const margin = vw < 600 ? 16 : 24;
-  const phone = vw < 600;
+  const margin = widthOnlyPhone(vw) ? 16 : 24;
+  const phone = widthOnlyPhone(vw);
   const sc = tileScale();
   // phone (Blake t405u "more square again"): square tiles, 22.5% of vw (88 px at 390), so after tiles.s (1.16 on Blake's phone
   // layout) they are ~102 x 102 px (the old clunky ones were 123 x 123). Lighter chrome stays (harness.css). Never below 56 px.

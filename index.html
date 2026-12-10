@@ -77,6 +77,7 @@ document.head.appendChild(Object.assign(document.createElement('link'), { rel: '
 <link rel="modulepreload" href="./vendor/three/examples/jsm/utils/BufferGeometryUtils.js">
 <link rel="modulepreload" href="./vendor/three/examples/jsm/loaders/FontLoader.js">
 <link rel="modulepreload" href="./vendor/three/examples/jsm/geometries/TextGeometry.js">
+<link rel="modulepreload" href="./shared/device.js">
 <link rel="preload" href="assets/fonts/zuniga-mission-v3.typeface.json" as="fetch" crossorigin>
 <link rel="stylesheet" href="harness.css">
 <link rel="stylesheet" href="chrome.css">
@@ -129,6 +130,7 @@ import { FXAAShader } from './vendor/three/examples/jsm/shaders/FXAAShader.js'; 
 import { mergeVertices } from './vendor/three/examples/jsm/utils/BufferGeometryUtils.js';
 import { FontLoader } from './vendor/three/examples/jsm/loaders/FontLoader.js';
 import { TextGeometry } from './vendor/three/examples/jsm/geometries/TextGeometry.js';
+import { PHONE_TIER, TOUCH_INPUT, reducedMotion, LIGHT_SLOT_COARSE, anisoFor } from './shared/device.js';   // t965u
 let TX = {}, Q = {};
 
 /* stage5 (Grok Nov 14 9:46, Blake 'this is messy'): floor falls off to black (radial albedo falloff, matte, walk fill lights excluded),
@@ -1757,7 +1759,7 @@ function* buildTuners(){   // amp10 (Blake t196u) 10f: generator, yields between
 
 /* ===================== App v7 (Grok, Nov 14 9:46, Blake 'this is messy': back-walk side walls get a soft room bounce so they read as lit wood) — App v6 (Grok, Nov 14 9:02: frame-rate independent jump arc — AUDITOR rerun) — App v5 (Grok, Nov 14 7:54: side fill lights when walking on the back so the body sides read as lit cherry wood, ledge climb from the neck back onto the body back) — App v4 (Grok, Nov 13 9:28: walkable back — Back button flips the guitar in Walk too, walker lands on the back of body/neck/heel/headstock; tuners + clip are solid walls there) — App v3 (Grok, Nov 13 7:51: faster stick, walkable headstock, 360 photo orbit + Back/flip button) — App v2 (Grok, Nov 13 7:10: smooth pointer-event controls, analog joystick, life-like walk scale, steady photo view) — from app.js: loading, model assembly, walker (bound to the guitar), photo view, debug API ===================== */
 const V3 = THREE.Vector3;
-const TOUCH = (window.matchMedia && matchMedia('(pointer: coarse)').matches) || 'ontouchstart' in window;
+const TOUCH = TOUCH_INPUT;   // t965u
 if (TOUCH) document.body.classList.add('touch');
 const hint = document.getElementById('hint');
 const HINT_WALK = TOUCH ? 'Left stick to walk · drag to look · ◆ jump · Back = walk on the back' : 'WASD to walk (Shift = faster) · click/drag to look · Space to jump · B = walk on the back · P photo view';
@@ -1772,12 +1774,12 @@ window.__zgTestOn = ZG_TEST;   // read by the amp module script
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', stencil: false });
 // amp10 (Blake t196u) 10d: production skips the synchronous getProgramParameter/getShaderInfoLog link check (it stalls the main thread per program)
 renderer.debug.checkShaderErrors = ZG_TEST || /[?&]debug\b/.test(location.search);
-const MOBILE = TOUCH || Math.min(screen.width, screen.height) < 600;
+const MOBILE = PHONE_TIER;   // t965u
 let pr = Math.min(window.devicePixelRatio || 1, 1.75);   // amp7 perf (Blake t166u): phones capped at 1.75 too (was 2): ~23% fewer pixels per frame
 renderer.setPixelRatio(pr);
 renderer.setSize(window.innerWidth, window.innerHeight);
 document.body.appendChild(renderer.domElement);
-Q.mobile = MOBILE; Q.aniso = Math.min(renderer.capabilities.getMaxAnisotropy(), MOBILE ? 4 : 8); Q.shadowSize = MOBILE ? 1024 : 2048;
+Q.mobile = MOBILE; Q.aniso = anisoFor(renderer); Q.shadowSize = MOBILE ? 1024 : 2048;
 
 /* ---------- textures ---------- */
 const lbar = document.getElementById('lbar');
@@ -1802,7 +1804,7 @@ const scene = new THREE.Scene();
    intensity 0. The amp swaps them out the moment it is added, so the scene's light count never changes; a change
    would recompile every guitar shader at once (a long freeze on the home view). */
 const AMP7_SLOTS = [new THREE.SpotLight(0x000000, 0, 1, 0.3, 0, 0), new THREE.SpotLight(0x000000, 0, 1, 0.3, 0, 0)];
-try { if (!(window.matchMedia && matchMedia('(pointer: coarse)').matches)) AMP7_SLOTS.push(new THREE.PointLight(0x000000, 0, 1, 0)); } catch (_) { }
+if (!LIGHT_SLOT_COARSE) AMP7_SLOTS.push(new THREE.PointLight(0x000000, 0, 1, 0));   // t965u
 for (const l of AMP7_SLOTS) { l.name = 'amp7-light-slot'; l.castShadow = false; l.position.set(0, -500, 0); scene.add(l); if (l.target) { l.target.position.set(0, -501, 0); scene.add(l.target); } }
 window.__amp7Slots = AMP7_SLOTS;
 const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.05, 2000);
@@ -2069,7 +2071,7 @@ const zgW = {
 
     function prefersReduced() {
       try {
-        return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+        return reducedMotion();   // t965u
       } catch (_) {
         return false;
       }
@@ -3040,7 +3042,7 @@ const FLY = { active: false, t: 0, t0: 0, dur: 1.5, p0: new V3(), q0: new THREE.
 const FLY_STEP_MAX = 0.2;   // amp6 flyms: one frame advances the fly by at most 0.2 s (a hitch cannot skip the fly)
 const FLY_OFF = QS.get('fly') === '0';
 const FLY_P = new V3(), FLY_Q = new THREE.Quaternion();
-const amp6Reduced = () => { try { return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (_) { return false; } };
+const amp6Reduced = reducedMotion;   // t965u
 const amp6Ease = u => u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
 function amp6FlyCapture() { FLY.p0.copy(camera.position); FLY.q0.copy(camera.quaternion); FLY.fov0 = camera.fov; }
 function amp6FlyStart() {
@@ -3183,7 +3185,7 @@ window.__amp7SetHome = (k, instant, ox, oz) => {   // amp9 (Blake t188u): + opti
   if (Math.abs(t - HOME7.target) < 1e-4 && Math.abs(tx - HOME7.oxT) < 1e-4 && Math.abs(tz - HOME7.ozT) < 1e-4 && HOME7.done) return;
   amp7HomeK();
   HOME7.from = HOME7.cur; HOME7.target = t; HOME7.oxFrom = HOME7.ox; HOME7.ozFrom = HOME7.oz; HOME7.oxT = tx; HOME7.ozT = tz; HOME7.t0 = performance.now();
-  HOME7.done = !!instant || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  HOME7.done = !!instant || reducedMotion();   // t965u
 };
 // amp10 (Blake t196u) 10e: ONE post-load safety step (agreed in 10d): after TTI (reveal done + the amp faded in + 1.5 s) on a phone, if the
 // median frame over 2 s is > 20 ms, the pixel ratio drops once to 1.5 (never during the intro / reveal, never back up).
@@ -3531,6 +3533,7 @@ if (document.body.classList.contains('zg-reveal-done')) whGo(); whMode();
 <script type="module" src="photo-tv/boot.js"></script>
 <script type="module" src="layout/index.js"></script>
 <script type="module">
+import { coarseNow, reducedMotion } from './shared/device.js';   // t965u
 /* Lazy-load the amp after the guitar's first frame. A failure leaves the guitar running. */
 window.__ampFail = 0;
 /* amp11 (Blake t206u) 11a: the widget squares are ONE straight row at the bottom-left (harness.js layout()), not a ring.
@@ -3862,7 +3865,7 @@ function* amp7PlaceGen(THREE, box, qs, why, opt) {
   const dbg = window.__dbg, G = dbg.G, GT = dbg.GT, scene = dbg.scene, V = THREE.Vector3, S = (opt && opt.scale) || 3, RK = (opt && opt.rk) || 1;
   const W = Math.max(1, window.innerWidth || 1), H = Math.max(1, window.innerHeight || 1);
   let touch = false;
-  try { touch = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches); } catch (_) { touch = false; }
+  touch = coarseNow();   // t965u
   const view = { w: W, h: H, orientation: W >= H ? 'landscape' : 'portrait', touch, why: why || 'boot' };
   const prev = window.__ampPlace;
   const moves = prev && prev.version === 'amp7 place v4' && prev.moves ? prev.moves : 0;
@@ -4192,7 +4195,7 @@ function* amp9PlaceGen(THREE, box, qs, why) {
   const t0 = performance.now(), dbg = window.__dbg, G = dbg.G, GT = dbg.GT, scene = dbg.scene, V = THREE.Vector3, S = 3;
   const W = Math.max(1, window.innerWidth || 1), H = Math.max(1, window.innerHeight || 1);
   let touch = false;
-  try { touch = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches); } catch (_) { touch = false; }
+  touch = coarseNow();   // t965u
   const view = { w: W, h: H, orientation: W >= H ? 'landscape' : 'portrait', touch, why: why || 'boot' };
   const prev = window.__ampPlace, moves = prev && prev.moves ? prev.moves : 0;
   let floorY = 0;
@@ -4753,7 +4756,7 @@ async function amp8Show(st) {
   amp7Mark('shown');
   AMP8.modelShownT = amp8Now();
   if (window.__amp) window.__amp.ready = true;      // amp7 semantics: ready = the amp is shown
-  const reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduced = reducedMotion();   // t965u
   const dur = reduced ? 1 : 700;
   // amp9 (Blake t188u) 9g: u advances with time but holds at 0.3 while parts are still warming (they join dim)
   let u = 0, tl = performance.now(); const tShow = tl;
