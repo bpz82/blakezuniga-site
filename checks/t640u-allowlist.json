@@ -1,5 +1,5 @@
 {
-  "note": "Official allowlist for t640u-module-boundaries, Decision 6 set by WEBSITE with Claude PASS (review-step3-out.md) per Blake t667u, 1:17 PM ET Dec 1 2026. Promoted from t640u-allowlist.proposed.json (kept as the pre-approval copy). GAP rows (F3 TextureLoaders, F7 zuniga3d.js) and count caps included. deleteBy = planned step date + 7 days (step 4: 2026-12-09; step 6: 2026-12-12; step 7: 2026-12-15; step 8: 2026-12-16; step 9: 2026-12-17; step 2 rows: 2026-12-08; permanent yearly review: 2027-12-01). Re-dating a deleteBy needs no extra OK (bylaw rule 4). Step 2 (t640u): removed the zuniga3d.js mesh row (F7) and the photo-tv/speed-layout.js viewport row (H9); both files deleted and now on the RETIRED path list in checks/t640u-module-boundaries.mjs. t640u-allowlist.proposed.json is the pre-Decision-6 snapshot and is intentionally NOT kept in sync. Step 6 (t640u): removed the 8 rows whose copies are gone (index.html coarse x3 and AMP7_SLOTS.push, amp13/amp.js AMP10_PHONE and pilot pointLight, amp13/amp-walk.js isTouch, amp13/amp-chrome.js, walk-help.js, photo-tv/photo-tv.js viewport re-type); all now read shared/device.js or layout/doc.js viewportOf. Kept: the root amp-chrome.js row (copy still there: t479u f / t495u D pin amp-chrome.js byte-identical, so step 6 did not edit it; needs a WEBSITE decision) and the harness.js width-only row (documented distinct rule). Step 7 (t640u): removed the 3 'manifest pending' rows (models/guitar.skin.js, amp13/amp.skin.js, photo-tv/panel.skin.js now exist) and the 2 F3 TextureLoader rows (index.html, amp13/amp.js: both now load through shared/skin.js loadSkin; no TextureLoader is constructed outside shared/). Step 8 (t640u): removed the F2 index.html showYaw drag-maths row (the copy is gone: lookBy's show branch calls shared/orbit.js createOrbit drag). Kept: the two walker look rows (different surface; walker sens constants now read GUITAR_ORBIT). Step 9 (t640u): removed the F6 index.html setupStage row (the copy is gone: index.html calls shared/stage.js setupStage). Kept: root amp-chrome.js, harness.js vw < 600, amp13/index.html floor disc and the two walker look rows. t640u predicates step (Blake via the parent, 2:05 AM ET Dec 2): removed the harness.js `vw < 600` width-only row (H9): the copy is gone (harness.js calls shared/device.js widthOnlyPhone; apps-row.js too). Not an allowlist of a violation: zp-landing.js maxTouchPoints and apps-row.js vw < 600 were fixed in code, not listed. Kept: root amp-chrome.js, amp13/index.html floor disc and the two walker look rows.",
+  "note": "Official allowlist for t640u-module-boundaries, Decision 6 set by WEBSITE with Claude PASS (review-step3-out.md) per Blake t667u, 1:17 PM ET Dec 1 2026. Promoted from t640u-allowlist.proposed.json (kept as the pre-approval copy). GAP rows (F3 TextureLoaders, F7 zuniga3d.js) and count caps included. deleteBy = planned step date + 7 days (step 4: 2026-12-09; step 6: 2026-12-12; step 7: 2026-12-15; step 8: 2026-12-16; step 9: 2026-12-17; step 2 rows: 2026-12-08; permanent yearly review: 2027-12-01). Re-dating a deleteBy needs no extra OK (bylaw rule 4). Step 2 (t640u): removed the zuniga3d.js mesh row (F7) and the photo-tv/speed-layout.js viewport row (H9); both files deleted and now on the RETIRED path list in checks/t640u-module-boundaries.mjs. t640u-allowlist.proposed.json is the pre-Decision-6 snapshot and is intentionally NOT kept in sync. Step 6 (t640u): removed the 8 rows whose copies are gone (index.html coarse x3 and AMP7_SLOTS.push, amp13/amp.js AMP10_PHONE and pilot pointLight, amp13/amp-walk.js isTouch, amp13/amp-chrome.js, walk-help.js, photo-tv/photo-tv.js viewport re-type); all now read shared/device.js or layout/doc.js viewportOf. Kept: the root amp-chrome.js row (copy still there: t479u f / t495u D pin amp-chrome.js byte-identical, so step 6 did not edit it; needs a WEBSITE decision) and the harness.js width-only row (documented distinct rule). Step 7 (t640u): removed the 3 'manifest pending' rows (models/guitar.skin.js, amp13/amp.skin.js, photo-tv/panel.skin.js now exist) and the 2 F3 TextureLoader rows (index.html, amp13/amp.js: both now load through shared/skin.js loadSkin; no TextureLoader is constructed outside shared/). Step 8 (t640u): removed the F2 index.html showYaw drag-maths row (the copy is gone: lookBy's show branch calls shared/orbit.js createOrbit drag). Kept: the two walker look rows (different surface; walker sens constants now read GUITAR_ORBIT). Step 9 (t640u): removed the F6 index.html setupStage row (the copy is gone: index.html calls shared/stage.js setupStage). Kept: root amp-chrome.js, harness.js vw < 600, amp13/index.html floor disc and the two walker look rows. t640u predicates step (Blake via the parent, 2:05 AM ET Dec 2): removed the harness.js `vw < 600` width-only row (H9): the copy is gone (harness.js calls shared/device.js widthOnlyPhone; apps-row.js too). Not an allowlist of a violation: zp-landing.js maxTouchPoints and apps-row.js vw < 600 were fixed in code, not listed. Kept: root amp-chrome.js, amp13/index.html floor disc and the two walker look rows. t965u (launch candidate, Dec 9-10 2026): shared/models.js and this tripwire are the ZP line's bytes; the rows appended after the original four are t965u rows with a reason, a delete-by date and a status each: PENDING-DELETE (dead code; vanish if Blake approves the delete list), ZP-LINE GAP (vanish when the two lines merge), PINNED LIVE CODE (needs its own batch), permanent (head picker script, vendored three.js).",
   "entries": [
     {
       "file": "amp-chrome.js",
@@ -36,6 +36,222 @@
       "ask": "t640u/t646u/t667u",
       "deleteBy": "2027-12-01",
       "status": "approved Decision 6 (WEBSITE, Blake t667u 1:17 PM ET Dec 1; Claude PASS review-step3-out.md)"
+    },
+    {
+      "file": "index.html",
+      "pattern": "amp6PlaceV1|amp6PlaceV2|amp6Place3|amp7PlaceAuto\\b|amp7AfterIntro",
+      "count": 8,
+      "reason": "PENDING DELETE: dead code/file removed by branch preview-launch-t965u-deletes (list: launch-t965u-notes/DELETE-LIST-t965u.md + boundaries-t943u/DELETE-LIST.md); drop this row when Blake approves that list. index.html: amp6PlaceV1/V2/Place3, amp7PlaceAuto wrapper, amp7AfterIntro (no live caller; ZP step 2 removed the same).",
+      "ask": "t965u (Blake pt965u: finish the cleanup; Blake Dec 9: a new check with documented allowlist rows needs no extra OK)",
+      "deleteBy": "2026-12-16",
+      "status": "allowlisted t965u: dead code, delete list pending Blake"
+    },
+    {
+      "file": "index.html",
+      "pattern": "\\bviews\\.push\\(|touch = !!\\(window\\.matchMedia",
+      "count": 2,
+      "reason": "PENDING DELETE: dead code/file removed by branch preview-launch-t965u-deletes (list: launch-t965u-notes/DELETE-LIST-t965u.md + boundaries-t943u/DELETE-LIST.md); drop this row when Blake approves that list. the two pointer: coarse reads live inside the retired amp6PlaceV1/amp6PlaceV2.",
+      "ask": "t965u (Blake pt965u: finish the cleanup; Blake Dec 9: a new check with documented allowlist rows needs no extra OK)",
+      "deleteBy": "2026-12-16",
+      "status": "allowlisted t965u: dead code, delete list pending Blake"
+    },
+    {
+      "file": "index.html",
+      "pattern": "'ztop'",
+      "count": 1,
+      "reason": "CLASSIC head script, cannot import a module: the t861u phone top-photo picker must run before the main module so the phone fetches only the 1024 px photo; t857u a3 checks it equals PHONE_TIER by running both. Permanent; yearly review.",
+      "ask": "t965u (Blake pt965u: finish the cleanup; Blake Dec 9: a new check with documented allowlist rows needs no extra OK)",
+      "deleteBy": "2027-12-01",
+      "status": "allowlisted t965u: permanent, behaviour-tested by t857u a3"
+    },
+    {
+      "file": "index.html",
+      "pattern": "function setupStage",
+      "count": 1,
+      "reason": "PINNED LIVE CODE: needs a behaviour change the ZP line made on its own copy (not a copy of a shared rule that can be pointed at the owner with identical behaviour); moving it tonight would change the guitar's look or feel. index.html setupStage vs shared/stage.js (ZP step 9): stage.js moves the options into Q and adds post/deps parameters; adopting it is the stage batch (own Claude batch + 393 px diff).",
+      "ask": "t965u (Blake pt965u: finish the cleanup; Blake Dec 9: a new check with documented allowlist rows needs no extra OK)",
+      "deleteBy": "2027-03-01",
+      "status": "allowlisted t965u: needs its own batch + Blake feel check"
+    },
+    {
+      "file": "index.html",
+      "pattern": "new THREE\\.TextureLoader",
+      "count": 1,
+      "reason": "PINNED LIVE CODE: needs a behaviour change the ZP line made on its own copy (not a copy of a shared rule that can be pointed at the owner with identical behaviour); moving it tonight would change the guitar's look or feel. the guitar's file table loads through its own loader with the t857u/t861u boot chain (TX[k] returned at once, no wait); ZP's loadSkin awaits and adds a fallback swap; adoption is its own batch.",
+      "ask": "t965u (Blake pt965u: finish the cleanup; Blake Dec 9: a new check with documented allowlist rows needs no extra OK)",
+      "deleteBy": "2027-03-01",
+      "status": "allowlisted t965u: needs its own batch + Blake feel check"
+    },
+    {
+      "file": "index.html",
+      "pattern": "showYaw -= dx",
+      "count": 1,
+      "reason": "PINNED LIVE CODE: needs a behaviour change the ZP line made on its own copy (not a copy of a shared rule that can be pointed at the owner with identical behaviour); moving it tonight would change the guitar's look or feel. guitar show-mode orbit drag; shared/orbit.js uses the ZP t689u 0.6x sensitivity, which would change the feel; Blake feel decision.",
+      "ask": "t965u (Blake pt965u: finish the cleanup; Blake Dec 9: a new check with documented allowlist rows needs no extra OK)",
+      "deleteBy": "2027-03-01",
+      "status": "allowlisted t965u: needs its own batch + Blake feel check"
+    },
+    {
+      "file": "photo-tv/photo-tv.js",
+      "pattern": "computePlacement",
+      "count": 2,
+      "reason": "PENDING DELETE: dead code/file removed by branch preview-launch-t965u-deletes (list: launch-t965u-notes/DELETE-LIST-t965u.md + boundaries-t943u/DELETE-LIST.md); drop this row when Blake approves that list. photo-tv computePlacement (hidden ?panel=0 TV mode only).",
+      "ask": "t965u (Blake pt965u: finish the cleanup; Blake Dec 9: a new check with documented allowlist rows needs no extra OK)",
+      "deleteBy": "2026-12-16",
+      "status": "allowlisted t965u: dead code, delete list pending Blake"
+    },
+    {
+      "file": "photo-tv/photo-tv.js",
+      "pattern": "fonts\\.check\\(",
+      "count": 1,
+      "reason": "fonts.check() lies on iOS (it can be true while the face is unloaded); replacing it with shared/assets.js loadFont changes iOS behaviour, which needs Blake. Kept as is.",
+      "ask": "t965u (Blake pt965u: finish the cleanup; Blake Dec 9: a new check with documented allowlist rows needs no extra OK)",
+      "deleteBy": "2027-01-15",
+      "status": "allowlisted t965u: iOS behaviour, Blake's call"
+    },
+    {
+      "file": "widgets.js",
+      "pattern": "photosWidget",
+      "count": 1,
+      "reason": "PENDING DELETE: dead code/file removed by branch preview-launch-t965u-deletes (list: launch-t965u-notes/DELETE-LIST-t965u.md + boundaries-t943u/DELETE-LIST.md); drop this row when Blake approves that list. widgets.js photosWidget() (never called).",
+      "ask": "t965u (Blake pt965u: finish the cleanup; Blake Dec 9: a new check with documented allowlist rows needs no extra OK)",
+      "deleteBy": "2026-12-16",
+      "status": "allowlisted t965u: dead code, delete list pending Blake"
+    },
+    {
+      "file": "zuniga3d.js",
+      "pattern": "new THREE\\.",
+      "count": 5,
+      "reason": "PENDING DELETE: dead code/file removed by branch preview-launch-t965u-deletes (list: launch-t965u-notes/DELETE-LIST-t965u.md + boundaries-t943u/DELETE-LIST.md); drop this row when Blake approves that list. retired file zuniga3d.js (nothing loads it).",
+      "ask": "t965u (Blake pt965u: finish the cleanup; Blake Dec 9: a new check with documented allowlist rows needs no extra OK)",
+      "deleteBy": "2026-12-16",
+      "status": "allowlisted t965u: dead code, delete list pending Blake"
+    },
+    {
+      "file": "zuniga3d.js",
+      "pattern": "retired path",
+      "count": 1,
+      "reason": "PENDING DELETE: dead code/file removed by branch preview-launch-t965u-deletes (list: launch-t965u-notes/DELETE-LIST-t965u.md + boundaries-t943u/DELETE-LIST.md); drop this row when Blake approves that list. retired file zuniga3d.js.",
+      "ask": "t965u (Blake pt965u: finish the cleanup; Blake Dec 9: a new check with documented allowlist rows needs no extra OK)",
+      "deleteBy": "2026-12-16",
+      "status": "allowlisted t965u: dead code, delete list pending Blake"
+    },
+    {
+      "file": "photos.js",
+      "pattern": "retired path",
+      "count": 1,
+      "reason": "PENDING DELETE: dead code/file removed by branch preview-launch-t965u-deletes (list: launch-t965u-notes/DELETE-LIST-t965u.md + boundaries-t943u/DELETE-LIST.md); drop this row when Blake approves that list. retired file photos.js.",
+      "ask": "t965u (Blake pt965u: finish the cleanup; Blake Dec 9: a new check with documented allowlist rows needs no extra OK)",
+      "deleteBy": "2026-12-16",
+      "status": "allowlisted t965u: dead code, delete list pending Blake"
+    },
+    {
+      "file": "photos.js",
+      "pattern": "__photosOrder",
+      "count": 1,
+      "reason": "PENDING DELETE: dead code/file removed by branch preview-launch-t965u-deletes (list: launch-t965u-notes/DELETE-LIST-t965u.md + boundaries-t943u/DELETE-LIST.md); drop this row when Blake approves that list. photos.js sets window.__photosOrder (file retired).",
+      "ask": "t965u (Blake pt965u: finish the cleanup; Blake Dec 9: a new check with documented allowlist rows needs no extra OK)",
+      "deleteBy": "2026-12-16",
+      "status": "allowlisted t965u: dead code, delete list pending Blake"
+    },
+    {
+      "file": "photos/photos.json",
+      "pattern": "retired path",
+      "count": 1,
+      "reason": "PENDING DELETE: dead code/file removed by branch preview-launch-t965u-deletes (list: launch-t965u-notes/DELETE-LIST-t965u.md + boundaries-t943u/DELETE-LIST.md); drop this row when Blake approves that list. retired data file.",
+      "ask": "t965u (Blake pt965u: finish the cleanup; Blake Dec 9: a new check with documented allowlist rows needs no extra OK)",
+      "deleteBy": "2026-12-16",
+      "status": "allowlisted t965u: dead code, delete list pending Blake"
+    },
+    {
+      "file": "photo-tv/speed-layout.js",
+      "pattern": "retired path",
+      "count": 1,
+      "reason": "PENDING DELETE: dead code/file removed by branch preview-launch-t965u-deletes (list: launch-t965u-notes/DELETE-LIST-t965u.md + boundaries-t943u/DELETE-LIST.md); drop this row when Blake approves that list. retired file (only the hidden ?panel=0 mode imports it).",
+      "ask": "t965u (Blake pt965u: finish the cleanup; Blake Dec 9: a new check with documented allowlist rows needs no extra OK)",
+      "deleteBy": "2026-12-16",
+      "status": "allowlisted t965u: dead code, delete list pending Blake"
+    },
+    {
+      "file": "photo-tv/speed-layout.js",
+      "pattern": "__speedLayout",
+      "count": 1,
+      "reason": "PENDING DELETE: dead code/file removed by branch preview-launch-t965u-deletes (list: launch-t965u-notes/DELETE-LIST-t965u.md + boundaries-t943u/DELETE-LIST.md); drop this row when Blake approves that list. speed-layout.js sets window.__speedLayout (file retired).",
+      "ask": "t965u (Blake pt965u: finish the cleanup; Blake Dec 9: a new check with documented allowlist rows needs no extra OK)",
+      "deleteBy": "2026-12-16",
+      "status": "allowlisted t965u: dead code, delete list pending Blake"
+    },
+    {
+      "file": "amp10/",
+      "pattern": "retired path",
+      "count": 1,
+      "reason": "PENDING DELETE: dead code/file removed by branch preview-launch-t965u-deletes (list: launch-t965u-notes/DELETE-LIST-t965u.md + boundaries-t943u/DELETE-LIST.md); drop this row when Blake approves that list. amp10/ (old amp page, 33 files).",
+      "ask": "t965u (Blake pt965u: finish the cleanup; Blake Dec 9: a new check with documented allowlist rows needs no extra OK)",
+      "deleteBy": "2026-12-16",
+      "status": "allowlisted t965u: dead code, delete list pending Blake"
+    },
+    {
+      "file": "amp13/assets/fonts/zuniga-mission-v3.typeface.json",
+      "pattern": "retired path",
+      "count": 1,
+      "reason": "PENDING DELETE: dead code/file removed by branch preview-launch-t965u-deletes (list: launch-t965u-notes/DELETE-LIST-t965u.md + boundaries-t943u/DELETE-LIST.md); drop this row when Blake approves that list. unused duplicate typeface json.",
+      "ask": "t965u (Blake pt965u: finish the cleanup; Blake Dec 9: a new check with documented allowlist rows needs no extra OK)",
+      "deleteBy": "2026-12-16",
+      "status": "allowlisted t965u: dead code, delete list pending Blake"
+    },
+    {
+      "file": "vendor/three/build/three.module.min.js",
+      "pattern": "__THREE__",
+      "count": 2,
+      "reason": "three.js writes its own version marker window.__THREE__ inside the vendored library (t857u self-hosted copy); not site code. Permanent; yearly review.",
+      "ask": "t965u (Blake pt965u: finish the cleanup; Blake Dec 9: a new check with documented allowlist rows needs no extra OK)",
+      "deleteBy": "2027-12-01",
+      "status": "allowlisted t965u: vendored third-party"
+    },
+    {
+      "file": "models/guitar.skin.js",
+      "pattern": "manifest missing \\(MODELS id guitar\\)",
+      "count": 1,
+      "reason": "ZP-LINE GAP: the ZP line (39fcbcb) owns this file; this line has no copy of it. The row disappears when the two lines merge (shared/models.js is the ZP line's file, byte-for-byte). the guitar's file table is still inline in index.html (pinned; see the TextureLoader row).",
+      "ask": "t965u (Blake pt965u: finish the cleanup; Blake Dec 9: a new check with documented allowlist rows needs no extra OK)",
+      "deleteBy": "2027-01-15",
+      "status": "allowlisted t965u: line merge"
+    },
+    {
+      "file": "zuniga-philosophy/zp-landing.js",
+      "pattern": "owner missing \\(MODELS id notebook\\)",
+      "count": 1,
+      "reason": "ZP-LINE GAP: the ZP line (39fcbcb) owns this file; this line has no copy of it. The row disappears when the two lines merge (shared/models.js is the ZP line's file, byte-for-byte). ZP site file; served from the ZP deploy, not the main site.",
+      "ask": "t965u (Blake pt965u: finish the cleanup; Blake Dec 9: a new check with documented allowlist rows needs no extra OK)",
+      "deleteBy": "2027-01-15",
+      "status": "allowlisted t965u: line merge"
+    },
+    {
+      "file": "zuniga-philosophy/notebook.skin.js",
+      "pattern": "manifest missing \\(MODELS id notebook\\)",
+      "count": 1,
+      "reason": "ZP-LINE GAP: the ZP line (39fcbcb) owns this file; this line has no copy of it. The row disappears when the two lines merge (shared/models.js is the ZP line's file, byte-for-byte). ZP site file.",
+      "ask": "t965u (Blake pt965u: finish the cleanup; Blake Dec 9: a new check with documented allowlist rows needs no extra OK)",
+      "deleteBy": "2027-01-15",
+      "status": "allowlisted t965u: line merge"
+    },
+    {
+      "file": "shared/gold-title.js",
+      "pattern": "owner missing \\(MODELS id gold-title\\)",
+      "count": 1,
+      "reason": "ZP-LINE GAP: the ZP line (39fcbcb) owns this file; this line has no copy of it. The row disappears when the two lines merge (shared/models.js is the ZP line's file, byte-for-byte). ZP title module (ZP deploy).",
+      "ask": "t965u (Blake pt965u: finish the cleanup; Blake Dec 9: a new check with documented allowlist rows needs no extra OK)",
+      "deleteBy": "2027-01-15",
+      "status": "allowlisted t965u: line merge"
+    },
+    {
+      "file": "shared/gold-title.skin.js",
+      "pattern": "manifest missing \\(MODELS id gold-title\\)",
+      "count": 1,
+      "reason": "ZP-LINE GAP: the ZP line (39fcbcb) owns this file; this line has no copy of it. The row disappears when the two lines merge (shared/models.js is the ZP line's file, byte-for-byte). ZP title module (ZP deploy).",
+      "ask": "t965u (Blake pt965u: finish the cleanup; Blake Dec 9: a new check with documented allowlist rows needs no extra OK)",
+      "deleteBy": "2027-01-15",
+      "status": "allowlisted t965u: line merge"
     }
   ]
 }
