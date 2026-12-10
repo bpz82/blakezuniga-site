@@ -57,7 +57,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 // - Allowlist schema: integer count >= 1, a pattern that is not empty / `.*`-shaped / broader than its count, and that matches a real hit.
 // - An overdue deleteBy is only `WARN overdue deleteBy` (no exit-code change); T640U_NOW=YYYY-MM-DD overrides today (test hook).
 // LIVE TIP: the one place to update when a new ZP tip goes live.
-export const LIVE_TIP = 'bbdf520';
+export const LIVE_TIP = 'a1bc29b';
 const LIST_FILES = ['checks/t640u-allowlist.json', 'checks/t640u-window-globals.json', 'checks/t640u-boundary-baseline.json'];
 const SHA_FILE = 'checks/t640u-boundary-lists.sha256';
 
