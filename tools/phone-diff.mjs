@@ -20,7 +20,7 @@ import os from 'node:os';
 import path from 'node:path';
 import http from 'node:http';
 import { fileURLToPath } from 'node:url';
-import { loadPlaywright, browserCandidates } from './zp-pw-launch.mjs';   // the one Playwright loader (no second copy)
+import { loadPlaywright, browserCandidates } from './pw-launch.mjs';   // the one Playwright loader (no second copy)
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ARGS = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox', '--disable-dev-shm-usage'];

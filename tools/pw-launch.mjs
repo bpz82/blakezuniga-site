@@ -1,4 +1,4 @@
-// tools/zp-pw-launch.mjs (WB-38, dev tools only, not deployed): THE one Playwright loader and Chrome launch for the WB-38 browser tools
+// tools/pw-launch.mjs (t963u, MAIN line copy of tools/zp-pw-launch.mjs: the name has no "zp" because t468u forbids ZP-named files on this line): the one Playwright loader + Chrome launch for dev tools
 // (tools/zp-pay-browser-pass.mjs and tools/zp-stripe-e2e.mjs). Software GL (swiftshader), the same args as checks/t640u-zp-adopts-shared.mjs.
 import fs from 'node:fs';
 import os from 'node:os';
