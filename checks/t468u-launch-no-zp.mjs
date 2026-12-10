@@ -71,6 +71,7 @@ if (widgets && ZP_HOME) {
   t('ZP tile href is ZP_HOME.landingUrl', typeof z.href === 'string' && z.href === ZP_HOME.landingUrl, `href ${z.href}, want ${ZP_HOME.landingUrl}`);
   t('ZP tile opens in the same tab (sameTab true)', z.sameTab === true, `sameTab ${z.sameTab}`);
   t('ZP tile icon is the one allowed file zuniga-philosophy/icon.svg and it exists', z.iconSrc === 'zuniga-philosophy/icon.svg' && fs.existsSync(path.join(root, 'zuniga-philosophy/icon.svg')), `iconSrc ${z.iconSrc}`);
+  t("ZP tile title is 'Zuniga Philosophy' (the visitor-facing label)", z.title === 'Zuniga Philosophy', `title ${z.title}`);
   const others = widgets.filter((w) => w.id !== 'zuniga-philosophy' && (zpText.test(defText(w)) || (w.href && String(w.href).startsWith(ZP_HOME.origin))));
   t('no other widget mentions ZP (id, title, href, icon, mount code)', others.length === 0, others.map((w) => w.id).join(', '));
 }
@@ -80,10 +81,13 @@ if (ACTIVE && RETIRED) {
   t('widget-ids: no ZP id in RETIRED', !RETIRED.some((id) => /zuniga-philosophy|zp/i.test(id)), RETIRED.join(', '));
 }
 // the rest of each file: cut out the tile function, its import and its list entry (structurally), the remainder must hold no ZP text
+// round 2: only the exact allowed tokens are removed (the import STATEMENT, the list ENTRY, the tile's own id and icon property);
+// the tile function body, the rest of the import/entry lines and every comment stay in the scanned text, so an added hook there fails.
 const cutTile = (src) => src
-  .replace(/^import \{ ZP_HOME \}[^\n]*\n/m, '')
-  .replace(/function zunigaPhilosophyWidget\(\) \{[\s\S]*?\n\}\n/, '')
-  .replace(/^[ \t]*zunigaPhilosophyWidget\(\),[^\n]*\n/m, '');
+  .replace(/^import \{ ZP_HOME \} from '\.\/shared\/zp-home\.js';/m, '')
+  .replace(/^([ \t]*)zunigaPhilosophyWidget\(\),/m, '$1')
+  .replace(/(function zunigaPhilosophyWidget\(\) \{[\s\S]*?)\n[ \t]*id: 'zuniga-philosophy',/, '$1')
+  .replace(/(function zunigaPhilosophyWidget\(\) \{[\s\S]*?)\n[ \t]*iconSrc: 'zuniga-philosophy\/icon\.svg',/, '$1');
 const cutId = (src) => src.replace(/'zuniga-philosophy',\s*/, '');
 const hookRe = /zp-hook\.js|\bzuniga-philosophy\b|\?zp=1|get\(\s*['"]zp['"]\s*\)/;
 const scanList = [

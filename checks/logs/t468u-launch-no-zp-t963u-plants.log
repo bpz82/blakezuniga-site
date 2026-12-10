@@ -11,3 +11,19 @@ plant-10: OLD FAIL [FAIL widgets.js has no ZP hook — matched zuniga-philosophy
 
 legend: 1 widgets.js list: second zunigaPhilosophyWidget() entry | 2 widgets.js tile href -> https://example.com/ | 3 widgets.js tile sameTab false | 4 widget-ids.js ACTIVE adds 'zp-extra' | 5 widgets.js adds '?zp=1' | 6 harness.js adds zp-hook.js text | 7 widgets.js adds a second tile id zp2 on the zp host | 8 widgets.js tile iconSrc -> icon2.svg (missing) | 9 HARMLESS comment text on the tile comment | 10 HARMLESS whitespace in 'sameTab:   true'
 behavior plants 1-8: NEW FAIL all 8. Harmless 9,10: OLD FAIL (frozen T845U hunk text no longer matches), NEW PASS. OLD = git HEAD version run from plant dir as checks/t468u-launch-no-zp-OLD.mjs (imports t845u-allowed-diff.mjs).
+
+=== ROUND 2 (R1/PREV = the version in HEAD before round 2: for t468u the round-1 conversion; for t473u the launch original, because the round-1 t473u conversion was dropped by the rebase; NEW = round-2 file) ===
+plant-1: R1/PREV PASS  ||  NEW FAIL(exit 1) [FAIL widgets.js has no ZP hook — matched get('zp') | FAIL t468u-launch-no-zp]
+   (widgets.js: hook get(zp) appended to the ZP_HOME import line)
+plant-2: R1/PREV PASS  ||  NEW FAIL(exit 1) [FAIL widgets.js has no ZP hook — matched get('zp') | FAIL t468u-launch-no-zp]
+   (widgets.js: hook get(zp) inside the ZP tile mount code)
+plant-3: R1/PREV PASS  ||  NEW FAIL(exit 1) [FAIL ZP tile title is 'Zuniga Philosophy' (the visitor-facing label) — title Philosophy | FAIL t468u-launch-no-zp]
+   (widgets.js: ZP tile title changed)
+plant-4: R1/PREV PASS  ||  NEW FAIL(exit 1) [FAIL widgets.js has no ZP hook — matched ?zp=1 | FAIL t468u-launch-no-zp]
+   (widgets.js: hook text on the list-entry line)
+plant-5: R1/PREV FAIL(exit 1) [FAIL widgets.js has no ZP hook — matched zp-hook.js | FAIL t468u-launch-no-zp]  ||  NEW FAIL(exit 1) [FAIL widgets.js has no ZP hook — matched zp-hook.js | FAIL t468u-launch-no-zp]
+   (widgets.js: extra ZP tile property naming zp-hook.js)
+plant-6: R1/PREV FAIL(exit 1) [FAIL widgets.js has no ZP hook — matched ?zp=1 | FAIL t468u-launch-no-zp]  ||  NEW FAIL(exit 1) [FAIL widgets.js has no ZP hook — matched ?zp=1 | FAIL t468u-launch-no-zp]
+   (widgets.js: HARMLESS-looking? hook text in the tile comment (a real ?zp=1 mention))
+plant-7: R1/PREV PASS  ||  NEW PASS
+   (widgets.js: HARMLESS comment reword)
