@@ -200,8 +200,6 @@ void main(){
 const STAND = true;    // P3 (Blake 7:54, grounded hero TV): pedestal + legs restored, the TV stands on the floor plane (the 6:10 floating variant stays behind this switch)
 const BOXY = true;   // Blake 8:38: boxy cabinet whose front face mirrors the amp's face (no pedestal / legs / pill head)
 const CAB = { w: 1.0, h: 0.86, d: 0.46, fz: 0.10, scrW: 0.84, neonY: 0.125 };
-const TV_B = 0;    // lowest local y of the floating TV (the bottom of the neon plate); TV_H = the tube tops
-const TV_H = 1.13, TV_BOX = { x: 0.54, z0: -0.34, z1: 0.14 };
 const PY = 0.10;          // pedestal group offset (its local y = 0 is the lowest edge of the boomerang)
 const HEAD_Y = 0.74;      // head centre
 const NECK_Y = 0.46;
@@ -488,12 +486,8 @@ function buildTV(tex) {
   return { root, fade, meshes, screen, screenU, filM, glowM, sprites, signBoard: haloMesh, neonMesh: coreMesh, neonGlow: glowMesh, ped };
 }
 
-/* ---------- placement (photo-tv B5b, Blake t320u/t325u): a floor spot LEFT of both the amp and the guitar, the tv turned in toward
-   them (three-quarter view), as big as fits: the whole tv (world Box3, tubes to feet) on screen and clear (>= 6 css px) of the amp,
-   the guitar, the ZUNIGA / Folk Blues meshes and the apps row, now and for the next ~30 s of the slow home orbit (the tv is static in
-   the world; the camera drifts 0.032 rad/s). A small search sliced over frames (each slice < ~3 ms CPU). ---------- */
-const PTV_GAP = 10;   // the check needs >= 6 css px; the extra leaves room for the camera drifting during the load-in
-const tickFrame = () => new Promise(r => requestAnimationFrame(() => r()));
+/* ---------- screen-rect helpers (photo-tv B5b): the floor-spot search was removed in t943u B6; the hidden ?panel=0 TV mode parks the tv off-scene.
+   These helpers still serve tvRect() / obstacles() below. ---------- */
 function worldBoxRect(box, cam, mw, OX, OY, CW, CH, out) {   // screen aabb of a Box3's 8 corners (null if any corner is behind the camera)
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; const v = new THREE.Vector3();
   for (const x of [box.min.x, box.max.x]) for (const y of [box.min.y, box.max.y]) for (const z of [box.min.z, box.max.z]) {
@@ -508,7 +502,6 @@ function ampRoot(o) {   // the cabinet only (not the soft floor shadow plane) wh
   let tgt = o; try { o.traverse(c => { if (c.name === 'amp-cabinet' && tgt === o) tgt = c; }); } catch (_) { }
   return tgt;
 }
-function ampFloorY(o) { try { return new THREE.Box3().setFromObject(o).min.y; } catch (_) { return 0; } }
 // world-space corners of every visible mesh's own bounding box under `obj` (a tighter hull than the Box3 of the rotated boxes)
 function hullPoints(obj) {
   const out = [], v = new THREE.Vector3(); obj.updateMatrixWorld(true);
@@ -530,172 +523,6 @@ function ptsRect(pts, cam, mw, OX, OY, CW, CH, out) {   // screen aabb of flat x
     if (px < x0) x0 = px; if (px > x1) x1 = px; if (py < y0) y0 = py; if (py > y1) y1 = py;
   }
   out[0] = x0; out[1] = y0; out[2] = x1; out[3] = y1; return out;
-}
-async function computePlacement(scene, camera, ampMissing, S) {
-  const dbg = window.__dbg, V = THREE.Vector3;
-  const el = dbg.renderer.domElement, cr = el.getBoundingClientRect();
-  const CW = cr.width || innerWidth, CH = cr.height || innerHeight, OX = cr.left || 0, OY = cr.top || 0;
-  let cpu = 0, tS = performance.now();
-  const slice = async () => { const t = performance.now(); if (t - tS > 3) { cpu += t - tS; await tickFrame(); tS = performance.now(); } };
-  let bc = new V(0, 0, 0), L = 100, floorY = 0, gBox = null;
-  try {
-    dbg.G.updateMatrixWorld(true);
-    gBox = new THREE.Box3().setFromObject(dbg.G); gBox.getCenter(bc); const s = gBox.getSize(new V()); L = Math.max(s.x, s.z, 1); floorY = gBox.min.y;
-  } catch (_) { }
-  const gws = [];
-  try {
-    const fp = dbg.GT && dbg.GT.footprint; const pts = fp ? [].concat(...fp) : [];
-    const st = Math.max(1, Math.ceil(pts.length / 70));
-    for (let i = 0; i < pts.length; i += st) { const w = dbg.G.localToWorld(new V(pts[i][0], 0.4, pts[i][1])); gws.push(w.x, w.z); }
-  } catch (_) { }
-  try { const fl = scene.children.find(c => c.isMesh && c.geometry && c.geometry.type === 'CircleGeometry'); if (fl) floorY = fl.position.y; } catch (_) { }
-  let H = L * 0.42, aBox = null, aPts = null, gPts = null;
-  try { gPts = hullPoints(dbg.G); } catch (_) { }
-  try {
-    const o = !ampMissing && window.__ampHandle && window.__ampHandle.object3d;
-    if (o) { o.updateMatrixWorld(true); const rt = ampRoot(o), b = new THREE.Box3().setFromObject(rt), sz = b.getSize(new V());
-      if (isFinite(sz.y) && sz.y > 1) { H = sz.y; aBox = b; floorY = Math.min(b.min.y, ampFloorY(o)); aPts = hullPoints(rt); } }
-  } catch (_) { }
-  // camera orbit: centre = the camera ray at the guitar's height; later poses are the same camera turned about it
-  const pos0 = camera.position.clone(), dir = camera.getWorldDirection(new V());
-  let tx = pos0.x + dir.x * 100, tz = pos0.z + dir.z * 100;
-  if (Math.abs(dir.y) > 1e-3) { const t = (bc.y - pos0.y) / dir.y; if (t > 0) { tx = pos0.x + dir.x * t; tz = pos0.z + dir.z * t; } }
-  const ty = Math.abs(dir.y) > 1e-3 && (bc.y - pos0.y) / dir.y > 0 ? bc.y : pos0.y + dir.y * 100;
-  const homeOk = document.body.dataset.mode === 'show' || document.body.dataset.mode === 'amp';
-  // now (+ the ~1.5 s it takes to fade in / power on) up to ~36 s later (1.15 rad)
-  let OFFS = homeOk ? [0.03, 0.12, 0.3, 0.55, 0.8, 1.1] : [0];
-  { const np = +new URLSearchParams(location.search).get('tvPoses'); if (np >= 1) OFFS = OFFS.slice(0, np); }   // debug: first N poses only
-  const cam2 = camera.clone(), tmp = new V();
-  const tiles = []; try { for (const e of document.querySelectorAll('.zg-tile, #zg-explore')) { const r = e.getBoundingClientRect(); if (r.width > 0) tiles.push([r.left, r.top, r.right, r.bottom]); } } catch (_) { }
-  let tw = L * 0.16 * 4.6, th = L * 0.16 * 1.05, td = L * 0.16 * 0.3;   // ZUNIGA title rest box (zuniga3d restOf model)
-  try { const tm = scene.children.find(c => c.isMesh && c.geometry && c.geometry.type === 'TextGeometry'); if (tm) { tm.geometry.computeBoundingBox(); const b = tm.geometry.boundingBox; tw = b.max.x - b.min.x; th = b.max.y - b.min.y; td = b.max.z - b.min.z; } } catch (_) { }
-  const c8 = new Float64Array(24);
-  const rectOf8 = (mw, out) => {   // screen aabb of the 8 world points in c8
-    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
-    for (let k = 0; k < 24; k += 3) { tmp.set(c8[k], c8[k + 1], c8[k + 2]).applyMatrix4(mw); if (tmp.z > -cam2.near * 1.5) return null; tmp.applyMatrix4(cam2.projectionMatrix); const px = OX + (tmp.x * 0.5 + 0.5) * CW, py = OY + (-tmp.y * 0.5 + 0.5) * CH; if (px < x0) x0 = px; if (px > x1) x1 = px; if (py < y0) y0 = py; if (py > y1) y1 = py; }
-    out[0] = x0; out[1] = y0; out[2] = x1; out[3] = y1; return out;
-  };
-  const samples = [], realTitle = [];   // M4: the real title rect(s) at the start camera are a HARD obstacle at every orbit pose (the title is a camera-facing billboard, its screen rect barely moves)
-  for (const d of OFFS) {
-    const ox = pos0.x - tx, oz = pos0.z - tz, c = Math.cos(d), s = Math.sin(d);
-    cam2.position.set(tx + ox * c + oz * s, pos0.y, tz - ox * s + oz * c); cam2.lookAt(tx, ty, tz); cam2.updateMatrixWorld(true);
-    const mw = cam2.matrixWorldInverse.clone(), o = { hard: d <= 0.13, mwi: mw, cam: cam2.position.clone(), obs: tiles.slice(), amp: null, gu: null };
-    if (aPts) { const r = ptsRect(aPts, cam2, mw, OX, OY, CW, CH, [0, 0, 0, 0]); if (r) o.amp = r; }
-    if (gPts) { const r = ptsRect(gPts, cam2, mw, OX, OY, CW, CH, [0, 0, 0, 0]); if (r) o.gu = r; }
-    { // title model rect (it rests 0.2 D beyond the guitar, 0.17 D above, facing the camera)
-      const p1 = o.cam; let dx = bc.x - p1.x, dz = bc.z - p1.z; const len = Math.hypot(dx, dz) || 1; dx /= len; dz /= len;
-      const D = Math.max(L * 0.5, Math.hypot(p1.x - bc.x, p1.y - bc.y, p1.z - bc.z)), sc = Math.min(1.2, Math.max(0.55, D / (L * 2.3)));
-      const tcx = bc.x + dx * D * 0.2, tcy = bc.y + D * 0.17, tcz = bc.z + dz * D * 0.2, a = Math.atan2(p1.x - tcx, p1.z - tcz);
-      const hx = tw * sc / 2 * 1.02, hy = th * sc / 2 + L * 0.012 + hx * 0.02, hz = td * sc / 2, ca = Math.cos(a), sa = Math.sin(a); let i = 0;
-      for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) { c8[i++] = tcx + ca * sx * hx + sa * sz * hz; c8[i++] = tcy + sy * hy; c8[i++] = tcz - sa * sx * hx + ca * sz * hz; }
-      const r = rectOf8(mw, [0, 0, 0, 0]); if (r) o.mt = r;   // M4: model rect only used when the real title meshes are not found
-    }
-    if (d < 0.1) { // the real title meshes (ZUNIGA, Folk Blues) as on screen now (current camera only)
-      try {
-        for (const tm of scene.children) {
-          if (!(tm.isMesh && tm.geometry && tm.geometry.type === 'TextGeometry' && tm.visible)) continue;
-          tm.geometry.computeBoundingBox(); tm.updateWorldMatrix(true, false);
-          const b = tm.geometry.boundingBox; let i = 0;
-          for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) { tmp.set(x, y, z).applyMatrix4(tm.matrixWorld); c8[i++] = tmp.x; c8[i++] = tmp.y; c8[i++] = tmp.z; }
-          const r = rectOf8(mw, [0, 0, 0, 0]); if (r) { o.obs.push(r); realTitle.push(r); }
-        }
-      } catch (_) { }
-    }
-    samples.push(o);
-  }
-  for (const sm of samples) { sm.title = realTitle.length ? realTitle : null; if (sm.title) for (const r of sm.title) { if (!sm.obs.includes(r)) sm.obs.push(r); } else if (sm.mt) sm.obs.push(sm.mt); }
-  await slice();
-  // targets for the screen's on-screen size (t325u): >= 35 % of the width on phones, >= 22 % (and >= 160 px tall) on desktop; 8 % headroom
-  const portrait = CW < CH * 0.9, tgtW = (portrait ? 0.35 : 0.22) * CW * 1.08, tgtH = portrait ? 0 : 160 * 1.08;
-  // candidates: a floor grid in the start camera's frame (u right, w away), the tv turned in 22 / 28 / 34 deg
-  const s0 = samples[0];
-  let fx = bc.x - s0.cam.x, fz = bc.z - s0.cam.z; const fl = Math.hypot(fx, fz) || 1; fx /= fl; fz /= fl;
-  const rx = -fz, rz = fx;
-  const q = new Float64Array(24), qb = new Float64Array(12), qk = new Float64Array(12), SC4 = [[-SCR_W / 2, -SCR_H / 2], [SCR_W / 2, -SCR_H / 2], [SCR_W / 2, SCR_H / 2], [-SCR_W / 2, SCR_H / 2]];
-  const FS = [3.0, 2.7, 2.4, 2.15, 1.9, 1.7, 1.5, 1.3, 1.15, 1.0, 0.85, 0.7];   // tv height as a multiple of the amp's height
-  const M = 3;
-  const SG = [[-0.40, 0.30], [0.40, 0.30], [0.40, 0.40], [-0.40, 0.40]];   // the neon sign's quad on the pedestal front (local x, y)
-  const evalCand = (x, z, yaw, sc, yb) => {   // yb = world y of the TV's lowest point (the neon plate); the TV floats   // -> { v: hard violations (0 = ok), soft: box overlap share, m: size margin (1 = target) }
-    const cy = Math.cos(yaw), sy = Math.sin(yaw);
-    let wx0 = 1e9, wx1 = -1e9, wz0 = 1e9, wz1 = -1e9;
-    for (const lx of [-0.55, 0.55]) for (const lz of [-0.35, 0.15]) { const X = x + (lx * cy + lz * sy) * sc, Z = z + (-lx * sy + lz * cy) * sc; wx0 = Math.min(wx0, X); wx1 = Math.max(wx1, X); wz0 = Math.min(wz0, Z); wz1 = Math.max(wz1, Z); }
-    let i = 0; for (const X of [wx0, wx1]) for (const Y of [yb, yb + (TV_H - TV_B) * sc]) for (const Z of [wz0, wz1]) { q[i++] = X; q[i++] = Y; q[i++] = Z; }
-    for (let k = 0; k < 4; k++) { const lx = SC4[k][0], ly = SC4[k][1]; qb[k * 3] = x + (lx * cy + 0.13 * sy) * sc; qb[k * 3 + 1] = yb + (HEAD_Y + ly - TV_B) * sc; qb[k * 3 + 2] = z + (-lx * sy + 0.13 * cy) * sc; }
-    for (let k = 0; k < 4; k++) { const lx = SG[k][0], ly = SG[k][1]; qk[k * 3] = x + (lx * cy + 0.135 * sy) * sc; qk[k * 3 + 1] = yb + (PY + ly - TV_B) * sc; qk[k * 3 + 2] = z + (-lx * sy + 0.135 * cy) * sc; }
-    let v = 0, soft = 0, m = 9, late = 0, nh = 0;
-    for (const sm of samples) {
-      let pv = 0, ps = 0; const hard = sm.hard; if (hard) nh++;
-      const mw = sm.mwi;
-      let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, bad = false;
-      for (let k = 0; k < 24; k += 3) { tmp.set(q[k], q[k + 1], q[k + 2]).applyMatrix4(mw); if (tmp.z > -cam2.near * 1.5) { bad = true; break; } tmp.applyMatrix4(cam2.projectionMatrix); const px = OX + (tmp.x * 0.5 + 0.5) * CW, py = OY + (-tmp.y * 0.5 + 0.5) * CH; if (px < x0) x0 = px; if (px > x1) x1 = px; if (py < y0) y0 = py; if (py > y1) y1 = py; }
-      if (bad) { if (hard) v += 5; else late += 5; continue; }
-      const area = Math.max(1, (x1 - x0) * (y1 - y0));
-      const inW = Math.max(0, Math.min(x1, OX + CW - M) - Math.max(x0, OX + M)) * Math.max(0, Math.min(y1, OY + CH - M) - Math.max(y0, OY + M));
-      pv += (area - inW) / area * 2;
-      // the whole box vs the obstacles (soft: a tv partly behind the amp / guitar is natural; the picture + sign must stay clear)
-      let ov = 0;
-      const chk = (o, gap) => { if (!o) return 0; const ox = Math.min(x1, o[2] + gap) - Math.max(x0, o[0] - gap), oy = Math.min(y1, o[3] + gap) - Math.max(y0, o[1] - gap); return ox > 0 && oy > 0 ? ox * oy : 0; };
-      ov += chk(sm.amp, PTV_GAP) + chk(sm.gu, PTV_GAP); for (const o of sm.obs) ov += chk(o, PTV_GAP);
-      ps += ov / area;
-      if (sm.title) { let tov = 0; for (const o of sm.title) tov += chk(o, PTV_GAP); pv += tov / area * 6 + (tov > 0 ? 0.05 : 0); }   // M4: hard clear of the title
-      const cx = (x0 + x1) / 2;   // left of the amp's and the guitar's projected centres
-      // M4: a TV wholly ABOVE the guitar's top edge (phones: the band over the title) may sit up to 0.22 vw right of the guitar's centre (still left of the amp)
-      // P (Blake 7:52): a TV wholly above the guitar, the amp AND the title may sit anywhere across the top (floating in the empty upper space)
-      let above = true; for (const o of [sm.amp, sm.gu]) if (o && y1 >= o[1]) above = false; if (sm.title) for (const o of sm.title) if (y1 >= o[1] - PTV_GAP) above = false;
-      if (!above) for (const o of [sm.amp, sm.gu]) if (o) { const oc = (o[0] + o[2]) / 2 + (o === sm.gu && y1 < o[1] ? 0.22 * CW : 0); if (cx > oc) pv += 0.3 + (cx - oc) / CW; }
-      // the picture + the sign (key rect): hard clear
-      let kx0 = 1e9, kx1 = -1e9, ky0 = 1e9, ky1 = -1e9, sx0 = 1e9, sx1 = -1e9, sy0 = 1e9, sy1 = -1e9;
-      for (let k = 0; k < 12; k += 3) {
-        tmp.set(qb[k], qb[k + 1], qb[k + 2]).applyMatrix4(mw).applyMatrix4(cam2.projectionMatrix); let px = OX + (tmp.x * 0.5 + 0.5) * CW, py = OY + (-tmp.y * 0.5 + 0.5) * CH;
-        sx0 = Math.min(sx0, px); sx1 = Math.max(sx1, px); sy0 = Math.min(sy0, py); sy1 = Math.max(sy1, py);
-        kx0 = Math.min(kx0, px); kx1 = Math.max(kx1, px); ky0 = Math.min(ky0, py); ky1 = Math.max(ky1, py);
-        tmp.set(qk[k], qk[k + 1], qk[k + 2]).applyMatrix4(mw).applyMatrix4(cam2.projectionMatrix); px = OX + (tmp.x * 0.5 + 0.5) * CW; py = OY + (-tmp.y * 0.5 + 0.5) * CH;
-        kx0 = Math.min(kx0, px); kx1 = Math.max(kx1, px); ky0 = Math.min(ky0, py); ky1 = Math.max(ky1, py);
-      }
-      const kr = [kx0, ky0, kx1, ky1], karea = Math.max(1, (kx1 - kx0) * (ky1 - ky0));
-      let kov = 0;
-      const kchk = (o, gap) => { if (!o) return 0; const ox = Math.min(kx1, o[2] + gap) - Math.max(kx0, o[0] - gap), oy = Math.min(ky1, o[3] + gap) - Math.max(ky0, o[1] - gap); return ox > 0 && oy > 0 ? ox * oy : 0; };
-      kov = kchk(sm.amp, PTV_GAP) + kchk(sm.gu, PTV_GAP); for (const o of sm.obs) kov += kchk(o, PTV_GAP);
-      pv += kov / karea * 3;
-      const mm = Math.min((sx1 - sx0) / tgtW, tgtH ? (sy1 - sy0) / tgtH : 9);
-      if (mm < m && hard) m = mm;
-      if (hard) { v += pv; soft += ps; } else late += pv + ps * 0.4;
-    }
-    return { v, soft: soft / Math.max(1, nh), m, late: late / Math.max(1, samples.length - nh) };
-  };
-  let best = null, n = 0;
-  // photo-tv (Blake 6:10 approved): the TV floats; its lowest point is hb x the amp's height above the floor (0 = floor level)
-  const NU = 17, NW = 8, HBS = [0];   // P3: on the floor   // M4: + 3.6, 4.6 (above the title on phones)
-  for (const thd of [24, 34]) for (let iu = 0; iu < NU; iu++) for (let iw = 0; iw < NW; iw++) {
-    const u = -3.9 + iu * 0.24, w = -0.5 + iw * 0.5;   // in units of L (the guitar's size) from the guitar's centre; w > 0 = farther from the camera
-    const x = bc.x + (rx * u + fx * w) * L, z = bc.z + (rz * u + fz * w) * L;
-    // facing the start camera, then turned thd degrees toward the guitar centre
-    const yc = Math.atan2(s0.cam.x - x, s0.cam.z - z);
-    let yt = Math.atan2(bc.x - x, bc.z - z) - yc; yt = Math.atan2(Math.sin(yt), Math.cos(yt));
-    const yaw = yc + Math.sign(yt || 1) * thd * Math.PI / 180;
-    for (const hb of HBS) {
-      if (hb < 0.8) {   // low: keep off the guitar's floor footprint and out of the amp's box
-        let near = false;
-        for (let i = 0; i < gws.length; i += 2) if (Math.hypot(gws[i] - x, gws[i + 1] - z) < L * 0.1) { near = true; break; }
-        if (near) continue;
-      }
-      for (const f of FS) {
-        const sc = f * H / TV_H, wd = 0.55 * sc;
-        if (hb < 0.8 && aBox && x > aBox.min.x - wd && x < aBox.max.x + wd && z > aBox.min.z - wd && z < aBox.max.z + wd) continue;   // not inside the amp
-        n++;
-        const yb = floorY + hb * H, e = evalCand(x, z, yaw, sc, yb);
-        // picture + sign clear everywhere: reach the size target first (m capped a little above 1), then the least box overlap; otherwise the least violation
-        const score = e.v > 0.0005 ? 100 + e.v * 50 + Math.min(e.late, 4) * 0.15 - Math.min(e.m, 2) : -Math.min(e.m, 1.6) + e.soft * 1.5 + Math.min(e.late, 4) * 0.15 + hb * 0.02;
-        if (!best || score < best.score) best = { score, x, z, yb, yaw, sc, f, th: thd, hb, v: e.v, m: e.m, soft: e.soft, late: e.late };
-        if (e.v <= 0.0005 && e.soft < 0.002) break;   // larger scales first: the first fully clear one is the biggest at this spot
-      }
-    }
-    await slice();
-  }
-  cpu += performance.now() - tS;
-  if (!best) best = { score: 1e9, x: bc.x - L * 1.1, z: bc.z - L * 0.4, yb: floorY + 0.5 * H, yaw: 0, sc: 0.8 * H / TV_H, f: 0.8, th: 0, v: 9, m: 0 };
-  S.placeCpuMs = +cpu.toFixed(1);
-  return { T: new V(best.x, (best.yb === undefined ? floorY : best.yb) - TV_B * best.sc, best.z), yaw: best.yaw, sc: best.sc, info: { f: +best.f.toFixed(2), hb: best.hb, th: best.th, v: +best.v.toFixed(4), m: +best.m.toFixed(2), soft: +(best.soft || 0).toFixed(3), late: +(best.late || 0).toFixed(3), n, amp: !!aBox, hard: best.v > 0.0005 } };
 }
 
 /* ---------- mount ---------- */
@@ -846,7 +673,7 @@ export async function mountPhotoTV(opts) {
     vis(); document.addEventListener('zg:mode', vis);
   }
   const tP = performance.now();
-  const pl = PANEL ? { T: new THREE.Vector3(0, -9999, 0), yaw: 0, sc: 1, info: { panel: true } } : await computePlacement(scene, camera, !!opts.ampMissing, S);
+  const pl = PANEL ? { T: new THREE.Vector3(0, -9999, 0), yaw: 0, sc: 1, info: { panel: true } } : { T: new THREE.Vector3(0, -9999, 0), yaw: 0, sc: 1, info: { panel: false, retired: true } };
   S.placeMs = S.placeCpuMs; S.placeWallMs = +(performance.now() - tP).toFixed(1); S.placement = pl.info;
   tv.root.position.copy(pl.T); tv.root.rotation.y = pl.yaw; tv.root.scale.setScalar(pl.sc);
   tv.root.traverse(o => { o.layers.set(1); });
