@@ -1,0 +1,40 @@
+c34db01 : card 340px, cover 310px, title 17.0px, circle 44px, stacked
+390x844 : card 340px, cover 310px, title 17.0px, circle 44px, stacked
+1280x800: card 340px, cover 310px, title 17.0px, circle 44px, stacked
+1024x640: card 340px, cover 310px, title 17.0px, circle 44px, stacked
+PASS 390x844: card width is exactly the c34db01 value (340px) :: 340
+PASS 390x844: cover side is exactly the c34db01 value (310px) :: 310
+PASS 390x844: title font, close button and circle buttons (width and height) are exactly the c34db01 values (17px, 40px, 44px x 44px) :: 17/40/44x44
+PASS 390x844: community sizes are exactly the c34db01 values (field 46, big number 68, body 17, meter 14, scorer 42, avatar column 34) :: [46,68,17,14,42,34]
+PASS 390x844: the card is still a plain block (stacked), not a grid :: block
+PASS 360x640 (phone, tablet portrait, phone landscape): the popup is the c34db01 popup (card min(100%,340px), cover card-30, stacked) :: card 328px, cover 298px, title 17.0px, circle 44px, stacked
+PASS 412x915 (phone, tablet portrait, phone landscape): the popup is the c34db01 popup (card min(100%,340px), cover card-30, stacked) :: card 340px, cover 310px, title 17.0px, circle 44px, stacked
+PASS 768x1024 (phone, tablet portrait, phone landscape): the popup is the c34db01 popup (card min(100%,340px), cover card-30, stacked) :: card 340px, cover 310px, title 17.0px, circle 44px, stacked
+PASS 844x390 (phone, tablet portrait, phone landscape): the popup is the c34db01 popup (card min(100%,340px), cover card-30, stacked) :: card 340px, cover 310px, title 17.0px, circle 44px, stacked
+PASS 896x414 (phone, tablet portrait, phone landscape): the popup is the c34db01 popup (card min(100%,340px), cover card-30, stacked) :: card 340px, cover 310px, title 17.0px, circle 44px, stacked
+FAIL 1280x800: card is at least 1.6x the c34db01 width (>= 544px) :: 340px = 1.00x
+FAIL 1280x800: cover side is at least 1.6x the c34db01 cover (>= 496px) :: 310px = 1.00x
+FAIL 1280x800: the cover and its padding fit in the room under the header (648px) so it is not scrolled out of view, and use at least 90% of it :: 340px of 648px
+PASS 1280x800: the card fits the screen width (inside 16px popup padding)
+FAIL 1280x800: cover beside the details (two columns) and the details column is at least 300px wide :: details -40px
+FAIL 1280x800: title font is at least 1.25x (>= 21.25px) :: 17.0px
+FAIL 1280x800: circle buttons are at least 1.25x (>= 55px), still square :: 44x44
+FAIL 1280x800: the close button and the community controls (field, big number, comment text, meter, scorer, avatar column) are bigger
+FAIL 1024x640: card is at least 1.6x the c34db01 width (>= 544px) :: 340px = 1.00x
+FAIL 1024x640: cover side is at least 1.35x (room-limited) the c34db01 cover (>= 419px) :: 310px = 1.00x
+FAIL 1024x640: the cover and its padding fit in the room under the header (488px) so it is not scrolled out of view, and use at least 90% of it :: 340px of 488px
+PASS 1024x640: the card fits the screen width (inside 16px popup padding)
+FAIL 1024x640: cover beside the details (two columns) and the details column is at least 300px wide :: details -40px
+FAIL 1024x640: title font is at least 1.25x (>= 21.25px) :: 17.0px
+FAIL 1024x640: circle buttons are at least 1.25x (>= 55px), still square :: 44x44
+FAIL 1024x640: the close button and the community controls (field, big number, comment text, meter, scorer, avatar column) are bigger
+FAIL 1280x800 is bigger than 1024x640 (it scales with the viewport)
+FAIL 1920x1080 and 2560x1440: bigger again but capped (cover <= 720px, card <= 100%), still fits the room :: 310 / 310
+PASS a taller header (--vv-top 200px) shrinks the cover so it still fits (1024x640)
+PASS the c34db01 popup rules are still in the CSS unchanged (card 340px, title 17px, circle 44px)
+FAIL the laptop rules are inside ONE @media block with the condition (min-width:900px) and (min-height:520px) in vinyl-vault.js and the community module
+PASS no new window globals and no JS size constants: vinyl-vault.js has no new "window." assignment and no 900 / 520 outside the CSS
+PASS popup card children are the same direct children in the same DOM order as before (cover, close, title, year, [track], actions, spin, [sign-in]), no wrapper element :: vv-cover vv-x vv-t(h3) vv-y vv-track vv-actions vv-btn vv-btn vv-fb
+PASS vv-motion.js is size-agnostic: it reads getBoundingClientRect() of cover / card at call time and holds no pixel size of the popup
+FAIL t938u-vv-laptop-popup (17 failing)
+exit 1
