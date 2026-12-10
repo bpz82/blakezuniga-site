@@ -114,6 +114,23 @@ try {
   const d = R.decideSleeves([], [mk(0, 0.7, 0.5), mk(1, 0.85, 0.84)], cfg);
   t('margin accept: a clear winner at 0.70 is kept, a near-tie at 0.85 is not', d.kept.length === 1 && d.kept[0].i === 0);
 } catch (e) { t('round 3 decision path (fuseText / statusOf / decideSleeves) runs', false, String(e && e.message).slice(0, 120)); }
+// (H) round 3 OCR tie-break through recognize() itself (review must-fix): one sleeve whose cover is a 50/50 blend of albums 4 and 34 (a near-tie), plus a clear album-4 sleeve.
+// Injected OCR is called for the near-tie only; cover text naming the runner-up reorders the suggestions; with tConfident raised the near-tie is reported unknown + type-it.
+{
+  const tween = (a, b, w) => a.map((c, i) => c.map((x, ch) => w * x + (1 - w) * b[i][ch]));
+  const scene = F.drawScene(640, 480, [{ x: 40, y: 60, size: 170, pat: tween(pats[4], pats[34], 0.5) }, { x: 400, y: 250, size: 170, pat: pats[4] }], 7);
+  const q = (x, y) => ({ quad: [[x, y], [x + 170, y], [x + 170, y + 170], [x, y + 170]], score: 0.9, look: 0.9 });
+  const run = async (text, cfg = {}) => { let calls = 0; const ocr = text === null ? null : async () => { calls++; return text; };
+    const out = await R.createRecognizer({ embedder: F.fakeEmbedder(), index, finder: () => [q(40, 60), q(400, 250)], ocr, config: cfg }).recognize(scene);
+    const tie = out.sleeves.find((s) => s.box[0] < 300), clear = out.sleeves.find((s) => s.box[0] >= 300); return { calls, tie, clear }; };
+  const none = await run(null), named = await run('Artist 34 Album 34'), unk = await run('Artist 34 Album 34', { tConfident: 1.45 });
+  const ids = (s) => (s ? s.candidates.map((c) => c.id) : []);
+  t('OCR tie-break: with no OCR the near-tie keeps the image order (album 4 first)', ids(none.tie)[0] === 'fake:4', ids(none.tie).join(','));
+  t('OCR tie-break: injected OCR runs once, for the near-tie only, never for the clear album-4 sleeve', named.calls === 1, 'calls=' + named.calls);
+  t('OCR tie-break: cover text naming the runner-up reorders the near-tie suggestions (album 34 first) and marks via index+ocr', ids(named.tie)[0] === 'fake:34' && named.tie.via === 'index+ocr', ids(named.tie).join(',') + ' ' + named.tie?.via);
+  t('OCR tie-break: the clear sleeve stays confident via index', !!named.clear && named.clear.status === 'confident' && named.clear.via === 'index', named.clear ? named.clear.status + ' ' + named.clear.via : 'missing');
+  t('near-tie reported unknown + type-it when its winner is not confident (tConfident 1.45), suggestions still listed runner-up first', !!unk.tie && unk.tie.status === 'unknown' && unk.tie.fallback === 'type-it' && ids(unk.tie)[0] === 'fake:34', unk.tie ? unk.tie.status + ' ' + unk.tie.fallback : 'missing');
+}
 void W;
 globalThis.fetch = realFetch;
 finish();

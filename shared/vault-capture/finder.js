@@ -258,7 +258,7 @@ function proposeAtScale(img, o, maxEdge) {
     c.look = Math.max(0.05, Math.min(1, Math.max(f.contrast / o.contrastFull, f.activity / o.activityFull)));
     c.score *= c.look;
   }
-  return cands.map((c) => ({ quad: c.quad.map(([x, y]) => [x / scale, y / scale]), score: c.score, support: c.support, contrast: c.contrast, activity: c.activity, look: c.look }));
+  return { scale, cands: cands.map((c) => ({ quad: c.quad.map(([x, y]) => [x / scale, y / scale]), score: c.score, support: c.support, contrast: c.contrast, activity: c.activity, look: c.look })) };
 }
 
 /** img: {data RGBA, width, height}. Returns candidate quads in ORIGINAL pixel coordinates, best first.
@@ -266,8 +266,11 @@ function proposeAtScale(img, o, maxEdge) {
  * are too short at maxEdge); quads from all scales go through one non-max suppression, so a sleeve found at two scales is reported once. */
 export function findSleeveCandidates(img, options = {}) {
   const o = { ...FINDER_DEFAULTS, ...options };
-  const scales = [o.maxEdge, ...(o.extraScales || [])], step = Math.max(1, 3 * Math.max(img.width, img.height) / o.maxEdge);
-  const cands = scales.flatMap((m, si) => proposeAtScale(img, si ? { ...o, ...o.extraScaleOptions, debugOut: null } : o, m).map((c) => (si ? { ...c, score: c.score * o.extraScaleWeight } : c))).sort((a, b) => b.score - a.score);
+  const scales = [o.maxEdge, ...(o.extraScales || [])];
+  // NMS grid step: round 2 sampled in the PRIMARY scale's analysis pixels with step 3. Map that to original pixels via the primary scale factor
+  // (scale = 1 when the photo is <= maxEdge, so small photos keep round 2's step 3), so single-scale output equals round 2 for any photo size.
+  const primary = proposeAtScale(img, o, o.maxEdge), step = 3 / primary.scale;
+  const cands = scales.flatMap((m, si) => (si ? proposeAtScale(img, { ...o, ...o.extraScaleOptions, debugOut: null }, m).cands.map((c) => ({ ...c, score: c.score * o.extraScaleWeight })) : primary.cands)).sort((a, b) => b.score - a.score);
   const kept = [];
   for (const c of cands) {
     const bb = quadBBox(c.quad); let dup = false;
