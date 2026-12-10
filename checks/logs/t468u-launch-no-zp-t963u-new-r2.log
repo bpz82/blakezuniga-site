@@ -1,0 +1,26 @@
+ok   apps/zuniga-philosophy/ absent
+ok   no zp-hook.js file
+ok   widgets: exactly one tile with id zuniga-philosophy — 1 tile(s)
+ok   ZP tile href is ZP_HOME.landingUrl — href https://zp.blakezuniga.com/zuniga-philosophy/, want https://zp.blakezuniga.com/zuniga-philosophy/
+ok   ZP tile opens in the same tab (sameTab true) — sameTab true
+ok   ZP tile icon is the one allowed file zuniga-philosophy/icon.svg and it exists — iconSrc zuniga-philosophy/icon.svg
+ok   ZP tile title is 'Zuniga Philosophy' (the visitor-facing label) — title Zuniga Philosophy
+ok   no other widget mentions ZP (id, title, href, icon, mount code)
+ok   widget-ids: ACTIVE has exactly one ZP id, 'zuniga-philosophy' — zuniga-philosophy
+ok   widget-ids: no ZP id in RETIRED — about, music, videos, shop, photos
+ok   index.html has no ZP hook
+ok   widgets.js: the ZP tile function is declared once and listed once, one ZP title — calls 2, titles 1
+ok   widgets.js: tile id typed at most once — ids 1
+ok   widgets.js has no ZP hook
+ok   widget-ids.js: tile id typed at most once — ids 1
+ok   widget-ids.js has no ZP hook
+ok   harness.js has no ZP hook
+ok   sitemap.xml has no ZP hook
+ok   404.html has no ZP hook
+ok   chrome.js has no ZP hook
+ok   chrome.css has no ZP hook
+ok   layout-runtime.js has no ZP hook
+ok   layout/index.js has no ZP hook
+ok   no other ZP file (only zuniga-philosophy/icon.svg, shared/zp-home.js, shared/zp-origin.js allowed)
+PASS t468u-launch-no-zp
+EXIT 0

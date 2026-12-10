@@ -1,0 +1,12 @@
+# t963u M1 round 2: gating checks cited as behavior coverage for the formerly byte-pinned files (run on this worktree, 2026-12-10T05:37:24.133Z)
+t845u-slow-phone-first-content: exit 0 (0s) ok   t845u-slow-phone-first-content
+t857u-load-budget: exit 0 (1s) ok   t857u-load-budget
+t926u-zp-tile-flip: exit 0 (1s) PASS t926u-zp-tile-flip
+t623u-slow-layout-panel: exit 0 (0s) PASS t623u-slow-layout-panel
+t457u-title-amp-world: exit 0 (0s) PASS t457u-title-amp-world
+t470u-title-amp-occluded: exit 0 (0s) PASS t470u-title-amp-occluded
+t473u-app-button-font: exit 0 (0s) PASS
+t453u-vinyl-bar-hide: exit 0 (0s) PASS t453u-vinyl-bar-hide
+t458u-vv-discover-cover: exit 0 (0s) PASS
+t475u-vv-fullscreen: exit 0 (0s) PASS
+t468u-launch-no-zp: exit 0 (0s) PASS t468u-launch-no-zp

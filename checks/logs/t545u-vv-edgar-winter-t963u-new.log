@@ -1,0 +1,35 @@
+# real-code run of checks/t545u-vv-edgar-winter.mjs (round 2) 00:42:31 - 00:42:32
+ok   records.json is a non-empty list of records — 111
+ok   data fingerprint: the 110 records other than 114 are unchanged (sha256 of canonical JSON) — 110: 32efd6521366
+ok   id 114 is the last record
+ok   t802u: removed ids 081, 102, 111 and their artist+album are absent from records.json
+ok   every record has an id; ids are unique and ascending
+ok   every record has artist, album, integer year and a covers/<id>-slug.jpg cover
+ok   every service link that is present is https and not a search URL
+ok   every cover file exists and is a real JPEG of about 600x600 (within 10 px; id 114 is checked at exactly 600x600 below)
+ok   record 114 exists
+ok   artist is The Edgar Winter Group — "The Edgar Winter Group"
+ok   album is They Only Come Out at Night — "They Only Come Out at Night"
+ok   year is 1972 (integer) — 1972
+ok   cover path is the 114 slug — covers/114-the-edgar-winter-group-they-only-come-out-at-night.jpg
+ok   source is itunes (same as most vault covers) — itunes
+ok   copyText uses an em dash — "The Edgar Winter Group — They Only Come Out at Night"
+ok   spotify album URL is the verified album (not a search) — https://open.spotify.com/album/4CNEJF5wYGqhOYEKq8ciu8
+ok   apple album URL is the verified US album (not a search) — https://music.apple.com/us/album/they-only-come-out-at-night/157273658
+ok   youtube URL is the official album playlist (OLAK, not a search) — https://www.youtube.com/playlist?list=OLAK5uy_leM-T4nw999Gqj6jciZkx2QSkC_JvTSWE
+ok   tracks are the 10 verified titles, ending with Frankenstein — Hangin' Around | When It Comes | Alta Mira | Free Ride | Undercover Man | Round & Round | Rock 'N' Roll Boogie Woogie Blues | Autumn | We All Had a Real Good Time | Frankenstein
+ok   each track has verified Apple and Spotify deep links
+ok   Frankenstein is on the track list (the reason Blake named this record)
+ok   cover file exists under apps/vinyl-vault/covers/ — 108475 B
+ok   cover is a JPEG
+ok   cover is 600×600 (same size as the rest of the vault) — 600x600
+ok   film grain is still a CSS overlay (GRAIN_URL / grain.png), not baked into covers
+ok   collection.jsonld collectionSize = records.length — 111
+ok   collection.jsonld includes They Only Come Out at Night by The Edgar Winter Group
+ok   collection.jsonld MusicAlbum count = records.length — 111
+ok   sitemap.xml lists the new cover loc
+ok   llms.txt says the collection has records.length albums
+ok   index.html tiny Collection node (parsed JSON-LD) has collectionSize = records.length, name, url, creator #blake, no inlined albums — collectionSize 111
+PASS t545u-vv-edgar-winter
+
+EXIT 0

@@ -1,0 +1,73 @@
+t640u-module-boundaries  root=/workspace/website/checks-main-int-t963u-wt  allowlist checks/t640u-allowlist.json  today=2026-12-10
+t963u MEASUREMENT CHANGE: raw-count ratchet + list-change guard; deleteBy is WARN
+PASS texture-loader: 0 violation(s), 1 allowlisted
+PASS touch-detect: 0 violation(s), 5 allowlisted
+PASS setup-stage: 0 violation(s), 1 allowlisted
+PASS orbit-drag: 0 violation(s), 3 allowlisted
+PASS window-globals: 0 violation(s), 4 allowlisted (baseline 39 names)
+PASS viewport-retype: 0 violation(s), 0 allowlisted
+PASS font-check: 0 violation(s), 1 allowlisted
+PASS retired-names: 0 violation(s), 17 allowlisted (7 names, 6 paths)
+PASS model-scan: 0 violation(s), 7 allowlisted
+PASS models-list: 0 violation(s), 5 allowlisted
+PASS allowlist: 0 violation(s), 0 allowlisted (28 entries)
+PASS boundary-ratchet: 0 violation(s), 0 allowlisted (font-check 1/1, model-scan 7/7, models-list 5/5, orbit-drag 3/3, retired-names 17/17, setup-stage 1/1, texture-loader 1/1, touch-detect 5/5, window-globals 166/166 raw/baseline)
+PASS boundary-lists: 0 violation(s), 0 allowlisted (git vs live tip e1f832a)
+WARN entry #6 (index.html /'ztop'/): pattern matches 2 code lines of its file, more than count 1 (too broad)
+WARN entry #13 (zuniga3d.js /new THREE\./): pattern matches 25 code lines of its file, more than count 5 (too broad)
+WARN entry #17 (photos/photos.json /retired path/): stale entry (file not scanned; documented as vanishing)
+WARN entry #20 (amp10/ /retired path/): stale entry (file not scanned; documented as vanishing)
+WARN entry #21 (amp13/assets/fonts/zuniga-mission-v3.typeface.json /retired path/): stale entry (file not scanned; documented as vanishing)
+WARN entry #23 (models/guitar.skin.js /manifest missing \(MODELS id guitar\)/): stale entry (file not scanned; documented as vanishing)
+WARN entry #24 (zuniga-philosophy/zp-landing.js /owner missing \(MODELS id notebook\)/): stale entry (file not scanned; documented as vanishing)
+WARN entry #25 (zuniga-philosophy/notebook.skin.js /manifest missing \(MODELS id notebook\)/): stale entry (file not scanned; documented as vanishing)
+WARN entry #26 (shared/gold-title.js /owner missing \(MODELS id gold-title\)/): stale entry (file not scanned; documented as vanishing)
+WARN entry #27 (shared/gold-title.skin.js /manifest missing \(MODELS id gold-title\)/): stale entry (file not scanned; documented as vanishing)
+NOTE baseline not in live tip e1f832a yet (first introduction): no live ratchet reference until LIVE_TIP is updated
+--- summary: 60 files scanned; 44 hit(s), 0 not allowlisted
+  [allowlisted #0] touch-detect: amp-chrome.js:37  const coarse = window.matchMedia && matchMedia('(pointer: coarse)').matches;
+  [allowlisted #0] touch-detect: amp-chrome.js:38  if (coarse || 'ontouchstart' in window) document.body.classList.add('touch');
+  [allowlisted #3] orbit-drag: amp13/amp-walk.js:581  S.yawT -= dx * sens;
+  [allowlisted #6] touch-detect: index.html:60  document.head.appendChild(Object.assign(document.createElement('link'), { rel: 'preload', as: 'image', crossOrigin: 'anonymous', id: 'ztop', href: 'assets/' + (
+  [allowlisted #7] setup-stage: index.html:143  function setupStage(renderer, scene, camera, focus) {
+  [allowlisted #8] texture-loader: index.html:1787  const loader = new THREE.TextureLoader();
+  [allowlisted #2] orbit-drag: index.html:2952  if (mode === 'walk') { if (FLY.active) return; P.yaw -= dx * s; P.pitch = Math.max(-1.35, Math.min(1.35, P.pitch - dy * s)); }
+  [allowlisted #9] orbit-drag: index.html:2953  else { showYaw -= dx * s * 1.2; showPitch = Math.max(-1.35, Math.min(1.45, showPitch + dy * s * 1.2)); showT = 0; }   // v3: full orbit incl. underneath
+  [allowlisted #4] retired-names: index.html:3561  function amp6PlaceV1(THREE, box, qs) {   // amp6 place v2: v1 kept for reference (one compromise for desktop + phone), not called
+  [allowlisted #5] touch-detect: index.html:3590  if (window.innerWidth > 0 && window.innerHeight > 0) views.push({ w: window.innerWidth, h: window.innerHeight, touch: !!(window.matchMedia && matchMedia('(point
+  [allowlisted #4] retired-names: index.html:3653  function amp6PlaceV2(THREE, box, qs, why, opt) {   // amp6 place v3: opt = { pin: {x, z, yaw, g, s}, quiet }
+  [allowlisted #5] touch-detect: index.html:3659  try { touch = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches); } catch (_) { touch = false; }
+  [allowlisted #4] retired-names: index.html:3781  function amp6Place3(THREE, box, qs, why) {
+  [allowlisted #4] retired-names: index.html:3784  const r2 = amp6PlaceV2(THREE, box, qs, why, { quiet: true });
+  [allowlisted #4] retired-names: index.html:3792  try { r1 = amp6PlaceV1(THREE, box, qs); p1 = window.__ampPlace || {}; }
+  [allowlisted #4] retired-names: index.html:3799  const r = amp6PlaceV2(THREE, box, qs, why, { quiet: true,
+  [allowlisted #4] retired-names: index.html:4030  function amp7PlaceAuto(THREE, box, qs, why) { return amp8Drain(amp7PlaceAutoGen(THREE, box, qs, why)); }   // amp8: sync wrapper
+  [allowlisted #4] retired-names: index.html:4422  function amp7AfterIntro() {
+  [allowlisted #11] font-check: photo-tv/photo-tv.js:131  const ok = () => { try { return document.fonts.check(spec, NEON_TEXT); } catch (_) { return false; } };
+  [allowlisted #10] retired-names: photo-tv/photo-tv.js:534  async function computePlacement(scene, camera, ampMissing, S) {
+  [allowlisted #10] retired-names: photo-tv/photo-tv.js:849  const pl = PANEL ? { T: new THREE.Vector3(0, -9999, 0), yaw: 0, sc: 1, info: { panel: true } } : await computePlacement(scene, camera, !!opts.ampMissing, S);
+  [allowlisted #19] window-globals: photo-tv/speed-layout.js:38  new name window.__speedLayout: window.__speedLayout = { applied: Date.now(), C };
+  [allowlisted #16] window-globals: photos.js:153  new name window.__photosOrder: try { window.__photosOrder = ids.slice(); } catch (_) { /* ignore */ }
+  [allowlisted #22] window-globals: vendor/three/build/three.module.min.js:6  new name window.__THREE__: const t="170",e={LEFT:0,MIDDLE:1,RIGHT:2,ROTATE:0,DOLLY:1,PAN:2},n={ROTATE:0,PAN:1,DOLLY_PAN:2,DOLLY_ROTATE:3},i=0,r=1,s=2,a=3,o=0,l=
+  [allowlisted #22] window-globals: vendor/three/build/three.module.min.js:6  new name window.__THREE__: const t="170",e={LEFT:0,MIDDLE:1,RIGHT:2,ROTATE:0,DOLLY:1,PAN:2},n={ROTATE:0,PAN:1,DOLLY_PAN:2,DOLLY_ROTATE:3},i=0,r=1,s=2,a=3,o=0,l=
+  [allowlisted #12] retired-names: widgets.js:217  function photosWidget() {
+  [allowlisted #14] retired-names: zuniga3d.js:0  retired path zuniga3d.js is back
+  [allowlisted #15] retired-names: photos.js:0  retired path photos.js is back
+  [allowlisted #17] retired-names: photos/photos.json:0  retired path photos/photos.json is back
+  [allowlisted #18] retired-names: photo-tv/speed-layout.js:0  retired path photo-tv/speed-layout.js is back
+  [allowlisted #20] retired-names: amp10/:0  retired path amp10/ is back
+  [allowlisted #21] retired-names: amp13/assets/fonts/zuniga-mission-v3.typeface.json:0  retired path amp13/assets/fonts/zuniga-mission-v3.typeface.json is back
+  [allowlisted #23] models-list: models/guitar.skin.js:0  manifest missing (MODELS id guitar)
+  [allowlisted #24] models-list: zuniga-philosophy/zp-landing.js:0  owner missing (MODELS id notebook)
+  [allowlisted #25] models-list: zuniga-philosophy/notebook.skin.js:0  manifest missing (MODELS id notebook)
+  [allowlisted #26] models-list: shared/gold-title.js:0  owner missing (MODELS id gold-title)
+  [allowlisted #27] models-list: shared/gold-title.skin.js:0  manifest missing (MODELS id gold-title)
+  [allowlisted #1] model-scan: amp13/index.html:101  const floor = new THREE.Mesh(
+  [allowlisted #1] model-scan: amp13/index.html:102  new THREE.CircleGeometry(90, 48),
+  [allowlisted #13] model-scan: zuniga3d.js:55  const mesh = new THREE.Mesh(geo, mat);
+  [allowlisted #13] model-scan: zuniga3d.js:89  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), smat);
+  [allowlisted #13] model-scan: zuniga3d.js:106  const veil = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), veilMat);
+  [allowlisted #13] model-scan: zuniga3d.js:127  const sub = new THREE.Mesh(sgeo, mat);
+  [allowlisted #13] model-scan: zuniga3d.js:142  const sh = new THREE.Mesh(sgeo, shadowMat);
+PASS t640u-module-boundaries
+(1460 ms)

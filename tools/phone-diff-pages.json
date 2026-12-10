@@ -1,0 +1,54 @@
+{
+  "_doc": "Pages for tools/phone-diff.mjs, one list per site (--site main|zp; default zp when the live host starts with zp.). All GET-only, no session needed. steps: click (refused on pay/join/submit/sign-in style targets; skipped with a note when the selector is absent on that side) and wait (ms). ready: optional JS expression that must be true before capture (max PHONE_DIFF_READY_MS, default 120 s).",
+  "main": [
+    {
+      "name": "home",
+      "path": "/",
+      "ready": "!!document.querySelector('.zg-ring.zg-on .zg-tile')"
+    },
+    {
+      "name": "home-page2",
+      "path": "/",
+      "steps": [
+        {
+          "click": ".zg-dot:nth-child(2)",
+          "wait": 1200
+        }
+      ],
+      "ready": "!!document.querySelector('.zg-ring.zg-on .zg-tile')"
+    },
+    {
+      "name": "vinyl-vault",
+      "path": "/#vinyl-vault",
+      "ready": "document.querySelectorAll('.vv-cell').length > 0"
+    },
+    {
+      "name": "amp13",
+      "path": "/amp13/"
+    },
+    {
+      "name": "404",
+      "path": "/phone-diff-404-probe"
+    }
+  ],
+  "zp": [
+    {
+      "name": "zp-landing",
+      "path": "/zuniga-philosophy/"
+    },
+    {
+      "name": "zp-apply",
+      "path": "/zuniga-philosophy/",
+      "steps": [
+        {
+          "click": ".zp-apply",
+          "wait": 1500
+        }
+      ]
+    },
+    {
+      "name": "zp-chat",
+      "path": "/zp-chat/"
+    }
+  ]
+}

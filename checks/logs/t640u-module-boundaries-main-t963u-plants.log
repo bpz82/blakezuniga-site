@@ -1,0 +1,7 @@
+P1 new window global (shared/device.js) -> exit 1 |   [VIOLATION] boundary-ratchet: window-globals shared/device.js: raw 1 > baseline 0
+P2 a second TextureLoader (photo-tv/photo-tv.js) -> exit 1 |   [VIOLATION] boundary-ratchet: texture-loader photo-tv/photo-tv.js: raw 1 > baseline 0
+P3 a new allowlist row hiding a real hit (list guard vs live tip) -> exit 1 |   [VIOLATION] boundary-lists: BOUNDARY LIST CHANGED: allowlist entry ADDED (or pattern widened/changed): zuniga3d.js /new THREE\.Mesh/ count=1 deleteBy=2027-06-01 - needs
+P4 raised baseline count (KNOWN LIMIT: baseline is not in the live tip yet; closes when LIVE_TIP moves) -> exit 0 | 
+P5 export (no git): allowlist edited, sha list not updated -> exit 1 |   [VIOLATION] boundary-lists: BOUNDARY LIST CHANGED: checks/t640u-allowlist.json differs from the committed hash in checks/t640u-boundary-lists.sha256 (sha256 3e0f2f8c061
+P6 export (no git): nothing changed (control) -> exit 0 | 
+CONTROL real tree (git) -> exit 0 | 
