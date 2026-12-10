@@ -2,7 +2,7 @@
  * shared/zp-back-home.js (t952u, Blake 7:57 PM ET Dec 9 2026: "put a small back button in the top left corner of ZP ... that way we can get back to the home page").
  * THE ONE small "back to blakezuniga.com" button on every Zuniga Philosophy visitor page. Mounted by one line per page (landing zp-landing.js, the
  * success + notes pages via the members page script, and the signed-out by-invitation gate page (shared/zp-accept-gate.js inline caught import)); no page owns markup or CSS for it. NOT on the chat page (it keeps its own "‹ Back" to the ZP landing).
- *   mountBackHome(doc = document)  adds ONE <a class="zp-back-home" href=MAIN_ORIGIN + '/'> (same tab, a real link, so it works for someone who lands on
+ *   mountBackHome(doc = document)  adds ONE <a class="zp-back-home" href=backOrigin + '/' (t970u: the allowlisted ?return= origin, kept in sessionStorage for the tab; else MAIN_ORIGIN)> (same tab, a real link, so it works for someone who lands on
  *                          ZP directly; not history.back) and injects <style id="zp-back-home-style"> once. Idempotent, never throws; no document -> null.
  * The main-site URL is MAIN_ORIGIN (shared/zp-main-origin.js, its one owner; ZP_ROUTES.mainOrigin reads the same constant); it is imported, never retyped.
  * It is NOT read from shared/zp-routes.js: that would put the whole ZP route table (member and pay paths) into the public cover's static closure.
@@ -12,8 +12,9 @@
  * Room (the only layout nudges, scoped here, narrow screens only where the button would otherwise sit on content): the notes header and the success mark.
  * A modal <dialog> is in the top layer, so it always sits above the button.
  */
-import { MAIN_ORIGIN } from './zp-main-origin.js';
+import { MAIN_ORIGIN, returnOriginFrom } from './zp-main-origin.js';
 
+const RETURN_KEY = 'zp-return-origin';   // sessionStorage: the validated ?return= origin, so the success / notes / gate pages in this tab keep it
 const COPY = Object.freeze({ label: 'Back to blakezuniga.com' });
 const STYLE_ID = 'zp-back-home-style';
 const CLASS = 'zp-back-home';
@@ -30,6 +31,22 @@ body[data-page="notes"] .zp-head{padding-left:max(18px, calc(env(safe-area-inset
 @media (max-width:700px){body[data-page="success"] main{padding-top:calc(max(16px, env(safe-area-inset-top)) + 48px);}}`;
 }
 
+// ?return=<allowlisted origin> (shared/zp-main-origin.js returnOriginFrom) -> remembered for this tab; else a valid remembered one; else MAIN_ORIGIN.
+function backOrigin(doc) {
+  let fromUrl = null;
+  try {
+    const q = new URLSearchParams((doc.location && doc.location.search) || '');
+    fromUrl = returnOriginFrom(q.get('return'));
+  } catch (_) { /* no usable location */ }
+  let store = null;
+  try { store = (doc.defaultView && doc.defaultView.sessionStorage) || (typeof sessionStorage === 'undefined' ? null : sessionStorage); } catch (_) { /* storage blocked */ }
+  if (fromUrl) {
+    try { if (store) store.setItem(RETURN_KEY, fromUrl); } catch (_) { /* private mode: the param alone still works for this page */ }
+    return fromUrl;
+  }
+  try { return (store && returnOriginFrom(store.getItem(RETURN_KEY))) || MAIN_ORIGIN; } catch (_) { return MAIN_ORIGIN; }
+}
+
 export function mountBackHome(doc = typeof document === 'undefined' ? null : document) {
   try {
     if (!doc || !doc.head || !doc.body) return null;
@@ -43,7 +60,7 @@ export function mountBackHome(doc = typeof document === 'undefined' ? null : doc
     }
     const a = doc.createElement('a');
     a.className = CLASS;
-    a.setAttribute('href', MAIN_ORIGIN + '/');
+    a.setAttribute('href', backOrigin(doc) + '/');
     a.setAttribute('aria-label', COPY.label);
     const NS = 'http://www.w3.org/2000/svg';
     const svg = doc.createElementNS(NS, 'svg');
