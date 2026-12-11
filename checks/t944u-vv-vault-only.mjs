@@ -3,7 +3,7 @@
 //   index.html mounts the Vault (imports apps/vinyl-vault/vinyl-vault.js, calls mountVinylVault) inside the harness panel structure (.zg-panel--full > .zg-head + .zg-body, shadow root);
 //   has no 3D / home / amp boot (no modulepreload, no zuniga3d.js, no vendor/three, no harness.js / widgets.js / amp / layout scripts);
 //   has its own title, a self-canonical on the vault host, no close X; apps/, shared/, functions/, harness.css are byte-identical to the repo (single-sourced);
-//   the staged page is not the repo index.html and the repo index.html / SEO files are untouched vs be505a4; no CNAME / sitemap staged; the 3D scene files are not staged.
+//   the staged page is not the repo index.html and the repo index.html / SEO files are untouched vs 9a619ea (baseline moved from be505a4 at t981u: Blake approved the VV guard + reserved-username fix, Dec 10 2026); no CNAME / sitemap staged; the 3D scene files are not staged.
 // Evidence: checks/logs/t944u-before.log (be505a4, no stage step: exit 1), checks/logs/t944u-after.log (exit 0).
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, mkdirSync, readFileSync, readdirSync } from 'node:fs';
@@ -54,8 +54,8 @@ t('3D scene / vendor / home files are NOT staged', !['zuniga3d.js', 'vendor', 'p
 t('no CNAME, sitemap.xml, llms.txt, 404.html, wrangler.jsonc, migrations staged', !['CNAME', 'sitemap.xml', 'llms.txt', '404.html', 'wrangler.jsonc', 'migrations'].some((p) => existsSync(path.join(out, p))));
 t('robots.txt allows crawling and names no apex sitemap', /Allow: \//.test(read(out, 'robots.txt')) && !/blakezuniga\.com\/sitemap/.test(read(out, 'robots.txt')));
 t('staged index.html differs from the repo index.html', html !== read(ROOT, 'index.html'));
-const base = spawnSync('git', ['-C', ROOT, 'diff', '--quiet', 'be505a4', 'HEAD', '--', 'index.html', 'harness.css', 'harness.js', 'widgets.js', 'apps', 'shared', 'functions', 'CNAME', 'sitemap.xml', 'robots.txt', 'llms.txt']);
-t('repo index.html / apps / shared / functions / SEO files unchanged vs be505a4', base.status === 0);
+const base = spawnSync('git', ['-C', ROOT, 'diff', '--quiet', '9a619ea', 'HEAD', '--', 'index.html', 'harness.css', 'harness.js', 'widgets.js', 'apps', 'shared', 'functions', 'CNAME', 'sitemap.xml', 'robots.txt', 'llms.txt']);
+t('repo index.html / apps / shared / functions / SEO files unchanged vs 9a619ea', base.status === 0);
 const again = spawnSync('node', [stage, src, out], { encoding: 'utf8' });
 t('refuses a non-empty out dir (never overwrites)', existsSync(stage) && again.status !== 0);
 console.log(fails ? `FAIL: ${fails} failing` : 'PASS: all');
