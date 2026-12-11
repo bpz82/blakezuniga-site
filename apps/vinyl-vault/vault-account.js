@@ -97,7 +97,7 @@ export function openSignIn(hostEl, opts) {
     const say = (text) => { msg.textContent = text || ''; msg.hidden = !text; };
     const sayU = (text) => { umsg.textContent = text || ''; umsg.hidden = !text; };   // t984u
     // t984u: put the username message straight under whichever field is the username field on this step
-    const placeU = (after) => { const parent = after.parentNode || after.parent; if (!parent) return; const i = parent.children.indexOf(after); const next = parent.children[i + 1] || null; if (next !== umsg) parent.insertBefore(umsg, next); };
+    const placeU = (after) => { const parent = after.parentNode || after.parent; if (!parent) return; const kids = Array.from(parent.children); const i = kids.indexOf(after); const next = kids[i + 1] || null; if (next !== umsg) parent.insertBefore(umsg, next); };
     const usernameProblemText = (r) => (r.body && r.body.field === 'username' && r.body.message) ? r.body.message : '';
     field2.addEventListener('input', () => sayU(''));
     field.addEventListener('input', () => { if (step === 'username') sayU(''); });
