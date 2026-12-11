@@ -6,6 +6,9 @@
 // Runs: Node, no browser, no deps. Runtime < 2 s. Exit 0 = PASS, 1 = FAIL.
 // Base for "unchanged" comparisons is 92ef57b read with git show; set T802U_BASE_REPO to a git repo path
 // when running from an extracted tree that has no .git.
+// MEASUREMENT CHANGE (Blake t996u, Dec 11 2026): Vinyl Vault adds ids 115-118 after 114 (111 -> 115). Changed: only the assertions the four records
+//   move (records 111 -> 115, remaining-ids list gains 115-118 at the end, collection.jsonld size/hasPart, sitemap covers/loc, index.html node, llms.txt).
+//   Not changed: every removal / keeper / deep-equal assertion. Gate for the addition: checks/t996u-vv-add-4.mjs.
 import { readFileSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -50,7 +53,7 @@ const URL114 = {
 const recs = JSON.parse(read(V + 'records.json'));
 const baseRecs = JSON.parse(base(V + 'records.json').toString('utf8'));
 ok(Array.isArray(recs), 'records.json is a list');
-ok(recs.length === 111, 'records.json has exactly 111 records (got ' + recs.length + ')');
+ok(recs.length === 115, 'records.json has exactly 115 records, 111 + t996u ids 115-118 (got ' + recs.length + ')');
 ok(baseRecs.length === 114, 'base ' + BASE + ' records.json has 114 (got ' + baseRecs.length + ')');
 const ids = recs.map((r) => String(r.id));
 ok(new Set(ids).size === ids.length, 'record ids are unique');
@@ -77,7 +80,7 @@ if (r114) {
   for (const s of ['spotify', 'apple', 'youtube']) ok(r114[s] === URL114[s], '114 ' + s + ' album URL');
 }
 const expectIds = baseRecs.map((r) => String(r.id)).filter((i) => !REMOVED.some((x) => x.id === i));
-ok(same(ids, expectIds), 'remaining ids are exactly base ids minus 081/102/111, same order, no extras, no renumbering');
+ok(same(ids, expectIds.concat(['115', '116', '117', '118'])), 'remaining ids are exactly base ids minus 081/102/111, same order, then t996u ids 115-118, no extras, no renumbering');
 for (const b of baseRecs) {
   if (REMOVED.some((x) => x.id === String(b.id))) continue;
   const r = recs.find((x) => String(x.id) === String(b.id));
@@ -87,8 +90,8 @@ for (const b of baseRecs) {
 // ---- collection.jsonld ----
 const coll = JSON.parse(read(V + 'collection.jsonld'));
 const parts = coll.hasPart || [];
-ok(coll.collectionSize === 111, 'collection.jsonld collectionSize 111 (got ' + coll.collectionSize + ')');
-ok(parts.length === 111, 'collection.jsonld hasPart 111 (got ' + parts.length + ')');
+ok(coll.collectionSize === 115, 'collection.jsonld collectionSize 115 (got ' + coll.collectionSize + ')');
+ok(parts.length === 115, 'collection.jsonld hasPart 115 (got ' + parts.length + ')');
 const pArtist = (p) => (Array.isArray(p.byArtist) ? p.byArtist[0] : p.byArtist || {}).name || '';
 const pKeys = parts.map((p) => key(pArtist(p), p.name));
 for (const r of REMOVED) {
@@ -104,8 +107,8 @@ for (const k of KEEP) {
 const sm = read('sitemap.xml');
 const locs = [...sm.matchAll(/<image:loc>([^<]*)<\/image:loc>/g)].map((m) => m[1]);
 const covers = locs.filter((l) => l.startsWith('https://blakezuniga.com/' + V + 'covers/'));
-ok(covers.length === 111, 'sitemap has 111 vault cover image:loc (got ' + covers.length + ')');
-ok(locs.length === 112, 'sitemap has 111 covers + OG = 112 image:loc (got ' + locs.length + ')');
+ok(covers.length === 115, 'sitemap has 115 vault cover image:loc (got ' + covers.length + ')');
+ok(locs.length === 116, 'sitemap has 115 covers + OG = 116 image:loc (got ' + locs.length + ')');
 ok(locs.includes('https://blakezuniga.com/assets/og/blake-zuniga-og.jpg'), 'sitemap keeps the OG image');
 for (const r of REMOVED) ok(!sm.includes(r.cover), 'sitemap lacks ' + r.cover);
 for (const k of KEEP) ok(covers.includes('https://blakezuniga.com/' + V + k.cover), 'sitemap has ' + k.cover);
@@ -116,11 +119,11 @@ const ld = [...html.matchAll(/<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<
 const nodes = ld.filter(Boolean).flatMap((j) => (j['@graph'] ? j['@graph'] : [j]));
 const cn = nodes.find((x) => x['@id'] === 'https://blakezuniga.com/#vinyl-vault');
 ok(!!cn, 'index.html has Collection #vinyl-vault');
-ok(cn && cn.collectionSize === 111, 'index.html Collection collectionSize 111 (got ' + (cn && cn.collectionSize) + ')');
+ok(cn && cn.collectionSize === 115, 'index.html Collection collectionSize 115 (got ' + (cn && cn.collectionSize) + ')');
 
 // ---- llms.txt ----
 const llms = read('llms.txt');
-ok(/\b111 albums\b/.test(llms), 'llms.txt says 111 albums');
+ok(/\b115 albums\b/.test(llms), 'llms.txt says 115 albums');
 ok(!/\b114 albums\b/.test(llms), 'llms.txt no longer says 114 albums');
 
 // ---- untouched files ----

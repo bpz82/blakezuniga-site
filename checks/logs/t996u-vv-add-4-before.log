@@ -1,0 +1,23 @@
+FAIL records.json is a list of 115 records :: 111
+FAIL the four new ids are last, in order, after id 114 (Edgar Winter) :: 109,110,112,113,114
+ok   record ids stay unique
+FAIL 115 exists
+FAIL 116 exists
+FAIL 117 exists
+FAIL 118 exists
+FAIL The Wes Montgomery Trio carries pressing "Mono, 1959 original." exactly
+FAIL no other record has a pressing field
+FAIL collection.jsonld collectionSize 115 and 115 MusicAlbum entries :: 111/111
+FAIL collection.jsonld names the four albums with their cover images
+FAIL sitemap.xml has 115 vault covers + the OG image (116 image:loc), the four new ones included :: 112
+FAIL llms.txt says "collection of 115 albums" and no stale 111
+FAIL index.html Collection node says collectionSize 115 (and no 111)
+FAIL the record sheet opens on the DOM stand-in :: TypeError: Cannot read properties of undefined (reading 'artist')
+    at file:///workspace/website/vv-4records-t996u-wt/.vv-notes/t996u/base/checks/t996u-vv-add-4.mjs:95:108
+    at Array.find (<anonymous>)
+    at open (file:///workspace/website/vv-4records-t996u-wt/.vv-notes/t996u/base/checks/t996u-
+ok   vinyl-vault.js adds no CSS rule for the pressing line (it reuses .vv-y)
+FAIL pressing is parsed with the same str() as the other text fields (optional, max 120 chars)
+ok   no capture code: no shared/vault-capture, tools/vv-capture, vault_collection or /api/vault/collection anywhere in the tree
+ok   no capture UI in the vault: no camera / getUserMedia / capture input in apps/vinyl-vault/*.js
+FAIL t996u-vv-add-4 (15 failing)

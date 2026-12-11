@@ -1,0 +1,68 @@
+ok   records.json is a list of 115 records :: 115
+ok   the four new ids are last, in order, after id 114 (Edgar Winter) :: 114,115,116,117,118
+ok   record ids stay unique
+ok   115 exists
+ok   115 The Wes Montgomery Trio / The Wes Montgomery Trio: artist, album, year (integer), cover path :: The Wes Montgomery Trio / The Wes Montgomery Trio / 1959 / covers/115-the-wes-montgomery-trio-the-wes-montgomery-trio.jpg
+ok   115 has exactly the schema fields (plus pressing) :: id,artist,album,year,cover,source,confidence,spotify,apple,youtube,copyText,matchedAs,tracks,trackLinks,pressing
+ok   115 source itunes, confidence 1, copyText and matchedAs "artist — album"
+ok   115 spotify link is the verified album URL (https, not a search) :: https://open.spotify.com/album/2zE1tcOmkMTiZM1dQYKz8K
+ok   115 apple link is the verified album URL (https, not a search) :: https://music.apple.com/us/album/the-wes-montgomery-trio/1442211396
+ok   115 youtube link is the verified album URL (https, not a search) :: https://www.youtube.com/playlist?list=OLAK5uy_k36WKVAFc0mL7Jo2bOzeS0SBQdrtPm41A
+ok   115 youtube is an official album playlist (OLAK5uy id)
+ok   115 9 tracks ('Round Midnight ... Jingles) :: 9
+ok   115 every track has a deep link: Apple ?i= on this album, Spotify /track/ id, https
+ok   115 cover exists, is a JPEG, 600x600 :: 142281 B 600x600
+ok   116 exists
+ok   116 Willie Nelson / Stardust: artist, album, year (integer), cover path :: Willie Nelson / Stardust / 1978 / covers/116-willie-nelson-stardust.jpg
+ok   116 has exactly the schema fields (no pressing) :: id,artist,album,year,cover,source,confidence,spotify,apple,youtube,copyText,matchedAs,tracks,trackLinks
+ok   116 source itunes, confidence 1, copyText and matchedAs "artist — album"
+ok   116 spotify link is the verified album URL (https, not a search) :: https://open.spotify.com/album/38uGoW7jS8jjJMvZA26sRq
+ok   116 apple link is the verified album URL (https, not a search) :: https://music.apple.com/us/album/stardust/886949216
+ok   116 youtube link is the verified album URL (https, not a search) :: https://www.youtube.com/playlist?list=OLAK5uy_kV93Y4QRzNYIFVNo83unlOX0U6T-Ux96k
+ok   116 youtube is an official album playlist (OLAK5uy id)
+ok   116 10 tracks (Stardust ... Someone to Watch Over Me) :: 10
+ok   116 every track has a deep link: Apple ?i= on this album, Spotify /track/ id, https
+ok   116 cover exists, is a JPEG, 600x600 :: 111276 B 600x600
+ok   117 exists
+ok   117 Stevie Ray Vaughan & Double Trouble / Couldn't Stand the Weather: artist, album, year (integer), cover path :: Stevie Ray Vaughan & Double Trouble / Couldn't Stand the Weather / 1984 / covers/117-stevie-ray-vaughan-double-trouble-couldn-t-stand-the-weather.jpg
+ok   117 has exactly the schema fields (no pressing) :: id,artist,album,year,cover,source,confidence,spotify,apple,youtube,copyText,matchedAs,tracks,trackLinks
+ok   117 source itunes, confidence 1, copyText and matchedAs "artist — album"
+ok   117 spotify link is the verified album URL (https, not a search) :: https://open.spotify.com/album/3RSthEmpWaVNVIDG7b2WaI
+ok   117 apple link is the verified album URL (https, not a search) :: https://music.apple.com/us/album/couldnt-stand-the-weather/930563048
+ok   117 youtube link is the verified album URL (https, not a search) :: https://www.youtube.com/playlist?list=OLAK5uy_nEykpnN-YPwKlDO5vr-y3Ntutm5FItDsg
+ok   117 youtube is an official album playlist (OLAK5uy id)
+ok   117 8 tracks (Scuttle Buttin' ... Stang's Swang) :: 8
+ok   117 every track has a deep link: Apple ?i= on this album, Spotify /track/ id, https
+ok   117 cover exists, is a JPEG, 600x600 :: 139723 B 600x600
+ok   118 exists
+ok   118 Black Sabbath / Paranoid: artist, album, year (integer), cover path :: Black Sabbath / Paranoid / 1970 / covers/118-black-sabbath-paranoid.jpg
+ok   118 has exactly the schema fields (no pressing) :: id,artist,album,year,cover,source,confidence,spotify,apple,youtube,copyText,matchedAs,tracks,trackLinks
+ok   118 source itunes, confidence 1, copyText and matchedAs "artist — album"
+ok   118 spotify link is the verified album URL (https, not a search) :: https://open.spotify.com/album/714ndVxSx8lIWhQxdbcXIs
+ok   118 apple link is the verified album URL (https, not a search) :: https://music.apple.com/us/album/paranoid/785232473
+ok   118 youtube link is the verified album URL (https, not a search) :: https://www.youtube.com/playlist?list=OLAK5uy_l-gXxtv23EojUteRu5Zq1rKW3InI_bwsU
+ok   118 youtube is an official album playlist (OLAK5uy id)
+ok   118 8 tracks (War Pigs / Luke's Wall ... Jack the Stripper / Fairies Wear Boots) :: 8
+ok   118 every track has a deep link: Apple ?i= on this album, Spotify /track/ id, https
+ok   118 cover exists, is a JPEG, 600x600 :: 100065 B 600x600
+ok   The Wes Montgomery Trio carries pressing "Mono, 1959 original." exactly
+ok   no other record has a pressing field :: 115
+ok   collection.jsonld collectionSize 115 and 115 MusicAlbum entries :: 115/115
+ok   collection.jsonld names the four albums with their cover images
+ok   sitemap.xml has 115 vault covers + the OG image (116 image:loc), the four new ones included :: 116
+ok   llms.txt says "collection of 115 albums" and no stale 111
+ok   index.html Collection node says collectionSize 115 (and no 111)
+ok   115: the sheet renders the pressing note "Mono, 1959 original." in exactly one element :: Mono, 1959 original.
+ok   115: the note sits right under the year line, above the track/buttons (card order title, year, note)
+ok   115: the note reuses the existing .vv-y style (class "vv-y vv-press") - no new colour, size or font
+ok   114 They Only Come Out at Night: no pressing element is rendered on the sheet
+ok   116 Stardust: no pressing element is rendered on the sheet
+ok   117 Couldn't Stand the Weather: no pressing element is rendered on the sheet
+ok   118 Paranoid: no pressing element is rendered on the sheet
+ok   001 The Original Recordings 1963–1968: no pressing element is rendered on the sheet
+ok   Pull Another Record: the sheet follows the new record (note only if it has one) :: The Beatles — Let It Be
+ok   vinyl-vault.js adds no CSS rule for the pressing line (it reuses .vv-y)
+ok   pressing is parsed with the same str() as the other text fields (optional, max 120 chars)
+ok   no capture code: no shared/vault-capture, tools/vv-capture, vault_collection or /api/vault/collection anywhere in the tree
+ok   no capture UI in the vault: no camera / getUserMedia / capture input in apps/vinyl-vault/*.js
+PASS t996u-vv-add-4

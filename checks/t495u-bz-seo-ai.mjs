@@ -39,6 +39,8 @@
 //   and ban. Gate for the removal itself: checks/t802u-vv-remove-three.mjs.
 //   Evidence (.t802u-notes/retarget/ and checks/logs/): <id>-t802u-oldfile.log (old file on the 111 tree: FAIL, only the retargeted
 //   assertions), <id>-t802u-after.log (new file, 111 tree: PASS exit 0), <id>-t802u-before.log (new file, 92ef57b 114-record tree: FAIL).
+// MEASUREMENT CHANGE (Blake t996u, Dec 11 2026): Vinyl Vault adds ids 115-118 (111 -> 115). Changed: only the three D. assertions the four records move
+//   (records.json "adds only id 114" -> "adds only ids 114-118", collection.jsonld 111 -> 115, sitemap image:loc 112 -> 116). Gate: checks/t996u-vv-add-4.mjs.
 import { fileURLToPath } from 'node:url';
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -230,18 +232,18 @@ for (const p of ['apps/vinyl-vault/vinyl-vault.js', 'robots.txt',
   const recA = JSON.parse(rd('apps/vinyl-vault/records.json'));
   const recExpected = Array.isArray(recB) ? t802uMinus(recB) : [];
   t('D. records equal baseline minus 081/102/111 (same order, deep-equal)', Array.isArray(recB) && recB.length === 113 && recExpected.length === 110 && recA.length >= 110 && JSON.stringify(recA.slice(0, 110)) === JSON.stringify(recExpected));
-  t('D. records.json adds only id 114 The Edgar Winter Group — They Only Come Out at Night',
-    Array.isArray(recA) && recA.length === 111 && recA[110] && recA[110].id === '114' && recA[110].artist === 'The Edgar Winter Group' && recA[110].album === 'They Only Come Out at Night' && recA[110].year === 1972);
+  t('D. records.json adds only ids 114-118: Edgar Winter then the t996u four',
+    Array.isArray(recA) && recA.length === 115 && recA.slice(110).map((x) => x.id).join() === '114,115,116,117,118' && recA[110].id === '114' && recA[110].artist === 'The Edgar Winter Group' && recA[110].album === 'They Only Come Out at Night' && recA[110].year === 1972);
   t('t802u: removed ids 081, 102, 111 and their artist+album are absent from records.json',
     recA.every((x) => !t802uIsRemoved(x)));
   const collA = JSON.parse(rd('apps/vinyl-vault/collection.jsonld'));
   const parts = Array.isArray(collA.hasPart) ? collA.hasPart : [];
-  t('D. collection.jsonld is 111 MusicAlbums including They Only Come Out at Night',
-    collA.collectionSize === 111 && parts.length === 111 && parts.some((p) => p && p.name === 'They Only Come Out at Night' && p.byArtist && p.byArtist.name === 'The Edgar Winter Group'));
+  t('D. collection.jsonld is 115 MusicAlbums including They Only Come Out at Night',
+    collA.collectionSize === 115 && parts.length === 115 && parts.some((p) => p && p.name === 'They Only Come Out at Night' && p.byArtist && p.byArtist.name === 'The Edgar Winter Group'));
   const sm = rd('sitemap.xml');
-  t('D. sitemap.xml lists the new 114 cover plus the OG image',
+  t('D. sitemap.xml lists the 115 covers (114 Edgar Winter, 115-118 t996u) plus the OG image',
     sm.includes('https://blakezuniga.com/apps/vinyl-vault/covers/114-the-edgar-winter-group-they-only-come-out-at-night.jpg') &&
-    (sm.match(/<image:loc>/g) || []).length === 112);
+    (sm.match(/<image:loc>/g) || []).length === 116);
 }
 const gz = (s, level) => gzipSync(Buffer.from(s), { level }).length;
 const rawB = Buffer.byteLength(baseHtml), rawA = Buffer.byteLength(html);

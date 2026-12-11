@@ -215,9 +215,10 @@ function parseRecords(data, baseUrl) {
       }
       const year = Number.isInteger(r.year) && r.year >= 1900 && r.year <= 2100 ? r.year : 0;
       const copyText = str(r.copyText, 400) || artist + ' — ' + album;
+      const pressing = str(r.pressing, 120); // t996u: optional pressing note, shown on the sheet only when present
       list.push({
         id: String(r.id == null ? list.length : r.id).slice(0, 40),
-        artist, album, year, cover: coverUrl.href, spotify, apple, youtube, tracks, trackLinks, copyText,
+        artist, album, year, cover: coverUrl.href, spotify, apple, youtube, tracks, trackLinks, copyText, pressing,
         hay: (artist + ' ' + album + ' ' + (year || '')).toLowerCase(),
       });
     } catch (_) {
@@ -442,7 +443,7 @@ export function mountVinylVault(host, opts) {
 
     // ---- popup (built on first use; serves both a record tap and Discover & Listen) ----
     const SERVICES = [['Spotify', 'spotify'], ['Apple Music', 'apple'], ['YouTube', 'youtube']];
-    let pop = null, popCard, popCov, popImg, popTitle, popYear, popTrack, btns, copyBtn, copyIcon, checkIcon, copyStatus, spinBtn, fb, copyTimer = 0, lastCell = null, cur = null;
+    let pop = null, popCard, popCov, popImg, popTitle, popYear, popPress, popTrack, btns, copyBtn, copyIcon, checkIcon, copyStatus, spinBtn, fb, copyTimer = 0, lastCell = null, cur = null;
     // t921u: ONE account control under the buttons. It exists only when GET /api/vault/me answers ok (probed once, on the first popup); no API (today's
     // GitHub Pages site) = it stays hidden and the popup is exactly as before. The sheet (vault-account.js) is import()ed only when it is tapped.
     // SIGN_IN_LABEL is THE one copy of the control's words: the sheet's title is handed this same value (openSignIn opts.title), never retyped there.
@@ -509,6 +510,7 @@ export function mountVinylVault(host, opts) {
       popTitle = el('h3', 'vv-t');
       popTitle.style.fontWeight = '400';
       popYear = el('p', 'vv-y');
+      popPress = el('p', 'vv-y vv-press'); // t996u: reuses the .vv-y year style, no new CSS
       popTrack = el('p', 'vv-track');
       // t936u: Copy is a 44px circle with the Copy mark (aria-label "Copy"); doCopy flips it to the check mark and says "Copied" in the status line
       copyBtn = el('button', 'vv-btn vv-ico');
@@ -590,6 +592,9 @@ export function mountVinylVault(host, opts) {
       popTitle.textContent = r.artist + ' — ' + r.album;
       popYear.textContent = r.year ? String(r.year) : '';
       popYear.hidden = !r.year;
+      // t996u: the pressing line exists in the card only for a record that has a note (else it is detached, so the sheet is exactly as before)
+      if (r.pressing) { popPress.textContent = r.pressing; popCard.insertBefore(popPress, popTrack); }
+      else popPress.remove();
       popTrack.textContent = track;
       popTrack.hidden = !track;
       // only services with a working link get a button. All three missing: the vinyl-only line. Some missing: one "Not on X" line each.

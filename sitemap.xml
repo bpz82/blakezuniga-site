@@ -2,7 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://blakezuniga.com/</loc>
-    <lastmod>2026-12-04</lastmod>
+    <lastmod>2026-12-11</lastmod>
     <image:image>
       <image:loc>https://blakezuniga.com/assets/og/blake-zuniga-og.jpg</image:loc>
     </image:image>
@@ -561,6 +561,26 @@
       <image:loc>https://blakezuniga.com/apps/vinyl-vault/covers/114-the-edgar-winter-group-they-only-come-out-at-night.jpg</image:loc>
       <image:title>The Edgar Winter Group – They Only Come Out at Night (1972) vinyl, from Blake Zuniga's record collection</image:title>
       <image:caption>The Edgar Winter Group – They Only Come Out at Night (1972) vinyl record cover, from Blake Zuniga's record collection</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://blakezuniga.com/apps/vinyl-vault/covers/115-the-wes-montgomery-trio-the-wes-montgomery-trio.jpg</image:loc>
+      <image:title>The Wes Montgomery Trio – The Wes Montgomery Trio (1959) vinyl, from the Blake Z Music vinyl collection</image:title>
+      <image:caption>The Wes Montgomery Trio – The Wes Montgomery Trio (1959) vinyl record cover, from the Blake Z Music vinyl collection</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://blakezuniga.com/apps/vinyl-vault/covers/116-willie-nelson-stardust.jpg</image:loc>
+      <image:title>Willie Nelson – Stardust (1978) vinyl, in Zuniga's record collection</image:title>
+      <image:caption>Willie Nelson – Stardust (1978) vinyl record cover, in Zuniga's record collection</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://blakezuniga.com/apps/vinyl-vault/covers/117-stevie-ray-vaughan-double-trouble-couldn-t-stand-the-weather.jpg</image:loc>
+      <image:title>Stevie Ray Vaughan &amp; Double Trouble – Couldn't Stand the Weather (1984) vinyl, in the Zuniga Music record collection</image:title>
+      <image:caption>Stevie Ray Vaughan &amp; Double Trouble – Couldn't Stand the Weather (1984) vinyl record cover, in the Zuniga Music record collection</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://blakezuniga.com/apps/vinyl-vault/covers/118-black-sabbath-paranoid.jpg</image:loc>
+      <image:title>Black Sabbath – Paranoid (1970) vinyl, from the vinyl collection behind the Blake Zuniga guitar sound</image:title>
+      <image:caption>Black Sabbath – Paranoid (1970) vinyl record cover, from the vinyl collection behind the Blake Zuniga guitar sound</image:caption>
     </image:image>
   </url>
 </urlset>

@@ -9,6 +9,8 @@
 // the client shows a comment's HTML as text, applies a signed-out tap after sign-in, keeps the draft, and rolls back a refused update.
 // Evidence (new check: FAIL before, PASS after): checks/logs/t921u-vault-community-before.log (tip 4eb241e + the label fix, exit 1),
 //   checks/logs/t921u-vault-community-after.log (exit 0), checks/logs/t921u-vault-community-mutation.log (20 injected bugs, each red).
+// MEASUREMENT CHANGE (Blake t996u, Dec 11 2026): Vinyl Vault adds ids 115-118 (111 -> 115). Changed: only the two "111 ids" pins (RK.size === 111 -> 115, and the
+//   label). The check still proves the wire builds its id set from records.json itself, accepts exactly those ids, and 400s everything else.
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
@@ -70,7 +72,7 @@ const user = (name, opts = {}) => W.signIn(`${name}${++mk}@example.org`, opts.no
     return r && bad(`INSERT INTO reports VALUES ('r2', 'cx', '${u}', NULL, 2)`);
   })());
   db.raw.exec("DELETE FROM reports WHERE id = 'r1'; DELETE FROM comments WHERE id = 'cx'; DELETE FROM users WHERE id = 'usr_x'");   // test fixture cleanup (raw, not code under test)
-  t('record ids: the wire validates against apps/vinyl-vault/records.json itself (111 ids, same set; no second list in code)', RK.size === 111 && RK.size === RECORDS.length && RECORDS.every((r) => RK.has(r.id)) && !/\b001\b.*\b002\b.*\b003\b/.test(read('shared/vault-community.js') + read('functions/_lib/vault-wire.js').replace(/records\.json/g, '')));
+  t('record ids: the wire validates against apps/vinyl-vault/records.json itself (115 ids, same set; no second list in code)', RK.size === 115 && RK.size === RECORDS.length && RECORDS.every((r) => RK.has(r.id)) && !/\b001\b.*\b002\b.*\b003\b/.test(read('shared/vault-community.js') + read('functions/_lib/vault-wire.js').replace(/records\.json/g, '')));
   t('limits live in the ONE frozen shared/rate-limit.js config: comments 10/h + 3 per new account day, ratings 120/h, reports 3 new-account then 20/day',
     Object.isFrozen(RATE_LIMITS) && RATE_LIMITS.commentPerHour.limit === 10 && RATE_LIMITS.commentPerHour.windowMs === H && RATE_LIMITS.commentNewAccount.limit === 3 && RATE_LIMITS.commentNewAccount.windowMs === D
     && RATE_LIMITS.ratingPerHour.limit === 120 && RATE_LIMITS.ratingPerHour.windowMs === H && RATE_LIMITS.reportNewAccount.limit === 3 && RATE_LIMITS.reportPerDay.limit === 20 && RATE_LIMITS.reportPerDay.windowMs === D
@@ -112,7 +114,7 @@ const young = await user('newbie');                                        // si
   for (const k of ['zzz', '', '../etc/passwd', K1 + ' ', '0' + K1, 1, null, undefined, '1; DROP TABLE comments', 'constructor']) {
     for (const [name, r] of [['summary', await summary(alice, k)], ['rate', await rate(alice, k, 5)], ['comment', await comment(alice, k, 'hello')]]) if (r.status !== 400) bad.push(name + ':' + String(k) + ':' + r.status);
   }
-  t('record_key must be one of the 111 ids: anything else is 400 for summary, rate and comment, and writes nothing', bad.length === 0 && n('SELECT COUNT(*) AS n FROM comments') === 0, bad.slice(0, 4).join(' '));
+  t('record_key must be one of the 115 ids: anything else is 400 for summary, rate and comment, and writes nothing', bad.length === 0 && n('SELECT COUNT(*) AS n FROM comments') === 0, bad.slice(0, 4).join(' '));
   t('without a record id list the operations fail closed (503), never "allow everything"', (await C.rate({ ...W.base, session: alice.session, record_key: K1, score: 5 })).status === 503 && (await C.summary({ ...W.base, recordKeys: new Set(), record_key: K1 })).status === 503);
 }
 

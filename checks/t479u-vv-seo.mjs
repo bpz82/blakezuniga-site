@@ -56,6 +56,9 @@
 //   Assertion c threshold relaxed from <= 1 to <= 2, approved by name by Blake 11:21 AM ET Dec 4 2026; no other threshold changed. Gate for the removal itself: checks/t802u-vv-remove-three.mjs.
 //   Evidence (.t802u-notes/retarget/ and checks/logs/): <id>-t802u-oldfile.log (old file on the 111 tree: FAIL, only the retargeted
 //   assertions), <id>-t802u-after.log (new file, 111 tree: PASS exit 0), <id>-t802u-before.log (new file, 92ef57b 114-record tree: FAIL).
+// MEASUREMENT CHANGE (Blake t996u, Dec 11 2026): Vinyl Vault adds ids 115-118 (111 -> 115). Changed: only N (111 -> 115 and the labels that print it) and
+//   assertion g ("adds only id 114" -> "adds only ids 114-118 in that order"). Family balance (c), alt tails, bans, byte/network checks are untouched.
+//   Gate for the addition: checks/t996u-vv-add-4.mjs.
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -114,8 +117,8 @@ function classify(r, text, prefix) {
 }
 
 const records = JSON.parse(rd('apps/vinyl-vault/records.json'));
-const N = 111; // t802u MEASUREMENT CHANGE: 114 minus 081, 102, 111
-t('records.json has 111 records', Array.isArray(records) && records.length === N, `${records.length}`);
+const N = 115; // t996u MEASUREMENT CHANGE: 111 (t802u: 114 minus 081, 102, 111) plus ids 115-118
+t('records.json has 115 records', Array.isArray(records) && records.length === N, `${records.length}`);
 
 // ---------- a/b/c: alts ----------
 const vvPath = 'apps/vinyl-vault/vinyl-vault.js';
@@ -138,7 +141,7 @@ for (const r of records) {
   const f = alt ? classify(r, alt, head(r) + ' vinyl record cover') : -1;
   if (has && f >= 0 && f === famOfId(r.id)) { altOk++; counts[f]++; } else altBad.push(r.id);
 }
-t('a. all 111 records get a non-empty alt', records.every((r) => alts.get(r.id)), `${[...alts.values()].filter(Boolean).length}/${N}`);
+t('a. all 115 records get a non-empty alt', records.every((r) => alts.get(r.id)), `${[...alts.values()].filter(Boolean).length}/${N}`);
 t('b. every alt has artist, album, year and exactly one family (= id % 6)', altOk === N, altBad.length ? 'bad ids: ' + altBad.slice(0, 10).join(',') : `${N}/${N}`);
 info('family counts [Blake Zuniga, Blake Z Music, Zuniga, Zuniga Music, Blake Zuniga guitar, folk blues] = ' + JSON.stringify(counts));
 t('c. six families equal (max - min <= 2)', Math.max(...counts) - Math.min(...counts) <= 2 && counts.reduce((a, b) => a + b, 0) === N);
@@ -177,8 +180,8 @@ for (const r of records) {
     classify(r, e.title, head(r) + ' vinyl') === f && classify(r, e.caption, head(r) + ' vinyl record cover') === f;
   if (good) smOk++; else smBad.push(r.id);
 }
-t('d. all 111 covers in the image sitemap with loc, title, caption (artist, album, year, family)', smOk === N, smBad.length ? `${smOk}/${N}, bad: ${smBad.slice(0, 10).join(',')}` : `${N}/${N}`);
-t('d. sitemap image count = 111 covers + OG', imgs.size === N + 1, `${imgs.size}`);
+t('d. all 115 covers in the image sitemap with loc, title, caption (artist, album, year, family)', smOk === N, smBad.length ? `${smOk}/${N}, bad: ${smBad.slice(0, 10).join(',')}` : `${N}/${N}`);
+t('d. sitemap image count = 115 covers + OG', imgs.size === N + 1, `${imgs.size}`);
 
 // ---------- e: JSON-LD ----------
 const ldBlocks = (html) => [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => m[1]);
@@ -197,7 +200,7 @@ if (coll) {
     if (a && a['@type'] === 'MusicAlbum' && a.name === r.album && a.byArtist && a.byArtist.name === r.artist &&
       a.datePublished === String(r.year) && a.isPartOf && a.isPartOf['@id'] === COLL) ok++;
   }
-  t('e. 111 MusicAlbum entries with name, byArtist, datePublished, image, isPartOf #vinyl-vault', ok === N && parts.length === N && coll.collectionSize === N, `${ok}/${parts.length}`);
+  t('e. 115 MusicAlbum entries with name, byArtist, datePublished, image, isPartOf #vinyl-vault', ok === N && parts.length === N && coll.collectionSize === N, `${ok}/${parts.length}`);
 }
 const html = rd('index.html'), baseHtml = base('index.html').toString('utf8');
 const graphOf = (h) => { try { return ldBlocks(h).flatMap((b) => JSON.parse(b)['@graph'] || []); } catch (_) { return null; } };
@@ -264,7 +267,7 @@ const recBList = JSON.parse(recB.toString('utf8'));
 const recAList = JSON.parse(recA.toString('utf8'));
 const recExpected = t802uMinus(recBList);
 t('g. records equal ba754ae list minus 081/102/111 (same order, deep-equal)', recBList.length === 113 && recExpected.length === 110 && recAList.length >= 110 && JSON.stringify(recAList.slice(0, 110)) === JSON.stringify(recExpected));
-t('g. records.json adds only id 114 after the ba754ae-minus-three list', recAList.length === 111 && recAList[110] && recAList[110].id === '114' && recAList[110].artist === 'The Edgar Winter Group' && recAList[110].album === 'They Only Come Out at Night');
+t('g. records.json adds only ids 114, 115, 116, 117, 118 after the ba754ae-minus-three list (t996u)', recAList.length === 115 && recAList.slice(110).map((x) => x.id).join() === '114,115,116,117,118' && recAList[110].id === '114' && recAList[110].artist === 'The Edgar Winter Group' && recAList[110].album === 'They Only Come Out at Night');
 t('t802u: removed ids 081, 102, 111 and their artist+album are absent from records.json',
   recAList.every((x) => !t802uIsRemoved(x)));
 

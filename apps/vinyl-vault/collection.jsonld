@@ -7,7 +7,7 @@
  "creator": {
   "@id": "https://blakezuniga.com/#blake"
  },
- "collectionSize": 111,
+ "collectionSize": 115,
  "hasPart": [
   {
    "@type": "MusicAlbum",
@@ -1559,6 +1559,62 @@
    "datePublished": "1972",
    "image": "https://blakezuniga.com/apps/vinyl-vault/covers/114-the-edgar-winter-group-they-only-come-out-at-night.jpg",
    "description": "The Edgar Winter Group – They Only Come Out at Night (1972) vinyl record cover, from Blake Zuniga's record collection",
+   "isPartOf": {
+    "@id": "https://blakezuniga.com/#vinyl-vault"
+   }
+  },
+  {
+   "@type": "MusicAlbum",
+   "name": "The Wes Montgomery Trio",
+   "byArtist": {
+    "@type": "MusicGroup",
+    "name": "The Wes Montgomery Trio"
+   },
+   "datePublished": "1959",
+   "image": "https://blakezuniga.com/apps/vinyl-vault/covers/115-the-wes-montgomery-trio-the-wes-montgomery-trio.jpg",
+   "description": "The Wes Montgomery Trio – The Wes Montgomery Trio (1959) vinyl record cover, from the Blake Z Music vinyl collection",
+   "isPartOf": {
+    "@id": "https://blakezuniga.com/#vinyl-vault"
+   }
+  },
+  {
+   "@type": "MusicAlbum",
+   "name": "Stardust",
+   "byArtist": {
+    "@type": "MusicGroup",
+    "name": "Willie Nelson"
+   },
+   "datePublished": "1978",
+   "image": "https://blakezuniga.com/apps/vinyl-vault/covers/116-willie-nelson-stardust.jpg",
+   "description": "Willie Nelson – Stardust (1978) vinyl record cover, in Zuniga's record collection",
+   "isPartOf": {
+    "@id": "https://blakezuniga.com/#vinyl-vault"
+   }
+  },
+  {
+   "@type": "MusicAlbum",
+   "name": "Couldn't Stand the Weather",
+   "byArtist": {
+    "@type": "MusicGroup",
+    "name": "Stevie Ray Vaughan & Double Trouble"
+   },
+   "datePublished": "1984",
+   "image": "https://blakezuniga.com/apps/vinyl-vault/covers/117-stevie-ray-vaughan-double-trouble-couldn-t-stand-the-weather.jpg",
+   "description": "Stevie Ray Vaughan & Double Trouble – Couldn't Stand the Weather (1984) vinyl record cover, in the Zuniga Music record collection",
+   "isPartOf": {
+    "@id": "https://blakezuniga.com/#vinyl-vault"
+   }
+  },
+  {
+   "@type": "MusicAlbum",
+   "name": "Paranoid",
+   "byArtist": {
+    "@type": "MusicGroup",
+    "name": "Black Sabbath"
+   },
+   "datePublished": "1970",
+   "image": "https://blakezuniga.com/apps/vinyl-vault/covers/118-black-sabbath-paranoid.jpg",
+   "description": "Black Sabbath – Paranoid (1970) vinyl record cover, from the vinyl collection behind the Blake Zuniga guitar sound",
    "isPartOf": {
     "@id": "https://blakezuniga.com/#vinyl-vault"
    }

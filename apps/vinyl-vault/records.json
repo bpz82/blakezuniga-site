@@ -8588,5 +8588,253 @@
         "spotify": "https://open.spotify.com/track/2l0Z9fY1E8Bep8opmhmDhq"
       }
     }
+  },
+  {
+    "id": "115",
+    "artist": "The Wes Montgomery Trio",
+    "album": "The Wes Montgomery Trio",
+    "year": 1959,
+    "cover": "covers/115-the-wes-montgomery-trio-the-wes-montgomery-trio.jpg",
+    "source": "itunes",
+    "confidence": 1,
+    "spotify": "https://open.spotify.com/album/2zE1tcOmkMTiZM1dQYKz8K",
+    "apple": "https://music.apple.com/us/album/the-wes-montgomery-trio/1442211396",
+    "youtube": "https://www.youtube.com/playlist?list=OLAK5uy_k36WKVAFc0mL7Jo2bOzeS0SBQdrtPm41A",
+    "copyText": "The Wes Montgomery Trio — The Wes Montgomery Trio",
+    "matchedAs": "The Wes Montgomery Trio — The Wes Montgomery Trio",
+    "tracks": [
+      "'Round Midnight",
+      "Yesterdays",
+      "The End of a Love Affair",
+      "Whisper Not",
+      "Ecaroh",
+      "Satin Doll",
+      "Missile Blues",
+      "Too Late Now",
+      "Jingles"
+    ],
+    "trackLinks": {
+      "'Round Midnight": {
+        "apple": "https://music.apple.com/us/album/the-wes-montgomery-trio/1442211396?i=1442211397",
+        "spotify": "https://open.spotify.com/track/2y3GFv6ESpd7UfKx7YuL7z"
+      },
+      "Yesterdays": {
+        "apple": "https://music.apple.com/us/album/the-wes-montgomery-trio/1442211396?i=1442211642",
+        "spotify": "https://open.spotify.com/track/58sh81l7nvqf1ojJ765PEn"
+      },
+      "The End of a Love Affair": {
+        "apple": "https://music.apple.com/us/album/the-wes-montgomery-trio/1442211396?i=1442211643",
+        "spotify": "https://open.spotify.com/track/01A1NrUMJfBS14OBcTb0Fh"
+      },
+      "Whisper Not": {
+        "apple": "https://music.apple.com/us/album/the-wes-montgomery-trio/1442211396?i=1442211645",
+        "spotify": "https://open.spotify.com/track/1DDJydkTVB8V6QDATvlSo5"
+      },
+      "Ecaroh": {
+        "apple": "https://music.apple.com/us/album/the-wes-montgomery-trio/1442211396?i=1442211647",
+        "spotify": "https://open.spotify.com/track/0L52Lo1C4k0KSQvBFPctew"
+      },
+      "Satin Doll": {
+        "apple": "https://music.apple.com/us/album/the-wes-montgomery-trio/1442211396?i=1442211649",
+        "spotify": "https://open.spotify.com/track/4qb6UcXBaAtMT8yiQ3GEjw"
+      },
+      "Missile Blues": {
+        "apple": "https://music.apple.com/us/album/the-wes-montgomery-trio/1442211396?i=1442211652",
+        "spotify": "https://open.spotify.com/track/3yhZY4RYPhDxBrVEq13Uhx"
+      },
+      "Too Late Now": {
+        "apple": "https://music.apple.com/us/album/the-wes-montgomery-trio/1442211396?i=1442211654",
+        "spotify": "https://open.spotify.com/track/0YdaSftxe65nhjVYRXXMoA"
+      },
+      "Jingles": {
+        "apple": "https://music.apple.com/us/album/the-wes-montgomery-trio/1442211396?i=1442211655",
+        "spotify": "https://open.spotify.com/track/24OYbzhK3zrinme2rgjgx9"
+      }
+    },
+    "pressing": "Mono, 1959 original."
+  },
+  {
+    "id": "116",
+    "artist": "Willie Nelson",
+    "album": "Stardust",
+    "year": 1978,
+    "cover": "covers/116-willie-nelson-stardust.jpg",
+    "source": "itunes",
+    "confidence": 1,
+    "spotify": "https://open.spotify.com/album/38uGoW7jS8jjJMvZA26sRq",
+    "apple": "https://music.apple.com/us/album/stardust/886949216",
+    "youtube": "https://www.youtube.com/playlist?list=OLAK5uy_kV93Y4QRzNYIFVNo83unlOX0U6T-Ux96k",
+    "copyText": "Willie Nelson — Stardust",
+    "matchedAs": "Willie Nelson — Stardust",
+    "tracks": [
+      "Stardust",
+      "Georgia On My Mind",
+      "Blue Skies",
+      "All of Me",
+      "Unchained Melody",
+      "September Song",
+      "On the Sunny Side of the Street",
+      "Moonlight In Vermont",
+      "Don't Get Around Much Anymore",
+      "Someone to Watch Over Me"
+    ],
+    "trackLinks": {
+      "Stardust": {
+        "apple": "https://music.apple.com/us/album/stardust/886949216?i=886949218",
+        "spotify": "https://open.spotify.com/track/7iyd0aOJ2J54hENgLeGxCk"
+      },
+      "Georgia On My Mind": {
+        "apple": "https://music.apple.com/us/album/stardust/886949216?i=886949220",
+        "spotify": "https://open.spotify.com/track/5GOFil3Umfp4yB75U2Ah4e"
+      },
+      "Blue Skies": {
+        "apple": "https://music.apple.com/us/album/stardust/886949216?i=886949221",
+        "spotify": "https://open.spotify.com/track/33LQxf2T3Jbgw3XQ1H3LMY"
+      },
+      "All of Me": {
+        "apple": "https://music.apple.com/us/album/stardust/886949216?i=886949222",
+        "spotify": "https://open.spotify.com/track/4cen5a0z9D3ryLbCte2tCQ"
+      },
+      "Unchained Melody": {
+        "apple": "https://music.apple.com/us/album/stardust/886949216?i=886949224",
+        "spotify": "https://open.spotify.com/track/3hfPI0akrkb0t0zaRf5nJC"
+      },
+      "September Song": {
+        "apple": "https://music.apple.com/us/album/stardust/886949216?i=886949228",
+        "spotify": "https://open.spotify.com/track/0HBc7nSv7tT4KXktKAaNYx"
+      },
+      "On the Sunny Side of the Street": {
+        "apple": "https://music.apple.com/us/album/stardust/886949216?i=886949229",
+        "spotify": "https://open.spotify.com/track/56IA2zZQwSUW6t7heX8gtn"
+      },
+      "Moonlight In Vermont": {
+        "apple": "https://music.apple.com/us/album/stardust/886949216?i=886949232",
+        "spotify": "https://open.spotify.com/track/0Otg6s8ps1OkdRkD5KmepW"
+      },
+      "Don't Get Around Much Anymore": {
+        "apple": "https://music.apple.com/us/album/stardust/886949216?i=886949234",
+        "spotify": "https://open.spotify.com/track/0Mt7UFxCdP6wk8fcQX2TpY"
+      },
+      "Someone to Watch Over Me": {
+        "apple": "https://music.apple.com/us/album/stardust/886949216?i=886949237",
+        "spotify": "https://open.spotify.com/track/6K2h64Ul4sv6HAJGNxoorf"
+      }
+    }
+  },
+  {
+    "id": "117",
+    "artist": "Stevie Ray Vaughan & Double Trouble",
+    "album": "Couldn't Stand the Weather",
+    "year": 1984,
+    "cover": "covers/117-stevie-ray-vaughan-double-trouble-couldn-t-stand-the-weather.jpg",
+    "source": "itunes",
+    "confidence": 1,
+    "spotify": "https://open.spotify.com/album/3RSthEmpWaVNVIDG7b2WaI",
+    "apple": "https://music.apple.com/us/album/couldnt-stand-the-weather/930563048",
+    "youtube": "https://www.youtube.com/playlist?list=OLAK5uy_nEykpnN-YPwKlDO5vr-y3Ntutm5FItDsg",
+    "copyText": "Stevie Ray Vaughan & Double Trouble — Couldn't Stand the Weather",
+    "matchedAs": "Stevie Ray Vaughan & Double Trouble — Couldn't Stand the Weather",
+    "tracks": [
+      "Scuttle Buttin'",
+      "Couldn't Stand the Weather",
+      "The Things (That) I Used to Do",
+      "Voodoo Child (Slight Return)",
+      "Cold Shot",
+      "Tin Pan Alley (aka Roughest Place In Town)",
+      "Honey Bee",
+      "Stang's Swang"
+    ],
+    "trackLinks": {
+      "Scuttle Buttin'": {
+        "apple": "https://music.apple.com/us/album/couldnt-stand-the-weather/930563048?i=930563071",
+        "spotify": "https://open.spotify.com/track/1ynMGHljyIXY21AfjEFT5z"
+      },
+      "Couldn't Stand the Weather": {
+        "apple": "https://music.apple.com/us/album/couldnt-stand-the-weather/930563048?i=930563072",
+        "spotify": "https://open.spotify.com/track/69D1IJXEqA1gqMue9dClfV"
+      },
+      "The Things (That) I Used to Do": {
+        "apple": "https://music.apple.com/us/album/couldnt-stand-the-weather/930563048?i=930563073",
+        "spotify": "https://open.spotify.com/track/4nIkUuO2iVsHUqwnJ9VzXJ"
+      },
+      "Voodoo Child (Slight Return)": {
+        "apple": "https://music.apple.com/us/album/couldnt-stand-the-weather/930563048?i=930563074",
+        "spotify": "https://open.spotify.com/track/7KJ4MkjXLOQeRZBdYj4eS4"
+      },
+      "Cold Shot": {
+        "apple": "https://music.apple.com/us/album/couldnt-stand-the-weather/930563048?i=930563075",
+        "spotify": "https://open.spotify.com/track/5BkhWHZw0elTi03p0RZK1V"
+      },
+      "Tin Pan Alley (aka Roughest Place In Town)": {
+        "apple": "https://music.apple.com/us/album/couldnt-stand-the-weather/930563048?i=930563076",
+        "spotify": "https://open.spotify.com/track/1FOY5qEO0QlcW4H0mnsjyc"
+      },
+      "Honey Bee": {
+        "apple": "https://music.apple.com/us/album/couldnt-stand-the-weather/930563048?i=930563077",
+        "spotify": "https://open.spotify.com/track/5tOeePjyoVXKpO13a4mPcz"
+      },
+      "Stang's Swang": {
+        "apple": "https://music.apple.com/us/album/couldnt-stand-the-weather/930563048?i=930563078",
+        "spotify": "https://open.spotify.com/track/2EIXOMX4Q2wCDMNPRJvWC3"
+      }
+    }
+  },
+  {
+    "id": "118",
+    "artist": "Black Sabbath",
+    "album": "Paranoid",
+    "year": 1970,
+    "cover": "covers/118-black-sabbath-paranoid.jpg",
+    "source": "itunes",
+    "confidence": 1,
+    "spotify": "https://open.spotify.com/album/714ndVxSx8lIWhQxdbcXIs",
+    "apple": "https://music.apple.com/us/album/paranoid/785232473",
+    "youtube": "https://www.youtube.com/playlist?list=OLAK5uy_l-gXxtv23EojUteRu5Zq1rKW3InI_bwsU",
+    "copyText": "Black Sabbath — Paranoid",
+    "matchedAs": "Black Sabbath — Paranoid",
+    "tracks": [
+      "War Pigs / Luke's Wall",
+      "Paranoid",
+      "Planet Caravan",
+      "Iron Man",
+      "Electric Funeral",
+      "Hand of Doom",
+      "Rat Salad",
+      "Jack the Stripper / Fairies Wear Boots"
+    ],
+    "trackLinks": {
+      "War Pigs / Luke's Wall": {
+        "apple": "https://music.apple.com/us/album/paranoid/785232473?i=785232520",
+        "spotify": "https://open.spotify.com/track/1mnXT8zNssefzrRkeuD8Ov"
+      },
+      "Paranoid": {
+        "apple": "https://music.apple.com/us/album/paranoid/785232473?i=785232521",
+        "spotify": "https://open.spotify.com/track/3L8WgDYS5TtwbyxOPSAiFf"
+      },
+      "Planet Caravan": {
+        "apple": "https://music.apple.com/us/album/paranoid/785232473?i=785232522",
+        "spotify": "https://open.spotify.com/track/1VdtGkrtYMfWKu4x120oWz"
+      },
+      "Iron Man": {
+        "apple": "https://music.apple.com/us/album/paranoid/785232473?i=785232524",
+        "spotify": "https://open.spotify.com/track/5TFyNdCLlC1ZRuwczqaS97"
+      },
+      "Electric Funeral": {
+        "apple": "https://music.apple.com/us/album/paranoid/785232473?i=785232525",
+        "spotify": "https://open.spotify.com/track/2zGa9WsKmcCqkwZQX6CEwb"
+      },
+      "Hand of Doom": {
+        "apple": "https://music.apple.com/us/album/paranoid/785232473?i=785232526",
+        "spotify": "https://open.spotify.com/track/0fOUh8f9E6VdwXGYM53Bmd"
+      },
+      "Rat Salad": {
+        "apple": "https://music.apple.com/us/album/paranoid/785232473?i=785232527",
+        "spotify": "https://open.spotify.com/track/0bN51xBITYGfYdpBLbP1qC"
+      },
+      "Jack the Stripper / Fairies Wear Boots": {
+        "apple": "https://music.apple.com/us/album/paranoid/785232473?i=785232529",
+        "spotify": "https://open.spotify.com/track/2fDUWchIKag9U4JCl3xmL8"
+      }
+    }
   }
 ]
