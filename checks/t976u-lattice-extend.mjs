@@ -57,6 +57,12 @@ t('(A) a grid of flat members is still not a grid with extend 1 (null)', L.compl
     const ok = !!R && R.members.every((m) => Math.sign(R.H[6] * m.i + R.H[7] * m.j + R.H[8]) === Math.sign(R.H[6] * R.members[0].i + R.H[7] * R.members[0].j + R.H[8])) && R.cells.every((c) => sg(c) === sg(R.cells.find((x) => x.member >= 0)));
     t(label, ok, R ? 'members=' + R.members.length + ' cells=' + R.cells.length : 'null');
   };
+  { // (C5c) t976u r6c: the members returned are byte-identical in SHAPE to round 5 ({i, j, k, resid} only; no side metadata leaks out), for the default, extend 0 and extend 1 calls
+    const keys = (R) => R && R.members.map((m) => Object.keys(m).sort().join(',')).filter((v, n, a) => a.indexOf(v) === n).join('|');
+    const d0 = L.completeLattice(fc, W, Hh, {}), e0 = L.completeLattice(fc, W, Hh, { extend: 0 }), e1 = L.completeLattice(fc, W, Hh, { extend: 1, probe: () => 45 });
+    t('(C5c) returned members carry only i,j,k,resid as in round 5 (default, extend 0 and extend 1): no enumerable side field', !!d0 && keys(d0) === 'i,j,k,resid' && keys(e0) === 'i,j,k,resid' && keys(e1) === 'i,j,k,resid', [keys(d0), keys(e0), keys(e1)].join(' / '));
+    t('(C5c) default and extend 0 results are deeply identical', JSON.stringify(d0) === JSON.stringify(e0));
+  }
   checkSide('(C5b) a highest-scoring candidate beyond the horizon (cell (1,-2)) is rejected: members and ring cells share ONE projective side', mkSide(Hs, [1, -2]));
   // mirrored: the same fixture flipped (far row first), bad candidate beyond the near edge on the other end
   const Hm = G.solveHomography([[0, 0], [3, 0], [3, 5], [0, 5]], [far.slice(0, 2), far.slice(2), near.slice(2), near.slice(0, 2)]);

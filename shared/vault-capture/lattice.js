@@ -75,9 +75,10 @@ export function completeLattice(cands, width, height, options = {}) {
     });
     // t976u r6b: ONE consistent projective side. A member whose cell lies on the other side of the horizon is not a member; the side is the one holding more members (ties: higher score sum, then +1). Deterministic.
     const all = [...byCell.values()], tally = { 1: [0, 0], '-1': [0, 0] };
-    for (const m of all) { m.side = Math.sign(wOf(H, m.i, m.j)); const t = tally[m.side]; if (t) { t[0]++; t[1] += cands[m.k].score; } }
+    const sides = all.map((m) => Math.sign(wOf(H, m.i, m.j)));   // kept OUT of the member objects (the members returned stay byte-identical to round 5)
+    all.forEach((m, n) => { const t = tally[sides[n]]; if (t) { t[0]++; t[1] += cands[m.k].score; } });
     const side = tally[1][0] > tally['-1'][0] || (tally[1][0] === tally['-1'][0] && tally[1][1] >= tally['-1'][1]) ? 1 : -1;
-    const keep = all.filter((m) => m.side === side); keep.side = side; return keep;
+    const keep = all.filter((m, n) => sides[n] === side); Object.defineProperty(keep, 'side', { value: side, enumerable: false }); return keep;
   };
   for (let si = 0; si < Math.min(o.maxSeeds, cands.length); si++) {
     const q = cands[si].quad; let H = solveHomography([[-hs, -hs], [hs, -hs], [hs, hs], [-hs, hs]], orderQuad(q)); if (!H) continue;
