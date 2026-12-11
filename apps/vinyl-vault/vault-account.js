@@ -88,8 +88,9 @@ export function openSignIn(hostEl, opts) {
     pop.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } });
     hostEl.append(pop);
 
-    let step = 'email', email = '', token = '', widgetId = null, busy = false, sitekey = '', meAnswered = false;   // t981u: meAnswered = the /api/vault/me answer (sitekey or none) is known
+    let step = 'email', email = '', token = '', widgetId = null, busy = false, sitekey = '', meAnswered = false, meFailed = false;   // t981u: meAnswered = the /api/vault/me answer (sitekey or none) is known
     let meDone; const meReady = new Promise((r) => { meDone = r; });   // t981u r2: a press before me answers waits for that answer instead of guessing
+    const ME_WAIT_MS = 4000;   // t981u r3: a press waits at most this long for /api/vault/me, then shows the guard message
     const say = (text) => { msg.textContent = text || ''; msg.hidden = !text; };
     const setBusy = (b) => { busy = b; go.disabled = b; };
     const resetWidget = () => { token = ''; try { if (widgetId !== null && window.turnstile) window.turnstile.reset(widgetId); } catch (_) { /* ignore */ } };
@@ -138,7 +139,13 @@ export function openSignIn(hostEl, opts) {
         if (step === 'email') {
           const addr = field.value.trim();
           if (!addr) { say('Enter your email.'); return; }
-          if (!meAnswered) { await meReady; if (closed) return; }   // t981u r2
+          if (!meAnswered) {   // t981u r2/r3: wait for the me answer, but not longer than ME_WAIT_MS
+            let timer = 0;
+            await Promise.race([meReady, new Promise((r) => { timer = setTimeout(r, ME_WAIT_MS); })]);
+            clearTimeout(timer);
+            if (closed) return;
+          }
+          if (!meAnswered || meFailed) { say('Tick the box first'); return; }   // t981u r3: me never answered, or failed: send nothing, say so
           if (sitekey && !token) { say('Tick the box first'); return; }   // t981u (Blake 7:15 PM Dec 10): no code request until the human check passed; the button stays usable
           const r = await call('code', { email: addr, username: field2.value.trim() || undefined, turnstileToken: token });
           resetWidget();
@@ -153,6 +160,8 @@ export function openSignIn(hostEl, opts) {
           if (r.status === 200) { fin(r.body.username); return; }
           say(failText(r));
         }
+      } catch (_) {
+        if (!closed) say("Couldn't reach Vinyl Vault. Try again.");   // t981u r3: a send that fails unexpectedly still says so
       } finally {
         setBusy(false);
       }
@@ -166,9 +175,10 @@ export function openSignIn(hostEl, opts) {
 
     // the Turnstile widget: only now (the sheet is open), key from the API
     (async () => {
-      let m = { body: {} };
-      try { m = await call('me'); } catch (_) { /* treated as no answer body, as before */ }
+      let m = { status: 0, body: {} };
+      try { m = await call('me'); } catch (_) { /* treated as a failed lookup */ }
       if (closed) { meDone(); return; }
+      meFailed = !(m && m.status === 200 && m.body && m.body.ok === true);   // t981u r3
       sitekey = m.body && typeof m.body.sitekey === 'string' ? m.body.sitekey : '';
       meAnswered = true;
       meDone();

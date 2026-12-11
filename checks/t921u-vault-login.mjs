@@ -300,7 +300,9 @@ const count = (db, table) => db.all(`SELECT COUNT(*) AS n FROM ${table}`)[0].n;
   t('sign-up: before the code is verified nobody holds the name', pre.status === 200 && w3.db.all("SELECT COUNT(*) AS n FROM users WHERE username = 'other_name'")[0].n === 0);
   const s3 = await w3.signIn('n3@example.org', { username: 'fresh_name', ip: '203.0.113.5' });
   t('sign-up: a taken name still signs the user in, and asks for another (needsUsername)', s3.v.status === 200 && s3.v.body.username === null && s3.v.body.needsUsername === true);
-  t('sign-up: a bad username at request time is a 400 and sends nothing', (await w3.code('n4@example.org', { username: 'x' })).status === 400 && (await w3.code('n4@example.org', { username: 'admin' })).status === 400);
+  // t981u (Dec 10 2026): was "a bad username at request time is a 400 and sends nothing". The optional name no longer blocks the code.
+  const bad1 = await w3.code('n4@example.org', { username: 'x', ip: '203.0.113.7' }), bad2 = await w3.code('n6@example.org', { username: 'Blake', ip: '203.0.113.8' });
+  t('sign-up: a bad or reserved username at request time no longer blocks the code (200, code stored, name not carried)', bad1.status === 200 && bad2.status === 200 && w3.db.all("SELECT COUNT(*) AS n FROM login_codes WHERE username_wanted IS NOT NULL AND username_wanted IN ('x', 'blake')")[0].n === 0, JSON.stringify([bad1.status, bad2.status]));
   const s5 = await w3.signIn('n5@example.org', { ip: '203.0.113.6' });
   t('sign-up: no username -> signed in, needsUsername true', s5.v.body.needsUsername === true && s5.v.body.username === null);
 }

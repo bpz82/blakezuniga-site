@@ -11,6 +11,9 @@
 //   (4) /api/vault/me not answered yet: pressing sends NO request while it waits; once me answers with a sitekey and the box
 //       is unticked, still no request and "Tick the box first"; after ticking, one request with the token.
 //   (4b) same early press when me answers with no sitekey: the waiting press then sends as before.
+//   (5) /api/vault/me fails (503, or network error): pressing sends NO request, message "Tick the box first", button usable.
+//   (6) /api/vault/me never answers: a press gives up after about 4 s, sends NO request, message "Tick the box first", button usable.
+//   (7) the server refuses the code request (400): the sheet shows the server's message (never silent).
 // Root: env T981U_ROOT, else the repo this file sits in.
 import { pathToFileURL } from 'node:url';
 import { fileURLToPath } from 'node:url';
@@ -23,7 +26,7 @@ const tick = async (n = 20) => { for (let i = 0; i < n; i++) await new Promise((
 
 const { install } = await import(pathToFileURL(path.join(ROOT, 'checks/lib/t921u-fake-dom.mjs')).href);
 
-async function sheet({ sitekey, meDelayMs = 0 }) {
+async function sheet({ sitekey, meDelayMs = 0, meFail = 0, codeFail = false }) {
   const calls = [];
   const { document } = install();
   let cb = null;
@@ -36,7 +39,10 @@ async function sheet({ sitekey, meDelayMs = 0 }) {
     const body = init.body ? JSON.parse(init.body) : undefined;
     calls.push({ url: u, method: init.method || 'GET', body, at: Date.now() });   // t981u r3: at = when the request started
     if (u.endsWith('/api/vault/me') && meDelayMs) await new Promise((r) => setTimeout(r, meDelayMs));
+    if (u.endsWith('/api/vault/me') && meFail === 'throw') throw new TypeError('network');
+    if (u.endsWith('/api/vault/me') && meFail) return new Response(JSON.stringify({ ok: false }), { status: meFail, headers: { 'Content-Type': 'application/json' } });
     if (u.endsWith('/api/vault/me')) return new Response(JSON.stringify({ ok: true, signedIn: false, username: null, sitekey }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    if (u.endsWith('/api/vault/code') && codeFail) return new Response(JSON.stringify({ ok: false, message: 'Use 3 to 20 letters, numbers, dots or underscores.' }), { status: 400, headers: { 'Content-Type': 'application/json' } });
     if (u.endsWith('/api/vault/code')) return new Response(JSON.stringify({ ok: true, message: 'sent' }), { status: 200, headers: { 'Content-Type': 'application/json' } });
     return new Response('{}', { status: 404 });
   };
@@ -100,6 +106,30 @@ async function sheet({ sitekey, meDelayMs = 0 }) {
   t('(4b) the early press sent nothing before me answered (any POST starts only after the delayed me answer)', waited, 'posts=' + s.codePosts().length + (s.codePosts().length ? ' post-minus-me-start ms=' + (s.codePosts()[0].at - s.meCalls()[0].at) : ''));
   await new Promise((r) => setTimeout(r, 1900)); await tick(40);
   t('(4b) me answered with no sitekey: the waiting press sends the request as before', s.codePosts().length === 1, 'posts=' + s.codePosts().length);
+}
+// (5) me fails
+for (const f of [503, 'throw']) {
+  const s = await sheet({ sitekey: '0xSITEKEY', meFail: f });
+  await tick(40);
+  s.email.value = 'bpz82bear+guard@example.com';
+  await s.go.click(); await tick(30);
+  t(`(5) me fails (${f}): no POST, "Tick the box first", button usable`, s.codePosts().length === 0 && s.msg.textContent === 'Tick the box first' && !s.go.disabled, 'posts=' + s.codePosts().length + ' msg=' + JSON.stringify(s.msg.textContent));
+}
+// (6) me never answers
+{
+  const s = await sheet({ sitekey: '0xSITEKEY', meDelayMs: 60000 });
+  s.email.value = 'bpz82bear+guard@example.com';
+  const t0 = Date.now();
+  await s.go.click(); await tick(30);
+  const dt = Date.now() - t0;
+  t('(6) me never answers: press ends after ~4 s (not hung), no POST, "Tick the box first", button usable', dt >= 3500 && dt < 8000 && s.codePosts().length === 0 && s.msg.textContent === 'Tick the box first' && !s.go.disabled, 'ms=' + dt + ' posts=' + s.codePosts().length + ' msg=' + JSON.stringify(s.msg.textContent) + ' disabled=' + s.go.disabled);
+}
+// (7) server refuses: message shown
+{
+  const s = await sheet({ sitekey: '', codeFail: true });
+  s.email.value = 'bpz82bear+guard@example.com';
+  await s.go.click(); await tick(30);
+  t('(7) server refuses the code request (400): the sheet shows the server message', s.codePosts().length === 1 && s.msg.textContent === 'Use 3 to 20 letters, numbers, dots or underscores.' && !s.msg.hidden, JSON.stringify(s.msg.textContent));
 }
 console.log(fails ? `FAIL t981u-vv-tick-guard (${fails} failing)` : 'PASS t981u-vv-tick-guard');
 process.exit(fails ? 1 : 0);

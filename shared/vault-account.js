@@ -148,8 +148,9 @@ export async function requestCode(a = {}) {
     let wanted = null;
     if (a.username !== undefined && a.username !== null && a.username !== '') {
       const u = normalizeUsername(a.username);
-      if (!u.ok) return res(400, { ok: false, message: COPY.badUsername });
-      wanted = u.username;
+      // t981u (Dec 10 2026): the optional sign-up name never blocks the code. A reserved or malformed name (e.g. "Blake") is simply
+      // not carried; verify already ignores a bad username_wanted and asks for a name afterwards. (Before: 400, no code, no log.)
+      if (u.ok) wanted = u.username;
     }
     const ip = typeof a.ip === 'string' && a.ip ? a.ip : 'unknown';
     const [emailHash, ipHash] = [await emailHashOf(c, email), await keyed(c, 'vv-ip', ip)];
