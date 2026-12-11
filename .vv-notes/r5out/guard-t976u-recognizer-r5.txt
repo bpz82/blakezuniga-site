@@ -15,4 +15,12 @@ PASS (C) maxCheck bounds how many are added (1) :: kept 2
 PASS (D) glare: 224 x 224, differs from the clean artwork, deterministic :: size 224x224 mean diff 33.4
 PASS (D) persp: 224 x 224, differs from the clean artwork, deterministic :: size 224x224 mean diff 35.5
 PASS (D) cool: 224 x 224, differs from the clean artwork, deterministic :: size 224x224 mean diff 16.1
+PASS (E) replaying the SAME scored input: off -> on -> off gives the same status as the first off call :: confident | confident,check | confident
+PASS (E) the caller's scored objects are never flagged weak
+PASS (E) a fractional view id [0.5] is ignored: falls back to all views, finite score :: score 1.4999933242797852
+PASS (E) a mixed mask [0.5, 1] uses only the integer id 1 :: 1.4999933242797852 vs 1.4999933242797852
+PASS (E) build-index --synth-views without --out-name is refused before writing anything :: exit 1
+PASS (E) build-index refuses an output directory that is the --seed-cache directory :: exit 1
+PASS (E) build-index refuses a seed cache built by another model :: exit 1
+PASS (E) the scoring loader refuses an index that holds owner real-crop views :: ERR refusing to score with index prod: it holds owner real-crop views (production only)
 PASS t976u-recognizer-r5

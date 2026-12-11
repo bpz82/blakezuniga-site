@@ -12,8 +12,8 @@
 //     sleeve is the answer itself (leak). Contract-tested on synthetic inputs by checks/t976u-recognizer-r5.mjs.
 // Distractors whose artwork is an identical edition of a target album (embedding cosine >= DUP) are dropped: they are the same album, not "other albums".
 import sharp from 'sharp';
-import { readFileSync, writeFileSync, mkdirSync, statSync, existsSync } from 'node:fs';
-import { join, dirname } from 'node:path';
+import { readFileSync, writeFileSync, mkdirSync, statSync, existsSync, realpathSync } from 'node:fs';
+import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as transformers from '@huggingface/transformers';
 import { createEmbedder } from '../../shared/vault-capture/embedder.js';
@@ -27,12 +27,23 @@ const CACHE = arg('cache', join(HERE, '../../../cache')), MODEL = arg('model', '
 const OUTNAME = arg('out-name', MODEL), SEED = arg('seed-cache', null), SYNTH = String(arg('synth-views', '')).split(',').filter(Boolean), EXTRA = arg('extra-views', null);
 for (const n of SYNTH) if (!SYNTH_VIEWS[n]) throw new Error('unknown synth view ' + n);
 const extraMap = EXTRA ? JSON.parse(readFileSync(EXTRA, 'utf8')) : null, SYNTH_N = VIEWS + SYNTH.length, TOTAL = SYNTH_N + (extraMap ? 1 : 0);
+const out = join(CACHE, 'index', OUTNAME);
+// t976u r5 review: a variant build (synth views or owner real crops) must name its own --out-name, and no build may write into the seed directory or the base <model> index (round 4 stays reproducible).
+const real = (p) => { const a = resolve(p); try { return realpathSync(a); } catch { return a; } };
+if ((SYNTH.length || extraMap) && OUTNAME === MODEL) throw new Error('refusing: --synth-views/--extra-views need --out-name <new name> so the base ' + MODEL + ' index is not overwritten');
+if (real(out) === real(join(CACHE, 'index', MODEL)) && OUTNAME !== MODEL) throw new Error('refusing: --out-name ' + OUTNAME + ' resolves to the base ' + MODEL + ' index');
+if (SEED && real(out) === real(SEED)) throw new Error('refusing: the output directory is the --seed-cache directory (the seed is read-only)');
+mkdirSync(out, { recursive: true });
 const items = JSON.parse(readFileSync(join(CACHE, 'catalog/items.json'), 'utf8')).filter((x) => x.artFile);
-const out = join(CACHE, 'index', OUTNAME); mkdirSync(out, { recursive: true });
 const ecJson = join(out, 'emb-cache.ids.json'), ecBin = join(out, 'emb-cache.f32');
 const seedJson = existsSync(ecJson) ? ecJson : SEED ? join(SEED, 'emb-cache.ids.json') : ecJson, seedBin = existsSync(ecJson) ? ecBin : SEED ? join(SEED, 'emb-cache.f32') : ecBin;
 const cache = new Map(); let dim = 0;
-if (existsSync(seedJson) && existsSync(seedBin)) { const ids = JSON.parse(readFileSync(seedJson, 'utf8')), buf = readFileSync(seedBin), f = new Float32Array(buf.buffer, buf.byteOffset, buf.byteLength / 4); dim = f.length / ids.length; ids.forEach((id, i) => cache.set(id, f.slice(i * dim, (i + 1) * dim))); }
+if (existsSync(seedJson) && existsSync(seedBin)) { const ids = JSON.parse(readFileSync(seedJson, 'utf8')), buf = readFileSync(seedBin), f = new Float32Array(buf.buffer, buf.byteOffset, buf.byteLength / 4); dim = f.length / ids.length; ids.forEach((id, i) => cache.set(id, f.slice(i * dim, (i + 1) * dim)));
+  // t976u r5 review: a seed must belong to THIS model (same model name and vector dimension), else incompatible vectors would be reused silently
+  const seedDir = dirname(seedJson), seedMeta = join(seedDir, 'vv-index.json');
+  if (existsSync(seedMeta)) { const sm = JSON.parse(readFileSync(seedMeta, 'utf8')); if ((sm.model && sm.model !== MODEL) || (sm.dim && dim && sm.dim !== dim)) throw new Error('refusing: seed cache in ' + seedDir + ' is model ' + sm.model + ' dim ' + sm.dim + ', this build is ' + MODEL); }
+  for (const v of cache.values()) if (v.length !== dim) throw new Error('refusing: seed cache has mixed vector dimensions');
+}
 const names = ['v0', 'v1'].slice(0, VIEWS).concat(SYNTH), keyOf = (it, v) => (v === 0 ? it.id : v < VIEWS ? it.id + '#v' + v : it.id + '#' + names[v]), extraKey = (it) => it.id + '#extra';
 const rgba = async (pipeline) => { const { data, info } = await pipeline.removeAlpha().ensureAlpha().raw().toBuffer({ resolveWithObject: true }); return { data, width: info.width, height: info.height }; };
 const extraImage = (f) => rgba(sharp(f).resize(224, 224, { fit: 'fill' }));
@@ -49,8 +60,9 @@ if (need.length || extraNeed.length) {
     chunk.forEach(([it, v], k) => cache.set(keyOf(it, v), vs[k])); dim = emb.dim; if ((i / 16) % 20 === 0) console.log('embedded', i + chunk.length, '/', need.length, ((Date.now() - t0) / 1000).toFixed(0) + 's');
   }
   if (extraNeed.length) { const vs = await emb.embed(await Promise.all(extraNeed.map((it) => extraImage(extraMap[it.id])))); extraNeed.forEach((it, k) => cache.set(extraKey(it), vs[k])); dim = emb.dim; }
-  const ids = [...cache.keys()].filter((k) => !k.endsWith('#extra')), f = new Float32Array(ids.length * dim); ids.forEach((id, i) => f.set(cache.get(id), i * dim)); writeFileSync(ecJson, JSON.stringify(ids)); writeFileSync(ecBin, Buffer.from(f.buffer));   // real crops never enter the persistent cache
 }
+// t976u r5 review: always persist the output embedding cache (a full seed hit used to skip it, and node-adapter makeSameAlbum then silently lost the artwork-based same-album rule). Real crops never enter it.
+{ const ids = [...cache.keys()].filter((k) => !k.endsWith('#extra')), f = new Float32Array(ids.length * dim); ids.forEach((id, i) => f.set(cache.get(id), i * dim)); writeFileSync(ecJson, JSON.stringify(ids)); writeFileSync(ecBin, Buffer.from(f.buffer)); }
 const dotv = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return s; };
 const targets = items.filter((x) => x.role === 'target'), kept = []; let dropped = 0;
 for (const it of items) { if (it.role !== 'target' && targets.some((t) => dotv(cache.get(it.id), cache.get(t.id)) >= DUP)) { dropped++; continue; } kept.push(it); }

@@ -80,4 +80,48 @@ const build = (al) => { const s = I.serializeIndex(al, { model: 'fake', dim: DIM
     }
   }
 }
+
+// ---- (E) t976u r5 GPT review: replay safety, integer view ids, index-build guards, production-crop refusal ----
+{
+  const quad = (x) => [[x, 0], [x + 100, 0], [x + 100, 100], [x, 100]], mkc = (x, s1, s2, id) => ({ i: x, c: { quad: quad(x), score: 0.8, look: 0.8 }, top: [{ i: id, score: s1 }, { i: id + 1, score: s2 }], s1, s2 });
+  const scored = [mkc(0, 0.95, 0.5, 1), mkc(300, 0.70, 0.66, 2)], pre = scored.map((s) => ({ i: s.i, c: s.c, ts: 0.5, crop: null }));
+  const st = (r) => r.kept.map((k) => R.statusOf(k)).join(',');
+  const a = st(R.decideSleeves(pre, scored)), b = st(R.decideSleeves(pre, scored, { ...R.RECOGNIZER_DEFAULTS, tCheck: 0.6 })), c = st(R.decideSleeves(pre, scored));
+  t('(E) replaying the SAME scored input: off -> on -> off gives the same status as the first off call', a === c && b !== a, a + ' | ' + b + ' | ' + c);
+  t('(E) the caller\'s scored objects are never flagged weak', scored.every((s) => !s.weak));
+}
+{
+  const idx = build(albums), q = { vec: albums[3].views[1].vec, thumb: albums[3].views[1].thumb }, all = I.searchIndex(idx, q, 3);
+  const frac = I.searchIndex(idx, q, 3, { views: [0.5] }), mixed = I.searchIndex(idx, q, 3, { views: [0.5, 1] });
+  t('(E) a fractional view id [0.5] is ignored: falls back to all views, finite score', Number.isFinite(frac[0].score) && frac[0].i === all[0].i && Math.abs(frac[0].score - all[0].score) < 1e-6, 'score ' + frac[0].score);
+  const v1 = I.searchIndex(idx, q, 3, { views: [1] });
+  t('(E) a mixed mask [0.5, 1] uses only the integer id 1', mixed[0].i === v1[0].i && Math.abs(mixed[0].score - v1[0].score) < 1e-6, mixed[0].score + ' vs ' + v1[0].score);
+}
+{
+  const { spawnSync } = await import('node:child_process'), { mkdtempSync: mkd, mkdirSync, cpSync, existsSync } = await import('node:fs');
+  const tmp = mkd(path.join(os.tmpdir(), 'vv-bidx-')), tool = path.join(ROOT, 'tools/vv-capture/build-index.mjs');
+  const run = (args) => spawnSync(process.execPath, [tool, '--cache', tmp, ...args], { encoding: 'utf8', timeout: 60000 });
+  const r1 = run(['--synth-views', 'glare']);
+  t('(E) build-index --synth-views without --out-name is refused before writing anything', r1.status !== 0 && /need --out-name/.test(r1.stderr) && !existsSync(path.join(tmp, 'index/dinov2-small')), 'exit ' + r1.status);
+  mkdirSync(path.join(tmp, 'index/seed'), { recursive: true });
+  const r2 = run(['--out-name', 'seed', '--seed-cache', path.join(tmp, 'index/seed')]);
+  t('(E) build-index refuses an output directory that is the --seed-cache directory', r2.status !== 0 && /seed-cache directory/.test(r2.stderr), 'exit ' + r2.status);
+  mkdirSync(path.join(tmp, 'catalog'), { recursive: true }); writeFileSync(path.join(tmp, 'catalog/items.json'), '[]');
+  mkdirSync(path.join(tmp, 'index/other'), { recursive: true });
+  writeFileSync(path.join(tmp, 'index/other/emb-cache.ids.json'), JSON.stringify(['x'])); writeFileSync(path.join(tmp, 'index/other/emb-cache.f32'), Buffer.alloc(4 * 8));
+  writeFileSync(path.join(tmp, 'index/other/vv-index.json'), JSON.stringify({ model: 'dinov2-base', dim: 8 }));
+  const r3 = run(['--out-name', 'new1', '--seed-cache', path.join(tmp, 'index/other')]);
+  t('(E) build-index refuses a seed cache built by another model', r3.status !== 0 && /seed cache in .* is model dinov2-base/.test(r3.stderr), 'exit ' + r3.status);
+}
+
+
+{
+  const { spawnSync } = await import('node:child_process'), { mkdtempSync: mkd, mkdirSync } = await import('node:fs');
+  const tmp = mkd(path.join(os.tmpdir(), 'vv-cropidx-')); mkdirSync(path.join(tmp, 'index/prod'), { recursive: true });
+  writeFileSync(path.join(tmp, 'index/prod/vv-index.json'), JSON.stringify({ model: 'dinov2-small', views: 6, viewNames: ['v0', 'v1', 'glare', 'persp', 'cool', 'extra-real-crop'] }));
+  const adapter = pathToFileURL(path.join(ROOT, 'tools/vv-capture/node-adapter.mjs')).href;
+  const r = spawnSync(process.execPath, ['--input-type=module', '-e', `const A = await import(${JSON.stringify(adapter)}); try { A.loadIndexFiles('dinov2-small', 'prod'); console.log('LOADED'); } catch (e) { console.log('ERR ' + e.message); }`], { encoding: 'utf8', env: { ...process.env, VV_CAPTURE_CACHE: tmp }, timeout: 60000 });
+  t('(E) the scoring loader refuses an index that holds owner real-crop views', /refusing to score with index prod/.test(r.stdout), (r.stdout + r.stderr).trim().slice(0, 120));
+}
+
 console.log(fails ? `FAIL t976u-recognizer-r5 (${fails} failing)` : 'PASS t976u-recognizer-r5'); process.exit(fails ? 1 : 0);

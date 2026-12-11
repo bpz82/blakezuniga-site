@@ -77,9 +77,9 @@ export function statusOf(s, cfg = RECOGNIZER_DEFAULTS) { if (s.weak) return 'che
  * scored: [{...pre item, top:[{i,score}], s1, s2}]. Exported so the offline tuner replays exactly this code. */
 export function decideSleeves(pre, scored, cfg = RECOGNIZER_DEFAULTS) {
   const kept = [], acc = (x) => (x.s1 < cfg.tFloor ? -Infinity : x.s1 + cfg.wMargin * (x.s1 - x.s2));
+  const dupOfKept = (s) => kept.some((k) => { const iou = quadIoU(s.c.quad, k.c.quad, 4); return iou >= cfg.overlapIoU || (iou >= cfg.sameIdIoU && k.top[0].i === s.top[0].i); });   // ONE duplicate rule for the accept pass and the tCheck pass
   for (const s of scored.filter((x) => acc(x) >= cfg.tAccept).sort((a, b) => acc(b) - acc(a))) {
-    const dup = kept.some((k) => { const iou = quadIoU(s.c.quad, k.c.quad, 4); return iou >= cfg.overlapIoU || (iou >= cfg.sameIdIoU && k.top[0].i === s.top[0].i); });
-    if (!dup) kept.push(s);
+    if (!dupOfKept(s)) kept.push(s);
   }
   // t976u "found but dropped": a real box whose best album is decent but misses the accept bar (a near-tie, a dim sleeve) is reported for the user to CHECK instead of vanishing
   // (it costs one false sleeve only when the box is not a sleeve). tCheck 0 = off (round 4). Weak sleeves are always status 'check', never 'confident'.
@@ -87,8 +87,8 @@ export function decideSleeves(pre, scored, cfg = RECOGNIZER_DEFAULTS) {
     let weak = 0;
     for (const s of scored.filter((x) => !kept.includes(x) && x.s1 >= cfg.tCheck).sort((a, b) => b.s1 - a.s1)) {
       if (weak >= cfg.maxCheck) break;
-      if (kept.some((k) => { const iou = quadIoU(s.c.quad, k.c.quad, 4); return iou >= cfg.overlapIoU || (iou >= cfg.sameIdIoU && k.top[0].i === s.top[0].i); })) continue;
-      s.weak = true; kept.push(s); weak++;
+      if (dupOfKept(s)) continue;
+      kept.push({ ...s, weak: true }); weak++;   // a COPY: the caller's scored objects are never flagged, so replaying the same input (the tuner) gives the same status every time
     }
   }
   // unknown (not-in-index) sleeves: a strong-looking quad that matched nothing well (embedded below the accept bar, or never worth a model run because

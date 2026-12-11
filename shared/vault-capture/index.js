@@ -43,7 +43,7 @@ export function parseIndex(metaJson, bin, { center = true } = {}) {
     mean = new Float32Array(dim); for (let i = 0; i < n; i += V) for (let k = 0; k < dim; k++) mean[k] += vecs[i * dim + k] / count;   // mean of the clean views
     for (let i = 0; i < n; i++) { let s = 0; for (let k = 0; k < dim; k++) { const v = vecs[i * dim + k] - mean[k]; vecs[i * dim + k] = v; s += v * v; } s = Math.sqrt(s) || 1; for (let k = 0; k < dim; k++) vecs[i * dim + k] /= s; }
   }
-  return { version: metaJson.version, model: metaJson.model, dim, thumbDim, views: V, count, entries, vecs, thumbs, mean };
+  return { version: metaJson.version, model: metaJson.model, dim, thumbDim, views: V, count, entries, vecs, thumbs, mean, viewNames: metaJson.viewNames || null };   // viewNames (t976u r5): lets the scoring tools refuse a PRODUCTION index that holds owner real crops
 }
 
 function centre(index, vec) { if (!index.mean) return vec; const c = new Float32Array(index.dim); let n = 0; for (let d = 0; d < index.dim; d++) { c[d] = vec[d] - index.mean[d]; n += c[d] * c[d]; } n = Math.sqrt(n) || 1; for (let d = 0; d < index.dim; d++) c[d] /= n; return c; }
@@ -51,7 +51,7 @@ function centre(index, vec) { if (!index.mean) return vec; const c = new Float32
 // best row per album, then top-k albums. rowScores: Float32Array(count*views). Returns [{i (album), row (winning row), score}] best first.
 // views (t976u): optional list of view indices to consider (null = all). Lets one index file hold several photo-like views and the caller choose which are searched.
 function topAlbums(rowScores, V, k, views = null) {
-  const best = [], fv = views ? views.filter((v) => v >= 0 && v < V) : [], vs = fv.length ? fv : null;
+  const best = [], fv = views ? views.filter((v) => Number.isInteger(v) && v >= 0 && v < V) : [], vs = fv.length ? fv : null;   // t976u r5 review: only INTEGER view ids (a fractional id would read a row that does not exist)
   for (let a = 0, N = rowScores.length / V; a < N; a++) {
     let row = a * V + (vs ? vs[0] : 0), s = rowScores[row]; for (let v = vs ? 0 : 1; v < (vs ? vs.length : V); v++) { const r = a * V + (vs ? vs[v] : v); if (rowScores[r] > s) { s = rowScores[r]; row = r; } }
     if (best.length < k || s > best[best.length - 1].score) { best.push({ i: a, row, score: s }); best.sort((x, y) => y.score - x.score); if (best.length > k) best.pop(); }

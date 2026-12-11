@@ -20,7 +20,10 @@ export async function decodeImage(buf) { const { data, info } = await sharp(Buff
 let _tf; export async function transformers() { return (_tf ||= await import('@huggingface/transformers')); }
 export async function nodeEmbedder(model, opts = {}) { const th = Number(process.env.VV_THREADS || 0); return createEmbedder({ transformers: await transformers(), model, cacheDir: join(CACHE, 'models'), ...(th ? { sessionOptions: { intraOpNumThreads: th, interOpNumThreads: 1 } } : {}), ...opts }); }
 export function loadIndexFiles(model, dirName = model) {
-  const dir = join(CACHE, "index", dirName), meta = JSON.parse(readFileSync(join(dir, 'vv-index.json'), 'utf8')), bin = readFileSync(join(dir, 'vv-index.bin'));
+  const dir = join(CACHE, "index", dirName), meta = JSON.parse(readFileSync(join(dir, 'vv-index.json'), 'utf8'));
+  // t976u r5 review: an index holding the owner's real crops is a PRODUCTION index; scoring with it would hand the answer to the scorer. Refuse it here, the one loader every scoring tool uses.
+  if (Array.isArray(meta.viewNames) && meta.viewNames.includes('extra-real-crop')) throw new Error('refusing to score with index ' + dirName + ': it holds owner real-crop views (production only)');
+  const bin = readFileSync(join(dir, 'vv-index.bin'));
   const index = parseIndex(meta, bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.byteLength));
   return { index, targets: JSON.parse(readFileSync(join(dir, 'targets.json'), 'utf8')), meta, binBytes: bin.length, metaBytes: readFileSync(join(dir, 'vv-index.json')).length };
 }
