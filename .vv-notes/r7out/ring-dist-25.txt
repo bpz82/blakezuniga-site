@@ -1,0 +1,19 @@
+{
+ "extendActivity": 25,
+ "ringCells": 8,
+ "embedded": 8,
+ "perPhotoEmbedded": [
+  4,
+  2,
+  2
+ ],
+ "floorS1": {
+  "n": 8,
+  "min": "0.390",
+  "max": "0.651",
+  "sorted": "0.39 0.41 0.45 0.50 0.52 0.61 0.63 0.65"
+ },
+ "realS1": {
+  "n": 0
+ }
+}

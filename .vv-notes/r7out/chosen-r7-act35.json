@@ -1,0 +1,36 @@
+{
+ "tunedOn": [
+  1,
+  2,
+  3
+ ],
+ "index": "dinov2-small-r5",
+ "config": {
+  "maxEmbed": 16,
+  "maxEmbedCap": 30,
+  "inset": 0.02,
+  "tAccept": 0.9,
+  "wMargin": 3,
+  "tFloor": 0.6,
+  "viewMask": [
+   0,
+   1,
+   3
+  ],
+  "wThumb": 0.3,
+  "maxCheck": 30,
+  "tCheck": 0.5,
+  "maxUnknown": 3,
+  "tRing": 0.7,
+  "tRingAccept": 1
+ },
+ "finderOptions": {
+  "latticeSnap": true,
+  "lattice": {
+   "latticeHalf": 0.42,
+   "extend": 1,
+   "extendActivity": 35
+  }
+ },
+ "command": "chosen-r7 with extendActivity 35 (eligible in the r7 tune: 0 false, 90.6%, 1.0 ring crop/photo)"
+}

@@ -1,0 +1,113 @@
+{
+ "photos": [
+  1,
+  2,
+  3
+ ],
+ "counts": {
+  "sleeves": 66,
+  "found": 66,
+  "inIndex": 64,
+  "inIndexTop1": 58,
+  "inIndexTop5": 60,
+  "top1": 58,
+  "top5": 60,
+  "foundInIndex": 64,
+  "notInIndex": 2,
+  "notInIndexFlaggedUnknown": 0
+ },
+ "sleeves": 66,
+ "inIndex": 64,
+ "top1": 58,
+ "top1Pct": 90.6,
+ "top5Pct": 93.8,
+ "recallPct": 100,
+ "recallInIdxPct": 100,
+ "falseSleeves": 0,
+ "predicted": 67,
+ "notInIndex": 2,
+ "notInIndexFlaggedUnknown": 0,
+ "embedded": [
+  24,
+  24,
+  20
+ ],
+ "ringEmbedded": [
+  0,
+  0,
+  0
+ ],
+ "cpuMs": [
+  4152,
+  4239,
+  3141
+ ],
+ "wallMs": [
+  3475,
+  3742,
+  2821
+ ],
+ "medianCpuMs": 4152,
+ "misses": [
+  {
+   "photo": 1,
+   "id": "004",
+   "label": "Led Zeppelin — Led Zeppelin II",
+   "got": "Grateful Dead - From the Mars Hotel @0.64 [check]",
+   "inTop5": true,
+   "rank": 2,
+   "variant": ""
+  },
+  {
+   "photo": 1,
+   "id": "014",
+   "label": "Jim Croce — I Got a Name",
+   "got": "John Coltrane - The Atlantic Years in Mono @0.65 [check]",
+   "inTop5": false,
+   "rank": -1,
+   "variant": "real sleeve is the original sepia I Got a Name photo (cigarette, \"I GOT A NAME\" printed); index art is a different photo"
+  },
+  {
+   "photo": 1,
+   "id": "023",
+   "label": "Lynyrd Skynyrd — Street Survivors",
+   "got": "Lynyrd Skynyrd - The Complete Collection @0.59 [check]",
+   "inTop5": false,
+   "rank": -1,
+   "variant": "real sleeve is the no-flames reissue; index art has flames"
+  },
+  {
+   "photo": 2,
+   "id": "036",
+   "label": "Queen — A Night at the Opera",
+   "got": "Lynyrd Skynyrd - Authorized Bootleg - Live Winterland San Francisco, CA 3/7/76 @0.58 [check]",
+   "inTop5": true,
+   "rank": 4,
+   "variant": ""
+  },
+  {
+   "photo": 2,
+   "id": "041",
+   "label": "The Beatles — Yellow Submarine",
+   "got": "Rush - Caress Of Steel @0.61 [check]",
+   "inTop5": false,
+   "rank": -1,
+   "variant": ""
+  },
+  {
+   "photo": 2,
+   "id": "046",
+   "label": "AC/DC — Back in Black",
+   "got": "José Feliciano - Fireworks @0.67 [check]",
+   "inTop5": false,
+   "rank": -1,
+   "variant": ""
+  }
+ ],
+ "meanStageMs": {
+  "findMs": 570,
+  "warpMs": 145,
+  "embedMs": 2249,
+  "matchMs": 332
+ }
+}
