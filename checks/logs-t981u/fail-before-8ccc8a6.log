@@ -1,0 +1,8 @@
+PASS setup: email field, button and message found; widget rendered
+FAIL (1) unticked: no POST /api/vault/code :: posts=1
+FAIL (1) unticked: message is "Tick the box first" and visible :: "We sent a code to bpz82bear+guard@example.com."
+PASS (1) unticked: button usable afterwards
+FAIL (1b) Enter, unticked: still no POST, same message :: posts=1
+FAIL (2) ticked: exactly one POST /api/vault/code carrying the token :: posts=1 token=
+PASS (3) no sitekey: request sent as before :: posts=1
+FAIL t981u-vv-tick-guard (4 failing)

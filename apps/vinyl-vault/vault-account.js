@@ -137,6 +137,7 @@ export function openSignIn(hostEl, opts) {
         if (step === 'email') {
           const addr = field.value.trim();
           if (!addr) { say('Enter your email.'); return; }
+          if (sitekey && !token) { say('Tick the box first'); return; }   // t981u (Blake 7:15 PM Dec 10): no code request until the human check passed; the button stays usable
           const r = await call('code', { email: addr, username: field2.value.trim() || undefined, turnstileToken: token });
           resetWidget();
           if (r.status === 200) { email = addr; show('code'); return; }
