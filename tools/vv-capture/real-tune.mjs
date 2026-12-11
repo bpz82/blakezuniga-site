@@ -14,6 +14,14 @@ import { RECOGNIZER_DEFAULTS } from '../../shared/vault-capture/recognizer.js';
 import { FINDER_DEFAULTS } from '../../shared/vault-capture/finder.js';
 import { LATTICE_DEFAULTS } from '../../shared/vault-capture/lattice.js';
 
+/** Pure: THE photo-id validator (real-loo.mjs imports it too). Ids must be a non-empty list of unique integers: evalReal treats 1 and '1' as the same photo, so a string id would slip past every leakage comparison. */
+export function assertPhotoIds(ids, what = 'photos') {
+  if (!Array.isArray(ids) || !ids.length) throw new Error(what + ': must be a non-empty array of integer photo ids');
+  for (const n of ids) if (!Number.isInteger(n)) throw new Error(what + ': photo ids must be integers, got ' + JSON.stringify(n));
+  if (new Set(ids).size !== ids.length) throw new Error(what + ': duplicate photo id in ' + JSON.stringify(ids));
+  return ids;
+}
+
 /** Pure: the CLI's tune-set rule. A tune set is 1,2,3 or 4,5, never a mix (the other side is the TEST). real-loo.mjs does not use this (its folds mix by design) but passes `exclude` to tuneLoop instead. */
 export function checkTuneSet(tune) {
   if (!tune.length) return 'empty tune set';
@@ -57,6 +65,7 @@ export function better(a, b, requireZeroFalse = false) {
 
 /** THE tune loop. photos in `tune` are the ONLY photos evaluated. `exclude` (leave-one-out): a photo that must never be in the tune set; throws if it is. Returns the chosen {tunedOn, index?, config, finderOptions, trace}. */
 export async function tuneLoop({ tune, grid, embedder, requireZeroFalse = false, exclude = null, log = () => {}, evaluate = evalReal }) {
+  assertPhotoIds(tune, 'tune'); if (exclude !== null) assertPhotoIds([exclude], 'exclude');
   if (exclude !== null && tune.includes(exclude)) throw new Error('leakage: photo ' + exclude + ' is in its own tune set');
   let state = { config: { ...grid.base.config }, finder: { ...grid.base.finder }, lattice: { ...(grid.base.finder?.lattice || {}) } }; const trace = [];
   for (const [si, axes] of grid.stages.entries()) {

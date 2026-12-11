@@ -7,10 +7,10 @@ import { writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { readJsonArg, evalReal, cachedEmbedder } from './real-eval.mjs';
 import { nodeEmbedder, sumCounts } from './node-adapter.mjs';
-import { tuneLoop } from './real-tune.mjs';
+import { tuneLoop, assertPhotoIds } from './real-tune.mjs';
 
 /** Pure: one fold per photo. test = the photo, tune = every other photo (never the test photo). */
-export function folds(photos = [1, 2, 3, 4, 5]) { return photos.map((p) => ({ test: p, tune: photos.filter((q) => q !== p) })); }
+export function folds(photos = [1, 2, 3, 4, 5]) { assertPhotoIds(photos, 'photos'); return photos.map((p) => ({ test: p, tune: photos.filter((q) => q !== p) })); }
 
 /** Pure: pooled in-index top-1 from per-fold {counts}. Uses sumCounts (the one summing function). */
 export function pool(foldResults) {
@@ -20,7 +20,7 @@ export function pool(foldResults) {
 
 /** The LOO driver. tune / score are injectable so the fold logic is testable without photos. */
 export async function runLoo({ photos = [1, 2, 3, 4, 5], grid, embedder, requireZeroFalse = false, log = () => {}, tune = tuneLoop, score = evalReal }) {
-  const results = [];
+  assertPhotoIds(photos, 'photos'); const results = [];
   for (const f of folds(photos)) {
     if (f.tune.includes(f.test)) throw new Error('leakage: photo ' + f.test + ' is in its own tune set');
     const chosen = await tune({ tune: f.tune, grid, embedder, requireZeroFalse, exclude: f.test, log });

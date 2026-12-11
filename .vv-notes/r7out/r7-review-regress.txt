@@ -1,0 +1,26 @@
+t947u-capture-contract exit=0 FAIL=0 PASS=36
+t947u-capture-leak exit=0 FAIL=0 PASS=13
+t947u-capture-determinism exit=0 FAIL=0 PASS=12
+t976u-capture-grid exit=0 FAIL=0 PASS=21
+t976u-recognizer-r5 exit=0 FAIL=0 PASS=38
+t976u-lattice-extend exit=0 FAIL=0 PASS=22
+t976u-cache-build exit=0 FAIL=0 PASS=13
+t976u-ring-bar exit=0 FAIL=0 PASS=27
+t976u-r7-review exit=0 FAIL=0 PASS=26
+real-eval exit=0
+   "id": "046",
+   "label": "AC/DC — Back in Black",
+   "got": "José Feliciano - Fireworks @0.67 [check]",
+   "inTop5": false,
+   "rank": -1,
+   "variant": ""
+  }
+ ],
+ "meanStageMs": {
+  "findMs": 502,
+  "warpMs": 129,
+  "embedMs": 2033,
+  "matchMs": 309
+ }
+}
+DONE

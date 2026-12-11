@@ -32,7 +32,7 @@ Known cost: a TRUE sleeve in a ring cell whose album is NOT in the catalog index
 ## Verification
 - real-eval 1,2,3 with chosen-r7: **58/64 (90.6%), recall 100, false 0**, embedded 24/24/20, ring crops 0 (`r7out/real-eval-123.txt`).
 - Synthetic DEV n=10 (r5 index, chosen-r7 cfg+finder, `r7out/dev-after.txt`): top-1 78.9 / recall 95.1 / false 29. Before (r6 chosen, `r6out/r6b-dev-ext.txt`): 78.9 / 95.1 / 29. Identical.
-- New `checks/t976u-ring-bar.mjs` (registered): be93c93 = 17 FAIL / 8 PASS (`ring-bar-fail-before.txt`; the PASSes are the "bar off = r6 / non-ring unchanged" regression guards, which hold before and after by design); now all PASS (`ring-bar-pass-after.txt`).
+- New `checks/t976u-ring-bar.mjs` (registered): be93c93 = 8 FAIL / 8 PASS before the check ABORTS (re-run r7 review, `ring-bar-fail-before.txt`, temp tree with apps/vinyl-vault/records.json present): be93c93's real-tune.mjs has no import guard, so importing it runs its CLI and `process.exit(2)`s ("usage: real-tune.mjs"), killing the check at section (D) before (D)/(E) run. The earlier "17 FAIL" was wrong; ChatGPT counted 16 FAIL on its own tree (four tuner failures there came from a missing records.json in the temp tree), so the exact count depends on the tree; every count is a non-zero FAIL or a hard abort. The PASSes are the "bar off = r6 / non-ring unchanged" regression guards, which hold before and after by design. Now 27 PASS, 0 FAIL (`ring-bar-pass-after.txt`).
 - Kept PASS: contract, leak, determinism, t976u-capture-grid, recognizer-r5, lattice-extend, cache-build (`r7out/guard-*.txt`). Tripwire: 244 not allowlisted = baseline 244, zero new (`r7out/tripwire.txt`).
 
 ## Target 2: 071 (Concert for Bangladesh), diagnosis (bot-measured, recorded)
@@ -44,6 +44,8 @@ Per fold p in 1..5: tune on the other four (one `tuneLoop`, same constraint), sc
 
 ## Anti-overfit / honest limits
 - From looking at photos 1-3: the 25..55 activity values (r6), the tRing 0.7 level (ring s1 distribution above), tRingAccept 1.0 and its grid. Photos 4-5 are exploratory (round 6's diagnosis looked at them); nothing here used them.
-- Nothing derived from the real photos is committed beyond aggregate scores; no crops/pixels.
+- Nothing derived from the real photos is committed beyond scores and per-photo results: `r7out/real-eval-123.txt` contains per-photo album ids, labels and predictions (no pixels, no crops).
+- tRing 0.7 is PROVISIONAL: it is calibrated on 8 false ring cells and no true ring cells, and at the chosen activity 55 no ring crop reached the model on photos 1-3, so 1-3 cannot distinguish 0.7 from 0; the 106-type recall cost is real.
+- Round 7 review fixes (a091559 -> next): photo ids are validated as unique integers at folds()/runLoo/tuneLoop (`assertPhotoIds` in real-tune.mjs, used by real-loo.mjs; `'1'` vs `1` no longer slips past the leakage guards); recognizer `stats.ringEmbedded` now counts extra rerank crops of ring candidates (tuner tie rule uses real work). Test `checks/t976u-r7-review.mjs`: a091559 = 20 FAIL / 6 PASS (`r7out/r7-review-fail-before.txt`), now 26 PASS. No chosen config value changed; real-eval 1,2,3 still 58/64, 0 false; DEV n=10 still 78.9 / 95.1 / 29 (`r7out/dev-after-r7review.txt`).
 - The CPU of a looser gate is bounded by `maxEmbedCap` 30 (24 used on 1-3).
 - Money: nothing paid, no network, no model download.

@@ -1,0 +1,28 @@
+FAIL (A) folds refuses mixed [1,"1",2]
+FAIL (A) runLoo refuses mixed
+FAIL (A) tuneLoop refuses a mixed tune set
+FAIL (A) folds refuses strings ["1","2"]
+FAIL (A) runLoo refuses strings
+FAIL (A) tuneLoop refuses a strings tune set
+FAIL (A) folds refuses dup [1,1,2]
+FAIL (A) runLoo refuses dup
+FAIL (A) tuneLoop refuses a dup tune set
+FAIL (A) folds refuses frac [1,2.5]
+FAIL (A) runLoo refuses frac
+FAIL (A) tuneLoop refuses a frac tune set
+FAIL (A) folds refuses empty []
+FAIL (A) runLoo refuses empty
+FAIL (A) tuneLoop refuses a empty tune set
+FAIL (A) folds refuses nan [1,null]
+PASS (A) runLoo refuses nan
+FAIL (A) tuneLoop refuses a nan tune set
+FAIL (A) tuneLoop refuses exclude '1' with tune [1,2] (the string must not slip past the leakage test)
+FAIL (A) tuneLoop refuses exclude 1.5
+PASS (A) the five numeric defaults still give 5 folds, each photo tested once, never in its own tune set
+PASS (A) tuneLoop accepts integer tune + integer exclude (empty grid, no evaluation)
+PASS (A) checkTuneSet still refuses a mixed CLI tune set and accepts 1,2,3 and 4,5
+PASS (B) fixture: one candidate reranked at two extra insets embeds 3 crops (ring and non-ring) :: ring 3 plain 3
+FAIL (B) ring candidate: stats.ringEmbedded counts all 3 crops (first + 2 rerank), not 1 :: ringEmbedded 1
+PASS (B) non-ring candidate: ringEmbedded stays 0 through a rerank :: ringEmbedded 0
+
+20 FAIL

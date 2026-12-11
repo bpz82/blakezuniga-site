@@ -164,7 +164,7 @@ export function createRecognizer({ embedder, index, finder = findSleeveCandidate
       const near = scored.filter((x) => x.s1 - x.s2 < cfg.rerankMargin).sort((a, b) => b.s1 - a.s1).slice(0, cfg.maxRerank);
       if (near.length) {
         const crops = near.flatMap((x) => cfg.rerankInsets.map((f) => warpQuadToSquare(img, insetQuad(x.c.quad, f), cfg.cropSize))), t1 = now(), ev = await embedder.embed(crops), R = cfg.rerankInsets.length;
-        stats.embedded += ev.length; stats.rerankMs = now() - t1;
+        stats.embedded += ev.length; stats.ringEmbedded += near.filter((x) => x.c.ring).length * R; stats.rerankMs = now() - t1;
         near.forEach((x, k) => { const v = Float32Array.from(x.vec); for (let r = 0; r < R; r++) { const e = ev[k * R + r]; for (let d = 0; d < v.length; d++) v[d] += e[d]; } for (let d = 0; d < v.length; d++) v[d] /= R + 1; const top = searchIndex(index, { vec: v, thumb: x.th }, cfg.topK, { wThumb: cfg.wThumb, views: cfg.viewMask }); Object.assign(x, { top, s1: top[0]?.score ?? 0, s2: top[1]?.score ?? 0 }); });
       }
     }
