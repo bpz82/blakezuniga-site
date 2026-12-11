@@ -1,0 +1,27 @@
+PASS stage script exists in the repo :: tools/stage-vault-only.mjs
+PASS stage script runs (exit 0)
+PASS staged index.html exists
+PASS imports apps/vinyl-vault/vinyl-vault.js and calls mountVinylVault
+PASS records.json resolved relative to the page
+PASS harness panel structure: .zg-panel--full > .zg-head + .zg-body (shadow root)
+PASS header shows VINYL VAULT title via .zg-title
+PASS uses harness.css (not a copied style)
+PASS no close X in the header
+PASS no modulepreload / three / zuniga3d
+PASS no home / amp / tiles scripts
+PASS own title, not the homepage title
+PASS self-canonical on the vault host, indexable, no homepage JSON-LD
+PASS apps/vinyl-vault/* in the staged folder is byte-identical to the repo (122 files, none missing, none extra)
+PASS shared/* in the staged folder is byte-identical to the repo (8 files, none missing, none extra)
+PASS functions/* in the staged folder is byte-identical to the repo (12 files, none missing, none extra)
+PASS functions/api/vault/* Pages Functions staged
+PASS harness.css staged byte-identical
+PASS title font staged
+PASS staged records.json + covers exist
+PASS 3D scene / vendor / home files are NOT staged
+PASS no CNAME, sitemap.xml, llms.txt, 404.html, wrangler.jsonc, migrations staged
+PASS robots.txt allows crawling and names no apex sitemap
+PASS staged index.html differs from the repo index.html
+FAIL repo index.html / apps / shared / functions / SEO files unchanged vs be505a4
+PASS refuses a non-empty out dir (never overwrites)
+FAIL: 1 failing

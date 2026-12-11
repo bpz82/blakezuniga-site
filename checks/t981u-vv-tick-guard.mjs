@@ -8,6 +8,8 @@
 //   (1b) the same via Enter in the email field.
 //   (2) the stub Turnstile callback then fires with a token, press again: exactly one POST /api/vault/code carrying that token.
 //   (3) no sitekey configured: pressing sends the request as before (no guard).
+//   (4) /api/vault/me not answered yet (sitekey not known yet): pressing sends NO request and shows "Tick the box first"
+//       (review round 1 finding); once me answers with no sitekey, pressing sends as before.
 // Root: env T981U_ROOT, else the repo this file sits in.
 import { pathToFileURL } from 'node:url';
 import { fileURLToPath } from 'node:url';
@@ -20,7 +22,7 @@ const tick = async (n = 20) => { for (let i = 0; i < n; i++) await new Promise((
 
 const { install } = await import(pathToFileURL(path.join(ROOT, 'checks/lib/t921u-fake-dom.mjs')).href);
 
-async function sheet({ sitekey }) {
+async function sheet({ sitekey, meDelayMs = 0 }) {
   const calls = [];
   const { document } = install();
   let cb = null;
@@ -32,6 +34,7 @@ async function sheet({ sitekey }) {
     const u = String(url);
     const body = init.body ? JSON.parse(init.body) : undefined;
     calls.push({ url: u, method: init.method || 'GET', body });
+    if (u.endsWith('/api/vault/me') && meDelayMs) await new Promise((r) => setTimeout(r, meDelayMs));
     if (u.endsWith('/api/vault/me')) return new Response(JSON.stringify({ ok: true, signedIn: false, username: null, sitekey }), { status: 200, headers: { 'Content-Type': 'application/json' } });
     if (u.endsWith('/api/vault/code')) return new Response(JSON.stringify({ ok: true, message: 'sent' }), { status: 200, headers: { 'Content-Type': 'application/json' } });
     return new Response('{}', { status: 404 });
@@ -73,6 +76,26 @@ async function sheet({ sitekey }) {
   s.email.value = 'bpz82bear+guard@example.com';
   await s.go.click(); await tick(30);
   t('(3) no sitekey: request sent as before', s.codePosts().length === 1, 'posts=' + s.codePosts().length);
+}
+// (4) me not answered yet
+{
+  const s = await sheet({ sitekey: '0xSITEKEY', meDelayMs: 1500 });
+  s.email.value = 'bpz82bear+guard@example.com';
+  await s.go.click(); await tick(30);
+  t('(4) before /api/vault/me answers: no POST /api/vault/code', s.codePosts().length === 0, 'posts=' + s.codePosts().length);
+  t('(4) before /api/vault/me answers: message "Tick the box first", button usable', s.msg.textContent === 'Tick the box first' && !s.go.disabled, JSON.stringify(s.msg.textContent));
+  await new Promise((r) => setTimeout(r, 1800)); await tick(40);
+  s.pass('TOK-LATE');
+  await s.go.click(); await tick(30);
+  const p = s.codePosts();
+  t('(4) after me answers and the box is ticked: one POST carrying the token', p.length === 1 && p[0].body && p[0].body.turnstileToken === 'TOK-LATE', 'posts=' + p.length);
+}
+{
+  const s = await sheet({ sitekey: '', meDelayMs: 1500 });
+  await new Promise((r) => setTimeout(r, 1800)); await tick(40);
+  s.email.value = 'bpz82bear+guard@example.com';
+  await s.go.click(); await tick(30);
+  t('(4b) me answered with no sitekey: request sent as before', s.codePosts().length === 1, 'posts=' + s.codePosts().length);
 }
 console.log(fails ? `FAIL t981u-vv-tick-guard (${fails} failing)` : 'PASS t981u-vv-tick-guard');
 process.exit(fails ? 1 : 0);
