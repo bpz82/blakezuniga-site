@@ -1,0 +1,18 @@
+PASS (A) extend 0 (default): the missing column is NOT proposed (15 cells, round-5 behaviour) :: cells=15
+PASS (A) extend 1 + a cover-like probe: proposes exactly the missing column i = 3 (5 cells at IoU >= 0.8 with the true cells), nothing else :: cells=20 col3=5
+PASS (A) extend 1 but the probe says FLAT (activity 9, a floor or rug): nothing is added (15 cells) :: cells=15
+PASS (A) extend 3: every proposed cell stays inside the image (edgeMargin) and rings beyond the image are not proposed :: cells=20
+PASS (A) maxCells 17 bounds the result (members kept, extension trimmed) instead of discarding the grid :: cells=17
+PASS (A) the trimmed result is deterministic (same cells in the same order on a second run)
+PASS (A) an absurd extend (99) is refused (null, scan bounded before any loop); a negative extend behaves as 0
+PASS (A) a grid of flat members is still not a grid with extend 1 (null)
+PASS (C3) extend 3 with maxCells 17 on the 15-member fixture returns the 15 interior + 2 nearest ring cells (was null: the window bound counted the whole extension) :: cells=17
+PASS (C3) ... and the result is deterministic
+PASS (C3) an absurd extend (99) is still refused, with the interior bound intact (a 6x6-spread bad fit with maxCells 4 -> null)
+PASS (C4) extend 1 with NO probe adds no ring cell (15 cells; was 20: every in-bounds ring cell was admitted) :: cells=15
+PASS (C4) extend 1 with a passing probe still proposes the ring (20 cells)
+PASS (C5) foreshortened grid: no proposed ring cell lies on the opposite projective side from the members :: cells=66 opposite=0
+PASS (B) finder, extend 0: the 12 drawn sleeves are found, the empty floor column is not proposed :: cands 12
+PASS (B) finder, extend 1: the empty (flat) floor column is STILL not proposed (activity gate), and the 12 sleeves are unchanged :: cands 12 vs 12
+PASS (B) a flat texture with extend 1 proposes nothing :: cands 0
+PASS t976u-lattice-extend

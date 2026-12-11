@@ -30,6 +30,25 @@ t('(A) an absurd extend (99) is refused (null, scan bounded before any loop); a 
 const flatCands = cands.map((c) => ({ ...c, activity: 9 }));
 t('(A) a grid of flat members is still not a grid with extend 1 (null)', L.completeLattice(flatCands, W, Hh, { extend: 1, probe: () => 45 }) === null);
 
+// ---- (C) t976u r6 review fixes (ChatGPT r6 items 3-5) ----
+{
+  const key = (R) => JSON.stringify(R.cells.map((c) => [c.i, c.j, c.member >= 0 ? 1 : 0]));
+  const a = L.completeLattice(cands, W, Hh, { extend: 3, probe: () => 45, maxCells: 17 }), b = L.completeLattice(cands, W, Hh, { extend: 3, probe: () => 45, maxCells: 17 });
+  t('(C3) extend 3 with maxCells 17 on the 15-member fixture returns the 15 interior + 2 nearest ring cells (was null: the window bound counted the whole extension)', !!a && a.cells.length === 17 && a.cells.filter((c) => c.member >= 0).length === 15 && a.cells.filter((c) => c.member < 0).length === 2 && a.cells.filter((c) => c.member < 0).every((c) => c.ring === 1), a ? 'cells=' + a.cells.length : 'null');
+  t('(C3) ... and the result is deterministic', !!a && !!b && key(a) === key(b));
+  t('(C3) an absurd extend (99) is still refused, with the interior bound intact (15 interior cells over 4 x maxCells 3 -> null)', L.completeLattice(cands, W, Hh, { extend: 99, probe: () => 45 }) === null && L.completeLattice(cands, W, Hh, { maxCells: 3 }) === null);
+  const n1 = L.completeLattice(cands, W, Hh, { extend: 1 }), p1 = L.completeLattice(cands, W, Hh, { extend: 1, probe: () => 45 });
+  t('(C4) extend 1 with NO probe adds no ring cell (15 cells; was 20: every in-bounds ring cell was admitted)', !!n1 && n1.cells.length === 15 && n1.cells.every((c) => c.member >= 0), n1 ? 'cells=' + n1.cells.length : 'null');
+  t('(C4) extend 1 with a passing probe still proposes the ring (20 cells)', !!p1 && p1.cells.length === 20);
+  // (C5) strongly foreshortened 3 x 5 grid: the horizon lies ~0.4 pitch before the near row, so extension rows -2/-3 would project to the OPPOSITE projective side yet inside the image
+  const near = [50, 1000, 950, 1000], far = [470, 300, 530, 300], Hs = G.solveHomography([[0, 0], [3, 0], [3, 5], [0, 5]], [near.slice(0, 2), near.slice(2), far.slice(2), far.slice(0, 2)]);
+  const cs = (i, j) => G.orderQuad([[i + .5 - hs, j + .5 - hs], [i + .5 + hs, j + .5 - hs], [i + .5 + hs, j + .5 + hs], [i + .5 - hs, j + .5 + hs]].map(([u, v]) => G.applyH(Hs, u, v)));
+  const fc = []; for (let j = 0; j < 5; j++) for (let i = 0; i < 3; i++) fc.push({ quad: cs(i, j), score: 0.9 - (j * 3 + i) * 0.01, activity: 45 });
+  const rs = L.completeLattice(fc, W, Hh, { extend: 3, probe: () => 45, maxCells: 100 });
+  const sgn = (c) => Math.sign(rs.H[6] * c.i + rs.H[7] * c.j + rs.H[8]), ms = rs ? sgn(rs.cells.find((c) => c.member >= 0)) : 0;
+  t('(C5) foreshortened grid: no proposed ring cell lies on the opposite projective side from the members', !!rs && rs.cells.length > 15 && rs.cells.every((c) => sgn(c) === ms), rs ? 'cells=' + rs.cells.length + ' opposite=' + rs.cells.filter((c) => sgn(c) !== ms).length : 'null');
+}
+
 // ---- (B) finder: a drawn 4 x 4 grid, column 3 left as flat floor ----
 {
   const pats = Array.from({ length: 30 }, (_, k) => F.pattern(k + 1)), sq = []; for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) sq.push({ x: 40 + c * 190, y: 40 + r * 190, size: 100, pat: pats[r * 3 + c] });

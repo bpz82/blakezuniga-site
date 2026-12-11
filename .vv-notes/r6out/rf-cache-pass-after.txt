@@ -1,0 +1,11 @@
+PASS (1) a stub embedder (dim still 0) whose FIRST batch is 16 wide over reused 8-wide rows is refused, and nothing is inserted into the cache :: refusing: the embedder returned a 16 wide vector but the cache is 8 wide; nothing written
+PASS (1) a good first batch then a wrong-width SECOND batch is refused and the cache keeps only the reused row (staged rows are never committed) :: refusing: the embedder returned a 16 wide vector but the cache is 8 wide; nothing written
+PASS (1) a wrong-width EXTRA-crop batch is refused before anything is committed :: refusing: the embedder returned a 16 wide vector but the cache is 8 wide; nothing written
+PASS (1) with no reused rows the first batch sets the width and later batches must match it :: refusing: the embedder returned a 16 wide vector but the cache is 8 wide; nothing written
+PASS (1) all-good batches (incl. the extra crop) are committed: 6 rows + extra + the reused row, width returned :: size 8
+PASS (2) a refused seed (no vv-index.json) leaves an ABSENT output directory absent ::   if (!meta || typeof meta !== 'object') throw new Error('refusing: ' + where + ' has no vv-index.json (cannot tell which model made its vectors)');
+PASS (2) a refused seed leaves an EXISTING output directory untouched (same listing, same file)
+PASS (2) a valid seed still builds and creates the output directory (write phase)
+PASS (3) a seed vector file whose byte length is not a multiple of 4 is refused with a clear message, and no output directory is made ::   if (byteLength % 4 !== 0) throw new Error('refusing: ' + where + ' vector file is ' + byteLength + ' bytes, not a multiple of 4');
+PASS (3) a seed vector file that is not ids x whole width x 4 bytes is refused ::   if (!Number.isInteger(w) || w <= 0) throw new Error('refusing: ' + where + ' vector file (' + byteLength + ' bytes) is not ' + nIds + ' whole rows');
+PASS t976u-cache-build

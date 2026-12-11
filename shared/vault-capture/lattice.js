@@ -52,9 +52,10 @@ function fitH(pairs, S) {
 const wOf = (H, u, v) => H[6] * u + H[7] * v + H[8];
 /** A cell's quad is only valid when all 4 corners lie on the SAME side of the homography's horizon (same sign of w, none ~0) and map to finite image points;
  * otherwise the projection flips across infinity and the 'quad' is nonsense (GPT review t976u). Returns null for such cells. */
-export function cellQuad(H, i, j, hs) {
+export function cellQuad(H, i, j, hs, side = 0) {
   const c = [[i - hs, j - hs], [i + hs, j - hs], [i + hs, j + hs], [i - hs, j + hs]], ws = c.map(([u, v]) => wOf(H, u, v)), w0 = Math.max(Math.abs(H[2]), Math.abs(H[5]), 1) * 1e-9;
   if (!ws.every((w) => Number.isFinite(w) && Math.abs(w) > w0) || !(ws.every((w) => w > 0) || ws.every((w) => w < 0))) return null;
+  if (side && ws[0] * side < 0) return null;   // t976u r6: optional required side of the horizon (+1 / -1); a cell wholly beyond the horizon has all-negative w and is not on the grid's side
   const q = c.map(([u, v]) => applyH(H, u, v)); if (!q.every(([x, y]) => Number.isFinite(x) && Number.isFinite(y))) return null;
   return orderQuad(q);
 }
@@ -95,9 +96,11 @@ export function completeLattice(cands, width, height, options = {}) {
   const { H, mem, rms } = best, is = mem.map((m) => m.i), js = mem.map((m) => m.j), byCell = new Map(mem.map((m) => [m.i + ',' + m.j, m.k]));
   const m0 = [Math.min(...is), Math.max(...is), Math.min(...js), Math.max(...js)], ext = Math.max(0, Math.min(3, Math.floor(Number(o.extend) || 0)));   // extend: whole rings, at most 3
   const cells = [], mx = width * o.edgeMargin, my = height * o.edgeMargin, inImg = (quad) => quad.every(([x, y]) => x >= -mx && x <= width + mx && y >= -my && y <= height + my);
-  // bound the scan BEFORE the loops: a bad fit can put member coordinates far apart; a grid of sleeves has at most maxCells cells
-  const ex = Math.max(0, Number(o.extend) || 0);   // the scan bound uses the REQUESTED extend, so an absurd one (30 rings) is refused, not clamped (round-5 test)
-  if (!m0.every(Number.isFinite) || (m0[1] - m0[0] + 1 + 2 * ex) * (m0[3] - m0[2] + 1 + 2 * ex) > 4 * o.maxCells) return null;
+  // bound the scan BEFORE the loops: a bad fit can put member coordinates far apart; a grid of sleeves has at most maxCells cells.
+  // t976u r6 review: the INTERIOR (member extent) is bounded on its own; ring cells are then added nearest-first up to maxCells, so a cap smaller than the extended window keeps interior + nearest ring cells.
+  // An absurd REQUEST (extend > 10) is refused outright (not clamped); anything 4..10 is clamped to 3 rings. The ring scan is at most (extent + 6)^2 positions, so there is no unbounded loop.
+  const ex = Math.max(0, Number(o.extend) || 0);
+  if (!m0.every(Number.isFinite) || ex > 10 || (m0[1] - m0[0] + 1) * (m0[3] - m0[2] + 1) > 4 * o.maxCells) return null;
   for (let j = m0[2]; j <= m0[3]; j++) for (let i = m0[0]; i <= m0[1]; i++) {
     const quad = cellQuad(H, i, j, hs); if (!quad || !inImg(quad)) continue;
     cells.push({ i, j, quad, member: byCell.has(i + ',' + j) ? byCell.get(i + ',' + j) : -1 });
@@ -105,8 +108,8 @@ export function completeLattice(cands, width, height, options = {}) {
   if (cells.length > o.maxCells) return null;
   // t976u r6: extension rings (a whole row/column where the finder produced NO member). Each ring cell must lie inside the image, look like cover art (the same activity test the members passed; a floor or rug is not proposed),
   // and the total stays <= maxCells (nearest rings first, then row-major: deterministic). The interior cells above are untouched, so extend 0 is exactly the round-5 behaviour.
-  if (ext > 0) {
-    const ring = [];
+  if (ext > 0 && typeof o.probe === 'function') {   // a ring cell needs a PASSING activity probe; with no probe there is no evidence of cover art, so no ring cell is added (finder.js supplies one)
+    const side = Math.sign(wOf(H, mem[0].i, mem[0].j)), ring = [];   // ring cells must lie on the same side of the horizon as the members
     for (let j = m0[2] - ext; j <= m0[3] + ext; j++) for (let i = m0[0] - ext; i <= m0[1] + ext; i++) {
       if (i >= m0[0] && i <= m0[1] && j >= m0[2] && j <= m0[3]) continue;
       ring.push({ i, j, d: Math.max(m0[0] - i, i - m0[1], m0[2] - j, j - m0[3]) });
@@ -114,8 +117,8 @@ export function completeLattice(cands, width, height, options = {}) {
     ring.sort((a, b) => a.d - b.d || a.j - b.j || a.i - b.i);
     for (const r of ring) {
       if (cells.length >= o.maxCells) break;
-      const quad = cellQuad(H, r.i, r.j, hs); if (!quad || !inImg(quad)) continue;
-      if (typeof o.probe === 'function') { const act = o.probe(quad); if (!(act >= (o.extendActivity ?? o.minActivity))) continue; }
+      const quad = cellQuad(H, r.i, r.j, hs, side); if (!quad || !inImg(quad)) continue;
+      if (!(o.probe(quad) >= (o.extendActivity ?? o.minActivity))) continue;
       cells.push({ i: r.i, j: r.j, quad, member: -1, ring: r.d });
     }
   }

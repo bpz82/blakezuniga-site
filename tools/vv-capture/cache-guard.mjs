@@ -39,3 +39,35 @@ export function checkWidth(reusedWidth, newWidth) {
 
 /** id -> artSha256 sidecar for the rows in `keys`, taken from the catalog items. */
 export const artSidecar = (keys, items) => { const cur = new Map(items.map((it) => [it.id, it.artSha256])), o = {}; for (const k of keys) { const id = baseId(k); if (cur.get(id) !== undefined) o[id] = cur.get(id); } return o; };
+
+/** Width of a cache's vector file: bytes must be a multiple of 4 and exactly ids x width x 4 for an integer width. Throws before any Float32Array view is built. */
+export function binWidth(byteLength, nIds, where = 'cache') {
+  if (!nIds) return 0;
+  if (byteLength % 4 !== 0) throw new Error('refusing: ' + where + ' vector file is ' + byteLength + ' bytes, not a multiple of 4');
+  const w = byteLength / 4 / nIds;
+  if (!Number.isInteger(w) || w <= 0) throw new Error('refusing: ' + where + ' vector file (' + byteLength + ' bytes) is not ' + nIds + ' whole rows');
+  return w;
+}
+
+/**
+ * The embed step, pure (the embedder and image loaders are injected). `cache` (Map key -> Float32Array) holds the reused rows, `width` is their width (0 = none).
+ * EVERY returned batch (including the extra-crop batch) is validated against the retained width (or, with no reused rows, the first batch's width) BEFORE any row is inserted into `cache`:
+ * the real embedder's dim is 0 until its first call, so a width mismatch is only visible in the returned vectors. New rows are staged and committed to `cache` only when all batches passed,
+ * so a refusal leaves `cache` untouched and the caller (which writes only after this returns) writes nothing. Returns the width.
+ */
+export async function embedMissing({ cache, width = 0, need, extraNeed = [], embed, keyOf, extraKey, imageOf, extraImageOf, chunk = 16, onProgress }) {
+  const staged = new Map(); let w = width;
+  const take = (vs, n, keys) => {
+    if (!vs || typeof vs.length !== 'number') throw new Error('refusing: the embedder returned no vectors');
+    if (vs.length !== n) throw new Error('refusing: the embedder returned ' + vs.length + ' vectors for ' + n + ' images; nothing written');
+    for (const v of vs) { if (!v || !v.length) throw new Error('refusing: the embedder returned an empty vector; nothing written'); if (!w) w = v.length; if (v.length !== w) throw new Error('refusing: the embedder returned a ' + v.length + ' wide vector but the cache is ' + w + ' wide; nothing written'); }
+    keys.forEach((k, i) => staged.set(k, vs[i]));
+  };
+  for (let i = 0; i < need.length; i += chunk) {
+    const c = need.slice(i, i + chunk); take(await embed(await Promise.all(c.map(([it, v]) => imageOf(it, v)))), c.length, c.map(([it, v]) => keyOf(it, v)));
+    if (onProgress) onProgress(i + c.length, need.length);
+  }
+  if (extraNeed.length) take(await embed(await Promise.all(extraNeed.map((it) => extraImageOf(it)))), extraNeed.length, extraNeed.map((it) => extraKey(it)));
+  for (const [k, v] of staged) cache.set(k, v);
+  return w;
+}

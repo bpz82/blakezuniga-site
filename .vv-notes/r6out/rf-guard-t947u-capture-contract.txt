@@ -1,0 +1,36 @@
+PASS importing shared/vault-capture/* creates no globals (new-globals=0)
+PASS index round trip: count, views, sizes
+PASS index search: each album is its own nearest neighbour :: 40/40
+PASS a corrupt index (count mismatch) is rejected, not misread
+PASS result shape: sleeves[], timing, stats
+PASS every sleeve has box, quad, <=5 candidates {source,id,artist,album,artworkUrl,score}, confidence 0..1, status, via
+PASS candidates are sorted by score (best first)
+PASS known album 3 is found and its box sits on the square :: iou 1.00
+PASS known album 17 is found and its box sits on the square :: iou 1.00
+PASS exactly the two known sleeves are reported (no false sleeves on the table) :: n=2
+PASS NO network call and NO OCR when the index match is confident :: calls=0 ocr=0 global=0
+PASS the model runs once per photo on a bounded batch (<= maxEmbed crops) :: {"batches":1,"images":13}
+PASS confidence is monotone: higher best score or larger margin never lowers it
+PASS confidence stays in 0..1 across extreme inputs
+PASS a sleeve with a clear match reports status confident or check, never unknown
+PASS unknown album: the third square is reported as a sleeve with status unknown + fallback type-it + no candidates :: unknown
+PASS unknown album does not disturb the two known sleeves
+PASS unknown album with no ocr/fetch injected makes no request
+PASS unknown album + OCR + live search: offered as check via live-text with the right album first :: check/live-text/itunes:999
+PASS PRIVACY: every request is a plain GET to a catalog host with no body, no binary, no data:/blob: URL, no photo bytes :: GET https://itunes.apple.com/search?media=music&entity=album&lim | GET https://is1-ssl.mzstatic.com/image/thumb/x/600x600bb.jpg | GET https://is1-ssl.mzstatic.com/image/thumb/y/600x600bb.jpg
+PASS the live-search request carries only the cover TEXT (OCR words), not pixels
+PASS the global fetch was never called by the core
+PASS self-test: the instrumented fetch rejects a request that carries a body
+PASS offline: a throwing fetch does not crash the recognizer; the unknown sleeve falls back to type-it
+PASS a photo with no sleeves returns an empty list, not an error
+PASS createRecognizer refuses to run without an embedder or index
+PASS catalog helpers: text only (no network at import), "Volume 2" is not "Volume One", Santana ~ Carlos Santana but Steely Dan !~ Dan Seals
+PASS OCR tie-break: cover text flips a near-tie, never a clear winner, and no text changes nothing
+PASS near-tie kept sleeve is reported unknown; a clear one is not
+PASS margin accept: a clear winner at 0.70 is kept, a near-tie at 0.85 is not
+PASS OCR tie-break: with no OCR the near-tie keeps the image order (album 4 first) :: fake:4,fake:34,fake:14,fake:3,fake:21
+PASS OCR tie-break: injected OCR runs once, for the near-tie only, never for the clear album-4 sleeve :: calls=1
+PASS OCR tie-break: cover text naming the runner-up reorders the near-tie suggestions (album 34 first) and marks via index+ocr :: fake:34,fake:4,fake:14,fake:3,fake:21 index+ocr
+PASS OCR tie-break: the clear sleeve stays confident via index :: confident index
+PASS near-tie reported unknown + type-it when its winner is not confident (tConfident 1.45), suggestions still listed runner-up first :: unknown type-it
+PASS t947u-capture-contract

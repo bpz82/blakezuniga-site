@@ -49,3 +49,13 @@ Not done: lower finder resolution, batching, int8 / coarse prefilter. The bar of
 - The extend hypothesis itself came from the bot's look at a held-out photo, so photos 4-5 are NOT a clean held-out test for THIS lever (the bot will say so).
 - `real-gt.json` untouched. No real photo or crop is in the repo. Tripwire: 244 not allowlisted = baseline 244, zero new.
 - Money: nothing paid; no network use; no model download.
+
+## Review fixes (ChatGPT r6 review of afa07f2..4d388ed, 5 MUST-FIX; t976u)
+1. `build-index.mjs:67-68` + `cache-guard.mjs embedMissing`: the embed step is now a pure function; EVERY returned batch (incl. the extra-crop batch) is validated against the retained cache width (or the first batch's width when nothing was reused) before any row is committed (new rows are staged, committed only when all batches pass). The real embedder's `dim` is 0 until its first call, so `checkWidth(dim, emb.dim)` alone missed this.
+2. `build-index.mjs:37,75`: `mkdirSync(out)` moved to the write phase (after every refusal). A refused seed leaves an absent output dir absent, an existing one untouched.
+3. `lattice.js:~98-102`: the member extent (interior) is bounded on its own (`<= 4 x maxCells`), ring cells are then added nearest-first up to maxCells. extend > 10 is still refused (null); 4..10 clamp to 3 rings; the ring scan is at most (extent+6)^2 positions, so no unbounded loop on a bad fit. extend 3 + maxCells 17 on the 15-member fixture -> 15 interior + 2 nearest ring cells.
+4. `lattice.js:~108`: a ring cell needs a PASSING probe; with no probe no ring cell is added. finder.js:293 still injects the probe (real-eval below unchanged).
+5. `lattice.js cellQuad(..., side)` + ring loop: ring cells must lie on the same projective side (sign of w) as the members. Foreshortened-grid fixture: old code proposed 9 opposite-side in-image cells, new code 0.
+Nice-to-have: `binWidth` checks byte length % 4 and ids x width x 4 before the Float32Array view.
+Checks: `checks/t976u-cache-build.mjs` (new), `t976u-lattice-extend.mjs` section (C). Before/after on 4d388ed vs now: `.vv-notes/r6out/rf-*-fail-before.txt` / `rf-*-pass-after.txt`.
+No regression (VV_THREADS=1): real-eval photos 1,2,3 with chosen-r6: top-1 58/64 (90.6%), recall 100, false sleeves 0 (`rf-real-eval-123.txt`). Synthetic DEV n=10 (r5 index): top-1 78.9, recall 95.1, false 29 (`rf-dev-ext.txt`). Photos 4,5 not run. Tripwire 244 not allowlisted (baseline 244, zero new).
