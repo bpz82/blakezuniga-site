@@ -294,7 +294,7 @@ export function findSleeveCandidates(img, options = {}) {
   const memberScore = plain.filter((_, k) => L.members.some((m) => m.k === k)).map((c) => c.score).sort((x, y) => x - y), mid = memberScore[memberScore.length >> 1] || 0.3;
   const cells = L.cells.map((c) => {
     const base = c.member >= 0 ? plain[c.member] : null, f = base || primary.look(c.quad);
-    return { quad: base && o.latticeSnap === false ? base.quad : c.quad, score: base ? base.score : 0.5 * mid * f.look, support: base ? base.support : 0, contrast: f.contrast, activity: f.activity, look: f.look, lattice: [c.i, c.j], proposed: !base };
+    return { quad: base && o.latticeSnap === false ? base.quad : c.quad, score: base ? base.score : 0.5 * mid * f.look, support: base ? base.support : 0, contrast: f.contrast, activity: f.activity, look: f.look, lattice: [c.i, c.j], proposed: !base, ...(c.ring ? { ring: true } : {}) };   // ring: true only on an EXTENSION-ring cell (t976u r7; lattice.js cell.ring = ring distance >= 1); members and interior gap cells keep the round-6 shape byte for byte
   });
   const others = plain.filter((c) => !cells.some((k) => quadIoU(c.quad, k.quad, step) >= 0.2)).slice(0, o.latticeOthers);
   return [...cells, ...others].sort((a, b) => b.score - a.score).slice(0, o.maxCandidates);   // grid completion never returns more than the caller asked for (GPT review t976u)

@@ -38,11 +38,11 @@ export async function evalFinder({ photos, finderOptions = {}, finder = findSlee
 export async function evalReal({ photos, config = {}, finderOptions = {}, embedder = null, oracle = false, model = "dinov2-small", indexName = model }) {
   const { index, targets } = loadIndexFiles(model, indexName), emb = embedder || await nodeEmbedder(model), same = makeSameAlbum(model, index, indexName); let CUR = null;
   const rec = createRecognizer({ embedder: emb, index, config, finderOptions, decodeImage, ...(oracle ? { finder: () => CUR.sleeves.map((g) => ({ quad: g.quad, score: 1, look: 1 })) } : {}) });
-  const M = { stage: { findMs: 0, warpMs: 0, embedMs: 0, matchMs: 0 }, per: [], fals: 0, pred: 0, cpu: [], wall: [], embedded: [], misses: [] };
+  const M = { stage: { findMs: 0, warpMs: 0, embedMs: 0, matchMs: 0 }, per: [], fals: 0, pred: 0, cpu: [], wall: [], embedded: [], ringEmbedded: [], misses: [] };
   for (const n of photos) {
     const p = GT.photos[n - 1]; CUR = p; const img = await loadRgba(join(CACHE, 'real', p.file));
     const t0 = Date.now(), c0 = process.cpuUsage(), out = await rec.recognize(img), cu = process.cpuUsage(c0);
-    M.wall.push(Date.now() - t0); M.cpu.push(Math.round((cu.user + cu.system) / 1000)); for (const k of Object.keys(M.stage)) M.stage[k] += out.timing[k] || 0; M.pred += out.sleeves.length; M.embedded.push(out.stats.embedded);
+    M.wall.push(Date.now() - t0); M.cpu.push(Math.round((cu.user + cu.system) / 1000)); for (const k of Object.keys(M.stage)) M.stage[k] += out.timing[k] || 0; M.pred += out.sleeves.length; M.embedded.push(out.stats.embedded); M.ringEmbedded.push(out.stats.ringEmbedded || 0);
     const sc = scorePhoto(out, p.sleeves, { targets, sameAlbum: same }); M.fals += sc.falseSleeves;
     M.per.push(sc.counts);   // totals come from scorePhoto() (the ONE scoring function), summed by sumCounts below
     for (const { g, want, s, ids, ok1, ok5 } of sc.rows) {
@@ -50,7 +50,7 @@ export async function evalReal({ photos, config = {}, finderOptions = {}, embedd
     }
   }
   const S = sumCounts(M.per);
-  return { photos, sleeves: S.sleeves, inIndex: S.inIndex, top1: S.inIndexTop1, top1Pct: pc(S.inIndexTop1, S.inIndex), top5Pct: pc(S.inIndexTop5, S.inIndex), recallPct: pc(S.found, S.sleeves), recallInIdxPct: pc(S.foundInIndex, S.inIndex), falseSleeves: M.fals, predicted: M.pred, notInIndex: S.notInIndex, notInIndexFlaggedUnknown: S.notInIndexFlaggedUnknown, embedded: M.embedded, cpuMs: M.cpu, wallMs: M.wall, medianCpuMs: med(M.cpu), misses: M.misses , meanStageMs: Object.fromEntries(Object.entries(M.stage).map(([k, v]) => [k, Math.round(v / photos.length)])) };
+  return { photos, counts: S, sleeves: S.sleeves, inIndex: S.inIndex, top1: S.inIndexTop1, top1Pct: pc(S.inIndexTop1, S.inIndex), top5Pct: pc(S.inIndexTop5, S.inIndex), recallPct: pc(S.found, S.sleeves), recallInIdxPct: pc(S.foundInIndex, S.inIndex), falseSleeves: M.fals, predicted: M.pred, notInIndex: S.notInIndex, notInIndexFlaggedUnknown: S.notInIndexFlaggedUnknown, embedded: M.embedded, ringEmbedded: M.ringEmbedded, cpuMs: M.cpu, wallMs: M.wall, medianCpuMs: med(M.cpu), misses: M.misses , meanStageMs: Object.fromEntries(Object.entries(M.stage).map(([k, v]) => [k, Math.round(v / photos.length)])) };
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
