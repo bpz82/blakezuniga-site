@@ -259,7 +259,12 @@ export async function verifyCode(a = {}) {
         try {
           const r = await c.db.prepare('UPDATE users SET username = ?1 WHERE id = ?2 AND username IS NULL').bind(u.username, user.id).run();
           if (r.meta && r.meta.changes === 1) { user = { ...user, username: u.username }; await logEvent(c, 'username_claimed', { ...who, userId: user.id, detail: 'signup' }); }
-          else usernameProblem = 'taken';
+          else {
+            // t984u review r2: 0 rows can also mean THIS account got a name meanwhile (another session); re-read before calling it taken
+            const again = await c.db.prepare('SELECT username FROM users WHERE id = ?1').bind(user.id).first();
+            if (again && again.username) user = { ...user, username: again.username };
+            else usernameProblem = 'taken';
+          }
         } catch (e) { if (!isUnique(e)) throw e; usernameProblem = 'taken'; }
       } else usernameProblem = u.reason === 'reserved' ? 'taken' : 'format';
       if (!user.username && !usernameProblem) usernameProblem = 'taken';   // the UPDATE matched no row: the name was taken meanwhile
