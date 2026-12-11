@@ -290,7 +290,7 @@ export function findSleeveCandidates(img, options = {}) {
   const plain = kept.map(({ _bb, ...c }) => c);
   if (!o.lattice) return plain;
   // grid completion: snap the quads to one lattice, add the cells nobody proposed (glare, a dark or worn sleeve), drop quads that are not on the grid
-  const L = completeLattice(plain, img.width, img.height, o.lattice === true ? {} : o.lattice); if (!L) return plain;
+  const L = completeLattice(plain, img.width, img.height, { ...(o.lattice === true ? {} : o.lattice), probe: (quad) => primary.look(quad).activity }); if (!L) return plain;   // probe: the cover-art activity of a ring cell (lattice extend, t976u r6)
   const memberScore = plain.filter((_, k) => L.members.some((m) => m.k === k)).map((c) => c.score).sort((x, y) => x - y), mid = memberScore[memberScore.length >> 1] || 0.3;
   const cells = L.cells.map((c) => {
     const base = c.member >= 0 ? plain[c.member] : null, f = base || primary.look(c.quad);

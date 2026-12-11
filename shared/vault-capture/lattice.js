@@ -12,7 +12,7 @@ export const LATTICE_DEFAULTS = Object.freeze({
   minInliers: 6,           // fewer consistent quads than this -> not a grid
   maxSeeds: 14,            // seed quads tried (best finder score first): bounded CPU
   sizeLo: 0.6, sizeHi: 1.7,   // a member's side may differ from the lattice cell's by this factor (rejects quads that cover several cells)
-  extend: 0,               // lattice rings added around the member extent (cells are still dropped when they leave the image)
+  extend: 0,               // lattice rings (0-3) proposed around the member extent, for a whole row/column the finder missed. Each ring cell must stay inside the image, pass the cover-art activity gate (options.probe(quad) -> activity, set by the finder) and fit maxCells
   edgeMargin: 0.01,        // a proposed cell must lie inside the image (fraction of its size)
   maxCells: 36,
   minActivity: 25,         // members must look like cover art (mean in-quad edge strength, finder units): a regular pattern of flat quads (tiles, a table) is not a grid of sleeves. Real covers measure 40+, a flat texture ~9
@@ -91,15 +91,32 @@ export function completeLattice(cands, width, height, options = {}) {
     if (act >= o.minActivity && rms <= o.rmsMax && (!best || quality > best.quality)) best = { H, mem, rms, quality };
   }
   if (!best) return null;
-  const { H, mem, rms } = best, is = mem.map((m) => m.i), js = mem.map((m) => m.j);
-  const i0 = Math.min(...is) - o.extend, i1 = Math.max(...is) + o.extend, j0 = Math.min(...js) - o.extend, j1 = Math.max(...js) + o.extend, byCell = new Map(mem.map((m) => [m.i + ',' + m.j, m.k]));
-  const cells = [], mx = width * o.edgeMargin, my = height * o.edgeMargin;
+  const { H, mem, rms } = best, is = mem.map((m) => m.i), js = mem.map((m) => m.j), byCell = new Map(mem.map((m) => [m.i + ',' + m.j, m.k]));
+  const m0 = [Math.min(...is), Math.max(...is), Math.min(...js), Math.max(...js)], ext = Math.max(0, Math.min(3, Math.floor(Number(o.extend) || 0)));   // extend: whole rings, at most 3
+  const cells = [], mx = width * o.edgeMargin, my = height * o.edgeMargin, inImg = (quad) => quad.every(([x, y]) => x >= -mx && x <= width + mx && y >= -my && y <= height + my);
   // bound the scan BEFORE the loops: a bad fit can put member coordinates far apart; a grid of sleeves has at most maxCells cells
-  if (![i0, i1, j0, j1].every(Number.isFinite) || (i1 - i0 + 1) * (j1 - j0 + 1) > 4 * o.maxCells) return null;
-  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
-    const quad = cellQuad(H, i, j, hs); if (!quad || quad.some(([x, y]) => !(x >= -mx && x <= width + mx) || !(y >= -my && y <= height + my))) continue;
+  const ex = Math.max(0, Number(o.extend) || 0);   // the scan bound uses the REQUESTED extend, so an absurd one (30 rings) is refused, not clamped (round-5 test)
+  if (!m0.every(Number.isFinite) || (m0[1] - m0[0] + 1 + 2 * ex) * (m0[3] - m0[2] + 1 + 2 * ex) > 4 * o.maxCells) return null;
+  for (let j = m0[2]; j <= m0[3]; j++) for (let i = m0[0]; i <= m0[1]; i++) {
+    const quad = cellQuad(H, i, j, hs); if (!quad || !inImg(quad)) continue;
     cells.push({ i, j, quad, member: byCell.has(i + ',' + j) ? byCell.get(i + ',' + j) : -1 });
   }
   if (cells.length > o.maxCells) return null;
+  // t976u r6: extension rings (a whole row/column where the finder produced NO member). Each ring cell must lie inside the image, look like cover art (the same activity test the members passed; a floor or rug is not proposed),
+  // and the total stays <= maxCells (nearest rings first, then row-major: deterministic). The interior cells above are untouched, so extend 0 is exactly the round-5 behaviour.
+  if (ext > 0) {
+    const ring = [];
+    for (let j = m0[2] - ext; j <= m0[3] + ext; j++) for (let i = m0[0] - ext; i <= m0[1] + ext; i++) {
+      if (i >= m0[0] && i <= m0[1] && j >= m0[2] && j <= m0[3]) continue;
+      ring.push({ i, j, d: Math.max(m0[0] - i, i - m0[1], m0[2] - j, j - m0[3]) });
+    }
+    ring.sort((a, b) => a.d - b.d || a.j - b.j || a.i - b.i);
+    for (const r of ring) {
+      if (cells.length >= o.maxCells) break;
+      const quad = cellQuad(H, r.i, r.j, hs); if (!quad || !inImg(quad)) continue;
+      if (typeof o.probe === 'function') { const act = o.probe(quad); if (!(act >= o.minActivity)) continue; }
+      cells.push({ i: r.i, j: r.j, quad, member: -1, ring: r.d });
+    }
+  }
   return { H, members: mem, cells, rms };
 }
