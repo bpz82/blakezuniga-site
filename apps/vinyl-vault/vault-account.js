@@ -89,6 +89,7 @@ export function openSignIn(hostEl, opts) {
     hostEl.append(pop);
 
     let step = 'email', email = '', token = '', widgetId = null, busy = false, sitekey = '', meAnswered = false;   // t981u: meAnswered = the /api/vault/me answer (sitekey or none) is known
+    let meDone; const meReady = new Promise((r) => { meDone = r; });   // t981u r2: a press before me answers waits for that answer instead of guessing
     const say = (text) => { msg.textContent = text || ''; msg.hidden = !text; };
     const setBusy = (b) => { busy = b; go.disabled = b; };
     const resetWidget = () => { token = ''; try { if (widgetId !== null && window.turnstile) window.turnstile.reset(widgetId); } catch (_) { /* ignore */ } };
@@ -137,7 +138,8 @@ export function openSignIn(hostEl, opts) {
         if (step === 'email') {
           const addr = field.value.trim();
           if (!addr) { say('Enter your email.'); return; }
-          if ((!meAnswered || sitekey) && !token) { say('Tick the box first'); return; }   // t981u (Blake 7:15 PM Dec 10): no code request until the human check passed; the button stays usable
+          if (!meAnswered) { await meReady; if (closed) return; }   // t981u r2
+          if (sitekey && !token) { say('Tick the box first'); return; }   // t981u (Blake 7:15 PM Dec 10): no code request until the human check passed; the button stays usable
           const r = await call('code', { email: addr, username: field2.value.trim() || undefined, turnstileToken: token });
           resetWidget();
           if (r.status === 200) { email = addr; show('code'); return; }
@@ -164,10 +166,12 @@ export function openSignIn(hostEl, opts) {
 
     // the Turnstile widget: only now (the sheet is open), key from the API
     (async () => {
-      const m = await call('me');
-      if (closed) return;
-      sitekey = typeof m.body.sitekey === 'string' ? m.body.sitekey : '';
+      let m = { body: {} };
+      try { m = await call('me'); } catch (_) { /* treated as no answer body, as before */ }
+      if (closed) { meDone(); return; }
+      sitekey = m.body && typeof m.body.sitekey === 'string' ? m.body.sitekey : '';
       meAnswered = true;
+      meDone();
       if (!sitekey) return;
       const ts = await loadTurnstile();
       if (closed || !ts) { if (!closed) say("Couldn't load the human check. Reload and try again."); return; }
