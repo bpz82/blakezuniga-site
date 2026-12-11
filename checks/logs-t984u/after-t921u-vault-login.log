@@ -48,7 +48,7 @@ PASS no VAULT_DB binding is a clean 503
 PASS D1 down: every operation is a clean 503 and never throws
 PASS mail provider failure is a clean 503 and is logged as code_send_failed
 PASS production mail path without RESEND_API_KEY is a clean 503 (no outbox fallback)
-PASS session: cookie is HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=5184000 (60 days) :: vv_session=UM13nE1UjkDfzmCiS4y7vGslsFex_3KmweKnuJXUHzs; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=5184000
+PASS session: cookie is HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=5184000 (60 days) :: vv_session=RTuxvzRdRbCBbOqHuuVUrZBmjnxjcwRzyQXmAFS7hmg; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=5184000
 PASS session: only a hash is stored (the cookie id is in no sessions column)
 PASS session: expires 60 days after creation
 PASS me: signed in -> { signedIn:true, username:null, sitekey }

@@ -68,7 +68,7 @@ try {
   r = await code('a4@example.org', 'free_name');
   t('code request: a free name -> 200 and carried', r.status === 200 && db.all("SELECT COUNT(*) AS n FROM login_codes WHERE username_wanted = 'free_name'")[0].n === 1, String(r.status));
   r = await code('holder@example.org', 'taken_one');
-  t("code request: the account's own current name -> 200", r.status === 200, String(r.status));
+  t("code request: the account's own current name -> same 409 taken answer as anyone else (no association leak), nothing sent", r.status === 409 && r.body.message === TAKEN, JSON.stringify([r.status, r.body.message]));
   r = await code('a5@example.org', undefined);
   t('code request: no username -> 200 as before', r.status === 200, String(r.status));
 

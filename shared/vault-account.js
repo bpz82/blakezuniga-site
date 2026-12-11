@@ -155,7 +155,7 @@ export async function requestCode(a = {}) {
       // person fixes or clears the field (clearing is allowed: the field is optional).
       if (!u.ok) return usernameRefusal(u.reason === 'reserved' ? 'taken' : 'format');
       const holder = await c.db.prepare('SELECT email FROM users WHERE username = ?1').bind(u.username).first();
-      if (holder && String(holder.email).toLowerCase() !== email) return usernameRefusal('taken');
+      if (holder) return usernameRefusal('taken');   // same answer whoever holds it (no email-username association leak); the holder can clear the optional field
       wanted = u.username;
     }
     const ip = typeof a.ip === 'string' && a.ip ? a.ip : 'unknown';

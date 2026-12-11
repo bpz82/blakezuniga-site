@@ -4,7 +4,7 @@ PASS code request: reserved "Blake" -> no code stored, no mail, Turnstile not ca
 PASS code request: name taken by another account -> 409 taken message, no code stored :: [409,"That username is taken. Pick a different one."]
 PASS code request: bad format "x" -> 400 rule text, field username, no code stored :: [400,"Use 3 to 20 letters, numbers, dots or underscores."]
 PASS code request: a free name -> 200 and carried :: 200
-PASS code request: the account's own current name -> 200 :: 200
+PASS code request: the account's own current name -> same 409 taken answer as anyone else (no association leak), nothing sent :: [409,"That username is taken. Pick a different one."]
 PASS code request: no username -> 200 as before :: 200
 PASS verify: wanted name taken meanwhile -> signed in, needsUsername, message "That username is taken. Pick a different one." :: [200,200,true,"That username is taken. Pick a different one."]
 PASS verify: no wanted name -> signed in, needsUsername, no usernameMessage :: {"ok":true,"signedIn":true,"username":null,"needsUsername":true,"created":true}
