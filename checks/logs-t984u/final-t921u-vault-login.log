@@ -1,0 +1,145 @@
+PASS migration file exists with the six tables
+PASS requestCode: the same neutral 200 body for an unknown and a known email :: {"ok":true,"message":"If that email can sign in, a code is on its way."}
+PASS requestCode: a bad address is a 400 (typo gets a suggestion), never a 200
+PASS code: 6 digits mailed
+PASS code: stored only as an HMAC (64 hex), the digits are in no login_codes column
+PASS code: expiry is exactly 10 minutes after creation
+PASS mail: sent through zp-mail to Resend as "Vinyl Vault <vault@updates.blakezuniga.com>", subject "Your Vinyl Vault code"
+PASS mail: the code is in the mail body only
+PASS mail: preview outbox NOT used without the preview flags
+PASS verify: still good 1 ms before 10 minutes
+PASS verify: single use (the same code again is a generic 400)
+PASS verify: expired at 10 minutes (generic 400)
+PASS verify: 5 wrong tries are 400 and burn the code (the right code then fails)
+PASS verify: the 5th try can still be the right one
+PASS verify: an older unused code is superseded by a newer request
+PASS verify: the newest code works
+PASS verify: malformed code / email is a generic 400
+PASS verify: 8 parallel wrong guesses charge at most 5 tries and burn the code
+PASS code: 40 requests give 40 six-digit codes with no repeats
+PASS rate: 3 code requests per email per 15 min, the 4th is 429 with Retry-After :: 200,200,200,429 retry 900
+PASS rate: a blocked request sends no mail and stores no code
+PASS rate: the window slides (allowed again after 15 min)
+PASS rate: 10 code requests per IP per 15 min, the 11th is 429 :: 200,200,200,200,200,200,200,200,200,200,429
+PASS rate: another IP is not affected
+PASS rate: 5 new accounts per IP per hour, the 6th sign-up is 429 :: 200,200,200,200,200,429
+PASS rate: an existing account can still sign in from that IP (not a sign-up)
+PASS rate: ONE frozen config with 3/15min, 10/15min, 5/hour, 5 tries
+PASS rate: D1 store, 6 parallel checks against limit 3 let exactly 3 through
+PASS rate: memory store gives the same decisions and slides
+PASS rate: peek never records
+PASS rate: a failing store makes check reject (callers answer 503, never "allow")
+PASS turnstile: a failed check is 403 and no code is made or mailed
+PASS turnstile: the secret and token are POSTed to Siteverify
+PASS turnstile: no token at all is 403
+PASS turnstile: Cloudflare unreachable is a clean 503 (not an allow)
+PASS turnstile: secret missing fails CLOSED (503, no Siteverify call, no mail)
+PASS turnstile.verifyTurnstile: missing secret -> { ok:false, reason:"secret_missing" } without a fetch
+PASS turnstile: the official TEST secret is Cloudflare's public always-pass value
+PASS turnstile: the TEST secret is refused outside the preview (503)
+PASS turnstile: the TEST secret works when VAULT_PREVIEW === "1"
+PASS turnstile: VAULT_PREVIEW must be exactly "1" ("true" does not count)
+PASS turnstile: no real-looking secret or key literal in shared/turnstile.js
+PASS secret missing: every operation is a 503 (fail closed), nothing sent or stored
+PASS secret 31 chars: every operation is a 503 (fail closed), nothing sent or stored
+PASS secret empty: every operation is a 503 (fail closed), nothing sent or stored
+PASS secret: exactly 32 chars is accepted
+PASS no VAULT_DB binding is a clean 503
+PASS D1 down: every operation is a clean 503 and never throws
+PASS mail provider failure is a clean 503 and is logged as code_send_failed
+PASS production mail path without RESEND_API_KEY is a clean 503 (no outbox fallback)
+PASS session: cookie is HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=5184000 (60 days) :: vv_session=P6vIm14rvay-F6P9ZWSJ7y69i6_J0SqqoDDkDyVmC-k; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=5184000
+PASS session: only a hash is stored (the cookie id is in no sessions column)
+PASS session: expires 60 days after creation
+PASS me: signed in -> { signedIn:true, username:null, sitekey }
+PASS me: no cookie -> 200 { signedIn:false }
+PASS me: a random id is signed out
+PASS verify: a new user got a permanent usr_ id and role member
+PASS logout: 200, cookie cleared (Max-Age=0), the session row is gone
+PASS logout: the old cookie no longer signs in
+PASS logout: without a session is still a clean 200
+PASS session: valid at 59 days, expired after 60
+PASS verify: an existing user signs in without a second user row
+PASS username: not signed in is 401
+PASS username: "ab" is rejected (400)
+PASS username: "aaaaaaaaaaaaaaaaaaaaa" is rejected (400)
+PASS username: "has space" is rejected (400)
+PASS username: "dash-name" is rejected (400)
+PASS username: "ünï" is rejected (400)
+PASS username: "a/b" is rejected (400)
+PASS username: "" is rejected (400)
+PASS username: "   " is rejected (400)
+PASS username: 3 and 20 chars are accepted shapes (checked on B later)
+PASS username: the reserved list is ONE frozen list of the 17 names
+PASS username: all 17 reserved names in any case are refused (409; the 2-3 letter ones fail the length rule first: 400) and nothing is stored :: 409,409,409,409,409,409,409,409,409,409,400,400,409,409,409,409,409,409,409,409,409,409,400,400,400,400,409,409,409,409,409,409,409,409
+PASS username: A claims "Alice_One.9" -> stored lower-cased
+PASS username: B cannot take the same name in another case (409)
+PASS username: A cannot change a claimed name (409)
+PASS me: shows the username
+PASS username: the DATABASE refuses a case-different duplicate (NOCASE UNIQUE)
+PASS username race: two claims for one name, exactly one wins (200) and one loses (409) :: 200,409
+PASS sign-up: the typed username is claimed only after the code is proven
+PASS sign-up: before the code is verified nobody holds the name
+PASS sign-up: a taken name at request time is refused with "That username is taken. Pick a different one." and sends nothing :: [409,"That username is taken. Pick a different one."]
+PASS sign-up: a bad-format username at request time is refused with the rule text :: [400,"Use 3 to 20 letters, numbers, dots or underscores."]
+PASS sign-up: a reserved username ("Blake") at request time is refused with "That username is taken. Pick a different one." :: [409,"That username is taken. Pick a different one."]
+PASS sign-up: no username -> signed in, needsUsername true
+PASS auth_log: every consequential action is recorded :: code_requested,code_sent,user_created,username_claimed,verify_ok,verify_fail,turnstile_failed,logout,code_rate_limited
+PASS auth_log: the row count only grows
+PASS auth_log: no address, IP, username text, session id or code in any row (hashes only)
+PASS auth_log: the database itself refuses UPDATE and DELETE (triggers)
+PASS auth_log: no UPDATE / DELETE / DROP statement on auth_log anywhere in the modules or Functions
+PASS auth_log: the only statement the owner runs on it is INSERT
+PASS outbox: both flags -> NO call to Resend, one mail_outbox row (to, subject, body with the code)
+PASS outbox: the preview sign-in works end to end from the outbox code
+PASS outbox: only VAULT_PREVIEW -> mail goes to Resend, mail_outbox stays empty
+PASS outbox: only VAULT_MAIL_OUTBOX -> mail goes to Resend, mail_outbox stays empty
+PASS outbox: preview "true" + outbox "1" -> mail goes to Resend, mail_outbox stays empty
+PASS outbox: preview "1" + outbox "true" -> mail goes to Resend, mail_outbox stays empty
+PASS outbox: preview "1" + outbox "" -> mail goes to Resend, mail_outbox stays empty
+PASS outbox: neither -> mail goes to Resend, mail_outbox stays empty
+PASS outbox: outboxEnabled() needs both flags to be exactly "1"
+PASS outbox: vault-account.js has no fetch() and no provider URL of its own (mail goes through shared/zp-mail.js sendMail)
+PASS logs: the three modules wrote nothing to the console during the whole run
+PASS logs: the code is in no captured console line
+PASS logs: shared/vault-account.js has no console.* / no window or document
+PASS logs: shared/rate-limit.js has no console.* / no window or document
+PASS logs: shared/turnstile.js has no console.* / no window or document
+PASS logs: functions/_lib/vault-wire.js has no console.* / no window or document
+PASS logs: functions/api/vault/code.js has no console.* / no window or document
+PASS logs: functions/api/vault/verify.js has no console.* / no window or document
+PASS logs: functions/api/vault/username.js has no console.* / no window or document
+PASS logs: functions/api/vault/me.js has no console.* / no window or document
+PASS logs: functions/api/vault/logout.js has no console.* / no window or document
+PASS zp-mail: ZP_MAIL values other than the added "senders" are identical to the adopted copy
+PASS zp-mail: shared/zp-crypto.js, zp-email-check.js, zp-origin.js are byte-identical to the adopted copies
+PASS zp-mail: sendMail without the new options returns and sends exactly what the adopted copy does (21 message x key cases, incl. errors)
+PASS zp-mail: a ZP caller is still sent as "Zuniga Philosophy <notes@updates.blakezuniga.com>"
+PASS zp-mail: opts.sender "vault" sends as "Vinyl Vault <vault@updates.blakezuniga.com>"
+PASS zp-mail: unknown senders (nope / constructor / __proto__ / 5 / null) are refused with "sender" before any fetch
+PASS zp-mail: opts.transport replaces the provider call (no key needed) and still gets the checked, normalised message
+PASS zp-mail: the transport path runs every address/header check first
+PASS Function code: valid same-origin JSON POST -> 200 neutral, no-store, JSON
+PASS Function code: a cross-origin POST is 403 (nothing stored)
+PASS Function code: a POST with no Origin header is 403
+PASS Function code: a look-alike origin (same host prefix) is 403
+PASS Function code: wrong Content-Type is 415
+PASS Function code: a charset on application/json is fine
+PASS Function code: an oversized body (real size, any Content-Length) is 413
+PASS Function code: malformed JSON / an array / a non-object is 400
+PASS Function code: GET is 405 (Allow: POST); me POST is 405 (Allow: GET)
+PASS Function verify: sets the session cookie with HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=5184000
+PASS Function me: GET with the cookie -> signedIn, sitekey, no-store
+PASS Function me: a forged / short cookie is signed out, not an error
+PASS Function username: claims through the cookie session
+PASS Function username: no cookie is 401
+PASS Function username: a body field named session cannot stand in for the cookie
+PASS Function logout: cross-origin is 403; same-origin deletes the session and clears the cookie
+PASS Functions: a D1 outage / missing binding is a clean 503 JSON (code, me, verify)
+PASS Function code: missing Turnstile secret is a clean 503
+PASS Function code: 429 carries a Retry-After header
+PASS wrangler.jsonc: project vinyl-vault-preview, output ".", D1 VAULT_DB -> vinyl-vault-preview with the REPLACE_AT_DEPLOY placeholder
+PASS wrangler.jsonc: vars are VAULT_PREVIEW "1", VAULT_MAIL_OUTBOX "1" and the Cloudflare always-pass TEST sitekey; no secret in the file
+PASS migration: additive only (no DROP / ALTER / DELETE / UPDATE) and the lookups are indexed
+PASS migration: a ROLLBACK note exists next to it (a .md, so wrangler never applies it)
+PASS t921u-vault-login
