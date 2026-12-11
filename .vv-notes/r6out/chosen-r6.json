@@ -1,0 +1,260 @@
+{
+ "tunedOn": [
+  1,
+  2,
+  3
+ ],
+ "index": "dinov2-small-r5",
+ "config": {
+  "maxEmbed": 16,
+  "maxEmbedCap": 30,
+  "inset": 0.02,
+  "tAccept": 0.9,
+  "wMargin": 3,
+  "tFloor": 0.6,
+  "viewMask": [
+   0,
+   1,
+   3
+  ],
+  "wThumb": 0.3,
+  "maxCheck": 30,
+  "tCheck": 0.5,
+  "maxUnknown": 3
+ },
+ "finderOptions": {
+  "latticeSnap": true,
+  "lattice": {
+   "latticeHalf": 0.42,
+   "extend": 1,
+   "extendActivity": 55
+  }
+ },
+ "command": "VV_THREADS=1 node tools/vv-capture/real-tune.mjs --tune 1,2,3 --grid tools/vv-capture/grid-r6b.json (tie-plateau; extend 1 + extendActivity 55 set by design, see round6.md)",
+ "trace": [
+  {
+   "stage": 1,
+   "combo": {
+    "tCheck": 0,
+    "maxUnknown": 3
+   },
+   "top1": 57,
+   "top1Pct": 89.1,
+   "top5Pct": 90.6,
+   "recallPct": 93.9,
+   "falseSleeves": 0,
+   "meanEmbedded": 22.7,
+   "obj": 56.55
+  },
+  {
+   "stage": 1,
+   "combo": {
+    "tCheck": 0,
+    "maxUnknown": 10
+   },
+   "top1": 57,
+   "top1Pct": 89.1,
+   "top5Pct": 90.6,
+   "recallPct": 93.9,
+   "falseSleeves": 0,
+   "meanEmbedded": 22.7,
+   "obj": 56.55
+  },
+  {
+   "stage": 1,
+   "combo": {
+    "tCheck": 0.2,
+    "maxUnknown": 3
+   },
+   "top1": 58,
+   "top1Pct": 90.6,
+   "top5Pct": 93.8,
+   "recallPct": 100,
+   "falseSleeves": 1,
+   "meanEmbedded": 22.7,
+   "obj": 55.55
+  },
+  {
+   "stage": 1,
+   "combo": {
+    "tCheck": 0.2,
+    "maxUnknown": 10
+   },
+   "top1": 58,
+   "top1Pct": 90.6,
+   "top5Pct": 93.8,
+   "recallPct": 100,
+   "falseSleeves": 1,
+   "meanEmbedded": 22.7,
+   "obj": 55.55
+  },
+  {
+   "stage": 1,
+   "combo": {
+    "tCheck": 0.3,
+    "maxUnknown": 3
+   },
+   "top1": 58,
+   "top1Pct": 90.6,
+   "top5Pct": 93.8,
+   "recallPct": 100,
+   "falseSleeves": 1,
+   "meanEmbedded": 22.7,
+   "obj": 55.55
+  },
+  {
+   "stage": 1,
+   "combo": {
+    "tCheck": 0.3,
+    "maxUnknown": 10
+   },
+   "top1": 58,
+   "top1Pct": 90.6,
+   "top5Pct": 93.8,
+   "recallPct": 100,
+   "falseSleeves": 1,
+   "meanEmbedded": 22.7,
+   "obj": 55.55
+  },
+  {
+   "stage": 1,
+   "combo": {
+    "tCheck": 0.4,
+    "maxUnknown": 3
+   },
+   "top1": 58,
+   "top1Pct": 90.6,
+   "top5Pct": 93.8,
+   "recallPct": 100,
+   "falseSleeves": 1,
+   "meanEmbedded": 22.7,
+   "obj": 55.55
+  },
+  {
+   "stage": 1,
+   "combo": {
+    "tCheck": 0.4,
+    "maxUnknown": 10
+   },
+   "top1": 58,
+   "top1Pct": 90.6,
+   "top5Pct": 93.8,
+   "recallPct": 100,
+   "falseSleeves": 1,
+   "meanEmbedded": 22.7,
+   "obj": 55.55
+  },
+  {
+   "stage": 1,
+   "combo": {
+    "tCheck": 0.5,
+    "maxUnknown": 3
+   },
+   "top1": 58,
+   "top1Pct": 90.6,
+   "top5Pct": 93.8,
+   "recallPct": 100,
+   "falseSleeves": 0,
+   "meanEmbedded": 22.7,
+   "obj": 57.55
+  },
+  {
+   "stage": 1,
+   "combo": {
+    "tCheck": 0.5,
+    "maxUnknown": 10
+   },
+   "top1": 58,
+   "top1Pct": 90.6,
+   "top5Pct": 93.8,
+   "recallPct": 100,
+   "falseSleeves": 0,
+   "meanEmbedded": 22.7,
+   "obj": 57.55
+  },
+  {
+   "stage": 2,
+   "combo": {
+    "wMargin": 2,
+    "tAccept": 0.7
+   },
+   "top1": 58,
+   "top1Pct": 90.6,
+   "top5Pct": 93.8,
+   "recallPct": 100,
+   "falseSleeves": 0,
+   "meanEmbedded": 22.7,
+   "obj": 57.55
+  },
+  {
+   "stage": 2,
+   "combo": {
+    "wMargin": 2,
+    "tAccept": 0.9
+   },
+   "top1": 58,
+   "top1Pct": 90.6,
+   "top5Pct": 93.8,
+   "recallPct": 100,
+   "falseSleeves": 0,
+   "meanEmbedded": 22.7,
+   "obj": 57.55
+  },
+  {
+   "stage": 2,
+   "combo": {
+    "wMargin": 3,
+    "tAccept": 0.7
+   },
+   "top1": 58,
+   "top1Pct": 90.6,
+   "top5Pct": 93.8,
+   "recallPct": 100,
+   "falseSleeves": 0,
+   "meanEmbedded": 22.7,
+   "obj": 57.55
+  },
+  {
+   "stage": 2,
+   "combo": {
+    "wMargin": 3,
+    "tAccept": 0.9
+   },
+   "top1": 58,
+   "top1Pct": 90.6,
+   "top5Pct": 93.8,
+   "recallPct": 100,
+   "falseSleeves": 0,
+   "meanEmbedded": 22.7,
+   "obj": 57.55
+  },
+  {
+   "stage": 2,
+   "combo": {
+    "wMargin": 5,
+    "tAccept": 0.7
+   },
+   "top1": 58,
+   "top1Pct": 90.6,
+   "top5Pct": 93.8,
+   "recallPct": 100,
+   "falseSleeves": 0,
+   "meanEmbedded": 22.7,
+   "obj": 57.55
+  },
+  {
+   "stage": 2,
+   "combo": {
+    "wMargin": 5,
+    "tAccept": 0.9
+   },
+   "top1": 58,
+   "top1Pct": 90.6,
+   "top5Pct": 93.8,
+   "recallPct": 100,
+   "falseSleeves": 0,
+   "meanEmbedded": 22.7,
+   "obj": 57.55
+  }
+ ]
+}

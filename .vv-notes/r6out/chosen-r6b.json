@@ -1,0 +1,176 @@
+{
+ "tunedOn": [
+  1,
+  2,
+  3
+ ],
+ "index": "dinov2-small-r5",
+ "config": {
+  "maxEmbed": 16,
+  "maxEmbedCap": 30,
+  "inset": 0.02,
+  "tAccept": 0.9,
+  "wMargin": 3,
+  "tFloor": 0.6,
+  "viewMask": [
+   0,
+   1,
+   3
+  ],
+  "wThumb": 0.3,
+  "maxCheck": 30,
+  "tCheck": 0.5,
+  "maxUnknown": 3
+ },
+ "finderOptions": {
+  "latticeSnap": true,
+  "lattice": {
+   "latticeHalf": 0.42,
+   "extend": 0,
+   "extendActivity": 25
+  }
+ },
+ "command": "node tools/vv-capture/real-tune.mjs --tune 1,2,3 --grid tools/vv-capture/grid-r6b.json",
+ "trace": [
+  {
+   "stage": 1,
+   "combo": {
+    "extend": 0,
+    "extendActivity": 25
+   },
+   "top1": 58,
+   "top1Pct": 90.6,
+   "top5Pct": 93.8,
+   "recallPct": 100,
+   "falseSleeves": 0,
+   "meanEmbedded": 22.7,
+   "obj": 57.55
+  },
+  {
+   "stage": 1,
+   "combo": {
+    "extend": 0,
+    "extendActivity": 35
+   },
+   "top1": 58,
+   "top1Pct": 90.6,
+   "top5Pct": 93.8,
+   "recallPct": 100,
+   "falseSleeves": 0,
+   "meanEmbedded": 22.7,
+   "obj": 57.55
+  },
+  {
+   "stage": 1,
+   "combo": {
+    "extend": 0,
+    "extendActivity": 45
+   },
+   "top1": 58,
+   "top1Pct": 90.6,
+   "top5Pct": 93.8,
+   "recallPct": 100,
+   "falseSleeves": 0,
+   "meanEmbedded": 22.7,
+   "obj": 57.55
+  },
+  {
+   "stage": 1,
+   "combo": {
+    "extend": 0,
+    "extendActivity": 55
+   },
+   "top1": 58,
+   "top1Pct": 90.6,
+   "top5Pct": 93.8,
+   "recallPct": 100,
+   "falseSleeves": 0,
+   "meanEmbedded": 22.7,
+   "obj": 57.55
+  },
+  {
+   "stage": 1,
+   "combo": {
+    "extend": 0,
+    "extendActivity": 70
+   },
+   "top1": 58,
+   "top1Pct": 90.6,
+   "top5Pct": 93.8,
+   "recallPct": 100,
+   "falseSleeves": 0,
+   "meanEmbedded": 22.7,
+   "obj": 57.55
+  },
+  {
+   "stage": 1,
+   "combo": {
+    "extend": 1,
+    "extendActivity": 25
+   },
+   "top1": 58,
+   "top1Pct": 90.6,
+   "top5Pct": 93.8,
+   "recallPct": 100,
+   "falseSleeves": 4,
+   "meanEmbedded": 25.3,
+   "obj": 49.49
+  },
+  {
+   "stage": 1,
+   "combo": {
+    "extend": 1,
+    "extendActivity": 35
+   },
+   "top1": 58,
+   "top1Pct": 90.6,
+   "top5Pct": 93.8,
+   "recallPct": 100,
+   "falseSleeves": 2,
+   "meanEmbedded": 23.7,
+   "obj": 53.53
+  },
+  {
+   "stage": 1,
+   "combo": {
+    "extend": 1,
+    "extendActivity": 45
+   },
+   "top1": 58,
+   "top1Pct": 90.6,
+   "top5Pct": 93.8,
+   "recallPct": 100,
+   "falseSleeves": 0,
+   "meanEmbedded": 23,
+   "obj": 57.54
+  },
+  {
+   "stage": 1,
+   "combo": {
+    "extend": 1,
+    "extendActivity": 55
+   },
+   "top1": 58,
+   "top1Pct": 90.6,
+   "top5Pct": 93.8,
+   "recallPct": 100,
+   "falseSleeves": 0,
+   "meanEmbedded": 22.7,
+   "obj": 57.55
+  },
+  {
+   "stage": 1,
+   "combo": {
+    "extend": 1,
+    "extendActivity": 70
+   },
+   "top1": 58,
+   "top1Pct": 90.6,
+   "top5Pct": 93.8,
+   "recallPct": 100,
+   "falseSleeves": 0,
+   "meanEmbedded": 22.7,
+   "obj": 57.55
+  }
+ ]
+}

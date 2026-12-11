@@ -15,6 +15,7 @@ export const LATTICE_DEFAULTS = Object.freeze({
   extend: 0,               // lattice rings (0-3) proposed around the member extent, for a whole row/column the finder missed. Each ring cell must stay inside the image, pass the cover-art activity gate (options.probe(quad) -> activity, set by the finder) and fit maxCells
   edgeMargin: 0.01,        // a proposed cell must lie inside the image (fraction of its size)
   maxCells: 36,
+  extendActivity: null,    // activity a ring cell must reach (null = minActivity); real covers measure 40+, a rug or shelf less (t976u r6)
   minActivity: 25,         // members must look like cover art (mean in-quad edge strength, finder units): a regular pattern of flat quads (tiles, a table) is not a grid of sleeves. Real covers measure 40+, a flat texture ~9
   rmsMax: 0.12,            // refit residual (pitch units) above this -> not a clean grid
 });
@@ -114,7 +115,7 @@ export function completeLattice(cands, width, height, options = {}) {
     for (const r of ring) {
       if (cells.length >= o.maxCells) break;
       const quad = cellQuad(H, r.i, r.j, hs); if (!quad || !inImg(quad)) continue;
-      if (typeof o.probe === 'function') { const act = o.probe(quad); if (!(act >= o.minActivity)) continue; }
+      if (typeof o.probe === 'function') { const act = o.probe(quad); if (!(act >= (o.extendActivity ?? o.minActivity))) continue; }
       cells.push({ i: r.i, j: r.j, quad, member: -1, ring: r.d });
     }
   }
