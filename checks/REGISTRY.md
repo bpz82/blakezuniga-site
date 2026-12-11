@@ -38,3 +38,4 @@ Every check exits nonzero on fail; a timeout or crash is ENV (rerun alone once, 
 - t921u-vault-login row "a bad username at request time is a 400" updated to the new behaviour. FAIL-BEFORE on 8ccc8a6 exit 1 (that row [400,400]); PASS-AFTER exit 0.
 - t944u-vv-vault-only baseline moved be505a4 -> 9a619ea (approved change approves its new fingerprint). Still compares HEAD, so it catches committed changes only (as before).
 | t984u-vv-username-message | t984u (Blake 8:51 PM Dec 10: tell the customer why a username did not work) | reserved/taken/bad username refused at the code request with the message and nothing sent; verify and the username step report the reason; the sheet shows it right under the username field. FAIL-BEFORE 2c7cdf3 exit 1 (12 failing), PASS-AFTER exit 0 (checks/logs-t984u/). |
+- t984u: t936u row (viii) pin fa11c60 -> 9e2db88 and t944u baseline 9a619ea -> 9e2db88 (approved change approves its new fingerprint).
