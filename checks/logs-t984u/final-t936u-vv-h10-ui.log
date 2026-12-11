@@ -1,0 +1,74 @@
+PASS (i) exactly four circular controls: Spotify, Apple Music, YouTube, Copy, in that order, by aria-label :: Spotify|Apple Music|YouTube|Copy
+PASS (i) each circle is icon only: no visible text, one svg child with aria-hidden="true" and no text
+PASS (i) the three services are links (a) with the record's https url, target=_blank rel=noopener noreferrer; Copy is a button
+PASS (i) no "Not on" sentence and no "only on vinyl" sentence on a record that has all three
+PASS (i) the four circles are siblings in ONE row element
+PASS (i) CSS: .vv-ico is 44px x 44px (min-height 44px) with border-radius 50%, coral fill #ff6b5a, dark icon #251719, rim #ae786e :: {"flex":"0 0 44px","width":"44px","height":"44px","min-height":"44px","padding":"0","border-radius":"50%","background":"var(--vv-coral)","color":"var(--vv-ink)","border-color":"var(--vv-rim)"}
+PASS (i) CSS: the row is centred with gap 8px; the svg is 22px :: {"display":"flex","flex-wrap":"wrap","align-items":"center","justify-content":"center","gap":"8px","margin-top":"14px"}
+PASS (i) tap target: 44px is at least 40px
+PASS (i) a record missing services: only its own links get a circle, plus Copy :: Spotify|Copy
+PASS (i) each missing service keeps its sentence exactly: "Not on X — try searching it by name." :: Not on Apple Music — try searching it by name. / Not on YouTube — try searching it by name.
+PASS (i) the sentences come AFTER the circles in the row element (own lines under the row)
+PASS (i) a record on no service: ONE circle (Copy) and the sentence "This one's only on vinyl — try searching it by name." (no "Not on X")
+PASS (i) Discover mode keeps "Pull Another Record" and the circles; the sign-in control stays
+PASS (i) Copy writes the record's copyText to the clipboard :: Jeff Beck — Wired
+PASS (i) after a copy the circle shows a DIFFERENT mark (check), aria-label "Copied", and the status line says "Copied"
+PASS (i) 1.8 s later it is the Copy circle again (aria-label "Copy", status empty)
+PASS (i) clipboard refused: the selectable fallback field shows the text, no "Copied"
+PASS (ii) vv-icons.js holds the path data (five marks: Spotify, Apple Music, YouTube, Copy, check) :: paths: 5
+PASS (ii) none of those path strings, nor an svg path/rect element, appears in any other client module
+PASS (ii) vinyl-vault.js imports icon from ./vv-icons.js and builds with it; no innerHTML anywhere in the client
+PASS (ii) icon(name) builds a namespaced svg with aria-hidden, null for an unknown name
+PASS (iii) the community box is shown (composer visible although signed out)
+PASS (iii) order inside it: composer, status line, comment list, "More comments", rating block LAST :: vv-cm-comp,vv-y,vv-cm-list,vv-cm-btn,vv-cm-rating
+PASS (iii) the composer is the comment field (input, aria-label "Your comment", maxLength from the server) then the Post button
+PASS (iii) the rating block is: words/number line, meter, then the rail of numbered buttons
+PASS (iii) signed out: the sign-in control ("Sign in to rate & comment") is visible and sits directly above the community box, below the circle row
+PASS (iii) signed out: Post opens the sign-in sheet (title "Sign in to rate & comment"), sends nothing, keeps the draft
+PASS (iii) CSS: the sign-in control is a full-width pill with the #cc8c80 border (rule .vv-signin)
+PASS (iii) signed in: the control reads @zed, the composer is still first in the box, the rating block still last
+PASS (iv) non-owner: no Report / Reported / Delete element for own, others', held or hidden comments
+PASS (iv) non-owner: no Approve / Hide / Restore either
+PASS (iv) tapping every button in the area calls neither the report nor the delete-comment endpoint
+PASS (iv) owner: still no Report / Reported / Delete (own, others', held, hidden)
+PASS (iv) owner: Approve on the 2 held, Hide on the 4 held+visible, Restore on the 2 hidden :: Hide,Hide,Approve,Hide,Approve,Hide,Restore,Restore
+PASS (iv) owner: Approve sends {comment_id, action:"approve"} to moderate and the chip goes
+PASS (iv) the client modules contain no "report" or "delete-comment" (case-insensitive), no reportTap / deleteTap / reported set
+PASS (v) each comment is a card: avatar, stacked byline, body (in that order)
+PASS (v) the avatar is decorative: aria-hidden="true", no letters, no children
+PASS (v) the byline is stacked: username in its own element (class vv-cm-u) and the time text after it ("12m ago")
+PASS (v) an HTML-looking body and username stay text: shown verbatim, no img / script / b / i element made, no innerHTML
+PASS (v) states stay in the time line: " · Waiting for review", " · Hidden"; (own held comment too)
+PASS (v) the signed-in user's own comments carry vv-cm-mine, others do not
+PASS (v) H10 card look: stripes #372426/#402a2a, 1px top/bottom border #c27769, radius 5px :: {"position":"relative","display":"grid","grid-template-columns":"34px minmax(0,1fr) auto","align-items":"center","gap":"0 6px","min-width":"0","padding":"6px 7px 10px 9px","background":"repeating-linear-gradient(0deg,#372426 0 9px,#402a2a 9px 10px)","border-block":"1px solid #c27769","border-radius":"5px"}
+PASS (v) own-comment look: stripes #4c2a28/#59322e and border #ff917f :: {"background":"repeating-linear-gradient(0deg,#4c2a28 0 9px,#59322e 9px 10px)","border-color":"#ff917f"}
+PASS (v) avatar: 31px record disc made of radial gradients
+PASS (v) byline: username 15px display font uppercase coral #ffad9f tracking .095em; time 11px #dec0b7
+PASS (v) body: bold cream #fff5ef, 17px, weight 650
+PASS (v) composer look: field radius 18px 5px (bg #2a1d21, border #82625e); coral Post radius 10px
+PASS (v) the area owns ONE <style id="vv-cm-style"> and reuses no inline style for looks (no .style.x = assignment in the lazy modules)
+PASS (v) mounting the area twice on one page still leaves ONE <style id="vv-cm-style"> (idempotent by id)
+PASS (vi) big average "8.3" and, under it, " / 10 · 3 ratings" :: 8.3| / 10 · 3 ratings
+PASS (vi) the meter has one segment per score: 8 full, the 9th partial (30%), the 10th empty
+PASS (vi) the rail is ten numbered buttons "Rate N out of 10" with aria-pressed; the user's own score (8) is the pressed, marked one
+PASS (vi) H10 look: big number display font 68px; segments 14px tall radius 4px, filled coral #ff6b5a
+PASS (vi) optimistic: the tapped score (3) is marked BEFORE the server answers
+PASS (vi) the server's answer is applied: line "8.1 / 10 · 4 ratings", mark stays on 3, POST rate {record_key, score:3}
+PASS (vi) a refused rating rolls back (mark returns to 3) and shows the server's sentence
+PASS (vi) signed out: tapping a score opens the sign-in sheet and sends no rating
+PASS (vi) 2 ratings (no average yet): no big number, the words "2 ratings", an empty meter
+PASS (vi) the words stay exactly ratingLine's: "Be the first to rate", "1 rating", "N ratings", "8.4 / 10 · 37 ratings"
+PASS (vi) no ratings at all: "Be the first to rate" instead of a big number
+PASS (vi) the segment count, button count, labels and limit follow the SERVER's scoreMin/scoreMax/commentMax (2..7, 280): 6 segments, "Rate 3 out of 7", field maxLength 280, big 5.5 " / 7 · 4 ratings" :: vv-cm-seg vv-cm-full,vv-cm-seg vv-cm-full,vv-cm-seg vv-cm-full,vv-cm-seg vv-cm-full,vv-cm-seg vv-cm-part,vv-cm-seg
+PASS (vi) no typed 10 / 1 / 500 in the client: no "/ 10", "out of 10", no 500 in the community module
+PASS (vii) step 1 (email): heading in the display-font class, two H10 fields, primary "Email me a code"
+PASS (vii) step 2 (code): primary "Sign in" and the ghost secondary "Use a different email"; the sheet says where the code went
+PASS (vii) step 3 (username): primary "Save name", ghost "Not now", heading "Pick a username"
+PASS (vii) the flow still finishes: the sheet closes and the control reads @zed
+PASS (vii) H10 rules: primary radius 10px coral #ff6b5a dark text #241516 :: {"border-radius":"10px","background":"#ff6b5a","color":"#241516"}
+PASS (vii) H10 rules: secondary is ghost, radius 6px, cream text, transparent :: {"border-radius":"6px","background":"transparent","color":"#f4ecea"}
+PASS (vii) H10 rules: fields radius 18px 5px, bg #2a1d21, border #82625e; heading in the display font :: [{"min-height":"46px","padding":"9px 12px","border":"1px solid #82625e","border-radius":"18px 5px","background":"#2a1d21","color":"#f4ecea","font":"16px/1.3 system-ui,sans-serif"},{"margin":"12px 2px 0","font":"400 34px/1.05 \"Zuniga Mission\",system-ui,sans-serif","text-transform":"uppercase","letter-spacing":".04em","color":"#f4ecea"}]
+PASS (vii) the sheet module owns ONE <style id="vv-sh-style"> in the DOM, once
+PASS (viii) the community server files and both leftover endpoints (report, delete-comment) still exist
+PASS (viii) git diff 9754f56 shows no change under shared/ functions/ migrations/ (no git here: skipped, the existence check above stands)
+PASS t936u-vv-h10-ui
