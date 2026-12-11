@@ -1,0 +1,21 @@
+PASS (A) a perspective 4x5 grid, 14 loose quads + 1 stray: completeLattice proposes all 20 cells :: cells=20
+PASS (A) every cell (including the 6 nobody proposed) lands on the true cell at IoU >= 0.8 :: 20/20
+PASS (A) a regular grid of FLAT quads (tiles, a table: mean activity 9) is not a grid of sleeves: null
+PASS (A) the same grid with cover-art activity (45) is accepted
+PASS (A) scattered quads (no grid): null, the plain finder output is kept
+PASS (B) lattice:true proposes the cell where the sleeve is missing (row 1, col 2) :: plain has it: false
+PASS (B) lattice:true covers all 16 cells of the 4x4 grid :: 16/16
+PASS (C) default budget unchanged: 24 sleeves, 16 embedded :: embedded 16
+PASS (C) maxEmbedCap 30 follows the finder: all 24 distinct sleeves embedded :: embedded 24
+PASS (C) and they are recognised (>= 22 of 24 correct top-1) :: 24/24
+PASS (C) the cap bounds the CPU: maxEmbedCap 20 embeds 20 at most :: embedded 20
+PASS (D) lattice cell: a normal cell is returned as a convex quad
+PASS (D) lattice cell crossing the projective horizon (u -0.42..0.42 around u = -3) is rejected (null) :: null
+PASS (D) lattice cell with a degenerate (w = 0) homography is rejected (null) :: null
+PASS (D) a member extent of 60+ rings is not scanned: completeLattice returns null quickly :: null 0ms
+PASS (C) mixed scores: adaptive budget embeds all 24 plausible sleeves even when 16 junk quads rank above them :: sleeves 24/24
+PASS (C) mixed scores: the fixed default budget is still 16 :: embedded 16
+PASS (B) grid completion respects maxCandidates on the final result :: returned 8 (max 8)
+PASS (C) overlap with junk: adaptive budget keeps all 20 sleeves when each is overlapped by a higher-ranked junk quad :: sleeves 20/20
+PASS (E) sumCounts([]) returns zero-valued count fields :: {"sleeves":0,"found":0,"inIndex":0,"inIndexTop1":0,"inIndexTop5":0,"top1":0,"top5":0,"foundInIndex":0,"notInIndex":0,"notInIndexFlaggedUnknown":0}
+PASS t976u-capture-grid

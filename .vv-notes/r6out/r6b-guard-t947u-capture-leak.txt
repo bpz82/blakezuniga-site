@@ -1,0 +1,13 @@
+PASS the repo covers are present to compare against (the 111 test queries) :: 111
+PASS self-test: an entry carrying a repo cover hash is flagged
+PASS self-test: an entry pointing into the repo covers folder / a non-catalog host is flagged
+PASS self-test: a clean catalog entry is not flagged
+PASS the built index parses with the real parseIndex and holds exactly the entries the guard inspects :: 2644 albums x 2 views
+PASS NO index entry carries a repo cover hash, points into the repo covers, or uses a non-catalog artwork host
+PASS every indexed entry has the sha256 of its catalog artwork recorded (so the guard can see it)
+PASS every index entry traces to a catalog manifest item :: 2644/2644
+PASS every indexed artwork FILE lives under the cache catalog/art folder, never under the repo
+PASS the on-disk artwork still hashes to what the index recorded (no file was swapped after indexing)
+PASS the index holds the target albums PLUS at least 1,000 distractor albums :: 107 targets (of 111 records; the rest are in no free catalog) + 2537 distractors
+PASS index metadata names no repo cover file (none of the 111 cover filenames appears in it)
+PASS t947u-capture-leak

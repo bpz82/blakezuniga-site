@@ -73,7 +73,11 @@ export function completeLattice(cands, width, height, options = {}) {
       const cq = cellQuad(H, i, j, hs); if (!cq) return; const ratio = sideOf(c.quad) / (sideOf(cq) || 1); if (ratio < o.sizeLo || ratio > o.sizeHi) return;
       const key = i + ',' + j, cur = byCell.get(key); if (!cur || c.score > cands[cur.k].score) byCell.set(key, { k, i, j, resid });
     });
-    return [...byCell.values()];
+    // t976u r6b: ONE consistent projective side. A member whose cell lies on the other side of the horizon is not a member; the side is the one holding more members (ties: higher score sum, then +1). Deterministic.
+    const all = [...byCell.values()], tally = { 1: [0, 0], '-1': [0, 0] };
+    for (const m of all) { m.side = Math.sign(wOf(H, m.i, m.j)); const t = tally[m.side]; if (t) { t[0]++; t[1] += cands[m.k].score; } }
+    const side = tally[1][0] > tally['-1'][0] || (tally[1][0] === tally['-1'][0] && tally[1][1] >= tally['-1'][1]) ? 1 : -1;
+    const keep = all.filter((m) => m.side === side); keep.side = side; return keep;
   };
   for (let si = 0; si < Math.min(o.maxSeeds, cands.length); si++) {
     const q = cands[si].quad; let H = solveHomography([[-hs, -hs], [hs, -hs], [hs, hs], [-hs, hs]], orderQuad(q)); if (!H) continue;
@@ -90,10 +94,10 @@ export function completeLattice(cands, width, height, options = {}) {
     rms = Math.sqrt(mem.reduce((s, m) => s + m.resid * m.resid, 0) / mem.length);
     const quality = mem.reduce((s, m) => s + 0.5 + cands[m.k].score, 0) - 8 * rms;   // many consistent members, tight fit, strong quads
     const act = mem.reduce((a, m) => a + (cands[m.k].activity ?? Infinity), 0) / mem.length;   // candidates without an appearance cue (tests, other finders) are not gated
-    if (act >= o.minActivity && rms <= o.rmsMax && (!best || quality > best.quality)) best = { H, mem, rms, quality };
+    if (act >= o.minActivity && rms <= o.rmsMax && (!best || quality > best.quality)) best = { H, mem, rms, quality, side: mem.side };
   }
   if (!best) return null;
-  const { H, mem, rms } = best, is = mem.map((m) => m.i), js = mem.map((m) => m.j), byCell = new Map(mem.map((m) => [m.i + ',' + m.j, m.k]));
+  const { H, mem, rms, side } = best, is = mem.map((m) => m.i), js = mem.map((m) => m.j), byCell = new Map(mem.map((m) => [m.i + ',' + m.j, m.k]));
   const m0 = [Math.min(...is), Math.max(...is), Math.min(...js), Math.max(...js)], ext = Math.max(0, Math.min(3, Math.floor(Number(o.extend) || 0)));   // extend: whole rings, at most 3
   const cells = [], mx = width * o.edgeMargin, my = height * o.edgeMargin, inImg = (quad) => quad.every(([x, y]) => x >= -mx && x <= width + mx && y >= -my && y <= height + my);
   // bound the scan BEFORE the loops: a bad fit can put member coordinates far apart; a grid of sleeves has at most maxCells cells.
@@ -109,7 +113,7 @@ export function completeLattice(cands, width, height, options = {}) {
   // t976u r6: extension rings (a whole row/column where the finder produced NO member). Each ring cell must lie inside the image, look like cover art (the same activity test the members passed; a floor or rug is not proposed),
   // and the total stays <= maxCells (nearest rings first, then row-major: deterministic). The interior cells above are untouched, so extend 0 is exactly the round-5 behaviour.
   if (ext > 0 && typeof o.probe === 'function') {   // a ring cell needs a PASSING activity probe; with no probe there is no evidence of cover art, so no ring cell is added (finder.js supplies one)
-    const side = Math.sign(wOf(H, mem[0].i, mem[0].j)), ring = [];   // ring cells must lie on the same side of the horizon as the members
+    const ring = [];   // ring cells must lie on the same side of the horizon as the members
     for (let j = m0[2] - ext; j <= m0[3] + ext; j++) for (let i = m0[0] - ext; i <= m0[1] + ext; i++) {
       if (i >= m0[0] && i <= m0[1] && j >= m0[2] && j <= m0[3]) continue;
       ring.push({ i, j, d: Math.max(m0[0] - i, i - m0[1], m0[2] - j, j - m0[3]) });

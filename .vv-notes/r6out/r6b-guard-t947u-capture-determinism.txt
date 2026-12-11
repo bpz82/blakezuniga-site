@@ -1,0 +1,12 @@
+PASS same seed -> same manifest hash (same process) :: 69c2d9fce0f88a2a
+PASS a different seed -> a different manifest hash
+PASS same seed -> same manifest hash in a FRESH process (no hidden state, no clock, no Math.random) :: 69c2d9fce0f88a2a
+PASS the committed manifest (tools/vv-capture/synthetic-manifest.json) records seed 947 and equals a fresh regeneration :: 69c2d9fce0f88a2a
+PASS the manifest is labelled INTERIM SYNTHETIC
+PASS >= 150 photos, 1-8 sleeves each, every quad has 4 finite points and a real record id :: 200 photos
+PASS every one of the 111 covers appears several times (>= 5) :: min 8 max 9
+PASS every sleeve is at least 70% visible (occlusion up to ~30%) :: min 0.7
+PASS dev and test are disjoint, cover every photo, and are about half each :: 100/100
+PASS the style spread is real (dim, glare, blur, occluders, several backgrounds all occur)
+PASS rendering the same photo twice gives byte-identical JPEGs :: 106053 bytes
+PASS t947u-capture-determinism

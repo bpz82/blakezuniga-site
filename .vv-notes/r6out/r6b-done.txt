@@ -1,0 +1,12 @@
+Thu Dec 10 19:44:15 EST 2026
+t947u-capture-contract exit 0
+t947u-capture-leak exit 0
+t947u-capture-determinism exit 0
+t976u-capture-grid exit 0
+t976u-recognizer-r5 exit 0
+t976u-lattice-extend exit 0
+t976u-cache-build exit 0
+tripwire exit 1
+dev exit 0
+real exit 0
+Thu Dec 10 19:45:16 EST 2026

@@ -1,0 +1,7 @@
+== BEFORE (dac505c code + new tests) ==
+FAIL (C5b) a highest-scoring candidate beyond the horizon (cell (1,-2)) is rejected: members and ring cells share ONE projective side :: members=16 cells=42
+FAIL (C5b) mirrored fixture (far row first), bad candidate beyond the horizon: one projective side :: members=16 cells=51
+FAIL t976u-lattice-extend (2 failing)
+FAIL (3) a NON-EMPTY vector file with ZERO ids is corrupt and refused (no output directory) :: exit 0
+FAIL (3) binWidth: empty file + zero ids is still 0; non-empty + zero ids throws
+FAIL t976u-cache-build (2 failing)

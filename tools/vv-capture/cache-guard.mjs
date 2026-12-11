@@ -42,7 +42,7 @@ export const artSidecar = (keys, items) => { const cur = new Map(items.map((it) 
 
 /** Width of a cache's vector file: bytes must be a multiple of 4 and exactly ids x width x 4 for an integer width. Throws before any Float32Array view is built. */
 export function binWidth(byteLength, nIds, where = 'cache') {
-  if (!nIds) return 0;
+  if (!nIds) { if (byteLength > 0) throw new Error('refusing: ' + where + ' has a ' + byteLength + ' byte vector file but zero ids (corrupt cache)'); return 0; }
   if (byteLength % 4 !== 0) throw new Error('refusing: ' + where + ' vector file is ' + byteLength + ' bytes, not a multiple of 4');
   const w = byteLength / 4 / nIds;
   if (!Number.isInteger(w) || w <= 0) throw new Error('refusing: ' + where + ' vector file (' + byteLength + ' bytes) is not ' + nIds + ' whole rows');

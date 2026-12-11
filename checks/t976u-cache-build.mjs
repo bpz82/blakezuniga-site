@@ -63,6 +63,10 @@ const G = await import(pathToFileURL(path.join(ROOT, 'tools/vv-capture/cache-gua
   d = root(); mkCache(path.join(d, 'seed'), { meta: { model: 'dinov2-small', dim: W }, sidecar: { a: 'H1' }, bytes: Buffer.alloc(2 * 4 * 5 + 4) });
   r = run(d, ['--out-name', 'o', '--seed-cache', path.join(d, 'seed')]);
   t('(3) a seed vector file that is not ids x whole width x 4 bytes is refused', r.status !== 0 && /whole rows/.test(r.stderr) && !fs.existsSync(path.join(d, 'index/o')), (r.stderr || '').split('\n').find((l) => /Error|refusing/.test(l)) || 'exit ' + r.status);
+  d = root(); mkCache(path.join(d, 'seed'), { meta: { model: 'dinov2-small', dim: W }, sidecar: { a: 'H1' }, ids: [], bytes: Buffer.alloc(W * 4) });
+  r = run(d, ['--out-name', 'o', '--seed-cache', path.join(d, 'seed')]);
+  t('(3) a NON-EMPTY vector file with ZERO ids is corrupt and refused (no output directory)', r.status !== 0 && /zero ids/.test(r.stderr) && !fs.existsSync(path.join(d, 'index/o')), (r.stderr || '').split('\n').find((l) => /Error|refusing/.test(l)) || 'exit ' + r.status);
+  t('(3) binWidth: empty file + zero ids is still 0; non-empty + zero ids throws', G.binWidth(0, 0) === 0 && (() => { try { G.binWidth(32, 0); return false; } catch (e) { return /zero ids/.test(e.message); } })());
 }
 
 console.log(fails ? `FAIL t976u-cache-build (${fails} failing)` : 'PASS t976u-cache-build'); process.exit(fails ? 1 : 0);

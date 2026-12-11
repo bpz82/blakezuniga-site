@@ -47,6 +47,20 @@ t('(A) a grid of flat members is still not a grid with extend 1 (null)', L.compl
   const rs = L.completeLattice(fc, W, Hh, { extend: 3, probe: () => 45, maxCells: 100 });
   const sgn = (c) => Math.sign(rs.H[6] * c.i + rs.H[7] * c.j + rs.H[8]), ms = rs ? sgn(rs.cells.find((c) => c.member >= 0)) : 0;
   t('(C5) foreshortened grid: no proposed ring cell lies on the opposite projective side from the members', !!rs && rs.cells.length > 15 && rs.cells.every((c) => sgn(c) === ms), rs ? 'cells=' + rs.cells.length + ' opposite=' + rs.cells.filter((c) => sgn(c) !== ms).length : 'null');
+  // (C5b) t976u r6b: a candidate whose projection lies BEYOND the horizon (the projected cell (1,-2), highest score) must not be a member; the fit keeps ONE side, then extends on that side
+  const mkSide = (Hq, bad, near) => { const q = (i, j) => G.orderQuad([[i + .5 - hs, j + .5 - hs], [i + .5 + hs, j + .5 - hs], [i + .5 + hs, j + .5 + hs], [i + .5 - hs, j + .5 + hs]].map(([u, v]) => G.applyH(Hq, u, v)));
+    const c = []; for (let j = 0; j < 5; j++) for (let i = 0; i < 3; i++) c.push({ quad: q(i, j), score: 0.9 - (j * 3 + i) * 0.01, activity: 45 });
+    c.unshift({ quad: q(bad[0], bad[1]), score: 0.99, activity: 45 }); return c; };
+  const checkSide = (label, cc) => {
+    const R = L.completeLattice(cc, W, Hh, { extend: 3, probe: () => 45, maxCells: 100 });
+    const sg = (c) => Math.sign(R.H[6] * c.i + R.H[7] * c.j + R.H[8]);
+    const ok = !!R && R.members.every((m) => Math.sign(R.H[6] * m.i + R.H[7] * m.j + R.H[8]) === Math.sign(R.H[6] * R.members[0].i + R.H[7] * R.members[0].j + R.H[8])) && R.cells.every((c) => sg(c) === sg(R.cells.find((x) => x.member >= 0)));
+    t(label, ok, R ? 'members=' + R.members.length + ' cells=' + R.cells.length : 'null');
+  };
+  checkSide('(C5b) a highest-scoring candidate beyond the horizon (cell (1,-2)) is rejected: members and ring cells share ONE projective side', mkSide(Hs, [1, -2]));
+  // mirrored: the same fixture flipped (far row first), bad candidate beyond the near edge on the other end
+  const Hm = G.solveHomography([[0, 0], [3, 0], [3, 5], [0, 5]], [far.slice(0, 2), far.slice(2), near.slice(2), near.slice(0, 2)]);
+  checkSide('(C5b) mirrored fixture (far row first), bad candidate beyond the horizon: one projective side', mkSide(Hm, [1, 7]));
 }
 
 // ---- (B) finder: a drawn 4 x 4 grid, column 3 left as flat floor ----
