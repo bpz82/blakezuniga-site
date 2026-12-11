@@ -1,0 +1,22 @@
+PASS setup: holder account signed in as taken_one :: {"ok":true,"signedIn":true,"username":"taken_one","needsUsername":false,"created":true}
+PASS code request: reserved "Blake" -> 409 taken message, field username :: [409,"That username is taken. Pick a different one."]
+PASS code request: reserved "Blake" -> no code stored, no mail, Turnstile not called :: codes 1->1 ts 1->1
+PASS code request: name taken by another account -> 409 taken message, no code stored :: [409,"That username is taken. Pick a different one."]
+PASS code request: bad format "x" -> 400 rule text, field username, no code stored :: [400,"Use 3 to 20 letters, numbers, dots or underscores."]
+PASS code request: a free name -> 200 and carried :: 200
+PASS code request: the account's own current name -> 200 :: 200
+PASS code request: no username -> 200 as before :: 200
+PASS verify: wanted name taken meanwhile -> signed in, needsUsername, message "That username is taken. Pick a different one." :: [200,200,true,"That username is taken. Pick a different one."]
+PASS verify: no wanted name -> signed in, needsUsername, no usernameMessage :: {"ok":true,"signedIn":true,"username":null,"needsUsername":true,"created":true}
+PASS username step: reserved "Blake" -> 409 "That username is taken. Pick a different one." :: [409,"That username is taken. Pick a different one."]
+PASS username step: taken -> 409 "That username is taken. Pick a different one." :: [409,"That username is taken. Pick a different one."]
+PASS username step: bad format -> 400 rule text :: [400,"Use 3 to 20 letters, numbers, dots or underscores."]
+PASS username step: a free name -> 200 :: 200
+PASS sheet: refused username -> message element exists right after the username field :: next=vv-y vv-sh-umsg
+PASS sheet: refused username -> "That username is taken. Pick a different one." visible there :: "That username is taken. Pick a different one."
+PASS sheet: refused username -> stays on the email step, button usable :: Sign in to rate & comment
+PASS sheet: typing in the username field clears the message :: true
+PASS sheet: clearing the optional field and pressing again sends the code request without a username :: posts=2 last={"email":"bpz82bear@example.com","turnstileToken":""}
+PASS sheet: verify says needsUsername with a reason -> pick-a-username step shows it right under its field :: Pick a username "That username is taken. Pick a different one."
+PASS sheet: username step refusal -> message right under its field :: "That username is taken. Pick a different one." next=vv-y vv-sh-umsg
+PASS t984u-vv-username-message

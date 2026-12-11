@@ -78,11 +78,14 @@ export function openSignIn(hostEl, opts) {
     const field = el('input', 'vv-fb vv-sh-field');
     const field2 = el('input', 'vv-fb vv-sh-field');
     const widget = el('div');
+    const umsg = el('p', 'vv-y vv-sh-umsg');   // t984u: the username message, right under the username field, in the sheet's existing message style
+    umsg.setAttribute('role', 'status');
+    umsg.hidden = true;
     const go = el('button', 'vv-btn vv-spin vv-sh-btn vv-sh-primary');
     go.type = 'button';
     const back = el('button', 'vv-btn vv-spin vv-sh-btn vv-sh-ghost');
     back.type = 'button';
-    card.append(x, title, msg, field, field2, widget, go, back);
+    card.append(x, title, msg, field, field2, umsg, widget, go, back);
     pop.append(card);
     pop.addEventListener('click', (e) => { if (e.target === pop) close(); });
     pop.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } });
@@ -92,6 +95,12 @@ export function openSignIn(hostEl, opts) {
     let meDone; const meReady = new Promise((r) => { meDone = r; });   // t981u r2: a press before me answers waits for that answer instead of guessing
     const ME_WAIT_MS = 4000;   // t981u r3: a press waits at most this long for /api/vault/me, then shows the guard message
     const say = (text) => { msg.textContent = text || ''; msg.hidden = !text; };
+    const sayU = (text) => { umsg.textContent = text || ''; umsg.hidden = !text; };   // t984u
+    // t984u: put the username message straight under whichever field is the username field on this step
+    const placeU = (after) => { const parent = after.parentNode || after.parent; if (!parent) return; const i = parent.children.indexOf(after); const next = parent.children[i + 1] || null; if (next !== umsg) parent.insertBefore(umsg, next); };
+    const usernameProblemText = (r) => (r.body && r.body.field === 'username' && r.body.message) ? r.body.message : '';
+    field2.addEventListener('input', () => sayU(''));
+    field.addEventListener('input', () => { if (step === 'username') sayU(''); });
     const setBusy = (b) => { busy = b; go.disabled = b; };
     const resetWidget = () => { token = ''; try { if (widgetId !== null && window.turnstile) window.turnstile.reset(widgetId); } catch (_) { /* ignore */ } };
     const fin = (username) => { try { if (typeof o.onSignedIn === 'function') o.onSignedIn({ username: username || null }); } catch (_) { /* ignore */ } close(); };
@@ -99,6 +108,7 @@ export function openSignIn(hostEl, opts) {
     function show(next) {
       step = next;
       say('');
+      sayU('');
       field.value = '';
       field2.hidden = true;
       widget.hidden = true;
@@ -111,6 +121,7 @@ export function openSignIn(hostEl, opts) {
         field2.hidden = false; field2.type = 'text'; field2.autocomplete = 'username'; field2.inputMode = 'text'; field2.value = '';
         field2.placeholder = 'New here? Pick a username'; field2.setAttribute('aria-label', 'Username (new accounts)'); field2.maxLength = 20;
         widget.hidden = false;
+        placeU(field2);
         go.textContent = 'Email me a code';
         back.hidden = true;
         field.value = email;
@@ -120,6 +131,7 @@ export function openSignIn(hostEl, opts) {
         field.placeholder = '6-digit code'; field.setAttribute('aria-label', '6-digit code from your email');
         go.textContent = 'Sign in';
         back.textContent = 'Use a different email';
+        placeU(field2);
         say('We sent a code to ' + email + '.');
       } else {
         title.textContent = 'Pick a username';
@@ -127,6 +139,7 @@ export function openSignIn(hostEl, opts) {
         field.placeholder = 'Username'; field.setAttribute('aria-label', 'Username');
         go.textContent = 'Save name';
         back.textContent = 'Not now';
+        placeU(field);
         say('3 to 20 letters, numbers, dots or underscores.');
       }
       try { field.focus({ preventScroll: true }); } catch (_) { /* ignore */ }
@@ -148,16 +161,24 @@ export function openSignIn(hostEl, opts) {
           if (!meAnswered || meFailed) { say('Tick the box first'); return; }   // t981u r3: me never answered, or failed: send nothing, say so
           if (sitekey && !token) { say('Tick the box first'); return; }   // t981u (Blake 7:15 PM Dec 10): no code request until the human check passed; the button stays usable
           const r = await call('code', { email: addr, username: field2.value.trim() || undefined, turnstileToken: token });
+          const up = usernameProblemText(r);
+          if (up) { sayU(up); try { field2.focus({ preventScroll: true }); } catch (_) { /* ignore */ } return; }   // t984u: refused before the human check, so the tick stays valid
           resetWidget();
           if (r.status === 200) { email = addr; show('code'); return; }
           say(r.status !== 0 && r.body.suggestion ? 'Did you mean ' + r.body.suggestion + '?' : failText(r));
         } else if (step === 'code') {
           const r = await call('verify', { email, code: field.value.trim() });
-          if (r.status === 200 && r.body.signedIn) { if (r.body.needsUsername) show('username'); else fin(r.body.username); return; }
+          if (r.status === 200 && r.body.signedIn) {
+            if (r.body.needsUsername) { const why = typeof r.body.usernameMessage === 'string' ? r.body.usernameMessage : ''; show('username'); if (why) sayU(why); }   // t984u
+            else fin(r.body.username);
+            return;
+          }
           say(failText(r));
         } else {
           const r = await call('username', { username: field.value.trim() });
           if (r.status === 200) { fin(r.body.username); return; }
+          const up = usernameProblemText(r);
+          if (up) { sayU(up); return; }   // t984u: next to the username field
           say(failText(r));
         }
       } catch (_) {

@@ -299,10 +299,12 @@ const count = (db, table) => db.all(`SELECT COUNT(*) AS n FROM ${table}`)[0].n;
   const pre = await w3.code('n2@example.org', { username: 'Other_Name', ip: '203.0.113.4' });
   t('sign-up: before the code is verified nobody holds the name', pre.status === 200 && w3.db.all("SELECT COUNT(*) AS n FROM users WHERE username = 'other_name'")[0].n === 0);
   const s3 = await w3.signIn('n3@example.org', { username: 'fresh_name', ip: '203.0.113.5' });
-  t('sign-up: a taken name still signs the user in, and asks for another (needsUsername)', s3.v.status === 200 && s3.v.body.username === null && s3.v.body.needsUsername === true);
-  // t981u (Dec 10 2026): was "a bad username at request time is a 400 and sends nothing". The optional name no longer blocks the code.
+  // t984u (Blake 8:51 PM Dec 10): was "a taken name still signs the user in, and asks for another". Now the code request refuses a taken name and says so.
+  t('sign-up: a taken name at request time is refused with "That username is taken. Pick a different one." and sends nothing', s3.r.status === 409 && s3.r.body.message === 'That username is taken. Pick a different one.' && s3.r.body.field === 'username' && !s3.v, JSON.stringify([s3.r.status, s3.r.body.message]));
+  // t984u (Blake 8:51 PM Dec 10): was t981u "a bad or reserved username at request time no longer blocks the code". Now it is refused, with the reason, and nothing is sent.
   const bad1 = await w3.code('n4@example.org', { username: 'x', ip: '203.0.113.7' }), bad2 = await w3.code('n6@example.org', { username: 'Blake', ip: '203.0.113.8' });
-  t('sign-up: a bad or reserved username at request time no longer blocks the code (200, code stored, name not carried)', bad1.status === 200 && bad2.status === 200 && w3.db.all("SELECT COUNT(*) AS n FROM login_codes WHERE username_wanted IS NOT NULL AND username_wanted IN ('x', 'blake')")[0].n === 0, JSON.stringify([bad1.status, bad2.status]));
+  t('sign-up: a bad-format username at request time is refused with the rule text', bad1.status === 400 && bad1.body.message === 'Use 3 to 20 letters, numbers, dots or underscores.' && bad1.body.field === 'username', JSON.stringify([bad1.status, bad1.body.message]));
+  t('sign-up: a reserved username ("Blake") at request time is refused with "That username is taken. Pick a different one."', bad2.status === 409 && bad2.body.message === 'That username is taken. Pick a different one.', JSON.stringify([bad2.status, bad2.body.message]));
   const s5 = await w3.signIn('n5@example.org', { ip: '203.0.113.6' });
   t('sign-up: no username -> signed in, needsUsername true', s5.v.body.needsUsername === true && s5.v.body.username === null);
 }

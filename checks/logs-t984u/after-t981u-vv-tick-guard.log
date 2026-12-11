@@ -1,0 +1,17 @@
+PASS setup: email field, button and message found; widget rendered
+PASS (1) unticked: no POST /api/vault/code :: posts=0
+PASS (1) unticked: message is "Tick the box first" and visible :: "Tick the box first"
+PASS (1) unticked: button usable afterwards
+PASS (1b) Enter, unticked: still no POST, same message :: posts=0
+PASS (2) ticked: exactly one POST /api/vault/code carrying the token :: posts=1 token=TOK-123
+PASS (3) no sitekey: request sent as before :: posts=1
+PASS (4) before /api/vault/me answers: no POST /api/vault/code :: posts=0
+PASS (4) me answered with a sitekey, box unticked: still no POST, message "Tick the box first", button usable :: posts=0 msg="Tick the box first"
+PASS (4) after the box is ticked: one POST carrying the token :: posts=1
+PASS (4b) the early press sent nothing before me answered (any POST starts only after the delayed me answer) :: posts=1 post-minus-me-start ms=1502
+PASS (4b) me answered with no sitekey: the waiting press sends the request as before :: posts=1
+PASS (5) me fails (503): no POST, "Tick the box first", button usable :: posts=0 msg="Tick the box first"
+PASS (5) me fails (throw): no POST, "Tick the box first", button usable :: posts=0 msg="Tick the box first"
+PASS (6) me never answers: press ends after ~4 s (not hung), no POST, "Tick the box first", button usable :: ms=4039 posts=0 msg="Tick the box first" disabled=false
+PASS (7) server refuses the code request (400): the sheet shows the server message :: "Use 3 to 20 letters, numbers, dots or underscores."
+PASS t981u-vv-tick-guard

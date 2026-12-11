@@ -59,6 +59,7 @@ export const COPY = Object.freeze({
   badUsername: 'Use 3 to 20 letters, numbers, dots or underscores.',
   nameTaken: 'That name is taken. Try another.',
   nameHave: 'This account already has a name.',
+  usernameTaken: 'That username is taken. Pick a different one.',   // t984u (Blake 8:51 PM Dec 10): reserved or taken, without saying why
 });
 
 const res = (status, body, extra = {}) => ({ status, body, ...extra });
@@ -110,6 +111,7 @@ function ctxOf(a) {
   const limiter = createLimiter({ store: a.store || createD1Store(db), now });
   return { env, secret, db, now, limiter, fetchImpl: a.fetchImpl };
 }
+const usernameRefusal = (why) => res(why === 'taken' ? 409 : 400, { ok: false, field: 'username', reason: why, message: why === 'taken' ? COPY.usernameTaken : COPY.badUsername });
 const keyed = async (c, tag, value) => hex(await hmacSha256(c.secret, tag + '|' + value));
 const emailHashOf = (c, email) => keyed(c, 'vv-email', email);
 const sessionHashOf = (c, id) => keyed(c, 'vv-session', id);
@@ -148,9 +150,13 @@ export async function requestCode(a = {}) {
     let wanted = null;
     if (a.username !== undefined && a.username !== null && a.username !== '') {
       const u = normalizeUsername(a.username);
-      // t981u (Dec 10 2026): the optional sign-up name never blocks the code. A reserved or malformed name (e.g. "Blake") is simply
-      // not carried; verify already ignores a bad username_wanted and asks for a name afterwards. (Before: 400, no code, no log.)
-      if (u.ok) wanted = u.username;
+      // t984u (Blake 8:51 PM Dec 10): the optional sign-up name is checked BEFORE Turnstile, the rate limit and any mail, so a
+      // refused name never uses up the human check or sends a code. The answer names the username field; nothing is sent until the
+      // person fixes or clears the field (clearing is allowed: the field is optional).
+      if (!u.ok) return usernameRefusal(u.reason === 'reserved' ? 'taken' : 'format');
+      const holder = await c.db.prepare('SELECT email FROM users WHERE username = ?1').bind(u.username).first();
+      if (holder && String(holder.email).toLowerCase() !== email) return usernameRefusal('taken');
+      wanted = u.username;
     }
     const ip = typeof a.ip === 'string' && a.ip ? a.ip : 'unknown';
     const [emailHash, ipHash] = [await emailHashOf(c, email), await keyed(c, 'vv-ip', ip)];
@@ -246,14 +252,17 @@ export async function verifyCode(a = {}) {
       }
     }
     // a name typed at sign-up is claimed only now that the email is proven; a lost race / bad name just leaves the user to pick one
+    let usernameProblem = null;   // t984u: why the wanted name was not claimed ('taken' | 'format'), told on the pick-a-username step
     if (!user.username && row.username_wanted) {
       const u = normalizeUsername(row.username_wanted);
       if (u.ok) {
         try {
           const r = await c.db.prepare('UPDATE users SET username = ?1 WHERE id = ?2 AND username IS NULL').bind(u.username, user.id).run();
           if (r.meta && r.meta.changes === 1) { user = { ...user, username: u.username }; await logEvent(c, 'username_claimed', { ...who, userId: user.id, detail: 'signup' }); }
-        } catch (e) { if (!isUnique(e)) throw e; }
-      }
+          else usernameProblem = 'taken';
+        } catch (e) { if (!isUnique(e)) throw e; usernameProblem = 'taken'; }
+      } else usernameProblem = u.reason === 'reserved' ? 'taken' : 'format';
+      if (!user.username && !usernameProblem) usernameProblem = 'taken';   // the UPDATE matched no row: the name was taken meanwhile
     }
 
     const sid = newSessionId();
@@ -264,7 +273,7 @@ export async function verifyCode(a = {}) {
       await c.db.prepare('DELETE FROM sessions WHERE expires_at <= ?1').bind(nowMs).run();
       await c.db.prepare('DELETE FROM login_codes WHERE expires_at <= ?1').bind(nowMs - 24 * 60 * 60 * 1000).run();
     } catch (_) { /* best effort */ }
-    return res(200, { ok: true, signedIn: true, username: user.username || null, needsUsername: !user.username, created },
+    return res(200, { ok: true, signedIn: true, username: user.username || null, needsUsername: !user.username, created, ...(usernameProblem && !user.username ? { usernameProblem, usernameMessage: usernameProblem === 'taken' ? COPY.usernameTaken : COPY.badUsername } : {}) },
       { setCookie: cookieFor(sid, VAULT.sessionMaxAgeS) });
   } catch (_) {
     return unavailable();
@@ -280,13 +289,13 @@ export async function claimUsername(a = {}) {
     const user = await userBySession(c, a.session);
     if (!user) return res(401, { ok: false, message: COPY.notSignedIn });
     const u = normalizeUsername(a.username);
-    if (!u.ok) return u.reason === 'reserved' ? res(409, { ok: false, message: COPY.nameTaken }) : res(400, { ok: false, message: COPY.badUsername });
+    if (!u.ok) return u.reason === 'reserved' ? res(409, { ok: false, field: 'username', reason: 'taken', message: COPY.usernameTaken }) : res(400, { ok: false, field: 'username', reason: 'format', message: COPY.badUsername });
     try {
       // the UNIQUE constraint on users.username is the authority: of two simultaneous claims exactly one succeeds
       const r = await c.db.prepare('UPDATE users SET username = ?1 WHERE id = ?2 AND username IS NULL').bind(u.username, user.id).run();
-      if (!r.meta || r.meta.changes !== 1) return res(409, { ok: false, message: COPY.nameHave });
+      if (!r.meta || r.meta.changes !== 1) return res(409, { ok: false, message: COPY.nameHave });   // unchanged: the account already has a name
     } catch (e) {
-      if (isUnique(e)) { await logEvent(c, 'username_taken', { userId: user.id }); return res(409, { ok: false, message: COPY.nameTaken }); }
+      if (isUnique(e)) { await logEvent(c, 'username_taken', { userId: user.id }); return res(409, { ok: false, field: 'username', reason: 'taken', message: COPY.usernameTaken }); }
       throw e;
     }
     await logEvent(c, 'username_claimed', { userId: user.id, detail: 'claim' });
