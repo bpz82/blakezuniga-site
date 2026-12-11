@@ -123,5 +123,50 @@ const build = (al) => { const s = I.serializeIndex(al, { model: 'fake', dim: DIM
   const r = spawnSync(process.execPath, ['--input-type=module', '-e', `const A = await import(${JSON.stringify(adapter)}); try { A.loadIndexFiles('dinov2-small', 'prod'); console.log('LOADED'); } catch (e) { console.log('ERR ' + e.message); }`], { encoding: 'utf8', env: { ...process.env, VV_CAPTURE_CACHE: tmp }, timeout: 60000 });
   t('(E) the scoring loader refuses an index that holds owner real-crop views', /refusing to score with index prod/.test(r.stdout), (r.stdout + r.stderr).trim().slice(0, 120));
 }
+// ---- (F) t976u r6 (ChatGPT r5 open item): cache reuse guards: metadata present+equal, width before mixing, artwork identity ----
+{
+  const { spawnSync } = await import('node:child_process'), fsm = await import('node:fs');
+  const sharp = createRequire(path.join(ROOT, 'tools/vv-capture/synth-views.mjs'))('sharp'), tool = path.join(ROOT, 'tools/vv-capture/build-index.mjs');
+  const png = path.join(fsm.mkdtempSync(path.join(os.tmpdir(), 'vv-f-art-')), 'a.png'); await sharp(Buffer.alloc(32 * 32 * 3, 120), { raw: { width: 32, height: 32, channels: 3 } }).png().toFile(png);
+  const W = 8, mkCache = (dir, { meta, sidecar, ids = ['a', 'a#v1'] } = {}) => {
+    fsm.mkdirSync(dir, { recursive: true }); fsm.writeFileSync(path.join(dir, 'emb-cache.ids.json'), JSON.stringify(ids)); fsm.writeFileSync(path.join(dir, 'emb-cache.f32'), Buffer.from(new Float32Array(ids.length * W).fill(0.1).buffer));
+    if (meta) fsm.writeFileSync(path.join(dir, 'vv-index.json'), JSON.stringify(meta)); if (sidecar) fsm.writeFileSync(path.join(dir, 'emb-cache.art.json'), JSON.stringify(sidecar));
+  };
+  const root = () => { const d = fsm.mkdtempSync(path.join(os.tmpdir(), 'vv-f-')); fsm.mkdirSync(path.join(d, 'catalog'), { recursive: true }); fsm.writeFileSync(path.join(d, 'catalog/items.json'), JSON.stringify([{ id: 'a', role: 'target', recordId: 1, artFile: png, artSha256: 'H1', source: 's', artist: 'x', album: 'y' }])); return d; };
+  const run = (d, args) => spawnSync(process.execPath, [tool, '--cache', d, ...args], { encoding: 'utf8', timeout: 60000 }), M = { model: 'dinov2-small', dim: W };
+  const refused = (r, re) => r.status !== 0 && re.test(r.stderr);
+  let d = root(); mkCache(path.join(d, 'seed'), { sidecar: { a: 'H1' } });
+  t('(F-a) a seed cache with NO vv-index.json is refused (was accepted)', refused(run(d, ['--out-name', 'o', '--seed-cache', path.join(d, 'seed')]), /no vv-index\.json/));
+  d = root(); mkCache(path.join(d, 'seed'), { meta: { dim: W }, sidecar: { a: 'H1' } });
+  t('(F-a) a seed whose vv-index.json has no model field is refused', refused(run(d, ['--out-name', 'o', '--seed-cache', path.join(d, 'seed')]), /no model field/));
+  d = root(); mkCache(path.join(d, 'seed'), { meta: { model: 'dinov2-small' }, sidecar: { a: 'H1' } });
+  t('(F-a) a seed whose vv-index.json has no dim field is refused', refused(run(d, ['--out-name', 'o', '--seed-cache', path.join(d, 'seed')]), /no dim field/));
+  d = root(); mkCache(path.join(d, 'seed'), { meta: { model: 'dinov2-small', dim: 16 }, sidecar: { a: 'H1' } });
+  t('(F-a) a seed declaring dim 16 over 8-wide vectors is refused', refused(run(d, ['--out-name', 'o', '--seed-cache', path.join(d, 'seed')]), /declares dim 16/));
+  d = root(); mkCache(path.join(d, 'index/o'), { sidecar: { a: 'H1' } });
+  t('(F-a) the OUTPUT dir\'s own emb-cache without a vv-index.json is refused too', refused(run(d, ['--out-name', 'o']), /no vv-index\.json/));
+  d = root(); mkCache(path.join(d, 'seed'), { meta: { ...M, entries: [] } });
+  t('(F-c) a legacy cache with no sidecar and no artSha256 entries is refused (cannot verify artwork)', refused(run(d, ['--out-name', 'o', '--seed-cache', path.join(d, 'seed')]), /artwork cannot be verified/));
+  d = root(); mkCache(path.join(d, 'seed'), { meta: M, sidecar: { a: 'H1' } });
+  const ok = run(d, ['--out-name', 'o', '--seed-cache', path.join(d, 'seed')]), sc = path.join(d, 'index/o/emb-cache.art.json');
+  t('(F-c) a valid seed (meta equal, hash equal) is reused with no embedding, and the sidecar is written with the cache', ok.status === 0 && fsm.existsSync(sc) && JSON.parse(fsm.readFileSync(sc, 'utf8')).a === 'H1', 'exit ' + ok.status + ' ' + String(ok.stderr).slice(0, 120));
+  d = root(); mkCache(path.join(d, 'seed'), { meta: { ...M, entries: [{ id: 'a', artSha256: 'H1' }] } });
+  const lg = run(d, ['--out-name', 'o', '--seed-cache', path.join(d, 'seed')]);
+  t('(F-c) a legacy cache (no sidecar) is verified from its sibling index entries, no embedding, and then gets a sidecar', lg.status === 0 && fsm.existsSync(path.join(d, 'index/o/emb-cache.art.json')), 'exit ' + lg.status + ' ' + String(lg.stderr).slice(0, 120));
+  // pure helper: width, and a stable id whose artwork changed is re-embedded (stub embedder, no model)
+  let G = null; try { G = await imp('tools/vv-capture/cache-guard.mjs'); } catch (e) { t('(F) cache-guard.mjs loads', false, String(e.message).slice(0, 100)); }
+  if (G) {
+    let threw = ''; try { G.checkWidth(8, 16); } catch (e) { threw = e.message; }
+    t('(F-b) reused width 8 vs embedder width 16 is refused before any mixing', /nothing written/.test(threw), threw.slice(0, 80));
+    const items = [{ id: 'a', artSha256: 'NEW' }, { id: 'b', artSha256: 'B1' }], rows = new Map([['a', new Float32Array(8)], ['a#v1', new Float32Array(8)], ['b', new Float32Array(8)], ['b#v1', new Float32Array(8)], ['gone', new Float32Array(8)]]);
+    const ru = G.reuseRows(rows, { items, hashes: new Map([['a', 'OLD'], ['b', 'B1']]), width: 8 });
+    t('(F-c) stable id "a" whose artwork changed (OLD -> NEW) is not reused; unchanged "b" is; an id gone from the catalog is dropped', !ru.kept.has('a') && !ru.kept.has('a#v1') && ru.kept.has('b') && !ru.kept.has('gone') && ru.stale.join() === 'a', [...ru.kept.keys()].join());
+    const embedded = []; const stub = (id) => { embedded.push(id); return new Float32Array(8).fill(1); };
+    for (const [it, k] of items.flatMap((it) => ['', '#v1'].map((s) => [it, it.id + s]))) if (!ru.kept.has(k)) ru.kept.set(k, stub(k));
+    t('(F-c) the stub embedder was asked for exactly the changed id\'s rows (a, a#v1) and the new rows are fresh', embedded.join() === 'a,a#v1' && ru.kept.get('a')[0] === 1 && ru.kept.get('b')[0] === 0, embedded.join());
+    let t2 = ''; try { G.cacheArtHashes({ sidecar: null, meta: { entries: [] }, where: 'x' }); } catch (e) { t2 = e.message; }
+    t('(F-c) legacy without sidecar/hashes refuses unless the explicit flag is given', /artwork cannot be verified/.test(t2) && G.cacheArtHashes({ sidecar: null, meta: null, where: 'x', allowUnverified: true }).unverified === true);
+  }
+}
 
 console.log(fails ? `FAIL t976u-recognizer-r5 (${fails} failing)` : 'PASS t976u-recognizer-r5'); process.exit(fails ? 1 : 0);

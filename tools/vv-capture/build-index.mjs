@@ -20,11 +20,12 @@ import { createEmbedder } from '../../shared/vault-capture/embedder.js';
 import { serializeIndex, addExtraViews } from '../../shared/vault-capture/index.js';
 import { thumbDescriptor, THUMB_T } from '../../shared/vault-capture/descriptor.js';
 import { SYNTH_VIEWS } from './synth-views.mjs';
+import { checkCacheMeta, cacheArtHashes, reuseRows, checkWidth, artSidecar } from './cache-guard.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
 const CACHE = arg('cache', join(HERE, '../../../cache')), MODEL = arg('model', 'dinov2-small'), VIEWS = Number(arg('views', 2)), DUP = 0.96;
-const OUTNAME = arg('out-name', MODEL), SEED = arg('seed-cache', null), SYNTH = String(arg('synth-views', '')).split(',').filter(Boolean), EXTRA = arg('extra-views', null);
+const OUTNAME = arg('out-name', MODEL), SEED = arg('seed-cache', null), SYNTH = String(arg('synth-views', '')).split(',').filter(Boolean), EXTRA = arg('extra-views', null), TRUST_LEGACY = process.argv.includes('--trust-legacy-cache');
 for (const n of SYNTH) if (!SYNTH_VIEWS[n]) throw new Error('unknown synth view ' + n);
 const extraMap = EXTRA ? JSON.parse(readFileSync(EXTRA, 'utf8')) : null, SYNTH_N = VIEWS + SYNTH.length, TOTAL = SYNTH_N + (extraMap ? 1 : 0);
 const out = join(CACHE, 'index', OUTNAME);
@@ -38,11 +39,19 @@ const items = JSON.parse(readFileSync(join(CACHE, 'catalog/items.json'), 'utf8')
 const ecJson = join(out, 'emb-cache.ids.json'), ecBin = join(out, 'emb-cache.f32');
 const seedJson = existsSync(ecJson) ? ecJson : SEED ? join(SEED, 'emb-cache.ids.json') : ecJson, seedBin = existsSync(ecJson) ? ecBin : SEED ? join(SEED, 'emb-cache.f32') : ecBin;
 const cache = new Map(); let dim = 0;
-if (existsSync(seedJson) && existsSync(seedBin)) { const ids = JSON.parse(readFileSync(seedJson, 'utf8')), buf = readFileSync(seedBin), f = new Float32Array(buf.buffer, buf.byteOffset, buf.byteLength / 4); dim = f.length / ids.length; ids.forEach((id, i) => cache.set(id, f.slice(i * dim, (i + 1) * dim)));
-  // t976u r5 review: a seed must belong to THIS model (same model name and vector dimension), else incompatible vectors would be reused silently
-  const seedDir = dirname(seedJson), seedMeta = join(seedDir, 'vv-index.json');
-  if (existsSync(seedMeta)) { const sm = JSON.parse(readFileSync(seedMeta, 'utf8')); if ((sm.model && sm.model !== MODEL) || (sm.dim && dim && sm.dim !== dim)) throw new Error('refusing: seed cache in ' + seedDir + ' is model ' + sm.model + ' dim ' + sm.dim + ', this build is ' + MODEL); }
-  for (const v of cache.values()) if (v.length !== dim) throw new Error('refusing: seed cache has mixed vector dimensions');
+if (existsSync(seedJson) && existsSync(seedBin)) {
+  // t976u round 6: ANY cache that supplies rows (the --seed-cache or this output dir's own) must (a) have a sibling vv-index.json that PRESENTS model and dim equal to this build's model and the cache's width,
+  // (b) have rows of one width, (c) have each row's artwork hash equal the catalog item's current artSha256 (emb-cache.art.json, or derived from the sibling index entries; else refuse unless --trust-legacy-cache).
+  const ids = JSON.parse(readFileSync(seedJson, 'utf8')), buf = readFileSync(seedBin), f = new Float32Array(buf.buffer, buf.byteOffset, buf.byteLength / 4), seedDir = dirname(seedJson); dim = ids.length ? f.length / ids.length : 0;
+  if (ids.length) {
+    if (!Number.isInteger(dim)) throw new Error('refusing: cache in ' + seedDir + ' has a vector file that is not a whole number of rows');
+    const rows = new Map(); ids.forEach((id, i) => rows.set(id, f.slice(i * dim, (i + 1) * dim)));
+    const rd = (n) => { const p = join(seedDir, n); return existsSync(p) ? JSON.parse(readFileSync(p, 'utf8')) : null; }, meta = rd('vv-index.json');
+    checkCacheMeta(meta, { model: MODEL, width: dim, where: (seedJson === ecJson ? 'output cache in ' : 'seed cache in ') + seedDir });
+    const { map, unverified } = cacheArtHashes({ sidecar: rd('emb-cache.art.json'), meta, where: (seedJson === ecJson ? 'output cache in ' : 'seed cache in ') + seedDir, allowUnverified: TRUST_LEGACY });
+    const ru = reuseRows(rows, { items, hashes: map, unverified, width: dim }); for (const [k, v] of ru.kept) cache.set(k, v);
+    if (ru.dropped) console.log('cache', seedDir, ':', ru.dropped, 'rows not reused (artwork changed or id gone); re-embedding', ru.stale.length, 'ids');
+  }
 }
 const names = ['v0', 'v1'].slice(0, VIEWS).concat(SYNTH), keyOf = (it, v) => (v === 0 ? it.id : v < VIEWS ? it.id + '#v' + v : it.id + '#' + names[v]), extraKey = (it) => it.id + '#extra';
 const rgba = async (pipeline) => { const { data, info } = await pipeline.removeAlpha().ensureAlpha().raw().toBuffer({ resolveWithObject: true }); return { data, width: info.width, height: info.height }; };
@@ -55,6 +64,7 @@ let emb = null; const t0 = Date.now();
 if (need.length || extraNeed.length) {
   const th = Number(process.env.VV_THREADS || 0);   // box load: VV_THREADS=1 keeps the build to one core
   emb = await createEmbedder({ transformers, model: MODEL, cacheDir: join(CACHE, 'models'), ...(th ? { sessionOptions: { intraOpNumThreads: th, interOpNumThreads: 1 } } : {}) });
+  checkWidth(dim, emb.dim);   // t976u r6: reused and new rows must be the same width, checked before anything is mixed or written
   for (let i = 0; i < need.length; i += 16) {
     const chunk = need.slice(i, i + 16), vs = await emb.embed(await Promise.all(chunk.map(([it, v]) => viewImage(it, v))));
     chunk.forEach(([it, v], k) => cache.set(keyOf(it, v), vs[k])); dim = emb.dim; if ((i / 16) % 20 === 0) console.log('embedded', i + chunk.length, '/', need.length, ((Date.now() - t0) / 1000).toFixed(0) + 's');
@@ -62,7 +72,7 @@ if (need.length || extraNeed.length) {
   if (extraNeed.length) { const vs = await emb.embed(await Promise.all(extraNeed.map((it) => extraImage(extraMap[it.id])))); extraNeed.forEach((it, k) => cache.set(extraKey(it), vs[k])); dim = emb.dim; }
 }
 // t976u r5 review: always persist the output embedding cache (a full seed hit used to skip it, and node-adapter makeSameAlbum then silently lost the artwork-based same-album rule). Real crops never enter it.
-{ const ids = [...cache.keys()].filter((k) => !k.endsWith('#extra')), f = new Float32Array(ids.length * dim); ids.forEach((id, i) => f.set(cache.get(id), i * dim)); writeFileSync(ecJson, JSON.stringify(ids)); writeFileSync(ecBin, Buffer.from(f.buffer)); }
+{ const ids = [...cache.keys()].filter((k) => !k.endsWith('#extra')), f = new Float32Array(ids.length * dim); ids.forEach((id, i) => f.set(cache.get(id), i * dim)); writeFileSync(ecJson, JSON.stringify(ids)); writeFileSync(ecBin, Buffer.from(f.buffer)); writeFileSync(join(out, 'emb-cache.art.json'), JSON.stringify(artSidecar(ids, items))); }
 const dotv = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return s; };
 const targets = items.filter((x) => x.role === 'target'), kept = []; let dropped = 0;
 for (const it of items) { if (it.role !== 'target' && targets.some((t) => dotv(cache.get(it.id), cache.get(t.id)) >= DUP)) { dropped++; continue; } kept.push(it); }
