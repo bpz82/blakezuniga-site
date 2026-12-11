@@ -59,17 +59,20 @@ function topAlbums(rowScores, V, k, views = null) {
   return best;
 }
 
+const viewOn = (views, V) => { const fv = views ? views.filter((v) => Number.isInteger(v) && v >= 0 && v < V) : []; if (!fv.length) return null; const on = new Uint8Array(V); for (const v of fv) on[v] = 1; return on; };   // same validity rule as topAlbums
+
 /** Thumbnail-only top-k (cheap; no model). Returns [{i, score}]. */
 export function searchThumb(index, thumb, k = 5, { views = null } = {}) {
-  const { thumbDim, thumbs } = index, V = index.views, rows = index.count * V, s = new Float32Array(rows);
-  for (let r = 0; r < rows; r++) { let u = 0; const o = r * thumbDim; for (let d = 0; d < thumbDim; d++) u += thumbs[o + d] * thumb[d]; s[r] = u; }
+  const { thumbDim, thumbs } = index, V = index.views, rows = index.count * V, s = new Float32Array(rows), on = viewOn(views, V);
+  for (let r = 0; r < rows; r++) { if (on && !on[r % V]) continue; let u = 0; const o = r * thumbDim; for (let d = 0; d < thumbDim; d++) u += thumbs[o + d] * thumb[d]; s[r] = u; }
   return topAlbums(s, V, k, views);
 }
 
 /** Fused top-k: embedding cosine (centred) + wThumb * thumbnail cosine, best view per album. Returns [{i, score, sEmb, sThumb}]. */
 export function searchIndex(index, q, k = 5, { wThumb = FUSION_DEFAULT.wThumb, views = null } = {}) {
-  const { dim, thumbDim, vecs, thumbs } = index, V = index.views, rows = index.count * V, vec = centre(index, q.vec), s = new Float32Array(rows), se = new Float32Array(rows), st = new Float32Array(rows);
+  const { dim, thumbDim, vecs, thumbs } = index, V = index.views, rows = index.count * V, vec = centre(index, q.vec), s = new Float32Array(rows), se = new Float32Array(rows), st = new Float32Array(rows), on = viewOn(views, V);
   for (let r = 0; r < rows; r++) {
+    if (on && !on[r % V]) continue;   // t976u r6: rows of views that are not searched are never read (topAlbums only looks at the masked views): same result, fewer dot products
     let a = 0, o = r * dim; for (let d = 0; d < dim; d++) a += vecs[o + d] * vec[d];
     let u = 0; o = r * thumbDim; for (let d = 0; d < thumbDim; d++) u += thumbs[o + d] * q.thumb[d];
     se[r] = a; st[r] = u; s[r] = a + wThumb * u;

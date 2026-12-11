@@ -1,0 +1,6 @@
+{
+ "base": { "index": "dinov2-small-r5", "config": { "maxEmbed": 16, "maxEmbedCap": 30, "inset": 0.02, "tAccept": 0.9, "wMargin": 3, "tFloor": 0.6, "viewMask": [0,1,3], "wThumb": 0.3, "maxCheck": 30, "tCheck": 0.5, "maxUnknown": 3 }, "finder": { "latticeSnap": true, "lattice": { "latticeHalf": 0.42, "extend": 1, "extendActivity": 55 } } },
+ "stages": [
+  [ { "target": "config", "key": "tThumbMin", "values": [0.3, 0.4, 0.5] }, { "target": "config", "key": "budgetMinScore", "values": [0.15, 0.25, 0.35] } ]
+ ]
+}

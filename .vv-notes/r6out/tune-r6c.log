@@ -1,0 +1,10 @@
+stage 1 {"tThumbMin":0.3,"budgetMinScore":0.15} top1 90.6% false 0 emb 22.7 obj 57.55
+stage 1 {"tThumbMin":0.3,"budgetMinScore":0.25} top1 90.6% false 0 emb 22.7 obj 57.55
+stage 1 {"tThumbMin":0.3,"budgetMinScore":0.35} top1 90.6% false 0 emb 22.7 obj 57.55
+stage 1 {"tThumbMin":0.4,"budgetMinScore":0.15} top1 90.6% false 0 emb 22.7 obj 57.55
+stage 1 {"tThumbMin":0.4,"budgetMinScore":0.25} top1 90.6% false 0 emb 22.7 obj 57.55
+stage 1 {"tThumbMin":0.4,"budgetMinScore":0.35} top1 90.6% false 0 emb 22.7 obj 57.55
+stage 1 {"tThumbMin":0.5,"budgetMinScore":0.15} top1 78.1% false 0 emb 20.0 obj 49.60
+stage 1 {"tThumbMin":0.5,"budgetMinScore":0.25} top1 78.1% false 0 emb 20.0 obj 49.60
+stage 1 {"tThumbMin":0.5,"budgetMinScore":0.35} top1 78.1% false 0 emb 20.0 obj 49.60
+{"tunedOn":[1,2,3],"config":{"maxEmbed":16,"maxEmbedCap":30,"inset":0.02,"tAccept":0.9,"wMargin":3,"tFloor":0.6,"viewMask":[0,1,3],"wThumb":0.3,"maxCheck":30,"tCheck":0.5,"maxUnknown":3,"tThumbMin":0.3,"budgetMinScore":0.15},"finderOptions":{"latticeSnap":true,"lattice":{"latticeHalf":0.42,"extend":1,"extendActivity":55}}}
