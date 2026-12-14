@@ -1,0 +1,8 @@
+PASS a. all four stylesheets were delivered (4)
+FAIL a. the module started at 3102 ms, the last stylesheet arrived at 2548 ms (want the module >= 700 ms earlier)
+FAIL b. while the sheets are pending the styled elements are hidden: {"hud":"visible","mode":"visible","flip":"hidden","zg-explore":"hidden","zg-home":"hidden"}
+FAIL c. after delivery html.zg-css is set and all four sheets applied (,harness.css,chrome.css,,amp-chrome.css,amp-transit.css,)
+PASS c. styled: #zg-explore position fixed, #hud visible
+FAIL e. one stylesheet 404s: html.zg-css still arrives (the page never stays hidden)
+FAIL: 4 assertion(s)
+exit 1

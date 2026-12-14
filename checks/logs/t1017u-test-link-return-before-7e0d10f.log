@@ -1,0 +1,14 @@
+FAIL a. test link: the ZP tile opens the preview ZP landing with ?return=<test link> (https://zp.blakezuniga.com/zuniga-philosophy/)
+FAIL a. test link: the VV tile opens the preview vault with ?return=<test link> (https://vault.blakezuniga.com/)
+FAIL a. the return value round-trips to exactly the test link origin
+PASS b. the earlier test host (morning-t969u) behaves as before
+PASS c. blakezuniga.com: production tile URLs, no return parameter
+PASS c. www.blakezuniga.com: production tile URLs, no return parameter
+PASS c. unknown host: production tile URLs, no return parameter
+PASS c. look-alike suffix: production tile URLs, no return parameter
+PASS c. look-alike prefix: production tile URLs, no return parameter
+PASS c. no location: production tile URLs, no return parameter
+PASS c. empty origin: production tile URLs, no return parameter
+PASS d. widgets.js: the ZP and VV tiles on the test link carry the owner's URLs (https://zp.blakezuniga.com/zuniga-philosophy/ / https://vault.blakezuniga.com/)
+FAIL: 3 assertion(s)
+exit 1

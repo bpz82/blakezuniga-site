@@ -1,0 +1,42 @@
+-- phone: {"guitarBefore":262,"guitarAfter":78,"callsBefore":272,"callsAfter":88}
+PASS a. phone: the page reports a merge (window.__zgBoot.merge)
+PASS a. phone: guitar meshes drawn 262 -> 78 (<= 50%)
+PASS a. phone: draw calls in one rendered frame 272 -> 88 (>= 40% fewer)
+   phone home: 5 px differ by > 4 of 329160 (max level 50); noise floor 0
+   phone hero: 0 px differ by > 4 of 329160 (max level 0); noise floor 0
+   phone heroWide: 0 px differ by > 4 of 329160 (max level 0); noise floor 0
+   phone topDown: 2 px differ by > 4 of 329160 (max level 7); noise floor 0
+   phone desk: 0 px differ by > 4 of 329160 (max level 0); noise floor 0
+   phone bridgeClose: 0 px differ by > 4 of 329160 (max level 0); noise floor 0
+   phone knobs: 0 px differ by > 4 of 329160 (max level 0); noise floor 0
+   phone back: 9 px differ by > 4 of 329160 (max level 95); noise floor 0
+   phone headstockFront: 0 px differ by > 4 of 329160 (max level 0); noise floor 0
+   phone headstockBack: 0 px differ by > 4 of 329160 (max level 0); noise floor 0
+   phone tunerClip: 0 px differ by > 4 of 329160 (max level 0); noise floor 0
+   phone walker: 0 px differ by > 4 of 329160 (max level 0); noise floor 0
+PASS b. phone: 12 views compared
+PASS b. phone: worst view 0.0027% of pixels differ by > 4 levels (limit 0.06%); 9 of 12 views are identical
+PASS c. phone: noise floor (merged vs merged) is exactly 0
+PASS phone: no console / page errors
+-- desktop: {"guitarBefore":262,"guitarAfter":78,"callsBefore":287,"callsAfter":103}
+PASS a. desktop: the page reports a merge (window.__zgBoot.merge)
+PASS a. desktop: guitar meshes drawn 262 -> 78 (<= 50%)
+PASS a. desktop: draw calls in one rendered frame 287 -> 103 (>= 40% fewer)
+   desktop home: 6 px differ by > 4 of 576000 (max level 14); noise floor 0
+   desktop hero: 46 px differ by > 4 of 576000 (max level 39); noise floor 0
+   desktop heroWide: 103 px differ by > 4 of 576000 (max level 52); noise floor 0
+   desktop topDown: 217 px differ by > 4 of 576000 (max level 59); noise floor 0
+   desktop desk: 68 px differ by > 4 of 576000 (max level 58); noise floor 0
+   desktop bridgeClose: 0 px differ by > 4 of 576000 (max level 3); noise floor 0
+   desktop knobs: 0 px differ by > 4 of 576000 (max level 0); noise floor 0
+   desktop back: 67 px differ by > 4 of 576000 (max level 76); noise floor 0
+   desktop headstockFront: 0 px differ by > 4 of 576000 (max level 0); noise floor 0
+   desktop headstockBack: 0 px differ by > 4 of 576000 (max level 0); noise floor 0
+   desktop tunerClip: 0 px differ by > 4 of 576000 (max level 0); noise floor 0
+   desktop walker: 0 px differ by > 4 of 576000 (max level 0); noise floor 0
+PASS b. desktop: 12 views compared
+PASS b. desktop: worst view 0.0377% of pixels differ by > 4 levels (limit 0.06%); 6 of 12 views are identical
+PASS c. desktop: noise floor (merged vs merged) is exactly 0
+PASS desktop: no console / page errors
+PASS: t1017u-guitar-merge-pixels
+exit 0

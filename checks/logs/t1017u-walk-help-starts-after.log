@@ -1,0 +1,12 @@
+PASS a. walk-help.js starts: no "[walk-help] disabled" warning
+PASS b. the card #zg-walk-help (role dialog) is in the body
+PASS b. the "?" button #zg-walk-help-btn is in the body
+PASS c. desktop card lists W A S D and data-kind=desk (rows: W A S D walk (Shift faster) | Click + move mouse look | Space jump | Esc free mouse)
+PASS d. the coarse-pointer query is followed (a change listener is registered)
+PASS d. after the pointer turns coarse the card refills as the phone card (rows: Left stick walk | Drag look around | ◆ jump)
+PASS e. entering Explore (walk) shows the card
+PASS e. leaving Explore hides the card and the ? button
+PASS e. the ? button reopens the card
+PASS f. no matchMedia: the card still starts
+PASS: t1017u-walk-help-starts
+exit 0

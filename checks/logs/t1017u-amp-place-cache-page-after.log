@@ -1,0 +1,13 @@
+first load : {"version":"amp9 place v9","used":"v9","cached":false,"searchMs":21104,"x":-113.05606327899487,"z":-25.56748925724,"yaw":0.4578049941895795,"homeK":1.705,"ox":-43.373,"oz":-15.058,"slices":66,"busy":1182,"hk":1.705,"view":"390x844"}
+PASS a. first load: the amp is placed by the v9 search
+PASS a. first load runs the search in slices (66 slices, 1182 ms of search)
+second load: {"version":"amp9 place v9","used":"v9","cached":true,"searchMs":3,"x":-113.05606327899487,"z":-25.56748925724,"yaw":0.4578049941895795,"homeK":1.705,"ox":-43.373,"oz":-15.058,"slices":8,"busy":38,"hk":1.705,"view":"390x844"}
+PASS b. second load hits the cache: cached=true, 8 slices, 38 ms of search vs 1182 ms on the first load (want cached, <= 10 slices, <= 120 ms, <= 10%)
+PASS c. second load puts the amp on exactly the same spot, yaw and home pull-back as the first
+844x390    : {"version":"amp9 place v9","used":"v9","cached":false,"searchMs":927,"x":-79.39489812162829,"z":-37.72843069330787,"yaw":0.5182280583705576,"homeK":2.095,"ox":-33.302,"oz":-7.032,"slices":8,"busy":38,"hk":2.095,"view":"844x390"}
+PASS d. a new screen size misses and searches (cached=false, searchMs=927, view 844x390)
+PASS e. the landscape answer differs from the portrait answer (the screen size is part of the key)
+PASS d. the same new size again: a hit, the same answer
+PASS d. back to the first size: a hit with the first answer (cached=true, view 390x844)
+PASS: t1017u-amp-place-cache-page
+exit 0

@@ -1,0 +1,2 @@
+FAIL shared/place-cache.js cannot be imported: Cannot find module '/workspace/speed-fixes-t1017/wt/.scratch/base-clone/shared/place-cache.js' imported from /workspace/speed-fixes-t1017/wt/checks/t1017u-place-cache.mjs
+exit 1

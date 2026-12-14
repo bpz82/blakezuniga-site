@@ -1,0 +1,6 @@
+-- phone: {}
+FAIL a. phone: the page reports a merge (window.__zgBoot.merge)
+-- desktop: {}
+FAIL a. desktop: the page reports a merge (window.__zgBoot.merge)
+FAIL: 4 assertion(s)
+exit 1

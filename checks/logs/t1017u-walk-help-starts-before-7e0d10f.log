@@ -1,0 +1,6 @@
+FAIL a. walk-help.js starts: no "[walk-help] disabled" warning (got: [walk-help] disabled: mq is not defined)
+FAIL b. the card #zg-walk-help (role dialog) is in the body
+FAIL b. the "?" button #zg-walk-help-btn is in the body
+FAIL f. no matchMedia: the card still starts (got: [walk-help] disabled: mq is not defined)
+FAIL: 4 assertion(s)
+exit 1

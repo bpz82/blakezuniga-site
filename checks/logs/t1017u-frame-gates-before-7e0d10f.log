@@ -1,0 +1,2 @@
+FAIL shared/frame-gate.js cannot be imported: Cannot find module '/workspace/speed-fixes-t1017/wt/.scratch/base-clone/shared/frame-gate.js' imported from /workspace/speed-fixes-t1017/wt/checks/t1017u-frame-gates.mjs
+exit 1

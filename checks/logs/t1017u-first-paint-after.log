@@ -1,0 +1,8 @@
+PASS a. all four stylesheets were delivered (4)
+PASS a. the module started at 356 ms, the last stylesheet arrived at 2548 ms (want the module >= 700 ms earlier)
+PASS b. while the sheets are pending the styled elements are hidden: {"hud":"hidden","mode":"hidden","flip":"hidden","zg-explore":"hidden","zg-home":"hidden"}
+PASS c. after delivery html.zg-css is set and all four sheets applied (,,harness.css,chrome.css,,amp-chrome.css,amp-transit.css,)
+PASS c. styled: #zg-explore position fixed, #hud visible
+PASS e. one stylesheet 404s: html.zg-css still arrives (the page never stays hidden)
+PASS: t1017u-first-paint
+exit 0

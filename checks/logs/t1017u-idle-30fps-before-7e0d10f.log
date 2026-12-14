@@ -1,0 +1,14 @@
+FAIL a. idle home view: 120 of 120 steps render (want 60 = 30 fps), longest skipped run 0 (want <= 1)
+PASS b. the guitar flip renders every step while it turns: 40 of 40 steps render (want all 40)
+FAIL b. settled again after the flip: 120 of 120 steps render (want 60)
+PASS c. the first step after a drag renders (1 render)
+PASS c. the 2 s after a drag (the 3 s hold has not run out): 100 of 100 steps render (want all 100)
+FAIL c. 4+ s after the last drag the view is idle again: 120 of 120 steps render (want 60)
+PASS d. Explore (mode walk): 120 of 120 steps render (want all 120)
+FAIL d. back at the Photo view (mode show), idle again: 120 of 120 steps render (want 60)
+PASS e. a pose change while idle shows within 2 steps (2 of 2 steps render)
+FAIL f. 120 Hz screen idle: 240 of 240 steps render (want 60 = 30 fps, every 4th step)
+PASS f. a 20 Hz screen renders every step: 60 of 60 steps render (want all 60)
+PASS no console / page errors
+FAIL: 5 assertion(s)
+exit 1

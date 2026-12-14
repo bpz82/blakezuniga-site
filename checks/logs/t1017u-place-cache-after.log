@@ -1,0 +1,29 @@
+PASS a. the same inputs give the same key
+PASS a. changing screen width changes the key
+PASS a. changing screen height changes the key
+PASS a. changing touch changes the key
+PASS a. changing one float of the amp box changes the key
+PASS a. changing one footprint point changes the key
+PASS a. changing the guitar bbox changes the key
+PASS a. changing one rule number changes the key
+PASS a. changing the search code text changes the key
+PASS a. changing floor height changes the key
+PASS a. changing an extra field changes the key
+PASS a. object key order does not matter
+PASS a. a typed array and an array of the same numbers agree
+PASS a. 0.1 + 0.2 and 0.3 are different keys (nothing is rounded)
+PASS a. 1 vs "1" and [1,2] vs [12] are different keys
+PASS b. get after put returns an equal value
+PASS b. mutating what get returned never changes the stored answer
+PASS b. mutating the object that was put never changes the stored answer
+PASS b. a miss is undefined
+PASS c. a second cache over the same storage (a second load) hits
+PASS c. another screen size is a miss
+PASS d. keeps the newest `max` entries; a get refreshes (b, the oldest unused, was dropped)
+PASS d. the stored copy is trimmed too
+PASS e. corrupt JSON in storage is ignored (starts empty, still works)
+PASS e. storage that throws (private mode / quota): no throw, the in-memory copy still serves this page
+PASS e. no storage at all: in-memory only
+PASS e. a value that cannot be cloned is simply not cached
+PASS: t1017u-place-cache
+exit 0

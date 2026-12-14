@@ -1,0 +1,2 @@
+FAIL shared/mesh-merge.js cannot be imported: Cannot find module '/workspace/speed-fixes-t1017/wt/.scratch/base-clone/shared/mesh-merge.js' imported from /workspace/speed-fixes-t1017/wt/checks/t1017u-guitar-merge.mjs
+exit 1

@@ -1,0 +1,3 @@
+FAIL a. the page exposes its fit counter (window.__zgIntroPath.fit): not found
+FAIL: 1 assertion(s)
+exit 1

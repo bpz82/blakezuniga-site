@@ -1,0 +1,24 @@
+PASS frame-gate.js exports createIdleGate and createFitGate
+PASS a. 60 Hz idle, 2 s: 60 renders (30 fps = 60)
+PASS a. never two skipped frames in a row (run 1), longest gap 33.3 ms (<= 40)
+PASS a. jittery 60 Hz: 30.2 renders/s (26..36), longest gap 37.3 ms
+PASS b. 120 Hz idle: 30 renders/s (30)
+PASS b. 90 Hz idle: 30 renders/s (30)
+PASS b. 30 Hz display: every frame renders (60 of 60)
+PASS b. 20 Hz display: every frame renders (40 of 40)
+PASS c. not idle: every frame renders at 60 Hz (120 of 120)
+PASS c. frames outside the idle window all render (transition / walking / Explore)
+PASS c. inside the idle window of 30 frames: 15 renders (15)
+PASS d. the first frame after idle ends renders at once (and every one after)
+PASS d. a size / pixel-ratio change renders that very frame
+PASS e. a clock that jumps backwards renders (never freezes the canvas)
+PASS f. the first call recomputes
+PASS f. an unchanged key recomputes on exactly 1 call in 4 (10 of 40)
+PASS g. a camera move larger than eps recomputes THAT call
+PASS g. a fast camera move (more than eps every call) recomputes every call, as before
+PASS g. a slow drift within eps waits for the 4th call (00010001 = 00010001)
+PASS h. a screen change (eps 0) recomputes at once
+PASS h. NaN in the key recomputes
+PASS i. reset() makes the next call recompute
+PASS: t1017u-frame-gates
+exit 0

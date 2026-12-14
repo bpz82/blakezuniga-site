@@ -1,0 +1,8 @@
+FAIL a. phone chain is [RenderPass, OutputPass] with no bloom (got RenderPass>UnrealBloomPass>OutputPass>ShaderPass, bloom true)
+PASS b. desktop chain is unchanged (got RenderPass>UnrealBloomPass>OutputPass>ShaderPass>ShaderPass)
+PASS c. fold is lossless: phone frame vs BASE with glow 0: max 1/255, 0 pixels differ by > 1 (want max <= 1)
+PASS d. against BASE with its glow: max 2/255 (want <= 4), 0 pixels differ by > 4
+PASS e. grain moves with the clock on the phone: 55319 of 66061 lit pixels differ between two clock values (want > 1%)
+PASS e. the vignette still works inside the folded pass: the lit floor glow is 1.15x brighter with the vignette switched off (uVig 1 vs 0.35; want >= 1.1)
+FAIL: 1 assertion(s)
+exit 1

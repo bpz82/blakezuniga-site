@@ -1,0 +1,14 @@
+PASS a. test link: the ZP tile opens the preview ZP landing with ?return=<test link> (https://zp-morning-t970u.bz-zp-test.pages.dev/zuniga-philosophy/?return=https%3A%2F%2Fspeed-fixes-t1017.bz-zp-test.pages.dev)
+PASS a. test link: the VV tile opens the preview vault with ?return=<test link> (https://vv-morning-t971u.vinyl-vault-preview.pages.dev/?return=https%3A%2F%2Fspeed-fixes-t1017.bz-zp-test.pages.dev)
+PASS a. the return value round-trips to exactly the test link origin
+PASS b. the earlier test host (morning-t969u) behaves as before
+PASS c. blakezuniga.com: production tile URLs, no return parameter
+PASS c. www.blakezuniga.com: production tile URLs, no return parameter
+PASS c. unknown host: production tile URLs, no return parameter
+PASS c. look-alike suffix: production tile URLs, no return parameter
+PASS c. look-alike prefix: production tile URLs, no return parameter
+PASS c. no location: production tile URLs, no return parameter
+PASS c. empty origin: production tile URLs, no return parameter
+PASS d. widgets.js: the ZP and VV tiles on the test link carry the owner's URLs (https://zp-morning-t970u.bz-zp-test.pages.dev/zuniga-philosophy/?return=https%3A%2F%2Fspeed-fixes-t1017.bz-zp-test.pages.dev / https://vv-morning-t971u.vinyl-vault-preview.pages.dev/?return=https%3A%2F%2Fspeed-fixes-t1017.bz-zp-test.pages.dev)
+PASS: t1017u-test-link-return
+exit 0

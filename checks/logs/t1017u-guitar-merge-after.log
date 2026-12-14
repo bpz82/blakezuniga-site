@@ -1,0 +1,17 @@
+PASS a. visible meshes (draw calls) 22 -> 12; reported before/after 22 -> 12
+PASS a. one merged mesh per (material, shadow flags, layout) group: 3 merged (wood cast+receive, chrome, wood receive-only)
+PASS b. every group's world-space triangles (position, normal, uv, winding) are identical before and after (612 triangles in 6 groups)
+PASS c. merged meshes reuse the SAME material objects and keep castShadow / receiveShadow (wood cast+receive, wood receive-only, chrome)
+PASS d. the 13 merged-away originals are hidden, still in the tree
+PASS d. a hidden original can still be raycast (colliders and held lists keep working)
+PASS d. Box3.setFromObject(root) is unchanged
+PASS e. a `keep` mesh (collider) is never merged
+PASS e. transparent and polygon-offset decals are never merged (their draw order matters)
+PASS e. userData-flagged parts and renderOrder != 0 are never merged
+PASS e. a mirrored part (negative determinant) is left alone (three flips its winding per object)
+PASS f. a group of one is left alone
+PASS e. meshes inside an invisible group, and hidden meshes, stay as they were
+PASS f. merged meshes are children of the root with identity local matrices (parents baked into the geometry)
+PASS g. after the root moves (the guitar flips over) the merged meshes move with it
+PASS: t1017u-guitar-merge
+exit 0
