@@ -39,24 +39,6 @@
     },
     {
       "file": "index.html",
-      "pattern": "amp6PlaceV1|amp6PlaceV2|amp6Place3|amp7PlaceAuto\\b|amp7AfterIntro",
-      "count": 8,
-      "reason": "PENDING DELETE: dead code/file removed by branch preview-launch-t965u-deletes (list: launch-t965u-notes/DELETE-LIST-t965u.md + boundaries-t943u/DELETE-LIST.md); drop this row when Blake approves that list. index.html: amp6PlaceV1/V2/Place3, amp7PlaceAuto wrapper, amp7AfterIntro (no live caller; ZP step 2 removed the same).",
-      "ask": "t965u (Blake pt965u: finish the cleanup; Blake Dec 9: a new check with documented allowlist rows needs no extra OK)",
-      "deleteBy": "2026-12-16",
-      "status": "allowlisted t965u: dead code, delete list pending Blake"
-    },
-    {
-      "file": "index.html",
-      "pattern": "\\bviews\\.push\\(|touch = !!\\(window\\.matchMedia",
-      "count": 2,
-      "reason": "PENDING DELETE: dead code/file removed by branch preview-launch-t965u-deletes (list: launch-t965u-notes/DELETE-LIST-t965u.md + boundaries-t943u/DELETE-LIST.md); drop this row when Blake approves that list. the two pointer: coarse reads live inside the retired amp6PlaceV1/amp6PlaceV2.",
-      "ask": "t965u (Blake pt965u: finish the cleanup; Blake Dec 9: a new check with documented allowlist rows needs no extra OK)",
-      "deleteBy": "2026-12-16",
-      "status": "allowlisted t965u: dead code, delete list pending Blake"
-    },
-    {
-      "file": "index.html",
       "pattern": "'ztop'",
       "count": 1,
       "reason": "CLASSIC head script, cannot import a module: the t861u phone top-photo picker must run before the main module so the phone fetches only the 1024 px photo; t857u a3 checks it equals PHONE_TIER by running both. Permanent; yearly review.",
@@ -93,111 +75,12 @@
     },
     {
       "file": "photo-tv/photo-tv.js",
-      "pattern": "computePlacement",
-      "count": 2,
-      "reason": "PENDING DELETE: file/code removed by branch preview-launch-t965u-deletes (list: launch-t965u-notes/DELETE-LIST-t965u.md + boundaries-t943u/DELETE-LIST.md); drop this row when Blake approves that list. LEGACY ?panel=0 path, not linked from the site: photo-tv computePlacement is reachable only through the ?panel=0 opt-out (photo-tv/photo-tv.js:729 PANEL = qs.get('panel') !== '0', :849 calls it when PANEL is false). Removing it retires the ?panel=0 opt-out.",
-      "ask": "t965u (Blake pt965u: finish the cleanup; Blake Dec 9: a new check with documented allowlist rows needs no extra OK)",
-      "deleteBy": "2026-12-16",
-      "status": "allowlisted t965u: legacy ?panel=0 path (reachable by URL only), delete list pending Blake"
-    },
-    {
-      "file": "photo-tv/photo-tv.js",
       "pattern": "fonts\\.check\\(",
       "count": 1,
       "reason": "fonts.check() lies on iOS (it can be true while the face is unloaded); replacing it with shared/assets.js loadFont changes iOS behaviour, which needs Blake. Kept as is.",
       "ask": "t965u (Blake pt965u: finish the cleanup; Blake Dec 9: a new check with documented allowlist rows needs no extra OK)",
       "deleteBy": "2027-01-15",
       "status": "allowlisted t965u: iOS behaviour, Blake's call"
-    },
-    {
-      "file": "widgets.js",
-      "pattern": "photosWidget",
-      "count": 1,
-      "reason": "PENDING DELETE: dead code/file removed by branch preview-launch-t965u-deletes (list: launch-t965u-notes/DELETE-LIST-t965u.md + boundaries-t943u/DELETE-LIST.md); drop this row when Blake approves that list. widgets.js photosWidget() (never called).",
-      "ask": "t965u (Blake pt965u: finish the cleanup; Blake Dec 9: a new check with documented allowlist rows needs no extra OK)",
-      "deleteBy": "2026-12-16",
-      "status": "allowlisted t965u: dead code, delete list pending Blake"
-    },
-    {
-      "file": "zuniga3d.js",
-      "pattern": "new THREE\\.",
-      "count": 5,
-      "reason": "PENDING DELETE: dead code/file removed by branch preview-launch-t965u-deletes (list: launch-t965u-notes/DELETE-LIST-t965u.md + boundaries-t943u/DELETE-LIST.md); drop this row when Blake approves that list. retired file zuniga3d.js (nothing loads it).",
-      "ask": "t965u (Blake pt965u: finish the cleanup; Blake Dec 9: a new check with documented allowlist rows needs no extra OK)",
-      "deleteBy": "2026-12-16",
-      "status": "allowlisted t965u: dead code, delete list pending Blake"
-    },
-    {
-      "file": "zuniga3d.js",
-      "pattern": "retired path",
-      "count": 1,
-      "reason": "PENDING DELETE: dead code/file removed by branch preview-launch-t965u-deletes (list: launch-t965u-notes/DELETE-LIST-t965u.md + boundaries-t943u/DELETE-LIST.md); drop this row when Blake approves that list. retired file zuniga3d.js.",
-      "ask": "t965u (Blake pt965u: finish the cleanup; Blake Dec 9: a new check with documented allowlist rows needs no extra OK)",
-      "deleteBy": "2026-12-16",
-      "status": "allowlisted t965u: dead code, delete list pending Blake"
-    },
-    {
-      "file": "photos.js",
-      "pattern": "retired path",
-      "count": 1,
-      "reason": "PENDING DELETE: dead code/file removed by branch preview-launch-t965u-deletes (list: launch-t965u-notes/DELETE-LIST-t965u.md + boundaries-t943u/DELETE-LIST.md); drop this row when Blake approves that list. retired file photos.js.",
-      "ask": "t965u (Blake pt965u: finish the cleanup; Blake Dec 9: a new check with documented allowlist rows needs no extra OK)",
-      "deleteBy": "2026-12-16",
-      "status": "allowlisted t965u: dead code, delete list pending Blake"
-    },
-    {
-      "file": "photos.js",
-      "pattern": "__photosOrder",
-      "count": 1,
-      "reason": "PENDING DELETE: dead code/file removed by branch preview-launch-t965u-deletes (list: launch-t965u-notes/DELETE-LIST-t965u.md + boundaries-t943u/DELETE-LIST.md); drop this row when Blake approves that list. photos.js sets window.__photosOrder (file retired).",
-      "ask": "t965u (Blake pt965u: finish the cleanup; Blake Dec 9: a new check with documented allowlist rows needs no extra OK)",
-      "deleteBy": "2026-12-16",
-      "status": "allowlisted t965u: dead code, delete list pending Blake"
-    },
-    {
-      "file": "photos/photos.json",
-      "pattern": "retired path",
-      "count": 1,
-      "reason": "PENDING DELETE: dead code/file removed by branch preview-launch-t965u-deletes (list: launch-t965u-notes/DELETE-LIST-t965u.md + boundaries-t943u/DELETE-LIST.md); drop this row when Blake approves that list. retired data file.",
-      "ask": "t965u (Blake pt965u: finish the cleanup; Blake Dec 9: a new check with documented allowlist rows needs no extra OK)",
-      "deleteBy": "2026-12-16",
-      "status": "allowlisted t965u: dead code, delete list pending Blake"
-    },
-    {
-      "file": "photo-tv/speed-layout.js",
-      "pattern": "retired path",
-      "count": 1,
-      "reason": "PENDING DELETE: file/code removed by branch preview-launch-t965u-deletes (list: launch-t965u-notes/DELETE-LIST-t965u.md + boundaries-t943u/DELETE-LIST.md); drop this row when Blake approves that list. LEGACY ?panel=0 path, not linked from the site: photo-tv/speed-layout.js is imported only when the TV mode is on (photo-tv/boot.js:51, S.mode !== 'panel', i.e. ?panel=0). Removing it retires the ?panel=0 opt-out.",
-      "ask": "t965u (Blake pt965u: finish the cleanup; Blake Dec 9: a new check with documented allowlist rows needs no extra OK)",
-      "deleteBy": "2026-12-16",
-      "status": "allowlisted t965u: legacy ?panel=0 path (reachable by URL only), delete list pending Blake"
-    },
-    {
-      "file": "photo-tv/speed-layout.js",
-      "pattern": "__speedLayout",
-      "count": 1,
-      "reason": "PENDING DELETE: file/code removed by branch preview-launch-t965u-deletes (list: launch-t965u-notes/DELETE-LIST-t965u.md + boundaries-t943u/DELETE-LIST.md); drop this row when Blake approves that list. LEGACY ?panel=0 path, not linked from the site: speed-layout.js sets window.__speedLayout and runs only in the ?panel=0 TV mode (photo-tv/boot.js:51). Removing it retires the ?panel=0 opt-out.",
-      "ask": "t965u (Blake pt965u: finish the cleanup; Blake Dec 9: a new check with documented allowlist rows needs no extra OK)",
-      "deleteBy": "2026-12-16",
-      "status": "allowlisted t965u: legacy ?panel=0 path (reachable by URL only), delete list pending Blake"
-    },
-    {
-      "file": "amp10/",
-      "pattern": "retired path",
-      "count": 1,
-      "reason": "PENDING DELETE: file/code removed by branch preview-launch-t965u-deletes (list: launch-t965u-notes/DELETE-LIST-t965u.md + boundaries-t943u/DELETE-LIST.md); drop this row when Blake approves that list. amp10/ (old amp page, 33 files): no file of the site links to it, but the directory is still served at /amp10/, so it is reachable by typing the URL. Removing it retires that URL.",
-      "ask": "t965u (Blake pt965u: finish the cleanup; Blake Dec 9: a new check with documented allowlist rows needs no extra OK)",
-      "deleteBy": "2026-12-16",
-      "status": "allowlisted t965u: unlinked but still served, delete list pending Blake"
-    },
-    {
-      "file": "amp13/assets/fonts/zuniga-mission-v3.typeface.json",
-      "pattern": "retired path",
-      "count": 1,
-      "reason": "PENDING DELETE: dead code/file removed by branch preview-launch-t965u-deletes (list: launch-t965u-notes/DELETE-LIST-t965u.md + boundaries-t943u/DELETE-LIST.md); drop this row when Blake approves that list. unused duplicate typeface json.",
-      "ask": "t965u (Blake pt965u: finish the cleanup; Blake Dec 9: a new check with documented allowlist rows needs no extra OK)",
-      "deleteBy": "2026-12-16",
-      "status": "allowlisted t965u: dead code, delete list pending Blake"
     },
     {
       "file": "vendor/three/build/three.module.min.js",
