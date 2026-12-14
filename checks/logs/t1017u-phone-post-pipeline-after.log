@@ -1,8 +1,8 @@
 PASS a. phone chain is [RenderPass, OutputPass] with no bloom (got RenderPass>OutputPass, bloom false)
 PASS b. desktop chain is unchanged (got RenderPass>UnrealBloomPass>OutputPass>ShaderPass>ShaderPass)
-PASS c. fold is lossless: phone frame vs BASE with glow 0: max 1/255, 0 pixels differ by > 1 (BASE vs BASE noise: max 2, 6 pixels; want max <= max(1, noise) + 1 and <= noise + 10 pixels over 1)
-PASS d. against BASE with its glow: max 3/255 (want <= 4), 0 pixels differ by > 4
-PASS e. grain moves with the clock on the phone: 55300 of 66060 lit pixels differ between two clock values (want > 1%)
+PASS c0. the capture is deterministic: BASE loaded twice (page Math.random seeded) differs by max 0/255 (want 0)
+PASS c. fold is lossless: phone frame vs BASE with glow 0: max 1/255, 0 pixels differ by > 1 (want max <= 1 on every pixel)
+PASS d. against BASE with its glow: max 1/255 (want <= 4), 0 pixels differ by > 4
+PASS e. grain moves with the clock on the phone: 55301 of 66060 lit pixels differ between two clock values (want > 1%)
 PASS e. the vignette still works inside the folded pass: the lit floor glow is 1.15x brighter with the vignette switched off (uVig 1 vs 0.35; want >= 1.1)
 PASS: t1017u-phone-post-pipeline
-exit 0

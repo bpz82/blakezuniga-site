@@ -3,7 +3,7 @@
 //   a. phone: the composer chain is exactly [RenderPass, OutputPass] (no glow = no UnrealBloomPass, and no separate grain / vignette pass: they are inside the output pass), STAGE.bloom is null
 //   b. desktop is untouched: [RenderPass, UnrealBloomPass, OutputPass, ShaderPass (FXAA), ShaderPass (grain / vignette)]
 //   c. the fold is lossless: the phone frame (guitar + floor, the page's home camera held, grain clock pinned, ?nomerge so only the fold differs) from this tree equals the frame the BASE tree (the tree this round started from) draws with its
-//      glow strength set to 0, to within 1/255 on every pixel, plus the software renderer's own page-to-page noise measured by loading BASE twice (the only difference is half-float rounding between two passes): so tone mapping, vignette and grain are exactly as before
+//      glow strength set to 0, to within 1/255 on every pixel (the half-float rounding between two passes); the page's unseeded Math.random (brushed-metal hardware texture) is seeded in every capture and BASE-vs-BASE must be exactly 0, so tone mapping, vignette and grain are exactly as before
 //   d. the look change Blake approved is small and one-directional: against the BASE tree WITH its glow, no pixel moves by more than 4/255 on this view
 //   e. grain and vignette still work on the phone: the grain moves with the clock (frames at two clock values differ in > 1% of lit pixels), and the folded pass's vignette responds to its uniform
 //      (the lit floor glow is >= 1.1x brighter with uVig 1 than with the shipped 0.35)
@@ -18,7 +18,7 @@ const srv = await serve(TREE), srvBase = await serve(baseDir); const browser = a
 
 // one frame of the guitar + floor only, fixed camera, grain clock pinned; returns { passes, bloom, px: base64 RGBA }
 async function frame(url, ctxOpts, { noBloom = false, time = 1.0, uVig = null } = {}) {
-  const { page, errs } = await bootedPage(browser, ctxOpts, url);
+  const { page, errs } = await bootedPage(browser, ctxOpts, url, { seed: true });
   await page.evaluate(() => window.__dbg.orbit(0.6, 0.55)); await page.waitForTimeout(1500);   // the page's own home camera, held: the whole guitar is in frame on a phone
   const r = await page.evaluate(({ noBloom, time, uVig }) => {
     const d = window.__dbg, R = d.renderer, S = d.STAGE, cv = R.domElement;
@@ -44,7 +44,8 @@ try {
   const old0 = await frame(srvBase.url, PHONE, { noBloom: true });
   const old0b = await frame(srvBase.url, PHONE, { noBloom: true });   // the same BASE page loaded again: the software renderer's own page-to-page noise (usually 0, once 3 levels on 2 pixels)
   const floor = cmp(old0.px, old0b.px), c = cmp(phNoMerge.px, old0.px);
-  ok(c.mx <= Math.max(1, floor.mx) + 1 && c.n1 <= floor.n1 + 10, `c. fold is lossless: phone frame vs BASE with glow 0: max ${c.mx}/255, ${c.n1} pixels differ by > 1 (BASE vs BASE noise: max ${floor.mx}, ${floor.n1} pixels; want max <= max(1, noise) + 1 and <= noise + 10 pixels over 1)`);
+  ok(floor.mx === 0, `c0. the capture is deterministic: BASE loaded twice (page Math.random seeded) differs by max ${floor.mx}/255 (want 0)`);
+  ok(c.mx <= 1, `c. fold is lossless: phone frame vs BASE with glow 0: max ${c.mx}/255, ${c.n1} pixels differ by > 1 (want max <= 1 on every pixel)`);
   const old1 = await frame(srvBase.url, PHONE);
   const d = cmp(phNoMerge.px, old1.px);
   ok(d.mx <= 4, `d. against BASE with its glow: max ${d.mx}/255 (want <= 4), ${d.n4} pixels differ by > 4`);

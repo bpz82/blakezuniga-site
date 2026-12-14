@@ -41,8 +41,10 @@ export async function launch() {
   return chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 }
 export const env = (msg) => { console.log('ENV ' + msg); process.exit(3); };
-export async function bootedPage(browser, ctxOpts, url, { until = 'ready', timeout = 280000 } = {}) {
-  const ctx = await browser.newContext(ctxOpts); const page = await ctx.newPage();
+// seed: pin Math.random (the page draws its brushed-metal hardware texture with unseeded Math.random, so two loads differ by a few levels at the hardware: the pixel checks seed it)
+export const SEED_RANDOM = () => { let a = 0x2f6e2b1; Math.random = () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+export async function bootedPage(browser, ctxOpts, url, { until = 'ready', timeout = 280000, seed = false } = {}) {
+  const ctx = await browser.newContext(ctxOpts); if (seed) await ctx.addInitScript(SEED_RANDOM); const page = await ctx.newPage();
   const errs = []; page.on('pageerror', (e) => errs.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
   await page.goto(url, { waitUntil: 'load' });
   const cond = until === 'done' ? () => document.body.classList.contains('zg-reveal-done') && window.__amp8 && window.__amp8.fadedT

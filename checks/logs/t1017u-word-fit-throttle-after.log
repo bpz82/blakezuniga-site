@@ -1,8 +1,7 @@
 PASS a. parked camera: 60 fits in 240 frames = 25% (want 25-30%: every 4th)
-PASS b. drifting camera: 70 fits in 240 frames = 29% (want <= 50%, never every frame)
-PASS c. a screen change fits on the very next step (473 -> 474)
+PASS b. drifting camera: 71 fits in 240 frames = 30% (want <= 50%, never every frame)
+PASS c. a screen change fits on the very next step (483 -> 484)
 PASS d. fast camera move: 30 fits in 30 frames (want every frame)
 PASS no console / page errors
 PASS e. the word's anchor is within 1.5 px of the every-frame answer on every step outside a 3-step catch-up after a snap (worst 0.56 px; the base snapped 0 times, max 0.0 px; overall max deviation 0.6 px)
 PASS: t1017u-word-fit-throttle
-exit 0

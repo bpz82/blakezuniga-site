@@ -175,12 +175,12 @@ for (const touch of [true, false]) {
   const cur = await lookByRun(root, 'show', touch, 100, 40), dbl = await lookByRun(dblTree, 'show', touch, 100, 40);
   ok(Math.abs(dbl.yaw / cur.yaw - 2) <= LOOKBY_TOL, `(c) index.html lookBy ${touch ? 'touch' : 'mouse'} follows the shared module (x${f(dbl.yaw / cur.yaw, 12)} for a doubled number)`);
 }
-{ // (c) whole-tree scan. Walk every file under the tree root except .git, node_modules, vendor dirs, and checks/ (the checks and their logs
+{ // (c) whole-tree scan. Walk every file under the tree root except .git, node_modules, vendor dirs, and checks/ and the git-ignored .scratch/ (the worktree's own scratch, not part of the tree; the checks and their logs
   // legitimately name the old numbers). Skip binaries (NUL byte in the first 8 KB) and files over 5 MB. A hit is a standalone numeric token
   // .0048 / 0.0048 / .0026 / 0.0026: not preceded by a digit or '.', not followed by a digit (so 1.0048, 0.00481, 10.0026 do NOT match), i.e. the
   // exact old SENS_TOUCH / SENS_MOUSE literals, in any file type (js, html, css, json, md ...). The new literals (.00288 / .00156) may live only in shared/look-sens.js.
   const OLD_RE = /(?<![\d.])0?\.(?:0048|0026)(?!\d)/g, NEW_RE = /(?<![\d.])0?\.(?:00288|00156)(?!\d)/g;
-  const SKIP = new Set(['.git', 'node_modules', 'vendor', 'checks']);
+  const SKIP = new Set(['.git', 'node_modules', 'vendor', 'checks', '.scratch']);
   const oldHits = [], newHits = []; let nFiles = 0;
   const walk = (dir) => { for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     if (e.isSymbolicLink()) continue;

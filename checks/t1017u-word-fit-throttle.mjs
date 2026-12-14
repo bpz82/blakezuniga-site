@@ -24,6 +24,8 @@ async function boot(url) {
   const page = await ctx.newPage(); const errs = []; page.on('pageerror', (e) => errs.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
   await page.goto(url, { waitUntil: 'load' });
   await page.waitForFunction(() => document.body.classList.contains('zg-reveal-done') && window.__amp8 && window.__amp8.fadedT, null, { timeout: 280000 }).catch(() => { console.log('ENV the page did not finish booting'); process.exit(3); });
+  // the layout's camera module parks the home camera (re-applies its pose every tick) once everything on the home screen is up (the photo panel on); wait for that BEFORE the stepper starts, or the park lands mid-measurement and the camera jumps
+  await page.waitForFunction(() => { const tv = window.__photoTV; return !!(tv && tv.state === 'on' && tv.shownIds && tv.shownIds.length > 0); }, null, { timeout: 120000 }).catch(() => { console.log('ENV the home photo panel never came on'); process.exit(3); });
   await page.waitForTimeout(2500);
   const step = await startStepping(page);
   await step(600);   // the word's settle ease (1.2 s) and the amp lift ease (1.6 s) are over: only the rest-pose fit is left
@@ -38,7 +40,9 @@ try {
   const f00 = await t.fit();
   if (!f00) { ok(false, 'a. the page exposes its fit counter (window.__zgIntroPath.fit): not found'); throw new Error('no counter'); }
   // a. parked camera
-  await t.page.evaluate(() => window.__dbg.orbit(0.6, 0.55)); await t.step(150);   // 2.5 s: the word's yaw (damped toward the camera) has settled
+  await t.step(150);   // 2.5 s: the layout's park is applied and the word's yaw (damped toward the camera) has settled
+  // settle: the damped word / amp eases run on the page's own clock, so under load they can still be moving after the fixed wait; step in 60-frame windows until one window is only the every-4th fits (at most 10 windows, else it is measured as is and fails)
+  for (let w = 0, a = await t.fit(); w < 10; w++) { await t.step(60); const b = await t.fit(); if (b.calls - a.calls <= 15) break; a = b; }
   let f0 = await t.fit(); await t.step(240); let f1 = await t.fit(); let frames = f1.frames - f0.frames, calls = f1.calls - f0.calls;
   ok(frames >= 230 && calls / frames >= 0.25 && calls / frames <= 0.3, `a. parked camera: ${calls} fits in ${frames} frames = ${(100 * calls / frames).toFixed(0)}% (want 25-30%: every 4th)`);
   // b. drifting camera (same driver as the base run below)

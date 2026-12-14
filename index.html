@@ -2827,12 +2827,14 @@ async function bootYield(upl) {   // the old `await bootFrame(); [await uplSlot(
 let lastIdleRender = -1e9;
 function idleSkipRender(now) {   // true: skip this frame's render + tail (invisible canvas, rendered < IDLE_RENDER_MS ago)
   if (bootIdle() && lastIdleRender > 0 && now - lastIdleRender < IDLE_RENDER_MS) return true;
-  lastIdleRender = now; return false;
+  lastIdleRender = now; return idle30Skip(now);   // t1017: the ONE other skip source, folded in here so the main tick and the boot loop still skip only through idleSkipRender
 }
 /* t1017: the IDLE home view (Photo view, reveal done, amp boot over, nothing moving, 3 s since the last drag, or the layout's parked camera; never in the layout editor) renders at 30 fps (shared/frame-gate.js); everything else every frame */
 const IDLE30 = createIdleGate();
-function idle30Skip(now, turning) {
-  try {   // own failure domain: any surprise = render this frame
+function isTurning() { return (flipV !== 0 && flipV !== 1) || !!window.__homeWalkHold; }   // layout/pose.js: also paused while the guitar eases flat
+function idle30Skip(now) {
+  try {   // own failure domain: any surprise = render this frame (also before the module's consts exist: the boot loop calls it in frame 1)
+    const turning = isTurning();
     const idle = mode === 'show' && !free && !turning && !document.hidden && flipV === flipTarget && HOME7.done && (showT >= 3 || showT < -1e8) && document.body.dataset.edit !== '1' && Math.abs(showYaw - sYaw) < 6e-3 && Math.abs(showPitch - sPitch) < 6e-3
       && document.body.classList.contains('zg-reveal-done') && document.body.classList.contains('zg-amp-settled');
     const cv = renderer.domElement;
@@ -3259,7 +3261,7 @@ function zgPrStep(now, rawMs) {
 function tick(now) {   // amp10 (Blake t196u) 10e: driven by loop() below (rAF is requested there)
   const raw = (now - last) / 1000; last = now; const dt = Math.min(Math.max(raw, 0), DT_MAX);
   if (flipV !== flipTarget) { flipV = flipTarget > flipV ? Math.min(1, flipV + raw / 1.1) : Math.max(0, flipV - raw / 1.1); applyFlip(flipV); if (flipV === flipTarget) setSide(flipTarget); }
-  const turning = (flipV !== 0 && flipV !== 1) || !!window.__homeWalkHold;   // layout/pose.js: also paused while the guitar eases flat for Explore
+  const turning = isTurning();   // layout/pose.js: also paused while the guitar eases flat for Explore
   frames++; if (raw > .034) slow++;
   zgPrStep(now, raw * 1000);   // amp10 (Blake t196u) 10e
   if (frames >= 120) { if (slow > 80 && pr > 1 && now - lastPR > 4000 && document.body.classList.contains('zg-reveal-done')) {   // amp10 (Blake t196u) 10e: never during the intro / reveal
@@ -3338,7 +3340,7 @@ function tick(now) {   // amp10 (Blake t196u) 10e: driven by loop() below (rAF i
   if (zgWordTick && zgWordFail < 3) { try { zgWordTick(dt, camera, mode); } catch (e) { if (++zgWordFail === 3) console.warn('[zg] ZUNIGA word stopped:', e); } }
   try { amp6PopTick(); } catch (e) { if (!POP.warned) { POP.warned = true; console.warn('[amp] explore pop disabled:', e); } }
   if (window.__ampTick && window.__ampFail < 3) { try { window.__ampTick(dt, camera); } catch (e) { window.__ampFail = (window.__ampFail||0)+1; if (window.__ampFail === 3) console.warn('[amp] tick stopped:', e); } }
-  const skipR = idleSkipRender(now) || idle30Skip(now, turning);   // t857u; t1017: the idle home view at 30 fps
+  const skipR = idleSkipRender(now);   // t857u (t1017: includes the idle home view at 30 fps)
   if (!skipR) STAGE.render();
   dbg.ready = true;
   if (!skipR) introCanvasTail(now);   // amp10 (Blake t196u) 10e: shared with the boot loop
