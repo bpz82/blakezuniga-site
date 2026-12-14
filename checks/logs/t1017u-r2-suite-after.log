@@ -1,0 +1,4 @@
+retired (not gating, 1): t452u-title-amp-size
+WARN UNREGISTERED (2, not red; Blake decides which gate): t1017u-browser, t802u-removed-records
+deploy-match: not checked (no --target)
+SUITE GREEN* 41/41 (1297.6 s) line=preview-speed-fixes-t1017@26cd717 (GREEN* = every check passed, but nobody proved the deployed bytes equal this export; pass --target <url> for a plain GREEN)
