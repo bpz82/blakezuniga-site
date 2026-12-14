@@ -84,7 +84,7 @@ document.head.appendChild(Object.assign(document.createElement('link'), { rel: '
 <link rel="modulepreload" href="./shared/place-cache.js">
 <link rel="preload" href="assets/fonts/zuniga-mission-v3.typeface.json" as="fetch" crossorigin>
 <!-- t1017: the 4 stylesheets are preloaded and applied on arrival (they no longer block drawing or the module); styled body elements stay hidden until all 4 applied (8 s failsafe) -->
-<style>html:not(.zg-css) #hud,html:not(.zg-css) #mode,html:not(.zg-css) #flip,html:not(.zg-css) #zg-explore,html:not(.zg-css) #zg-home,html:not(.zg-css) #zg-root{visibility:hidden}</style>
+<style>html:not(.zg-css) #hud,html:not(.zg-css) #mode,html:not(.zg-css) #flip,html:not(.zg-css) #zg-explore,html:not(.zg-css) #zg-home,html:not(.zg-css) #joy,html:not(.zg-css) #right,html:not(.zg-css) #zg-root{visibility:hidden}</style>
 <script>(function () { var n = 4, d = document.documentElement, done = function () { if (--n === 0) d.classList.add('zg-css'); };
   document.addEventListener('load', function (e) { var t = e.target; if (t && t.tagName === 'LINK' && t.rel === 'stylesheet' && t.hasAttribute('data-zgcss')) done(); }, true);
   document.addEventListener('error', function (e) { var t = e.target; if (t && t.tagName === 'LINK' && t.hasAttribute('data-zgcss')) { t.onload = t.onerror = null; done(); } }, true);
@@ -3992,7 +3992,7 @@ function amp9LocalBoxFromObject(THREE, o) {   // the mounted amp's real box in i
 }
 let AMP9_LB = null;   // amp9 (Blake t188u): the mounted amp's real local box (world units), set once after the build
 function amp9Place(THREE, box, qs, why) { return amp8Drain(amp9PlaceGen(THREE, box, qs, why)); }
-/* t1017: the search is ~0.2 s of CPU per load / resize; its answer depends only on the numbers in `ck` below (screen, guitar, amp box, title box, floor, rules, search code): a hit skips the `search:` block (shared/place-cache.js) */
+/* t1017: the search is ~0.2 s of CPU per load / resize; its answer depends only on the numbers in `ck` below (screen, the guitar's FULL world box + matrix + transformed footprint points, amp box, title box, floor, rules, search code): a hit skips the `search:` block (shared/place-cache.js) */
 const AMP9_PCACHE = createPlaceCache({ storage: (() => { try { return window.localStorage; } catch (_) { return null; } })(), name: 'zg-amp-place-v1', max: 8 });
 const AMP9_CODE = (() => { try { return placeDigest([amp9PlaceGen, amp9Poses, amp9Corners, amp9Rect, amp9Orbit, amp9GuitarCorners, amp9Gap, amp9LocalBoxFromWalk].map((f) => f.toString())); } catch (_) { return null; } })();
 function* amp9PlaceGen(THREE, box, qs, why) {
@@ -4055,7 +4055,7 @@ function* amp9PlaceGen(THREE, box, qs, why) {
     return { rect: r.slice(), acx: (r[0] + r[2]) / 2, gcx: gcx / Math.max(1, gn), gi, giFeet, tov, title: t,
       depth: Math.hypot(x - p1.x, z - p1.z) - Math.hypot(bc.x - p1.x, bc.z - p1.z) };
   };
-  const ck = (why === 'dbg' || qs.get('nocache') !== null || !AMP9_CODE) ? null : placeDigest({ code: AMP9_CODE, W, H, touch, floorY, gb, fp: pts, lb, tw, th, td, rule: { ...AMP9_RULE, refined: 0, refined2: 0, refined3: 0, refined4: 0 }, src: AMP9_LB ? 'model' : 'walk' });
+  const ck = (why === 'dbg' || qs.get('nocache') !== null || !AMP9_CODE) ? null : placeDigest({ code: AMP9_CODE, W, H, touch, floorY, gb, bb: [bb.min.x, bb.min.y, bb.min.z, bb.max.x, bb.max.y, bb.max.z], gm: G.matrixWorld.elements, gws, fp: pts, lb, tw, th, td, rule: { ...AMP9_RULE, refined: 0, refined2: 0, refined3: 0, refined4: 0 }, src: AMP9_LB ? 'model' : 'walk' });
   const hit = ck ? AMP9_PCACHE.get(ck) : undefined;
   const cands = hit ? new Array(hit.nc) : []; let n = hit ? hit.n : 0, best = null, fb = null;
   if (!hit) yield;

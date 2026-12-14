@@ -41,8 +41,9 @@ try {
   if (!f00) { ok(false, 'a. the page exposes its fit counter (window.__zgIntroPath.fit): not found'); throw new Error('no counter'); }
   // a. parked camera
   await t.step(150);   // 2.5 s: the layout's park is applied and the word's yaw (damped toward the camera) has settled
-  // settle: the damped word / amp eases run on the page's own clock, so under load they can still be moving after the fixed wait; step in 60-frame windows until one window is only the every-4th fits (at most 10 windows, else it is measured as is and fails)
-  for (let w = 0, a = await t.fit(); w < 10; w++) { await t.step(60); const b = await t.fit(); if (b.calls - a.calls <= 15) break; a = b; }
+  // readiness (independent of the fit counter): the measurement starts once the word's anchor (px) AND the camera position have not moved more than 0.02 px / 1e-4 over two 30-step windows in a row (the damped word / amp eases, which run on the page's own clock, are over); at most 20 windows, else it is measured as is
+  const pose = () => t.page.evaluate(() => { const d = window.__dbg, e = window.__zgIntroPath.end, v = new d.camera.position.constructor(e.x, e.y, e.z).project(d.camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight, d.camera.position.x, d.camera.position.y, d.camera.position.z]; });
+  { let still = 0, p0 = await pose(); for (let w = 0; w < 20 && still < 2; w++) { await t.step(30); const p1 = await pose(); const moved = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) > 0.02 || Math.hypot(p1[2] - p0[2], p1[3] - p0[3], p1[4] - p0[4]) > 1e-4; still = moved ? 0 : still + 1; p0 = p1; } }
   let f0 = await t.fit(); await t.step(240); let f1 = await t.fit(); let frames = f1.frames - f0.frames, calls = f1.calls - f0.calls;
   ok(frames >= 230 && calls / frames >= 0.25 && calls / frames <= 0.3, `a. parked camera: ${calls} fits in ${frames} frames = ${(100 * calls / frames).toFixed(0)}% (want 25-30%: every 4th)`);
   // b. drifting camera (same driver as the base run below)

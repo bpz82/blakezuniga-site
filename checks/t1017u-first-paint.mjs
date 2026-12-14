@@ -3,8 +3,8 @@
 // logs every request time; everything else is served at once.
 //   a. the scene module does not wait for the stylesheets: window.__zgBoot exists (the module's first statement ran) at least 700 ms BEFORE the last stylesheet is delivered
 //      (before this change a parser-inserted module script waited for every pending stylesheet, so the whole boot started after the CSS)
-//   b. nothing unstyled ever shows while a sheet is pending: #hud, #mode, #flip, #zg-explore and #zg-home are visibility:hidden until all four sheets have applied
-//   c. once the sheets arrive they apply: html gets .zg-css, all four sheets are in document.styleSheets, and the five elements are styled (chrome.css makes #zg-explore position:fixed; #hud shows)
+//   b. nothing unstyled ever shows while a sheet is pending: #hud, #mode, #flip, #zg-explore, #zg-home, #joy and #right (body.touch shows the last two before chrome.css can hide them) are visibility:hidden until all four sheets have applied
+//   c. once the sheets arrive they apply: html gets .zg-css, all four sheets are in document.styleSheets, and the elements are styled (chrome.css makes #zg-explore position:fixed; #hud shows)
 //   e. a stylesheet that fails to load never leaves the page hidden (404 for amp-transit.css: .zg-css still arrives)
 // CHECK_ROOT=<dir> runs against another tree (the fail-before run points at the previous commit: (a) fails, the boot starts after the CSS).
 // Exit 0 = PASS, 1 = FAIL, 3 = ENV.
@@ -14,7 +14,7 @@ let fails = 0;
 const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
 const CSS = ['harness.css', 'chrome.css', 'amp-chrome.css', 'amp-transit.css'], HOLD = 2500;
 const browser = await launch();
-const vis = (page) => page.evaluate(() => Object.fromEntries(['hud', 'mode', 'flip', 'zg-explore', 'zg-home'].map((id) => { const e = document.getElementById(id); return [id, e ? getComputedStyle(e).visibility : 'missing']; })));
+const vis = (page) => page.evaluate(() => Object.fromEntries(['hud', 'mode', 'flip', 'zg-explore', 'zg-home', 'joy', 'right'].map((id) => { const e = document.getElementById(id); return [id, e ? getComputedStyle(e).visibility : 'missing']; })));
 try {
   // ---- a-d: slow stylesheets ----
   const log = []; const srv = await serve(TREE, { delay: Object.fromEntries(CSS.map((c) => [c, HOLD])), log });

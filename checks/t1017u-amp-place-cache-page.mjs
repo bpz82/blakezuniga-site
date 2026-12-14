@@ -5,6 +5,7 @@
 //      search time (measured on this box, 3 runs: first load 57-68 slices / 1147-1446 ms, second load 5-7 slices / 27-53 ms: that is the cache key's own cost, a guitar bounding box per lookup)
 //   c. the second load puts the amp on EXACTLY the same spot, yaw and home pull-back as the first (a cached answer is the searched answer, not an approximation)
 //   d. a different screen size is a miss (the search runs: cached false, searchMs > 0) and gives its own answer; going back to the first size hits again with the first answer
+//   f. the guitar moved in Y only (same x/z footprint): a miss; back at rest: a hit with the first answer
 //   e. a different screen size / the search code are part of the key (see t1017u-place-cache for the key's unit tests): the 844x390 answer differs from the 390x844 answer
 // CHECK_ROOT=<dir> runs against another tree (the fail-before run points at the previous commit: (b) fails, the second load searches again).
 // Exit 0 = PASS, 1 = FAIL, 3 = ENV.
@@ -41,6 +42,13 @@ try {
   await two.page.setViewportSize({ width: 390, height: 844 }); await two.page.waitForTimeout(600);
   await two.page.evaluate(() => window.__ampPlaceApply(true)); const r4 = await grab(two.page);
   ok(r4.cached === true && same(r1, r4) && r4.view === '390x844', `d. back to the first size: a hit with the first answer (cached=${r4.cached}, view ${r4.view})`);
+  // f. the guitar moved (mid-flip / any Y change with the same x/z footprint): world Y bounds + transformed footprint are in the key, so it must MISS, never reuse the resting answer
+  await two.page.evaluate(() => { const G = window.__dbg.G; window.__t1017y0 = G.position.y; G.position.y += 1.5; G.updateMatrixWorld(true); });
+  await two.page.evaluate(() => window.__ampPlaceApply(true)); const r5 = await grab(two.page);
+  ok(r5.cached === false && r5.searchMs > 0, `f. guitar moved up 1.5 (same x/z): a miss that searches (cached=${r5.cached}, searchMs=${r5.searchMs})`);
+  await two.page.evaluate(() => { const G = window.__dbg.G; G.position.y = window.__t1017y0; G.updateMatrixWorld(true); });
+  await two.page.evaluate(() => window.__ampPlaceApply(true)); const r6 = await grab(two.page);
+  ok(r6.cached === true && same(r1, r6), `f. guitar back at rest: a hit with the resting answer (cached=${r6.cached})`);
   for (const f of [one, two]) if (f.errs.length) { ok(false, 'console / page errors: ' + f.errs[0].slice(0, 140)); break; }
   await two.ctx.close();
 } finally { await browser.close(); srv.close(); }

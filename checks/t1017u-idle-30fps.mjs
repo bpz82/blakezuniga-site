@@ -7,7 +7,7 @@
 //   c. a real mouse drag on the canvas: every step for the next 2 s (the 3 s hold has not run out), and 4+ s after the last drag the view is idle again (60 of 120)
 //   d. Explore (walk mode): 120 of 120 steps render; back at the Photo view, idle again (60 of 120)
 //   e. leaving idle renders at once: a drag's first step, and the first step in Explore, render; a pose change while idle shows within 2 steps
-//   f. a 120 Hz screen (8.33 ms steps) idles at 30 fps too (every 4th step), and a screen that cannot do 60 Hz (50 ms steps = 20 Hz) renders every step
+//   f. a 120 Hz screen (8.33 ms steps) idles at 30 fps too (every 4th step), and 75 / 144 / 165 Hz hold about 30 (28..32 per second, time-based), and a screen that cannot do 60 Hz (50 ms steps = 20 Hz) renders every step
 // CHECK_ROOT=<dir> runs against another tree (the fail-before run points at the previous commit: (a) fails, idle renders 120 of 120).
 // Exit 0 = PASS, 1 = FAIL, 3 = ENV.
 import { TREE, serve, launch, addStepper, startStepping } from './t1017u-browser.mjs';
@@ -56,6 +56,7 @@ try {
 
   await step(200);
   l = await step(240, 1000 / 120); ok(sum(l) >= 56 && sum(l) <= 64, `f. 120 Hz screen idle: ${show(l)} (want 60 = 30 fps, every 4th step)`);
+  for (const hz of [75, 144, 165]) { l = await step(hz * 2, 1000 / hz); ok(Math.abs(sum(l) / 2 - 30) <= 2, `f. ${hz} Hz screen idle: ${sum(l) / 2} renders/s over 2 s (want about 30, 28..32)`); }
   l = await step(60, 50); ok(sum(l) === 60, `f. a 20 Hz screen renders every step: ${show(l)} (want all 60)`);
   ok(!errs.length, `no console / page errors${errs.length ? ' (' + errs[0].slice(0, 120) + ')' : ''}`);
   await ctx.close();

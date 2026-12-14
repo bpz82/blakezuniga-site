@@ -49,6 +49,8 @@ const maxSkipRun = (o) => { let r = 0, m = 0; for (const x of o) { r = x.render 
 { const o120 = run(1000 / 120, 2, () => true), o90 = run(1000 / 90, 2, () => true), o30 = run(1000 / 30, 2, () => true), o20 = run(50, 2, () => true);
   ok(Math.abs(count(o120) / 2 - 30) <= 2, `b. 120 Hz idle: ${count(o120) / 2} renders/s (30)`);
   ok(Math.abs(count(o90) / 2 - 30) <= 2, `b. 90 Hz idle: ${count(o90) / 2} renders/s (30)`);
+  for (const hz of [75, 100, 144, 165, 240]) { const o = run(1000 / hz, 4, () => true), r = count(o) / 4;
+    ok(r >= 28 && r <= 32 && maxGap(o) <= 1000 / hz + 33.4 + 0.1, `b. ${hz} Hz idle: ${r} renders/s (about 30, 28..32), longest gap ${maxGap(o).toFixed(1)} ms`); }
   ok(count(o30) === o30.length, `b. 30 Hz display: every frame renders (${count(o30)} of ${o30.length})`);
   ok(count(o20) === o20.length, `b. 20 Hz display: every frame renders (${count(o20)} of ${o20.length})`);
 }
