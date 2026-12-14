@@ -1,0 +1,33 @@
+info 393: base 9c3ebd3 tiles 3 widths [102.08,102.08,102.08]; base f245b8b tiles 4; tree tiles 4 widths [102.08,102.08,102.08,102.08]
+PASS a 393: every tile's rendered size equals the base 9c3ebd3 tile size
+PASS a 393: row top equals base (655.92 vs 655.92)
+PASS 393: tree has more tiles than base (4 vs 3)
+info 393: overflows the viewport at rest: true
+PASS b 393: a right-to-left drag scrolls the row (tile 0 left 15.96 -> -79.34)
+PASS c 393: last tile (Zuniga Philosophy) fully inside the viewport at the end (l 274.96, r 377.04 of 393)
+PASS c 393: last tile is the hit target at its centre (tappable)
+PASS 393: tile rects (size + position) equal f245b8b (4 tiles)
+info 393: dots container present false; dots 0
+FAIL 393: dots container present and visible
+FAIL 393: exactly the computed page count of dots (0 vs 2)
+FAIL 393: every dot is circular ()
+FAIL 393: dots sit just above the tile row (dot bottom undefined, tiles top 655.92)
+FAIL 393: dots horizontally centred (centre -1.0 vs 196.5)
+FAIL 393: active dot is page 0 at rest
+PASS 393: right-to-left drag scrolled the row (tile 0 left 15.96 -> -79.34)
+FAIL 393: after dragging to the end the active dot is the last page
+FAIL 393: tapping dot 0 scrolls back to the start (tile 0 left -79.34) and dot 0 is active
+PASS 393: a dot tap does not open a tile
+info 1280: base 9c3ebd3 tiles 3 widths [123.84,123.84,123.84]; base f245b8b tiles 4; tree tiles 4 widths [123.84,123.84,123.84,123.84]
+PASS a 1280: every tile's rendered size equals the base 9c3ebd3 tile size
+PASS a 1280: row top equals base (588.36 vs 588.36)
+PASS 1280: tree has more tiles than base (4 vs 3)
+info 1280: overflows the viewport at rest: false
+PASS b 1280: no overflow at this width (all tiles fit; nothing to scroll)
+PASS c 1280: last tile (Zuniga Philosophy) fully inside the viewport at the end (l 795.38, r 919.22 of 1280)
+PASS c 1280: last tile is the hit target at its centre (tappable)
+PASS 1280: tile rects (size + position) equal f245b8b (4 tiles)
+info 1280: dots container present false; dots 0
+PASS 1280: no dots visible (row fits; dots 0)
+runtime 368.8 s
+FAIL (8)

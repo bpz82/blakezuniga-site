@@ -9,7 +9,7 @@
 //      (the lit floor glow is >= 1.1x brighter with uVig 1 than with the shipped 0.35)
 // CHECK_ROOT=<dir> runs against another tree (the fail-before run points at the previous commit: (a) fails, it still has the glow and the separate grade pass).
 // Exit 0 = PASS, 1 = FAIL, 3 = ENV.
-import { TREE, BASE_REV, serve, launch, bootedPage, exportRev, PHONE, DESKTOP } from './t1017u-browser.mjs';
+import { TREE, BASE_REV, serve, launch, bootedPage, exportRev, PHONE, DESKTOP, stillCamera } from './t1017u-browser.mjs';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
@@ -19,7 +19,7 @@ const srv = await serve(TREE), srvBase = await serve(baseDir); const browser = a
 // one frame of the guitar + floor only, fixed camera, grain clock pinned; returns { passes, bloom, px: base64 RGBA }
 async function frame(url, ctxOpts, { noBloom = false, time = 1.0, uVig = null } = {}) {
   const { page, errs } = await bootedPage(browser, ctxOpts, url, { seed: true });
-  await page.evaluate(() => window.__dbg.orbit(0.6, 0.55)); await page.waitForTimeout(1500);   // the page's own home camera, held: the whole guitar is in frame on a phone
+  await page.evaluate(() => window.__dbg.orbit(0.6, 0.55)); await stillCamera(page);   // the page's own home camera, held: the whole guitar is in frame on a phone
   const r = await page.evaluate(({ noBloom, time, uVig }) => {
     const d = window.__dbg, R = d.renderer, S = d.STAGE, cv = R.domElement;
     for (const c of d.scene.children) if (c !== d.G && c !== S.floor && c !== S.catcher && !c.isLight && !c.isCamera) c.visible = false;

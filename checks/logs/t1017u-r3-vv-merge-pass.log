@@ -1,0 +1,174 @@
+# t1017u r3 vv merge: PASS counts, 2026-12-14
+old t479u-vv-seo (HEAD, root=worktree): 53 ok rows, PASS t479u-vv-seo
+old t802u-vv-remove-three (HEAD): t802u-vv-remove-three: PASS (96 assertions) (96 ok rows when its ok() is made to print; labels extracted from an instrumented copy)
+merged t479u-vv-seo (current tree): 149 ok rows, 0 FAIL rows, PASS t479u-vv-seo
+COUNT: old 53 + 96 = 149 ; merged 149 ; shared setup lines dropped: 0 (the two files shared no printed row; the shared tree listing / server / Chrome launch are setup, not rows)
+DROPPED LABELS t479u: none (one row's label differs only in its trailing request-count extra: '60 requests' vs '67 requests' - the count varies per run)
+DROPPED LABELS t802u: none
+Fixed pauses removed: waitForTimeout(400) popup, waitForTimeout(2500) images (ready signals); the 'load + 2 s' window row is timed on the page clock via waitForFunction (it IS the measured window)
+
+## merged run output
+ok   records.json is a non-empty array with unique ids — 111
+ok   a. vinyl-vault.js exports pure coverAlt(record) (imports and runs in Node with no DOM)
+ok   a. coverAlt touches no network / DOM / storage / timer global (trapped) for any record
+ok   a. all 111 records get a non-empty alt — 111/111
+ok   b. every alt has artist, album, year and exactly one family (= id % 6) — 111/111
+     family counts [Blake Zuniga, Blake Z Music, Zuniga, Zuniga Music, Blake Zuniga guitar, folk blues] = [18,19,19,17,19,19]
+ok   c. six families equal (max - min <= 2)
+     example 002: Jeff Beck – Wired (1976) vinyl record cover, from Zuniga's vinyl collection
+ok   records.json is a list
+ok   records.json has exactly 111 records (got 111)
+ok   record ids are unique
+ok   record ids are three digits and strictly ascending (no renumbering / reordering)
+ok   id 081 removed from records.json
+ok   Kansas / Two for the Show absent by artist+album
+ok   no record points at covers/081-kansas-two-for-the-show.jpg
+ok   cover file apps/vinyl-vault/covers/081-kansas-two-for-the-show.jpg is gone
+ok   id 102 removed from records.json
+ok   Bad Company / Bad Company absent by artist+album
+ok   no record points at covers/102-bad-company-bad-company.jpg
+ok   cover file apps/vinyl-vault/covers/102-bad-company-bad-company.jpg is gone
+ok   id 111 removed from records.json
+ok   Bruce Springsteen & the E Street Band / Live/1975–85 absent by artist+album
+ok   no record points at covers/111-bruce-springsteen-the-e-street-band-live-1975-85.jpg
+ok   cover file apps/vinyl-vault/covers/111-bruce-springsteen-the-e-street-band-live-1975-85.jpg is gone
+ok   keeper 063 present
+ok   keeper 063 artist/album
+ok   keeper 063 cover path
+ok   keeper 063 cover file exists
+ok   keeper 063 has an integer year
+ok   keeper 089 present
+ok   keeper 089 artist/album
+ok   keeper 089 cover path
+ok   keeper 089 cover file exists
+ok   keeper 089 has an integer year
+ok   keeper 114 present
+ok   keeper 114 artist/album
+ok   keeper 114 cover path
+ok   keeper 114 cover file exists
+ok   keeper 114 has an integer year
+ok   data fingerprint: record 114 as a whole is unchanged, sha256 9ca1b247248d
+ok   114 year 1972
+ok   114 spotify album URL
+ok   114 apple album URL
+ok   114 youtube album URL
+ok   data fingerprint: the 110 non-114 records (incl. keepers 063, 089; order = no renumbering) unchanged, sha256 32efd6521366
+ok   every record has artist, album, integer year and a covers/<its id>-slug.jpg cover (bad: )
+ok   every service link that is present is https and not a search URL (bad: )
+ok   every cover file exists and is a real JPEG (SOI + EOI markers) (bad: )
+ok   collection.jsonld collectionSize 111 (got 111)
+ok   collection.jsonld hasPart 111 (got 111)
+ok   collection.jsonld lacks Kansas / Two for the Show
+ok   collection.jsonld lacks image covers/081-kansas-two-for-the-show.jpg
+ok   collection.jsonld lacks Bad Company / Bad Company
+ok   collection.jsonld lacks image covers/102-bad-company-bad-company.jpg
+ok   collection.jsonld lacks Bruce Springsteen & the E Street Band / Live/1975–85
+ok   collection.jsonld lacks image covers/111-bruce-springsteen-the-e-street-band-live-1975-85.jpg
+ok   collection.jsonld has Bad Company / Straight Shooter
+ok   collection.jsonld has image covers/063-bad-company-straight-shooter.jpg
+ok   collection.jsonld has Bruce Springsteen / Born in the U.S.A.
+ok   collection.jsonld has image covers/089-bruce-springsteen-born-in-the-u-s-a.jpg
+ok   collection.jsonld has The Edgar Winter Group / They Only Come Out at Night
+ok   collection.jsonld has image covers/114-the-edgar-winter-group-they-only-come-out-at-night.jpg
+ok   every record is in collection.jsonld exactly once (by image) (bad: )
+ok   sitemap has 111 vault cover image:loc (got 111)
+ok   sitemap has 111 covers + OG = 112 image:loc (got 112)
+ok   sitemap keeps the OG image
+ok   sitemap lacks covers/081-kansas-two-for-the-show.jpg
+ok   sitemap lacks covers/102-bad-company-bad-company.jpg
+ok   sitemap lacks covers/111-bruce-springsteen-the-e-street-band-live-1975-85.jpg
+ok   sitemap has covers/063-bad-company-straight-shooter.jpg
+ok   sitemap has covers/089-bruce-springsteen-born-in-the-u-s-a.jpg
+ok   sitemap has covers/114-the-edgar-winter-group-they-only-come-out-at-night.jpg
+ok   every record cover is in the sitemap exactly once (bad: )
+ok   index.html has Collection #vinyl-vault
+ok   index.html Collection collectionSize 111 (got 111)
+ok   llms.txt says 111 albums
+ok   llms.txt no longer says 114 albums
+ok   no served text file (68 scanned, outside checks/ and vendor/) names a removed cover file or a removed record id ()
+ok   no removed cover file is in the tree (git-listed)
+ok   CNAME names the site host (blakezuniga.com)
+ok   the generator temp copy starts without the shipped outputs
+ok   sitemap.xml has a <lastmod> date for the generator run
+ok   build-seo.mjs (real, in a temp copy) regenerates sitemap.xml identical to the shipped one
+ok   build-seo.mjs regenerates collection.jsonld identical to the shipped one
+ok   build-seo.mjs regenerates the index.html Collection node identical to the shipped one
+ok   a. mounted vinyl-vault.js renders one grid cell per record (111) — 111
+ok   a. every mounted grid <img>.alt equals coverAlt(record) with artist, album, year, family — 111/111
+ok   a. the popup image alt (show()) equals coverAlt(record) of the clicked record — 006: J.J. Cale – Grasshopper (1982) vinyl record cover, from Blake Zuniga's record collection
+ok   a. the popup image alt equals coverAlt(record) for EVERY one of the 111 records (open each in turn) — 111/111
+ok   a. no mounted <img> (grid or popup) has an empty alt, checked in the initial grid and after every popup open — 0 empty
+ok   f. mounting the vault asks only same-origin /apps/vinyl-vault/ URLs (no new fetch / preload / third party)
+ok   f. every request the mounted vault makes under /apps/vinyl-vault/ is records.json, a module/asset file or a cover listed in records.json (no extra fetch)
+ok   f. the real index.html load requests nothing under apps/vinyl-vault/, collection.jsonld, records.json or a cover (load + 2 s) — 67 requests
+ok   the mounted vault shows 111 cells (got 111)
+ok   mounted cells have unique record ids
+ok   the mounted vault shows no cell for Kansas / Two for the Show
+ok   the mounted vault shows no cell for Bad Company / Bad Company
+ok   the mounted vault shows no cell for Bruce Springsteen & the E Street Band / Live/1975–85
+ok   the mounted vault shows keeper 063 Bad Company / Straight Shooter
+ok   the mounted vault shows keeper 089 Bruce Springsteen / Born in the U.S.A.
+ok   the mounted vault shows keeper 114 The Edgar Winter Group / They Only Come Out at Night
+ok   the mounted popup for keeper 063 shows its title, year and cover
+ok   the mounted popup for keeper 063 links to the record's service URLs (3 buttons)
+ok   the mounted popup for keeper 089 shows its title, year and cover
+ok   the mounted popup for keeper 089 links to the record's service URLs (3 buttons)
+ok   the mounted popup for keeper 114 shows its title, year and cover
+ok   the mounted popup for keeper 114 links to the record's service URLs (3 buttons)
+ok   every mounted cover image decodes (broken: )
+ok   no mounted-vault request under apps/vinyl-vault/ answers 4xx/5xx ()
+ok   the served tree answers 404 for the removed cover covers/081-kansas-two-for-the-show.jpg (got 404)
+ok   the served tree answers 404 for the removed cover covers/102-bad-company-bad-company.jpg (got 404)
+ok   the served tree answers 404 for the removed cover covers/111-bruce-springsteen-the-e-street-band-live-1975-85.jpg (got 404)
+ok   d. sitemap.xml: no bare & (well-formed entities)
+ok   d. sitemap.xml declares the image namespace
+ok   d. homepage <url> present
+ok   d. OG image entry still present
+ok   d. all 111 covers in the image sitemap with loc, title, caption (artist, album, year, family) — 111/111
+ok   d. sitemap image count = 111 covers + OG — 112
+ok   e. apps/vinyl-vault/collection.jsonld exists and parses
+ok   e. collection.jsonld: schema.org Collection #vinyl-vault, creator #blake
+ok   e. 111 MusicAlbum entries with name, byArtist, datePublished, image, isPartOf #vinyl-vault — 111/111
+ok   e. index.html JSON-LD parses
+ok   e. graph has WebSite, Person #blake, MusicGroup #zuniga, ProfilePage
+ok   e. Person alumniOf = OrganizationRole "former member" around a MusicGroup node with @id, name, https url
+ok   e. data fingerprint: alumniOf band node unchanged (sha256 of canonical JSON) — b3c02ce6eaea
+ok   e. Person sameAs is a unique list of https URLs — 7
+ok   e. data fingerprint: WebSite + MusicGroup + ProfilePage nodes unchanged (sha256 of canonical JSON) — 540ab0421526
+ok   e. data fingerprint: Person sameAs list unchanged (sha256 of canonical JSON) — 590bf9d13b03
+ok   e. data fingerprint: Person #blake fields other than alumniOf / sameAs unchanged (sha256 of canonical JSON) — 9f473e7ca210
+ok   e. graph: every @id appears once (no duplicate #blake / #vinyl-vault node) and the graph is exactly WebSite, Person, MusicGroup, ProfilePage, Collection — 5 nodes
+ok   e. index.html has one tiny Collection node linked to #blake (no inlined albums) — 208 bytes
+ok   f. widgets.js registers the vinyl-vault tile; ids unique and all in widget-ids ACTIVE; no retired id — contact,collaborative-projects,vinyl-vault,zuniga-philosophy
+ok   f. vault tile has a title, an icon and a mount function (the vault is only loaded on tap)
+ok   f. index.html references collection.jsonld only as ONE <link rel="alternate" type="application/ld+json"> (never downloaded by browsers)
+ok   f. the one alternate link has only rel, type, href and href resolves to apps/vinyl-vault/collection.jsonld — <link rel="alternate" type="application/ld+json" href="apps/vinyl-vault/collection.jsonld">
+ok   f. index.html keeps a <noscript> fallback that names Blake Zuniga
+ok   f. index.html does not reference collection.jsonld or the build script (except the one alternate link)
+ok   f. widgets.js does not reference collection.jsonld or the build script
+ok   f. harness.js does not reference collection.jsonld or the build script
+ok   f. apps/vinyl-vault/vinyl-vault.js does not reference collection.jsonld or the build script
+ok   f. 404.html does not reference collection.jsonld or the build script
+     SEO data in index.html: raw 2962 B, gzip-6 971 B, gzip-9 970 B
+ok   g. SEO data in index.html costs < 2304 B gzip (JSON-LD blocks + alternate link)
+     whole index.html gzip: level 6 107970 B (ceiling 108726), level 9 107760 B (ceiling 108515)
+ok   g. whole index.html gzip stays under the ba754ae page size + 2304 B (level 6 and 9)
+     first-paint URL references: 112 (38 local modules)
+ok   g. eager first-paint references (script / link / img / static import) hold no vault module, records.json, cover or collection.jsonld (but the one rel=alternate)
+ok   g. vinyl-vault.js not in the first-paint module set
+ok   g. data fingerprint: the 110 records other than 114 unchanged (sha256 of canonical JSON) — 110: 32efd6521366
+ok   g. id 114 They Only Come Out at Night (The Edgar Winter Group) is the last record
+ok   t802u: removed ids 081, 102, 111 and their artist+album are absent from records.json
+     changed-files report vs ba754ae (report only, not a gate):
+       apps/vinyl-vault/vinyl-vault.js |  40 ++-
+        chrome.css                      |   3 +-
+        harness.css                     |  40 +++
+        harness.js                      |  72 ++++-
+        index.html                      | 603 +++++++++++++++-------------------------
+        widget-ids.js                   |   2 +-
+        widgets.js                      |  52 ++--
+        7 files changed, 376 insertions(+), 436 deletions(-)
+ok   h. robots.txt keeps Sitemap: https://blakezuniga.com/sitemap.xml
+ok   i. no Zuniga Philosophy / layout editor / photo manager files (git-listed; dot-directories skipped)
+ok   i. no ?zp=1 / ?edit=1 hook in index.html
+PASS t479u-vv-seo

@@ -2,6 +2,12 @@
 // tools/suite.mjs (t963u): ONE command, ONE verdict for any line's checks/REGISTRY.md.
 //   node tools/suite.mjs --tree <dir> [--target <url> | --no-target] [--export <dir>] [--jobs N] [--browser-jobs 2]
 //                        [--json out.json] [--only id,id] [--served-from <staged-upload-dir>]
+//                        [--affected [--since <git ref>] | --changed f1,f2 | --list-affected] [--no-shared-browser]
+// DEFAULT = the FULL run of every registered check: that is the run required before going live (its last line is SUITE GREEN / GREEN*).
+// --affected (builds): runs only the checks whose guarded files changed since <ref> (default: the merge-base with main, plus uncommitted changes) per checks/affects.json
+//   (tools/suite-affected.mjs); a changed file no check claims selects EVERYTHING. Its last line says PARTIAL and is never a go-live result.
+// Every check's own time is printed (slowest first) with the total and the 5 slowest. A check that FAILS and then PASSES on the rerun is reported FLAKY (still red-flagged in the verdict).
+// Browser checks that opt in (checks/t1017u-browser.mjs launch()) share ONE headless browser per browser slot (env ZG_BROWSER_WS); every check still gets its own context.
 // Runs the registered, non-retired checks against a CLEAN git export of <tree> HEAD (never the dirty working tree), node tier and
 // browser tier in parallel pools, reruns FAIL/ENV once alone, and (with --target) proves deployed == exported by sha256.
 // Last line: `SUITE GREEN 87/87 (123.4 s) line=<branch>@<sha>` or `SUITE RED 85/87 (...) FAIL: a, b ENV: c SKIP: d`.
@@ -11,14 +17,14 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const SELF_ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const T0 = Date.now();
 
 // ---------- args ----------
 const argv = process.argv.slice(2);
-const opt = { tree: SELF_ROOT, target: '', noTarget: false, export: '', servedFrom: '', jobs: Math.max(1, os.cpus().length - 1), browserJobs: 2, json: '', only: null };
+const opt = { tree: SELF_ROOT, target: '', noTarget: false, export: '', servedFrom: '', jobs: Math.max(1, os.cpus().length - 1), browserJobs: 2, json: '', only: null, affected: false, since: '', changed: null, listAffected: false, sharedBrowser: true };
 for (let i = 0; i < argv.length; i++) {
   const a = argv[i];
   const v = () => argv[++i];
@@ -30,6 +36,11 @@ for (let i = 0; i < argv.length; i++) {
   else if (a === '--jobs') opt.jobs = Math.max(1, +v());
   else if (a === '--browser-jobs') opt.browserJobs = Math.max(1, +v());
   else if (a === '--json') opt.json = path.resolve(v());
+  else if (a === '--affected') opt.affected = true;
+  else if (a === '--since') opt.since = v();
+  else if (a === '--changed') { opt.changed = v().split(',').map((x) => x.trim()).filter(Boolean); opt.affected = true; }
+  else if (a === '--list-affected') { opt.listAffected = true; opt.affected = true; }
+  else if (a === '--no-shared-browser') opt.sharedBrowser = false;
   else if (a === '--only') opt.only = new Set(v().split(',').map((s) => s.trim()).filter(Boolean));
   else { console.error('unknown arg ' + a); process.exit(2); }
 }
@@ -70,6 +81,26 @@ for (const line of fs.readFileSync(regPath, 'utf8').split('\n')) {
 const retiredIds = [...registry].filter(([, v]) => v.retired).map(([k]) => k);
 let gate = [...registry].filter(([, v]) => !v.retired).map(([k]) => k);
 if (opt.only) gate = gate.filter((id) => opt.only.has(id));
+let affectedInfo = null;
+if (opt.affected) {
+  const { selectAffected } = await import(pathToFileURL(path.join(SELF_ROOT, 'tools', 'suite-affected.mjs')).href);
+  const map = JSON.parse(fs.readFileSync(regPath.replace('REGISTRY.md', 'affects.json'), 'utf8'));
+  let changed = opt.changed;
+  if (!changed) {
+    const ref = opt.since || sh('git', ['-C', opt.tree, 'merge-base', 'HEAD', 'main']).stdout.trim() || 'HEAD~1';
+    const lines = [...sh('git', ['-C', opt.tree, 'diff', '--name-only', '-z', ref, 'HEAD']).stdout.split('\0'), ...sh('git', ['-C', opt.tree, 'diff', '--name-only', '-z', 'HEAD']).stdout.split('\0'), ...sh('git', ['-C', opt.tree, 'ls-files', '-o', '--exclude-standard', '-z']).stdout.split('\0')];
+    changed = [...new Set(lines.filter(Boolean))];
+  }
+  const sel = selectAffected({ changed, ids: gate, map });
+  affectedInfo = { changed, sel, total: gate.length };
+  gate = gate.filter((id) => sel.ids.has(id));
+  if (opt.listAffected) {
+    console.log(`changed files: ${changed.length} (ignored ${sel.ignored.length}, unmapped ${sel.unmapped.length}${sel.all ? ' -> EVERY check selected' : ''})`);
+    for (const id of gate) console.log(`${id}  <- ${sel.reasons.get(id).slice(0, 3).join(', ')}`);
+    console.log(`AFFECTED ${gate.length}/${affectedInfo.total} checks`);
+    process.exit(0);
+  }
+}
 const ghosts = gate.filter((id) => !fs.existsSync(path.join(EXP, 'checks', id + '.mjs')));
 gate = gate.filter((id) => !ghosts.includes(id));
 
@@ -149,7 +180,7 @@ const timeoutFor = (id, kind) => {
   return (kind === 'browser' ? 600 : 300) * 1000;
 };
 const ENV_OUT_RE = /Executable doesn't exist|browserType\.launch|playwright install|chrome-headless-shell.*not found|ERR_MODULE_NOT_FOUND.*three/i;
-function runOne(id, n) {
+function runOne(id, n, ws = '') {
   return new Promise((resolve) => {
     const kind = kinds[id];
     const tmp = fs.mkdtempSync(path.join(workRoot, `t-${n}-`));
@@ -158,6 +189,7 @@ function runOne(id, n) {
     // The export has no .git; checks that compare against a baseline commit read it with `git show <sha>:<path>` (t479u, t495u, t545u, t802u).
     // GIT_DIR / T802U_BASE_REPO point those reads at the source tree's object store (read-only use; the documented extracted-tree mechanism).
     const env = { ...process.env, TMPDIR: tmp, ZP_STAGE_DIR: stage, GIT_DIR: GITDIR, T802U_BASE_REPO: opt.tree };
+    if (ws) env.ZG_BROWSER_WS = ws; else delete env.ZG_BROWSER_WS;   // shared browser (opt-in checks only: checks/t1017u-browser.mjs launch())
     if (REAL.has(id)) { env.ZP_CHAT_DATA_DIR = DATA; env.T780U_AUDIT = AUDIT; } else { delete env.ZP_CHAT_DATA_DIR; delete env.T780U_AUDIT; }
     const t0 = Date.now();
     const child = spawn(process.execPath, [path.join(EXP, 'checks', id + '.mjs')], { cwd: EXP, env, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
@@ -184,11 +216,23 @@ function runOne(id, n) {
     });
   });
 }
-async function pool(list, n, counter) {
+// Shared browser: one headless Chromium per browser slot (same flags as t1017u-browser.mjs launch()); every check opens its OWN context, so nothing but the process is shared.
+// A reruns always get a private browser (no ws), so a crashed shared browser can never decide a verdict.
+let pwLib = null;
+async function sharedBrowser() {
+  if (!opt.sharedBrowser) return null;
+  try {
+    pwLib = pwLib || await import(process.env.PW || '/workspace/website/node-checks/node_modules/playwright-core/index.mjs');
+    return await pwLib.chromium.launchServer({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  } catch (e) { console.log('info shared browser unavailable (' + String(e.message).split('\n')[0] + '): each check launches its own'); return null; }
+}
+async function pool(list, n, counter, shared = false) {
   const res = [];
   let i = 0;
   await Promise.all(Array.from({ length: Math.min(n, list.length) }, async () => {
-    while (i < list.length) { const id = list[i++]; res.push(await runOne(id, counter.n++)); }
+    const srv = shared ? await sharedBrowser() : null, ws = srv ? srv.wsEndpoint() : '';
+    try { while (i < list.length) { const id = list[i++]; res.push(await runOne(id, counter.n++, ws)); } }
+    finally { if (srv) await srv.close().catch(() => {}); }
   }));
   return res;
 }
@@ -199,13 +243,13 @@ const byRuntime = (a, b) => (/~?\s*\d+\s*s/.test(registry.get(b).row) ? 1 : 0) -
 const browserIds = gate.filter((id) => kinds[id] === 'browser').sort(byRuntime);
 
 const deployP = opt.target ? deployMatch() : Promise.resolve(null);
-const [nodeRes, browserRes] = await Promise.all([pool(nodeIds, opt.jobs, counter), pool(browserIds, opt.browserJobs, counter)]);
+const [nodeRes, browserRes] = await Promise.all([pool(nodeIds, opt.jobs, counter), pool(browserIds, opt.browserJobs, counter, true)]);
 const results = new Map([...nodeRes, ...browserRes].map((r) => [r.id, { ...r, runs: [{ result: r.result, exit: r.exit, seconds: r.seconds }] }]));
 // rerun FAIL/ENV once, alone, serially; the second result counts
 for (const [id, r] of results) {
   if (r.result !== 'FAIL' && r.result !== 'ENV') continue;
   const r2 = await runOne(id, counter.n++);
-  const keep = { ...r2, runs: [...r.runs, { result: r2.result, exit: r2.exit, seconds: r2.seconds }] };
+  const keep = { ...r2, flaky: r2.result === 'PASS' ? r.result + ': ' + (r.first || r.last) : '', runs: [...r.runs, { result: r2.result, exit: r2.exit, seconds: r2.seconds }] };
   results.set(id, keep);
 }
 const deploy = await deployP;
@@ -297,6 +341,15 @@ for (const r of all.filter((r) => r.result !== 'PASS').sort((a, b) => a.id.local
   const again = r.runs.length > 1 ? ` [run1 ${r.runs[0].result}/${r.runs[0].exit}, rerun ${r.runs[1].result}/${r.runs[1].exit}]` : '';
   console.log(`${r.result} ${r.id} (${r.kind}, exit ${r.exit}, ${r.seconds} s)${again}: ${r.first}`);
 }
+// every check's own time, slowest first (all checks, not only failures)
+{
+  const byTime = [...all].sort((a, b) => b.seconds - a.seconds);
+  console.log(`check times (${all.length} checks, slowest first; a rerun's time is the rerun's):`);
+  for (const r of byTime) console.log(`  ${String(r.seconds.toFixed(1)).padStart(7)} s  ${r.result.padEnd(4)}  ${r.kind.padEnd(7)}  ${r.id}${r.runs.length > 1 ? '  (rerun)' : ''}`);
+  console.log(`5 slowest: ${byTime.slice(0, 5).map((r) => `${r.id} ${r.seconds.toFixed(1)} s`).join('; ')}`);
+}
+const flaky = all.filter((r) => r.flaky);
+for (const r of flaky) console.log(`FLAKY ${r.id}: failed on its first run (${r.flaky.slice(0, 200)}) and PASSED on the rerun: a check that is sometimes red is a bug in the check or the page, not a pass`);
 let deployWord = '';
 if (deploy) {
   for (const m of deploy.mismatches.slice(0, 40)) console.log(`RED DEPLOY MISMATCH ${m.path}: ${m.why}`);
@@ -320,9 +373,15 @@ if (deploy && deploy.mismatches.length) bits.push(`DEPLOY MISMATCH: ${deploy.mis
 if (env0.length) bits.push(`ENV-preflight: ${env0.length}`);
 const stem = `${pass}/${totalGate} (${secs} s) ${LINE}`;
 let exitCode, final;
-if (!red && green) {
-  if (deploy) { final = `SUITE GREEN ${stem}`; exitCode = 0; }
-  else if (opt.noTarget) { final = `SUITE GREEN* ${stem}${deployWord}`; exitCode = 0; }
+const flakyBit = flaky.length ? ` FLAKY(passed only on rerun): ${flaky.map((r) => r.id).join(', ')}` : '';
+if (affectedInfo || opt.only) {
+  // a partial run is NEVER a go-live result: the default full run is the gate
+  const what = affectedInfo ? `${gate.length} of ${affectedInfo.total} checks affected by ${affectedInfo.changed.length} changed file(s)${affectedInfo.sel.all ? ' (an unmapped file selected everything)' : ''}` : '--only';
+  final = !red && green ? `SUITE PARTIAL-GREEN ${stem} [${what}] NOT A GO-LIVE RESULT: run the default full suite before going live${flakyBit}` : `SUITE PARTIAL-RED ${stem} [${what}] ${bits.join(' ')}${flakyBit}`;
+  exitCode = !red && green ? 0 : 1;
+} else if (!red && green) {
+  if (deploy) { final = `SUITE GREEN ${stem}${flakyBit}`; exitCode = 0; }
+  else if (opt.noTarget) { final = `SUITE GREEN* ${stem}${flakyBit}${deployWord}`; exitCode = 0; }
   else { final = `SUITE GREEN* ${stem} NOT ACCEPTED: pass --target <url> (or --no-target to accept GREEN*)`; exitCode = 1; }
 } else { final = `SUITE RED ${stem} ${bits.join(' ')}`; exitCode = 1; }
 

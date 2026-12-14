@@ -83,10 +83,10 @@ document.head.appendChild(Object.assign(document.createElement('link'), { rel: '
 <link rel="modulepreload" href="./shared/mesh-merge.js">
 <link rel="modulepreload" href="./shared/place-cache.js">
 <link rel="preload" href="assets/fonts/zuniga-mission-v3.typeface.json" as="fetch" crossorigin>
-<!-- t1017: the 4 stylesheets are preloaded and applied on arrival (they no longer block drawing or the module); styled body elements stay hidden until all 4 applied (8 s failsafe) -->
-<style>html:not(.zg-css) #hud,html:not(.zg-css) #mode,html:not(.zg-css) #flip,html:not(.zg-css) #zg-explore,html:not(.zg-css) #zg-home,html:not(.zg-css) #joy,html:not(.zg-css) #right,html:not(.zg-css) #zg-root{visibility:hidden}</style>
+<!-- t1017: the 4 stylesheets are preloaded and applied on arrival (they no longer block drawing or the module); styled body elements stay hidden until all 4 applied (8 s failsafe; #joy / #right until chrome.css applied, no failsafe) -->
+<style>html:not(.zg-css) #hud,html:not(.zg-css) #mode,html:not(.zg-css) #flip,html:not(.zg-css) #zg-explore,html:not(.zg-css) #zg-home,html:not(.zg-css) #zg-root{visibility:hidden}html:not(.zg-chrome) #joy,html:not(.zg-chrome) #right{visibility:hidden}</style>
 <script>(function () { var n = 4, d = document.documentElement, done = function () { if (--n === 0) d.classList.add('zg-css'); };
-  document.addEventListener('load', function (e) { var t = e.target; if (t && t.tagName === 'LINK' && t.rel === 'stylesheet' && t.hasAttribute('data-zgcss')) done(); }, true);
+  document.addEventListener('load', function (e) { var t = e.target; if (t && t.tagName === 'LINK' && t.rel === 'stylesheet' && t.hasAttribute('data-zgcss')) { if (t.getAttribute('href') === 'chrome.css') d.classList.add('zg-chrome'); done(); } }, true);   // #joy / #right (body.touch shows them before chrome.css can hide them) stay hidden until chrome.css itself has applied, whatever the 8 s failsafe does
   document.addEventListener('error', function (e) { var t = e.target; if (t && t.tagName === 'LINK' && t.hasAttribute('data-zgcss')) { t.onload = t.onerror = null; done(); } }, true);
   setTimeout(function () { d.classList.add('zg-css'); }, 8000); })();</script>
 <link rel="preload" as="style" href="harness.css" data-zgcss onload="this.onload=null;this.rel='stylesheet'">

@@ -3,7 +3,7 @@
 // navigation, in that order; the apps never disappear; the look is exactly as approved.
 //
 // WHY TWO PARTS. (A) is Node-only (< 2 s) and gates every run: it proves the two things that made a phone end as "tiles on black" for a minute and the
-// serial boot chain that the budget is made of. (B) is ONE browser pass (T857U_PROBE=1) at a DEFINED profile and is what measures the 8 s budget.
+// serial boot chain that the budget is made of. (B) is ONE browser pass (runs by default; T857U_PROBE=0 skips it) at a DEFINED profile and is what measures the 8 s budget.
 //
 // PART A (always): a1 self-hosted three: no bare specifier ('three', 'three/addons/') in any served module, no served module / page / stylesheet pulls
 //   from a third-party host (cdn.jsdelivr.net, unpkg, cdnjs...), no import map, every vendored addon imports only relative specifiers that resolve to files
@@ -13,7 +13,7 @@
 //   it with the crossorigin mode the loader uses; run in vm for both platforms), every upload / compile / warm yield goes through bootYield and every relaxed limit is gated on bootIdle() (the
 //   relaxation can only apply while no zg:reveal phase exists and the canvas is not shown).
 //
-// PART B (T857U_PROBE=1, needs /usr/bin/google-chrome + playwright-core): Chrome, mobile viewport 360x640 DPR 2, 6x CPU throttle, DevTools "Slow 4G"
+// PART B (runs by default; T857U_PROBE=0 or --no-probe skips it; needs /usr/bin/google-chrome + playwright-core): Chrome, mobile viewport 360x640 DPR 2, 6x CPU throttle, DevTools "Slow 4G"
 //   (1.6 Mbit/s down, 750 kbit/s up, 150 ms RTT), fresh context = cold cache, headless SwiftShader GL, served from a local static server (brotli, no cache).
 //   Why this profile: it is Blake's proxy for "the shittiest phone" (CPU 6x slower, 1.6 Mbit network). WHAT IT CAN PROVE: everything the network and the main
 //   thread's JavaScript cost (requests, bytes before the reveal, module evaluation, the guitar's geometry build, order and gating of the intro / tiles).
@@ -24,7 +24,7 @@
 //   faithfully: BOOT.t.mainStart (the guitar's geometry is built, i.e. network + 6x JavaScript), plus order / third-party / no-early-tiles.
 //   Real-phone test to run (BrowserStack Moto G71 5G + Galaxy S20, Chrome, default network, cold): open the preview alias, watch for the word, the guitar and the
 //   tiles; with ?test appended read window.__zgBoot.t in the console (mainStart, uploaded, compiled, warmed, ready) and report them.
-// Run: node checks/t857u-load-budget.mjs   (CHECK_ROOT=<tree> to test another tree, --probe or T857U_PROBE=1 for part B). Exits nonzero on fail.
+// Run: node checks/t857u-load-budget.mjs   (CHECK_ROOT=<tree> to test another tree; part B runs by default, --no-probe or T857U_PROBE=0 skips it). Exits nonzero on fail.
 // Fail-before: live c68a30e and v3 fe7715c (checks/logs/t857u-before-*.log); pass-after: this build (checks/logs/t857u-after.log).
 import fs from 'node:fs';
 import path from 'node:path';
@@ -210,7 +210,7 @@ const isRel = (s) => /^\.{1,2}\//.test(s);
 }
 
 // ---- PART B: the browser pass ----
-if (process.env.T857U_PROBE === '1' || process.argv.includes('--probe')) {
+if (!(process.env.T857U_PROBE === '0' || process.argv.includes('--no-probe'))) {   // t1017u (Blake-approved suite plan, Dec 14 2026): part B, the browser pass that enforces the 8 s budget, runs BY DEFAULT; only an explicit T857U_PROBE=0 / --no-probe skips it (node-only quick look)
   const { chromium } = await import(process.env.PW || '/workspace/website/node-checks/node_modules/playwright-core/index.mjs');
   const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.jsonld': 'application/ld+json' };
   const TEXT = new Set(['.html', '.js', '.mjs', '.css', '.json', '.svg', '.jsonld']);
@@ -244,7 +244,7 @@ if (process.env.T857U_PROBE === '1' || process.argv.includes('--probe')) {
   c.on('Network.loadingFinished', (e) => { const r = reqs.get(e.requestId); if (r) { r.end = e.timestamp; r.bytes = e.encodedDataLength; } });
   await p.goto(url, { waitUntil: 'commit', timeout: 120000 });
   const SECS = +(process.env.T857U_SECS || 30);
-  for (let s = 0; s < SECS; s += 2) { await p.waitForTimeout(2000); const done = await p.evaluate(() => (window.__ev || []).some((e) => e[1] === 'reveal-done')); if (done) break; }
+  await p.waitForFunction(() => (window.__ev || []).some((e) => e[1] === 'reveal-done'), null, { timeout: SECS * 1000, polling: 250 }).catch(() => { });   // ready signal (was a fixed 2 s poll loop): the page's own reveal-done event, same 30 s cap
   const page = await p.evaluate(() => ({ ev: window.__ev, lt: window.__lt, t: window.__zgBoot && window.__zgBoot.t, ready: !!(window.__zgBoot && window.__zgBoot.ready), programs: window.__zgBoot && window.__zgBoot.programsAtReady }));
   await b.close(); srv.close();
   const ev = {}; for (const [t, n] of page.ev) if (!(n in ev)) ev[n] = t;

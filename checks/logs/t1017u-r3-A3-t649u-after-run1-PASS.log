@@ -1,0 +1,45 @@
+root: /workspace/speed-fixes-t1017/wt
+PASS A. bake loop `for (const [m, ro, z] of neonParts)` found in photo-tv.js
+PASS A. bake loop sets m.renderOrder = ro (the desktop order) on every viewport
+PASS A. bake loop sets m.material.transparent = false on every viewport
+PASS A. no phone on-top bump `50 + ro` in the bake loop
+PASS A. no `transparent = ph` in the bake loop
+PASS A. no renderOrder >= 50 / Infinity assigned to a plaque part anywhere in photo-tv.js
+PASS B. Playwright available
+info 393x852 state at ready {"cls":"touch zg-composited zg-ready zg-reveal-done zg-amp-settled","amp":[-52.961,-2.315,-66.492],"plaque":[41.908,74.361,-385.811],"fadedT":true}
+info 1280x800 state at ready {"cls":"zg-composited zg-ready zg-reveal-done zg-amp-settled","amp":[-87.076,-0.199,-28.537],"plaque":[-74.906,-156.869,-406.14],"fadedT":true}
+info 393x852 state after probe {"cls":"touch zg-composited zg-ready zg-reveal-done zg-amp-settled","amp":[-52.961,-2.315,-66.492],"plaque":[41.908,74.361,-385.811],"fadedT":true}
+PASS B. 393x852 panel baked + amp shown + probe ran  [415 s, mode 'show']
+info 393x852 hold pose yaw -0.25 pitch 0.45 R 298.11
+info 393x852 inset {"x":0,"y":0.19290590185972384,"side":"top"}  buffer 589x1278
+PASS B. 393x852 three plaque parts found  [sign-plaque, sign-lettering, sign-neon-glow]
+PASS B. 393x852 live sign-plaque: renderOrder -0.4 (< 0), transparent false (false), depthTest false
+PASS B. 393x852 live sign-lettering: renderOrder -0.3 (< 0), transparent false (false), depthTest false
+PASS B. 393x852 live sign-neon-glow: renderOrder -0.25 (< 0), transparent false (false), depthTest false
+PASS B. 393x852 amp-front view really puts the amp in front of the plaque  [sign 11430 px, amp 153193 px, overlap 11430 px, plaque-amp 325.819, amp radius 59.521]
+PASS B. 393x852 guitar-front view really puts the guitar in front of the plaque  [sign 8409 px, guitar 56029 px, overlap 1454 px, plaque-guitar 378.691, guitar radius 90.592]
+PASS B. 393x852 guitar-front: the guitar covers the plaque (leak through the guitar == 0 px)  [leak 0 / overlap 1454 px; old on-top state in the same view: leak 1454 / 1454]
+PASS B. 393x852 amp-front: the amp covers the plaque (leak through the amp == 0 px)  [leak 0 / overlap 11430 px; old on-top state in the same view: leak 11430 / 11430]
+PASS B. 393x852 home spin sweep: 24 orbit yaws (15 deg) at the hold pitch, plaque drawn at the hold yaw and >= 3 yaws  [drawn at 3 / 24]
+PASS B. 393x852 home spin sweep: the amp covers the plaque at every yaw where it is in front (leak 0 px)  [amp never in front of the plaque on this spin]
+PASS B. 393x852 home hold: plaque drawn  [sign 13355 px, visible 13355 px, amp 131459 px, amp/plaque overlap 0 px, leak 0]
+PASS B. 393x852 home hold: frame with the live state == frame with the old phone on-top state (look unchanged at the hold)  [0 px differ]
+PASS B. 393x852 no uncaught page errors
+info 1280x800 state after probe {"cls":"zg-composited zg-ready zg-reveal-done zg-amp-settled","amp":[-87.076,-0.199,-28.537],"plaque":[-74.906,-156.869,-406.14],"fadedT":true}
+PASS B. 1280x800 panel baked + amp shown + probe ran  [419 s, mode 'show']
+info 1280x800 hold pose yaw 0.6 pitch 0.37 R 225.24
+info 1280x800 inset {"x":0,"y":-0.18806846605975042,"side":"bottom"}  buffer 1280x800
+PASS B. 1280x800 three plaque parts found  [sign-plaque, sign-lettering, sign-neon-glow]
+PASS B. 1280x800 live sign-plaque: renderOrder -0.4 (< 0), transparent false (false), depthTest false
+PASS B. 1280x800 live sign-lettering: renderOrder -0.3 (< 0), transparent false (false), depthTest false
+PASS B. 1280x800 live sign-neon-glow: renderOrder -0.25 (< 0), transparent false (false), depthTest false
+PASS B. 1280x800 amp-front view really puts the amp in front of the plaque  [sign 12441 px, amp 137665 px, overlap 11900 px, plaque-amp 415.987, amp radius 85.403]
+PASS B. 1280x800 guitar-front view really puts the guitar in front of the plaque  [sign 11978 px, guitar 26796 px, overlap 1226 px, plaque-guitar 433.46, guitar radius 90.592]
+PASS B. 1280x800 guitar-front: the guitar covers the plaque (leak through the guitar == 0 px)  [leak 0 / overlap 1226 px; old on-top state in the same view: leak 0 / 1226]
+PASS B. 1280x800 amp-front: the amp covers the plaque (leak through the amp == 0 px)  [leak 0 / overlap 11900 px; old on-top state in the same view: leak 0 / 11900]
+PASS B. 1280x800 home spin sweep: 24 orbit yaws (15 deg) at the hold pitch, plaque drawn at the hold yaw and >= 3 yaws  [drawn at 8 / 24]
+PASS B. 1280x800 home spin sweep: the amp covers the plaque at every yaw where it is in front (leak 0 px)  [285deg overlap 4386 leak 0 (old 0); 300deg overlap 18485 leak 0 (old 0); 315deg overlap 10645 leak 0 (old 0)]
+PASS B. 1280x800 home hold: plaque drawn  [sign 20880 px, visible 20880 px, amp 125227 px, amp/plaque overlap 0 px, leak 0]
+PASS B. 1280x800 home hold: frame with the live state == frame with the old phone on-top state (look unchanged at the hold)  [0 px differ]
+PASS B. 1280x800 no uncaught page errors
+PASS t649u-sign-amp-occluded

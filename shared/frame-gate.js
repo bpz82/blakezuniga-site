@@ -14,7 +14,7 @@
 export const IDLE_FRAME_MS = 1000 / 30;
 
 // Time-based: renders sit on a 33.3 ms grid (`next`); a frame renders when it is the display frame NEAREST the grid point (now >= next - half the last frame interval), so a frame that lands a little
-// early, by jitter or because 33.3 is not a whole number of frames, is not pushed a whole frame late, and the gap never exceeds 33.3 + half a frame. Average = 30 fps at ANY refresh rate (60 -> every 2nd frame, 75 -> 2-3 frames,
+// early, by jitter or because 33.3 is not a whole number of frames, is not pushed a whole frame late, and the gap never exceeds 33.3 + one frame. Average = 30 fps at ANY refresh rate (60 -> every 2nd frame, 75 -> 2-3 frames,
 // 90 -> every 3rd, 120 -> every 4th, 144 / 165 -> 4-6 frames); a display at or below 30 Hz renders every frame.
 export function createIdleGate(periodMs = IDLE_FRAME_MS) {
   let next = -Infinity, lastSig = null, last = -Infinity, prev = -Infinity;
@@ -24,8 +24,8 @@ export function createIdleGate(periodMs = IDLE_FRAME_MS) {
       const dt = Math.min(Math.max(now - prev, 0), periodMs); prev = now; const earlyMs = dt / 2;
       if (!idle || sig !== lastSig || now < last || now >= next - earlyMs) {
         const forced = !idle || sig !== lastSig || now < last || next === -Infinity || now - next > periodMs;
-        // not forced: half the phase error is carried (holds 30 on average, damps jitter so a gap stays about <= 45 ms at 60 Hz)
-        next = forced ? now + periodMs : now + periodMs - (now - next) / 2;
+        // not forced: the grid advances by exactly one period (full phase carry), so the average is 30 fps at any rate from 30 to 240 Hz (36 Hz: 5 of 6 frames)
+        next = forced ? now + periodMs : next + periodMs;
         last = now; lastSig = sig; return false;
       }
       return true;

@@ -224,7 +224,17 @@ if (!NO_BROWSER && ok(!!PW, 'B. Playwright available')) {
         return S && S.panel && S.neon && S.neon.inset && S.panel.visible && window.__amp7Shown === true && h && h.object3d
           && ['sign-plaque', 'sign-lettering', 'sign-neon-glow'].every((n) => S.panel.getObjectByName(n));
       }, null, { timeout: 780000, polling: 500 });
+      // t1017u r3 (A3, root cause of the failure under two side-by-side browser jobs): __amp7Shown only says the amp has STARTED to appear. While it fades in its materials are TRANSPARENT (drawn after the plaque: the plaque
+      // "leaks" through it) and its placement is still moving (measured: amp at [-121,0,-22] at that moment, [-53,-2.3,-66] when settled; desktop [-86,0,-39] -> [-87,-0.2,-29]). On a quiet box the fade is over before the
+      // probe; under load it is not, so the probe measured a half-faded, half-placed amp. READY SIGNAL = the page's own end-of-boot flags, then the amp and the plaque hold still for 30 frames.
+      await page.waitForFunction(() => document.body.classList.contains('zg-amp-settled') && !!(window.__amp8 && window.__amp8.fadedT), null, { timeout: 780000, polling: 500 });
+      await page.waitForFunction(() => new Promise((res) => {
+        const a = window.__ampHandle.object3d, q = window.__photoTV.panel.getObjectByName('sign-plaque'), snap = () => { a.updateMatrixWorld(true); q.updateMatrixWorld(true); return a.matrixWorld.elements.concat(q.matrixWorld.elements).map((x) => x.toFixed(4)).join(','); };
+        let prev = snap(), n = 0; const tick = () => { const cur = snap(); if (cur !== prev) { prev = cur; n = 0; } else n++; if (n >= 30) return res(true); requestAnimationFrame(tick); }; requestAnimationFrame(tick); }), null, { timeout: 300000 });
+      const st = () => page.evaluate(() => { const a = window.__ampHandle.object3d, p = new a.position.constructor(); a.getWorldPosition(p); const q = new p.constructor(); window.__photoTV.panel.getObjectByName('sign-plaque').getWorldPosition(q); return { cls: document.body.className, amp: [p.x, p.y, p.z].map((x) => +x.toFixed(3)), plaque: [q.x, q.y, q.z].map((x) => +x.toFixed(3)), fadedT: !!(window.__amp8 && window.__amp8.fadedT) }; });
+      info(`${tag} state at ready ${JSON.stringify(await st())}`);
       m = await page.evaluate(probe, phone);
+      info(`${tag} state after probe ${JSON.stringify(await st())}`);
     } catch (e) { info(`${tag} ERROR ${e.message.split('\n')[0]}`); }
     const s = Math.round((Date.now() - t0) / 1000);
     if (!ok(!!m, `B. ${tag} panel baked + amp shown + probe ran`, `${s} s, mode '${m ? m.mode : '?'}'`)) { await ctx.close(); return; }

@@ -1,0 +1,4 @@
+PASS f. the 8 s failsafe fired (13000 ms) while chrome.css is still pending: {"css":true,"chrome":false,"sheet":false,"joy":"visible","right":"visible","hud":"visible"}
+FAIL f. #joy / #right stay hidden after the failsafe until chrome.css applies (joy visible, right visible)
+FAIL f. once chrome.css applied the controls follow it (zg-chrome false, sheet true, joy visibility visible, display none)
+FAIL: 2 assertion(s)

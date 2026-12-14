@@ -10,7 +10,7 @@
 //   c. the noise floor is exactly 0 (merged vs merged), so (b) measures the merge and nothing else
 // CHECK_ROOT=<dir> runs the check against another tree (the fail-before run points at the previous commit, which has no merge: (a) fails).
 // Exit 0 = PASS, 1 = FAIL, 3 = ENV.
-import { TREE, serve, launch, bootedPage, PHONE, DESKTOP } from './t1017u-browser.mjs';
+import { TREE, serve, launch, bootedPage, PHONE, DESKTOP, stillCamera } from './t1017u-browser.mjs';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
@@ -19,7 +19,7 @@ const MAX_FRAC = 0.0006;   // measured: phone worst 0.0027%, desktop worst 0.037
 try {
   for (const [name, ctxOpts] of [['phone', PHONE], ['desktop', DESKTOP]]) {
     const { page, errs } = await bootedPage(browser, ctxOpts, srv.url);
-    await page.evaluate(() => window.__dbg.orbit(0.6, 0.55)); await page.waitForTimeout(1500);   // hold the page's own home camera (the whole guitar is in frame on a phone: most debug views are close-ups)
+    await page.evaluate(() => window.__dbg.orbit(0.6, 0.55)); await stillCamera(page);   // hold the page's own home camera (the whole guitar is in frame on a phone: most debug views are close-ups)
     const r = await page.evaluate(() => {
       const d = window.__dbg, R = d.renderer, S = d.STAGE, B = window.__zgBoot, cv = R.domElement;
       const out = { hasMerge: !!(B && B.merge && typeof B.merge.setMerged === 'function'), views: {} };

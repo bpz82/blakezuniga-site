@@ -9,7 +9,7 @@
 //   e. a different screen size / the search code are part of the key (see t1017u-place-cache for the key's unit tests): the 844x390 answer differs from the 390x844 answer
 // CHECK_ROOT=<dir> runs against another tree (the fail-before run points at the previous commit: (b) fails, the second load searches again).
 // Exit 0 = PASS, 1 = FAIL, 3 = ENV.
-import { TREE, serve, launch, bootedPage, PHONE } from './t1017u-browser.mjs';
+import { TREE, serve, launch, bootedPage, PHONE, resized } from './t1017u-browser.mjs';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
@@ -32,14 +32,14 @@ try {
   ok(same(r1, r2), 'c. second load puts the amp on exactly the same spot, yaw and home pull-back as the first');
 
   // d. screen sizes: the page's own re-place hook (refuses only while walking the amp)
-  await two.page.setViewportSize({ width: 844, height: 390 }); await two.page.waitForTimeout(600);
+  await two.page.setViewportSize({ width: 844, height: 390 }); await resized(two.page, 844, 390);
   await two.page.evaluate(() => window.__ampPlaceApply(true)); const r3 = await grab(two.page);
   console.log('844x390    :', JSON.stringify(r3));
   ok(r3.cached === false && r3.searchMs > 0 && r3.view === '844x390', `d. a new screen size misses and searches (cached=${r3.cached}, searchMs=${r3.searchMs}, view ${r3.view})`);
   ok(!same(r1, r3), 'e. the landscape answer differs from the portrait answer (the screen size is part of the key)');
   await two.page.evaluate(() => window.__ampPlaceApply(true)); const r3b = await grab(two.page);
   ok(r3b.cached === true && same(r3, r3b), 'd. the same new size again: a hit, the same answer');
-  await two.page.setViewportSize({ width: 390, height: 844 }); await two.page.waitForTimeout(600);
+  await two.page.setViewportSize({ width: 390, height: 844 }); await resized(two.page, 390, 844);
   await two.page.evaluate(() => window.__ampPlaceApply(true)); const r4 = await grab(two.page);
   ok(r4.cached === true && same(r1, r4) && r4.view === '390x844', `d. back to the first size: a hit with the first answer (cached=${r4.cached}, view ${r4.view})`);
   // f. the guitar moved (mid-flip / any Y change with the same x/z footprint): world Y bounds + transformed footprint are in the key, so it must MISS, never reuse the resting answer

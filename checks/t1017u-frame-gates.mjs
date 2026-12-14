@@ -44,13 +44,15 @@ const maxSkipRun = (o) => { let r = 0, m = 0; for (const x of o) { r = x.render 
   let t = 1000, seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647; const g = G.createIdleGate(); let n = 0, frames = 0, last = null, gap = 0;
   for (let i = 0; i < 240; i++) { t += 14 + rnd() * 5; frames++; if (!g.skip(t, true, 'a')) { n++; if (last !== null) gap = Math.max(gap, t - last); last = t; } }
   const secs = (t - 1000) / 1000;
-  ok(n / secs >= 26 && n / secs <= 36 && gap <= 45, `a. jittery 60 Hz: ${(n / secs).toFixed(1)} renders/s (26..36), longest gap ${gap.toFixed(1)} ms`);
+  ok(n / secs >= 26 && n / secs <= 36 && gap <= 1000 / 30 + 19.5, `a. jittery 60 Hz: ${(n / secs).toFixed(1)} renders/s (26..36), longest gap ${gap.toFixed(1)} ms (<= one 33.3 ms period + the longest frame, 19 ms: a render that lands one frame late after one that landed early)`);
 }
 { const o120 = run(1000 / 120, 2, () => true), o90 = run(1000 / 90, 2, () => true), o30 = run(1000 / 30, 2, () => true), o20 = run(50, 2, () => true);
   ok(Math.abs(count(o120) / 2 - 30) <= 2, `b. 120 Hz idle: ${count(o120) / 2} renders/s (30)`);
   ok(Math.abs(count(o90) / 2 - 30) <= 2, `b. 90 Hz idle: ${count(o90) / 2} renders/s (30)`);
-  for (const hz of [75, 100, 144, 165, 240]) { const o = run(1000 / hz, 4, () => true), r = count(o) / 4;
+  for (const hz of [32, 36, 40, 45, 48, 50, 59.94, 75, 85, 100, 144, 165, 240]) { const o = run(1000 / hz, 4, () => true), r = count(o) / 4;
     ok(r >= 28 && r <= 32 && maxGap(o) <= 1000 / hz + 33.4 + 0.1, `b. ${hz} Hz idle: ${r} renders/s (about 30, 28..32), longest gap ${maxGap(o).toFixed(1)} ms`); }
+  { const bad = []; for (let hz = 31; hz <= 240; hz += 0.5) { const o = run(1000 / hz, 6, () => true), r = count(o) / 6; if (!(r >= 28.8 && r <= 31.2 && maxGap(o) <= 1000 / hz + 33.5)) bad.push(`${hz}:${r.toFixed(1)}`); }
+    ok(!bad.length, `b. sweep every 0.5 Hz from 31 to 240: about 30 renders/s (28.8..31.2) at all of them${bad.length ? ' - OUT: ' + bad.slice(0, 8).join(' ') : ''}`); }
   ok(count(o30) === o30.length, `b. 30 Hz display: every frame renders (${count(o30)} of ${o30.length})`);
   ok(count(o20) === o20.length, `b. 20 Hz display: every frame renders (${count(o20)} of ${o20.length})`);
 }

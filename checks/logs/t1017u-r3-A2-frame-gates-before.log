@@ -1,0 +1,3 @@
+FAIL b. 36 Hz idle: 36 renders/s (about 30, 28..32), longest gap 27.8 ms
+FAIL b. sweep every 0.5 Hz from 31 to 240: about 30 renders/s (28.8..31.2) at all of them - OUT: 31.5:31.5 32:32.0 32.5:32.5 33:33.0 33.5:33.5 34:34.0 34.5:34.5 35:35.0
+FAIL: 2 assertion(s)

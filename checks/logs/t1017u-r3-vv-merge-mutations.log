@@ -1,0 +1,35 @@
+# t1017u r3 vv merge: mutations, one at a time, on a git-initialised copy of HEAD (.scratch/mutvv); each mutation is run against the merged check AND the two old HEAD files to show which old file caught it
+# M8 (generator drift) setup pattern did not match build-seo.mjs and was not run; 8 mutations run
+MUTATION: M1 restore removed record 081 Kansas into records.json (before 089)
+  merged t479u-vv-seo    exit=1 failing-rows=25  FAIL records.json has exactly 111 records (got 112)|FAIL id 081 removed from records.json|
+  old t479u (HEAD)       exit=1 failing-rows=7  FAIL d. all 112 covers in the image sitemap with loc, title, caption (artist, album, year, family) — 111/112, bad: 081|FAIL d. sitemap image count = 112 covers + OG — 112|
+  old t802u (HEAD)       exit=1 failing-rows=18    - records.json has exactly 111 records (got 112)|  - id 081 removed from records.json|
+MUTATION: M2 change one cover-alt family text (folk blues vault -> folk blues cellar) in vinyl-vault.js
+  merged t479u-vv-seo    exit=1 failing-rows=6  FAIL b. every alt has artist, album, year and exactly one family (= id % 6) — bad ids: 005,017,029,041,053,065,077,089,101,113|FAIL c. six families equal (max - min <= 2)|
+  old t479u (HEAD)       exit=1 failing-rows=4  FAIL b. every alt has artist, album, year and exactly one family (= id % 6) — bad ids: 005,017,029,041,053,065,077,089,101,113|FAIL c. six families equal (max - min <= 2)|
+  old t802u (HEAD)       exit=1 failing-rows=2    - build-seo.mjs (real, in a temp copy) regenerates sitemap.xml identical to the shipped one|  - build-seo.mjs regenerates collection.jsonld identical to the shipped one|
+MUTATION: M3 record 002 year as a string
+  merged t479u-vv-seo    exit=1 failing-rows=8  FAIL data fingerprint: the 110 non-114 records (incl. keepers 063, 089; order = no renumbering) unchanged, sha256 9a2629eeb6a6|FAIL every record has artist, album, integer year and a covers/<its id>-slug.jpg cover (bad: 002)|
+  old t479u (HEAD)       exit=1 failing-rows=4  FAIL a. every mounted grid <img>.alt equals coverAlt(record) with artist, album, year, family — bad ids: 002|FAIL a. the popup image alt equals coverAlt(record) for EVERY one of the 111 records (open each in turn) — bad ids: 002|
+  old t802u (HEAD)       exit=1 failing-rows=4    - data fingerprint: the 110 non-114 records (incl. keepers 063, 089; order = no renumbering) unchanged, sha256 9a2629eeb6a6|  - every record has artist, album, integer year and a covers/<its id>-slug.jpg cover (bad: 002)|
+MUTATION: M4 delete keeper cover file 063
+  merged t479u-vv-seo    exit=1 failing-rows=6  FAIL keeper 063 cover file exists|FAIL every cover file exists and is a real JPEG (SOI + EOI markers) (bad: 063)|
+  old t479u (HEAD)       exit=1 failing-rows=2  FAIL d. all 111 covers in the image sitemap with loc, title, caption (artist, album, year, family) — 110/111, bad: 063|
+  old t802u (HEAD)       exit=1 failing-rows=4    - keeper 063 cover file exists|  - every cover file exists and is a real JPEG (SOI + EOI markers) (bad: 063)|
+MUTATION: M5 removed cover filename put into a served file (llms.txt)
+  merged t479u-vv-seo    exit=1 failing-rows=2  FAIL no served text file (68 scanned, outside checks/ and vendor/) names a removed cover file or a removed record id (llms.txt names covers/102-bad-company-bad-company.jp|
+  old t479u (HEAD)       exit=0 failing-rows=0  
+  old t802u (HEAD)       exit=1 failing-rows=1    - no served text file (68 scanned, outside checks/ and vendor/) names a removed cover file or a removed record id (llms.txt names covers/102-bad-company-bad-company.jpg|
+MUTATION: M6 collection.jsonld collectionSize 111 -> 110
+  merged t479u-vv-seo    exit=1 failing-rows=4  FAIL collection.jsonld collectionSize 111 (got 110)|FAIL build-seo.mjs regenerates collection.jsonld identical to the shipped one|
+  old t479u (HEAD)       exit=1 failing-rows=2  FAIL e. 111 MusicAlbum entries with name, byArtist, datePublished, image, isPartOf #vinyl-vault — 111/111|
+  old t802u (HEAD)       exit=1 failing-rows=2    - collection.jsonld collectionSize 111 (got 110)|  - build-seo.mjs regenerates collection.jsonld identical to the shipped one|
+MUTATION: M7 index.html requests apps/vinyl-vault/records.json before load (preload link)
+  merged t479u-vv-seo    exit=1 failing-rows=3  FAIL f. the real index.html load requests nothing under apps/vinyl-vault/, collection.jsonld, records.json or a cover (load + 2 s) — 62 requests; vault: http://localhos|FAIL g. eager first-paint references (script / link / img / static import) hold no vault module, records.json, cover or collection.jsonld (but the one rel=alternate) — |
+  old t479u (HEAD)       exit=1 failing-rows=3  FAIL f. the real index.html load requests nothing under apps/vinyl-vault/, collection.jsonld, records.json or a cover (load + 2 s) — 61 requests; vault: http://localhos|FAIL g. eager first-paint references (script / link / img / static import) hold no vault module, records.json, cover or collection.jsonld (but the one rel=alternate) — |
+  old t802u (HEAD)       exit=0 failing-rows=0  
+MUTATION SETUP FAILED: M8 build-seo.mjs output drifts (generator changed)
+MUTATION: M9 llms.txt says 114 albums again
+  merged t479u-vv-seo    exit=1 failing-rows=3  FAIL llms.txt says 111 albums|FAIL llms.txt no longer says 114 albums|
+  old t479u (HEAD)       exit=0 failing-rows=0  
+  old t802u (HEAD)       exit=1 failing-rows=2    - llms.txt says 111 albums|  - llms.txt no longer says 114 albums|

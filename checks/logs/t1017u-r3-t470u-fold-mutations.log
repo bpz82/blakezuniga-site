@@ -1,0 +1,35 @@
+# t1017u r3 t470u fold: mutations on a copy of HEAD tree (.scratch/mut470), merged check applied to each, one at a time
+MUTATION: M1 amp renderOrder 1000 (amp routed through setTop(true))  [file layout/title.js]  [catching old file: t470u + t457u(renderOrder != 1000)]
+  exit=1  14 FAIL rows; last line: FAIL t470u-title-amp-occluded
+    FAIL amp (fresh): renderOrder 1000 (want BASE_RO 11, not on-top 1000)
+    FAIL amp (fresh): Folk Blues renderOrder 1001 (not on-top 1001)
+    FAIL amp (fresh): no depth-clearing onBeforeRender
+MUTATION: M2 place() moves the mesh in amp mode  [file layout/title.js]  [catching old file: t457u (mesh untouched)]
+  exit=1  7 FAIL rows; last line: FAIL t470u-title-amp-occluded
+    FAIL amp (fresh): mesh pose untouched (calls: position)
+    FAIL amp (after walk): mesh pose untouched (calls: position)
+    FAIL amp (after show): mesh pose untouched (calls: position)
+MUTATION: M3 zgWordTick no longer maps amp->walk  [file index.html]  [catching old file: t457u (zgWordTick rows)]
+  exit=1  2 FAIL rows; last line: FAIL t470u-title-amp-occluded
+    FAIL zgWordTick body amp page show: word tick mode show (want walk)
+    FAIL t470u-title-amp-occluded
+MUTATION: M4 depthTest off in amp  [file layout/title.js]  [catching old file: t470u (depthTest)]
+  exit=1  3 FAIL rows; last line: FAIL t470u-title-amp-occluded
+    FAIL amp (after walk): depthTest false depthWrite true
+    FAIL amp (after show): depthTest false depthWrite true
+    FAIL t470u-title-amp-occluded
+MUTATION: M5 show-mode fov scale dropped (fk=1)  [file layout/title.js]  [catching old file: t457u (t452u fold show-size rows)]
+  exit=1  3 FAIL rows; last line: FAIL t470u-title-amp-occluded
+    FAIL place() mode show fov 72: on-screen size ratio vs home = 0.4739 (want 1 +-1%; t452u fold)
+    FAIL place() mode show fov 95: on-screen size ratio vs home = 0.3155 (want 1 +-1%; t452u fold)
+    FAIL t470u-title-amp-occluded
+MUTATION: M6 amp renderOrder 1000 only in amp (drop reset)  [file layout/title.js]  [catching old file: t470u (amp after walk renderOrder)]
+  exit=1  3 FAIL rows; last line: FAIL t470u-title-amp-occluded
+    FAIL amp (after walk): renderOrder 1000 (want BASE_RO 11, not on-top 1000)
+    FAIL amp (after show): renderOrder 1000 (want BASE_RO 11, not on-top 1000)
+    FAIL t470u-title-amp-occluded
+MUTATION: M7 zgWordTick amp -> show instead of walk  [file index.html]  [catching old file: t457u (zgWordTick rows)]
+  exit=1  3 FAIL rows; last line: FAIL t470u-title-amp-occluded
+    FAIL zgWordTick body amp page show: word tick mode show (want walk)
+    FAIL zgWordTick body amp page walk: word tick mode show (want walk)
+    FAIL t470u-title-amp-occluded

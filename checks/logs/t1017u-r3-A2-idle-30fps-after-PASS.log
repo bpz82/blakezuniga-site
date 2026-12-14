@@ -1,0 +1,18 @@
+PASS a. idle home view: 60 of 120 steps render (want 60 = 30 fps), longest skipped run 1 (want <= 1)
+PASS b. the guitar flip renders every step while it turns: 40 of 40 steps render (want all 40)
+PASS b. settled again after the flip: 60 of 120 steps render (want 60)
+PASS c. the first step after a drag renders (1 render)
+PASS c. the 2 s after a drag (the 3 s hold has not run out): 100 of 100 steps render (want all 100)
+PASS c. 4+ s after the last drag the view is idle again: 60 of 120 steps render (want 60)
+PASS d. Explore (mode walk): 120 of 120 steps render (want all 120)
+PASS d. back at the Photo view (mode show), idle again: 60 of 120 steps render (want 60)
+PASS e. a pose change while idle shows within 2 steps (1 of 2 steps render)
+PASS f. 120 Hz screen idle: 60 of 240 steps render (want 60 = 30 fps, every 4th step)
+PASS f. 36 Hz screen idle: 30 renders/s over 2 s (want about 30, 28..32)
+PASS f. 48 Hz screen idle: 30 renders/s over 2 s (want about 30, 28..32)
+PASS f. 75 Hz screen idle: 30 renders/s over 2 s (want about 30, 28..32)
+PASS f. 144 Hz screen idle: 30 renders/s over 2 s (want about 30, 28..32)
+PASS f. 165 Hz screen idle: 30 renders/s over 2 s (want about 30, 28..32)
+PASS f. a 20 Hz screen renders every step: 60 of 60 steps render (want all 60)
+PASS no console / page errors
+PASS: t1017u-idle-30fps

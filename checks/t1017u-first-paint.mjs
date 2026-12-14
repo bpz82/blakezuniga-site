@@ -6,6 +6,7 @@
 //   b. nothing unstyled ever shows while a sheet is pending: #hud, #mode, #flip, #zg-explore, #zg-home, #joy and #right (body.touch shows the last two before chrome.css can hide them) are visibility:hidden until all four sheets have applied
 //   c. once the sheets arrive they apply: html gets .zg-css, all four sheets are in document.styleSheets, and the elements are styled (chrome.css makes #zg-explore position:fixed; #hud shows)
 //   e. a stylesheet that fails to load never leaves the page hidden (404 for amp-transit.css: .zg-css still arrives)
+//   f. chrome.css held back 22 s (longer than the 8 s failsafe): when the failsafe has fired (html.zg-css, the other styled elements show) #joy and #right are STILL hidden (they only hide behind chrome.css); once chrome.css arrives html.zg-chrome is set and they follow its rules
 // CHECK_ROOT=<dir> runs against another tree (the fail-before run points at the previous commit: (a) fails, the boot starts after the CSS).
 // Exit 0 = PASS, 1 = FAIL, 3 = ENV.
 import { TREE, serve, launch, PHONE, env } from './t1017u-browser.mjs';
@@ -32,7 +33,7 @@ try {
   const early = bootAt < lastCss ? pending : null;
   ok(early && Object.values(early).every((v) => v === 'hidden'), `b. while the sheets are pending the styled elements are hidden: ${JSON.stringify(pending)}`);
   await page.waitForFunction(() => document.documentElement.classList.contains('zg-css'), null, { timeout: 15000 }).catch(() => { });
-  await page.waitForTimeout(300);
+  await page.waitForFunction(() => getComputedStyle(document.getElementById('zg-explore')).position === 'fixed', null, { timeout: 10000 }).catch(() => { });   // ready signal (was a fixed 300 ms pause): chrome.css has styled the page
   const after = await page.evaluate(() => ({ cls: document.documentElement.classList.contains('zg-css'), sheets: [...document.styleSheets].map((s) => (s.href || '').split('/').pop()), explorePos: getComputedStyle(document.getElementById('zg-explore')).position, hud: getComputedStyle(document.getElementById('hud')).visibility }));
   ok(after.cls && CSS.every((c) => after.sheets.includes(c)), `c. after delivery html.zg-css is set and all four sheets applied (${after.sheets.join(',')})`);
   ok(after.explorePos === 'fixed' && after.hud === 'visible', `c. styled: #zg-explore position ${after.explorePos}, #hud ${after.hud}`);
@@ -47,6 +48,20 @@ try {
   ok(gotCls, 'e. one stylesheet 404s: html.zg-css still arrives (the page never stays hidden)');
   await ctx2.close(); srv2.close();
 
+  // ---- f: chrome.css later than the 8 s failsafe ----
+  const srv3 = await serve(TREE, { delay: { 'chrome.css': 22000 } });
+  const ctx3 = await browser.newContext(PHONE); const page3 = await ctx3.newPage();
+  await page3.goto(srv3.url, { waitUntil: 'commit' });
+  const t3 = Date.now();
+  await page3.waitForFunction(() => document.documentElement.classList.contains('zg-css'), null, { timeout: 20000, polling: 100 }).catch(() => { });
+  const failsafeAt = Date.now() - t3;
+  const mid = await page3.evaluate(() => ({ css: document.documentElement.classList.contains('zg-css'), chrome: document.documentElement.classList.contains('zg-chrome'), sheet: [...document.styleSheets].some((s) => (s.href || '').endsWith('/chrome.css')), joy: getComputedStyle(document.getElementById('joy')).visibility, right: getComputedStyle(document.getElementById('right')).visibility, hud: getComputedStyle(document.getElementById('hud')).visibility }));
+  ok(mid.css && !mid.chrome && !mid.sheet && failsafeAt >= 7000, `f. the 8 s failsafe fired (${failsafeAt} ms) while chrome.css is still pending: ${JSON.stringify(mid)}`);
+  ok(mid.joy === 'hidden' && mid.right === 'hidden', `f. #joy / #right stay hidden after the failsafe until chrome.css applies (joy ${mid.joy}, right ${mid.right})`);
+  await page3.waitForFunction(() => document.documentElement.classList.contains('zg-chrome'), null, { timeout: 30000 }).catch(() => { });
+  const late = await page3.evaluate(() => ({ chrome: document.documentElement.classList.contains('zg-chrome'), sheet: [...document.styleSheets].some((s) => (s.href || '').endsWith('/chrome.css')), joy: getComputedStyle(document.getElementById('joy')).visibility, joyDisp: getComputedStyle(document.getElementById('joy')).display }));
+  ok(late.chrome && late.sheet && late.joy === 'visible', `f. once chrome.css applied the controls follow it (zg-chrome ${late.chrome}, sheet ${late.sheet}, joy visibility ${late.joy}, display ${late.joyDisp})`);
+  await ctx3.close(); srv3.close();
 } finally { await browser.close(); }
 console.log(fails ? `FAIL: ${fails} assertion(s)` : 'PASS: t1017u-first-paint');
 process.exit(fails ? 1 : 0);

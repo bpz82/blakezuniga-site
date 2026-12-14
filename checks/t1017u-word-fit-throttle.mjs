@@ -10,7 +10,7 @@
 //      discontinuities: the base snaps by up to 14 px at some poses; the throttle takes such a snap at most 3 steps = 50 ms later, never differently)
 // CHECK_ROOT=<dir> runs against another tree (the fail-before run points at the previous commit: it has no fit counter, which is a FAIL).
 // Exit 0 = PASS, 1 = FAIL, 3 = ENV.
-import { TREE, BASE_REV, serve, launch, addStepper, startStepping, exportRev } from './t1017u-browser.mjs';
+import { TREE, BASE_REV, serve, launch, addStepper, startStepping, exportRev, stillCamera } from './t1017u-browser.mjs';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
@@ -26,7 +26,7 @@ async function boot(url) {
   await page.waitForFunction(() => document.body.classList.contains('zg-reveal-done') && window.__amp8 && window.__amp8.fadedT, null, { timeout: 280000 }).catch(() => { console.log('ENV the page did not finish booting'); process.exit(3); });
   // the layout's camera module parks the home camera (re-applies its pose every tick) once everything on the home screen is up (the photo panel on); wait for that BEFORE the stepper starts, or the park lands mid-measurement and the camera jumps
   await page.waitForFunction(() => { const tv = window.__photoTV; return !!(tv && tv.state === 'on' && tv.shownIds && tv.shownIds.length > 0); }, null, { timeout: 120000 }).catch(() => { console.log('ENV the home photo panel never came on'); process.exit(3); });
-  await page.waitForTimeout(2500);
+  await stillCamera(page, { frames: 20, ms: 500 });   // ready signal (was a fixed 2.5 s pause): the layout's camera park has landed and the camera holds still
   const step = await startStepping(page);
   await step(600);   // the word's settle ease (1.2 s) and the amp lift ease (1.6 s) are over: only the rest-pose fit is left
   const fit = () => page.evaluate(() => { const f = window.__zgIntroPath && window.__zgIntroPath.fit; return f ? { frames: f.frames, calls: f.calls } : null; });
