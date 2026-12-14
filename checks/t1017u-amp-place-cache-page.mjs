@@ -9,13 +9,21 @@
 //   e. a different screen size / the search code are part of the key (see t1017u-place-cache for the key's unit tests): the 844x390 answer differs from the 390x844 answer
 // CHECK_ROOT=<dir> runs against another tree (the fail-before run points at the previous commit: (b) fails, the second load searches again).
 // Exit 0 = PASS, 1 = FAIL, 3 = ENV.
-import { TREE, serve, launch, bootedPage, PHONE, resized } from './t1017u-browser.mjs';
+import { TREE, serve, launch, bootedPage, PHONE, stillScene } from './t1017u-browser.mjs';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
 const srv = await serve(TREE); const browser = await launch();
 const grab = (page) => page.evaluate(() => { const p = window.__ampPlace || {}, a = window.__amp8 || {}, h = window.__amp9Home || {};
   return { version: p.version, used: p.used, cached: !!p.cached, searchMs: p.searchMs, x: p.position && p.position.x, z: p.position && p.position.z, yaw: p.rotation && p.rotation.y, homeK: p.homeK, ox: p.ox, oz: p.oz, slices: a.placeSlices, busy: Math.round(a.placeBusyMs), hk: h.homeK, view: p.view && (p.view.w + 'x' + p.view.h) }; });
+// t1017u r3 (flaky A: the page's own debounced (250 ms) resize re-place raced the check's manual __ampPlaceApply call: whoever ran first got the miss, the other the hit, so "d. a new size misses" failed on a busy box):
+// READY SIGNAL = the page's own re-place for the new size has finished (__ampPlace.moves went up and its view is the new size); that result IS the miss / hit under test. No manual call before it, no fixed pause.
+const resizeTo = async (page, w, h) => {
+  const before = await page.evaluate(() => (window.__ampPlace || {}).moves || 0);
+  await page.setViewportSize({ width: w, height: h });
+  await page.waitForFunction(([w, h, before]) => { const p = window.__ampPlace || {}; return (p.moves || 0) > before && p.view && p.view.w === w && p.view.h === h; }, [w, h, before], { timeout: 60000, polling: 100 });
+  return grab(page);
+};
 const same = (a, b) => ['x', 'z', 'yaw', 'homeK', 'ox', 'oz'].every((k) => a[k] === b[k]);
 try {
   const one = await bootedPage(browser, PHONE, srv.url, { until: 'done' });
@@ -32,15 +40,16 @@ try {
   ok(same(r1, r2), 'c. second load puts the amp on exactly the same spot, yaw and home pull-back as the first');
 
   // d. screen sizes: the page's own re-place hook (refuses only while walking the amp)
-  await two.page.setViewportSize({ width: 844, height: 390 }); await resized(two.page, 844, 390);
-  await two.page.evaluate(() => window.__ampPlaceApply(true)); const r3 = await grab(two.page);
+  const r3 = await resizeTo(two.page, 844, 390);
   console.log('844x390    :', JSON.stringify(r3));
   ok(r3.cached === false && r3.searchMs > 0 && r3.view === '844x390', `d. a new screen size misses and searches (cached=${r3.cached}, searchMs=${r3.searchMs}, view ${r3.view})`);
   ok(!same(r1, r3), 'e. the landscape answer differs from the portrait answer (the screen size is part of the key)');
-  await two.page.evaluate(() => window.__ampPlaceApply(true)); const r3b = await grab(two.page);
-  ok(r3b.cached === true && same(r3, r3b), 'd. the same new size again: a hit, the same answer');
-  await two.page.setViewportSize({ width: 390, height: 844 }); await resized(two.page, 390, 844);
-  await two.page.evaluate(() => window.__ampPlaceApply(true)); const r4 = await grab(two.page);
+  // The page's own re-place runs 250 ms after the resize, which can be BEFORE the layout has settled (then its answer is for the pre-settle inputs and a later call with the settled inputs is a second, different key: seen under load).
+  // So the repeat checks use the SETTLED answer: guitar, amp and canvas still, then one manual call (a miss is allowed only if the page's own call used pre-settle inputs), then the call under test.
+  const settled = async () => { await stillScene(two.page); await two.page.evaluate(() => window.__ampPlaceApply(true)); return grab(two.page); };
+  const s3 = await settled(); await two.page.evaluate(() => window.__ampPlaceApply(true)); const r3b = await grab(two.page); console.log('844x390 settled:', JSON.stringify(s3), 'again:', JSON.stringify(r3b));
+  ok(r3b.cached === true && same(s3, r3b) && (!s3.cached || same(r3, s3)), 'd. the same new size again: a hit, the same answer');
+  await resizeTo(two.page, 390, 844); const r4 = await settled();
   ok(r4.cached === true && same(r1, r4) && r4.view === '390x844', `d. back to the first size: a hit with the first answer (cached=${r4.cached}, view ${r4.view})`);
   // f. the guitar moved (mid-flip / any Y change with the same x/z footprint): world Y bounds + transformed footprint are in the key, so it must MISS, never reuse the resting answer
   await two.page.evaluate(() => { const G = window.__dbg.G; window.__t1017y0 = G.position.y; G.position.y += 1.5; G.updateMatrixWorld(true); });

@@ -1,0 +1,15 @@
+first load : {"version":"amp9 place v9","used":"v9","cached":false,"searchMs":44009,"x":-113.05606327899487,"z":-25.56748925724,"yaw":0.4578049941895795,"homeK":1.705,"ox":-43.373,"oz":-15.058,"slices":129,"busy":2985,"hk":1.705,"view":"390x844"}
+PASS a. first load: the amp is placed by the v9 search
+PASS a. first load runs the search in slices (129 slices, 2985 ms of search)
+second load: {"version":"amp9 place v9","used":"v9","cached":true,"searchMs":5,"x":-113.05606327899487,"z":-25.56748925724,"yaw":0.4578049941895795,"homeK":1.705,"ox":-43.373,"oz":-15.058,"slices":6,"busy":35,"hk":1.705,"view":"390x844"}
+PASS b. second load hits the cache: cached=true, 6 slices, 35 ms of search vs 2985 ms on the first load (want cached, <= 10 slices, <= 120 ms, <= 10%)
+PASS c. second load puts the amp on exactly the same spot, yaw and home pull-back as the first
+844x390    : {"version":"amp9 place v9","used":"v9","cached":false,"searchMs":2021,"x":-114.4506432730846,"z":14.526685572839767,"yaw":0.5536283846984686,"homeK":2.065,"ox":-45.642,"oz":11.342,"slices":6,"busy":35,"hk":2.065,"view":"844x390"}
+PASS d. a new screen size misses and searches (cached=false, searchMs=2021, view 844x390)
+PASS e. the landscape answer differs from the portrait answer (the screen size is part of the key)
+844x390 settled: {"version":"amp9 place v9","used":"v9","cached":false,"searchMs":1942,"x":-79.39489812162829,"z":-37.72843069330787,"yaw":0.5182280583705576,"homeK":2.095,"ox":-33.302,"oz":-7.032,"slices":6,"busy":35,"hk":2.095,"view":"844x390"} again: {"version":"amp9 place v9","used":"v9","cached":true,"searchMs":2,"x":-79.39489812162829,"z":-37.72843069330787,"yaw":0.5182280583705576,"homeK":2.095,"ox":-33.302,"oz":-7.032,"slices":6,"busy":35,"hk":2.095,"view":"844x390"}
+PASS d. the same new size again: a hit, the same answer
+PASS d. back to the first size: a hit with the first answer (cached=true, view 390x844)
+PASS f. guitar moved up 1.5 (same x/z): a miss that searches (cached=false, searchMs=2518)
+PASS f. guitar back at rest: a hit with the resting answer (cached=true)
+PASS: t1017u-amp-place-cache-page

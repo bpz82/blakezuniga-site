@@ -94,3 +94,11 @@ export async function stepsUntilStill(step, { timeout = 120000 } = {}) {
     await new Promise((r) => setTimeout(r, 100));   // poll interval of the ready loop, not a fixed pause: the loop ends on the camera condition
   }
 }
+// READY SIGNAL: the guitar group, the amp and the canvas size (what the amp placement search reads) have not changed for `frames` real frames and `ms` ms. (The home camera may keep drifting; this does not wait for it.)
+export const stillScene = (page, { frames = 20, ms = 500, timeout = 120000 } = {}) => page.evaluate(([frames, ms, timeout]) => new Promise((res, rej) => {
+  const snap = () => { const d = window.__dbg, a = window.__ampHandle && window.__ampHandle.object3d; d.G.updateMatrixWorld(true); if (a) a.updateMatrixWorld(true);
+    return d.G.matrixWorld.elements.concat(a ? a.matrixWorld.elements : [], [d.renderer.domElement.width, d.renderer.domElement.height]).map((x) => (+x).toFixed(4)).join(','); };
+  let prev = snap(), since = performance.now(), n = 0; const start = since;
+  const tick = () => { const cur = snap(), now = performance.now(); if (cur !== prev) { prev = cur; since = now; n = 0; } else n++;
+    if (n >= frames && now - since >= ms) return res(true); if (now - start > timeout) return rej(new Error('scene never held still')); requestAnimationFrame(tick); };
+  requestAnimationFrame(tick); }), [frames, ms, timeout]);

@@ -1,0 +1,42 @@
+retired (not gating, 1): t452u-title-amp-size
+WARN UNREGISTERED (2, not red; Blake decides which gate): t1017u-browser, t802u-removed-records
+check times (35 checks, slowest first; a rerun's time is the rerun's):
+    392.7 s  PASS  browser  t649u-sign-amp-occluded
+    365.3 s  PASS  browser  t948u-home-tiles
+    187.8 s  PASS  browser  t1017u-guitar-merge-pixels
+    159.3 s  PASS  browser  t1017u-phone-post-pipeline
+    107.1 s  PASS  browser  t1017u-word-fit-throttle
+     81.1 s  PASS  browser  t1017u-amp-place-cache-page  (rerun)
+     35.4 s  PASS  browser  t1017u-first-paint
+     25.7 s  PASS  browser  t1017u-idle-30fps
+     20.1 s  PASS  browser  t857u-load-budget
+      6.9 s  PASS  browser  t479u-vv-seo
+      0.8 s  PASS  node     t641u-amp-walk-tilt
+      0.6 s  PASS  node     t689u-look-sens
+      0.5 s  PASS  node     t640u-module-boundaries
+      0.3 s  PASS  node     t453u-vinyl-bar-hide
+      0.2 s  PASS  node     t473u-app-button-font
+      0.2 s  PASS  node     t470u-panel-steady
+      0.2 s  PASS  node     t470u-title-amp-occluded
+      0.2 s  PASS  node     t458u-vv-discover-cover
+      0.2 s  PASS  node     t475u-vv-fullscreen
+      0.2 s  PASS  node     t457u-sign-centered
+      0.1 s  PASS  node     t623u-slow-layout-panel
+      0.1 s  PASS  node     t547u-slideshow-featured
+      0.1 s  PASS  node     t965u-amp-texture-retry
+      0.1 s  PASS  node     t845u-slow-phone-first-content
+      0.1 s  PASS  node     t495u-bz-seo-ai
+      0.1 s  PASS  node     t926u-zp-tile-flip
+      0.1 s  PASS  node     t970u-intro-seen
+      0.1 s  PASS  node     t1003u-photo-cuts
+      0.1 s  PASS  node     t857u-early-compile-isolation
+      0.1 s  PASS  node     t1017u-frame-gates
+      0.1 s  PASS  node     t1017u-place-cache
+      0.1 s  PASS  node     t1017u-walk-help-starts
+      0.1 s  PASS  node     t1017u-guitar-merge
+      0.1 s  PASS  browser  t1017u-suite-runner
+      0.0 s  PASS  node     t1017u-test-link-return
+5 slowest: t649u-sign-amp-occluded 392.7 s; t948u-home-tiles 365.3 s; t1017u-guitar-merge-pixels 187.8 s; t1017u-phone-post-pipeline 159.3 s; t1017u-word-fit-throttle 107.1 s
+FLAKY t1017u-amp-place-cache-page: failed on its first run (FAIL: FAIL d. a new screen size misses and searches (cached=true, searchMs=2, view 844x390)) and PASSED on the rerun: a check that is sometimes red is a bug in the check or the page, not a pass
+deploy-match: not checked (no --target)
+SUITE GREEN* 35/35 (801.4 s) line=preview-speed-fixes-t1017@c84c953 FLAKY(passed only on rerun): t1017u-amp-place-cache-page (GREEN* = every check passed, but nobody proved the deployed bytes equal this export; pass --target <url> for a plain GREEN)
