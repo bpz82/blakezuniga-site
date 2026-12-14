@@ -212,7 +212,7 @@ function runOne(id, n, ws = '') {
       else result = 'FAIL';
       let first = why;
       if (!first && result !== 'PASS') first = lines.find((l) => /^\s*(FAIL|not ok|ENV)\b/.test(l)) || lines.find((l) => /\bFAIL\b/.test(l) && !/^\s*(PASS|ok)\b/.test(l)) || lines.find((l) => /(^|\s)(TypeError|ReferenceError|SyntaxError|Error:)/.test(l) && !/^\s*(PASS|ok)\b/.test(l)) || last;
-      resolve({ id, kind, exit: code, seconds: +((Date.now() - t0) / 1000).toFixed(1), result, first: first.slice(0, 240), last: last.slice(0, 240) });
+      resolve({ id, kind, tail: lines.slice(-6).map((l) => l.slice(0, 200)), exit: code, seconds: +((Date.now() - t0) / 1000).toFixed(1), result, first: first.slice(0, 240), last: last.slice(0, 240) });
     });
   });
 }
@@ -340,6 +340,7 @@ for (const g of ghosts) console.log(`RED ghost: registered ${g} has no checks/${
 for (const r of all.filter((r) => r.result !== 'PASS').sort((a, b) => a.id.localeCompare(b.id))) {
   const again = r.runs.length > 1 ? ` [run1 ${r.runs[0].result}/${r.runs[0].exit}, rerun ${r.runs[1].result}/${r.runs[1].exit}]` : '';
   console.log(`${r.result} ${r.id} (${r.kind}, exit ${r.exit}, ${r.seconds} s)${again}: ${r.first}`);
+  if (r.tail && /^(Node\.js v|\s*at )/.test(r.first || '')) for (const l of r.tail) console.log('    | ' + l);   // the first-fail line was only a stack trailer: show the last lines of the check's own output
 }
 // every check's own time, slowest first (all checks, not only failures)
 {
