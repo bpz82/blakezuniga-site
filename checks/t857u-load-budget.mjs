@@ -192,7 +192,7 @@ const isRel = (s) => /^\.{1,2}\//.test(s);
     const iSlice = lines.findIndex((l) => /^const sliceMs = /.test(l)), iSkip = lines.findIndex((l) => /^function idleSkipRender\(/.test(l)), iLR = lines.findIndex((l) => /^let lastIdleRender = /.test(l)), iIL = lines.findIndex((l) => /^const IDLE_SLICE_MS/.test(l));
     report(iLast > 0 && iIdle > 0 && iSlice > 0 && iLR > 0 && iIL > 0 && Math.max(iIdle, iSlice, iLR, iIL) < iLast, `a3 the idle helpers (IDLE_SLICE_MS, bootIdle, sliceMs, lastIdleRender) are initialised before the first rAF callback can run (lines ${iIL + 1}/${iIdle + 1}/${iSlice + 1}/${iLR + 1} < requestAnimationFrame(loop) at ${iLast + 1}; idleSkipRender is a hoisted function at ${iSkip + 1})`);
   }
-  report(/\n  if \(idleSkipRender\(now\)\) return;/.test(idx) && /const skipR = idleSkipRender\(now\);/.test(idx) && /if \(!skipR\) introCanvasTail\(now\);/.test(idx), 'a3 the invisible scene render is skipped in both loops (boot loop, main tick) only through idleSkipRender');
+  report(/\n  if \(idleSkipRender\(now\)\) return;/.test(idx) && /const skipR = idleSkipRender\(now\) \|\| idle30Skip\(now, turning\);/.test(idx) && /if \(!skipR\) introCanvasTail\(now\);/.test(idx), 'a3 the invisible scene render is skipped in both loops (boot loop, main tick) only through idleSkipRender (t1017 MEASUREMENT CHANGE, Blake t1017u: the main tick also skips through the ONE idle-home 30 fps gate idle30Skip, proven by t1017u-idle-30fps; no other skip source is allowed)');
   const cs = (idx.match(/sliceMs\(/g) || []).length;
   report(cs >= 3 && !/performance\.now\(\) - t0 < 8\)/.test(idx) && !/performance\.now\(\) - t0 < BB_MS\)/.test(idx), `a3 the per-frame CPU budgets (8 ms) all read through sliceMs (${cs} uses; no raw 8 ms test left)`);
 }

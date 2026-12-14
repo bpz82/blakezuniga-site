@@ -79,14 +79,23 @@ document.head.appendChild(Object.assign(document.createElement('link'), { rel: '
 <link rel="modulepreload" href="./vendor/three/examples/jsm/geometries/TextGeometry.js">
 <link rel="modulepreload" href="./shared/assets.js">
 <link rel="modulepreload" href="./shared/device.js">
+<link rel="modulepreload" href="./shared/frame-gate.js">
+<link rel="modulepreload" href="./shared/mesh-merge.js">
+<link rel="modulepreload" href="./shared/place-cache.js">
 <link rel="preload" href="assets/fonts/zuniga-mission-v3.typeface.json" as="fetch" crossorigin>
-<link rel="stylesheet" href="harness.css">
-<link rel="stylesheet" href="chrome.css">
+<!-- t1017: the 4 stylesheets are preloaded and applied on arrival (they no longer block drawing or the module); styled body elements stay hidden until all 4 applied (8 s failsafe) -->
+<style>html:not(.zg-css) #hud,html:not(.zg-css) #mode,html:not(.zg-css) #flip,html:not(.zg-css) #zg-explore,html:not(.zg-css) #zg-home,html:not(.zg-css) #zg-root{visibility:hidden}</style>
+<script>(function () { var n = 4, d = document.documentElement, done = function () { if (--n === 0) d.classList.add('zg-css'); };
+  document.addEventListener('load', function (e) { var t = e.target; if (t && t.tagName === 'LINK' && t.rel === 'stylesheet' && t.hasAttribute('data-zgcss')) done(); }, true);
+  document.addEventListener('error', function (e) { var t = e.target; if (t && t.tagName === 'LINK' && t.hasAttribute('data-zgcss')) { t.onload = t.onerror = null; done(); } }, true);
+  setTimeout(function () { d.classList.add('zg-css'); }, 8000); })();</script>
+<link rel="preload" as="style" href="harness.css" data-zgcss onload="this.onload=null;this.rel='stylesheet'">
+<link rel="preload" as="style" href="chrome.css" data-zgcss onload="this.onload=null;this.rel='stylesheet'">
 <style>/* site1: canvas appears with the first frame; ZUNIGA / guitar reveal is animated in zuniga3d.js */
   canvas{opacity:0} body.zg-ready canvas,body.zg-composited canvas{opacity:1}   /* amp8d: composited from the first frame, drawn black until ZUNIGA */
   @media (prefers-reduced-motion: reduce){canvas{transition:none}}</style>
-<link rel="stylesheet" href="amp-chrome.css">
-<link rel="stylesheet" href="amp-transit.css"><!-- amp6: Explore Amp pop-up + phone home buttons -->
+<link rel="preload" as="style" href="amp-chrome.css" data-zgcss onload="this.onload=null;this.rel='stylesheet'">
+<link rel="preload" as="style" href="amp-transit.css" data-zgcss onload="this.onload=null;this.rel='stylesheet'"><!-- amp6: Explore Amp pop-up + phone home buttons -->
 <style>/* amp1: hide guitar chrome / ring while exploring the amp */
   body[data-mode="amp"] #zg-explore,
   body[data-mode="amp"] #flip,
@@ -127,13 +136,16 @@ import { RenderPass } from './vendor/three/examples/jsm/postprocessing/RenderPas
 import { UnrealBloomPass } from './vendor/three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from './vendor/three/examples/jsm/postprocessing/ShaderPass.js';
 import { OutputPass } from './vendor/three/examples/jsm/postprocessing/OutputPass.js';
+import { OutputShader } from './vendor/three/examples/jsm/shaders/OutputShader.js';   // t1017: the phone's folded output + grade pass
 import { FXAAShader } from './vendor/three/examples/jsm/shaders/FXAAShader.js';   // head4 (Grok Nov 14 9:46): post AA for thin chrome/tuner edges at distance
-import { mergeVertices } from './vendor/three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergeVertices, mergeGeometries } from './vendor/three/examples/jsm/utils/BufferGeometryUtils.js';
 import { FontLoader } from './vendor/three/examples/jsm/loaders/FontLoader.js';
 import { TextGeometry } from './vendor/three/examples/jsm/geometries/TextGeometry.js';
 import { phoneTierFromTouch, touchInputNow, reducedMotion, LIGHT_SLOT_COARSE, anisoForTier } from './shared/device.js';   // t965u
 import J from './shared/look-sens.js';
 import I from './shared/intro-seen.js';
+import { mergeStaticMeshes } from './shared/mesh-merge.js';   // t1017: the guitar's static meshes -> fewer draw calls (one owner)
+import { createIdleGate, createFitGate } from './shared/frame-gate.js';   // t1017: the 30 fps idle gate + the word-fit throttle (one owner)
 let TX = {}, Q = {};
 
 /* stage5 (Grok Nov 14 9:46, Blake 'this is messy'): floor falls off to black (radial albedo falloff, matte, walk fill lights excluded),
@@ -311,24 +323,12 @@ function setupStage(renderer, scene, camera, focus) {
   });
   const composer = new EffectComposer(renderer, rt);
   composer.addPass(new RenderPass(scene, camera));
-  const bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), mobile ? 0.1 : 0.13, 0.35, 1.0);   // Grok v2: softer bloom, higher threshold (less glare halo)
-  composer.addPass(bloom);
-  composer.addPass(new OutputPass());
+  // t1017: phones have no glow (bloom) and fold the grade into the output pass (Blake approved the look change); desktop is unchanged
+  const bloom = mobile ? null : new UnrealBloomPass(new THREE.Vector2(size.x, size.y), 0.13, 0.35, 1.0);   // Grok v2: softer bloom, higher threshold (less glare halo)
+  if (bloom) { composer.addPass(bloom); composer.addPass(new OutputPass()); }
 
-  const FinalShader = {
-    uniforms: {
-      tDiffuse: { value: null },
-      uTime: { value: 0 },
-      uGrain: { value: 0.16 },   // v4: multiplicative film grain amplitude (~±6% in mid-tones)
-      uVig: { value: 0.35 }
-    },
-    vertexShader: /* glsl */`
-      varying vec2 vUv;
-      void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-    fragmentShader: /* glsl */`
-      uniform sampler2D tDiffuse;
+  const GRADE_GLSL = /* glsl */`
       uniform float uTime, uGrain, uVig;
-      varying vec2 vUv;
       float hash(vec2 p) {
         vec3 p3 = fract(vec3(p.xyx) * 0.1031);
         p3 += dot(p3, p3.yzx + 33.33);
@@ -339,8 +339,7 @@ function setupStage(renderer, scene, camera, focus) {
         vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
       }
-      void main() {
-        vec4 c = texture2D(tDiffuse, vUv);
+      vec4 grade(vec4 c, vec2 vUv) {
         float d = length(vUv - 0.5) * 1.41421356;           // 0 centre, 1 corner
         float vig = mix(1.0, uVig, smoothstep(0.32, 1.02, d));
         float lum = dot(c.rgb, vec3(0.299, 0.587, 0.114));
@@ -354,14 +353,37 @@ function setupStage(renderer, scene, camera, focus) {
         n += 0.35 * (hash(gl_FragCoord.xy) - 0.5);           // a touch of fine tooth (static: never flickers)
         float w = smoothstep(0.0, 0.18, lum) * (1.0 - 0.55 * smoothstep(0.55, 1.0, lum));
         c.rgb = c.rgb * vig * (1.0 + n * uGrain * w * vec3(1.0, 0.96, 1.05));
-        gl_FragColor = vec4(max(c.rgb, 0.0), c.a);
-      }`
+        return vec4(max(c.rgb, 0.0), c.a);
+      }
+  `;
+  const FinalShader = {
+    uniforms: {
+      tDiffuse: { value: null },
+      uTime: { value: 0 },
+      uGrain: { value: 0.16 },   // v4: multiplicative film grain amplitude (~±6% in mid-tones)
+      uVig: { value: 0.35 }
+    },
+    vertexShader: /* glsl */`
+      varying vec2 vUv;
+      void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: /* glsl */`
+      uniform sampler2D tDiffuse;
+      varying vec2 vUv;
+      ${GRADE_GLSL}
+      void main() { gl_FragColor = grade(texture2D(tDiffuse, vUv), vUv); }`
   };
   // stage5: FXAA on the tone-mapped image. MSAA resolves BEFORE tone mapping, so very bright chrome pixels (tuners at distance)
   // dominate their edge samples and stay stair-stepped; FXAA on the display-referred image smooths them. Desktop only (phone cost).
   const fxaa = (!mobile && typeof FXAAShader !== 'undefined') ? new ShaderPass(FXAAShader) : null;
   if (fxaa) composer.addPass(fxaa);
-  const finalPass = new ShaderPass(FinalShader);
+  const foldedOutputPass = () => {
+    const pass = new OutputPass();
+    pass.uniforms.uTime = { value: 0 }; pass.uniforms.uGrain = { value: FinalShader.uniforms.uGrain.value }; pass.uniforms.uVig = { value: FinalShader.uniforms.uVig.value };
+    pass.material.fragmentShader = OutputShader.fragmentShader.replace('void main()', 'void outputMain()') + GRADE_GLSL + 'void main() { outputMain(); gl_FragColor = grade(gl_FragColor, vUv); }';
+    pass.material.uniforms = pass.uniforms;
+    return pass;
+  };
+  const finalPass = mobile ? foldedOutputPass() : new ShaderPass(FinalShader);
   composer.addPass(finalPass);
 
   const clock = new THREE.Clock();
@@ -378,7 +400,7 @@ function setupStage(renderer, scene, camera, focus) {
     if (!deferRT) { composer.setPixelRatio(pr);
     composer.setSize(w, h); }
     const bw = w * pr, bh = h * pr;
-    if (!deferRT) bloom.setSize(mobile ? bw * 0.5 : bw, mobile ? bh * 0.5 : bh); // internal is /2 again
+    if (bloom && !deferRT) bloom.setSize(bw, bh);   // t1017: phones have no bloom (it was bw/2 there)
     if (fxaa) fxaa.material.uniforms.resolution.value.set(1 / Math.max(1, bw), 1 / Math.max(1, bh));
     if (camera.isPerspectiveCamera) {
       camera.aspect = w / h;
@@ -2176,6 +2198,9 @@ const zgW = {
     const _gBox = new THREE.Box3();
     const _fitDest = new THREE.Vector3();
     const _fitDest2 = new THREE.Vector3();
+    // t1017: fit throttle; eps 0.3 world units (~2 px) on camera / word position, 6e-3 rad on rotations / yaw (the idle spin moves 1e-3 per frame), 0 on the screen size
+    const _fitKey = new Array(21).fill(0), _fitKeep = new THREE.Vector3(); let _fitSc = 1; const _fitStat = { frames: 0, calls: 0 };
+    const _fitGate = createFitGate([6e-3, 6e-3, 6e-3, 6e-3, 6e-3, 6e-3, 6e-3, 6e-3, 6e-3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 1e-3, 6e-3, 0, 0, 1e-3, 1e-3], 4);
     function projectNameBox(camera, px, py, pz, scale, yaw, out) {
       const lb = ensureNameBox();
       const padY = (L * 0.012) / Math.max(scale, 1e-4);
@@ -2634,22 +2659,32 @@ const zgW = {
         const lockOn = phase !== 'done' && phase !== 'wait' && phase !== 'pending';
         if (lockOn && (!lockRatio || lockW !== window.innerWidth || lockH !== window.innerHeight)) computeFitLock(camera);
         if (lockOn && lockRatio) {
+          _fitGate.reset();
           placeSc = fitGroupToFrustum(camera, pos, sc * lockRatio * introScale, yaw, _fitDest, true);
         } else if (phase === 'done' && lockRatio && doneK < 1 && lockW === window.innerWidth && lockH === window.innerHeight) {
           // call 7 (SM6): ease from the locked-scale pose used during 'down' to the free rest pose (no world-position / scale jump on the first done frame)
+          _fitGate.reset();
           const sL = fitGroupToFrustum(camera, pos, sc * lockRatio, yaw, _fitDest2, true);
           const sF = fitGroupToFrustum(camera, pos, placeSc, yaw, _fitDest, false, true);
           const w = smooth01(doneK);
           _fitDest.lerpVectors(_fitDest2, _fitDest, w);
           placeSc = sL + (sF - sL) * w;
         } else {
-          placeSc = fitGroupToFrustum(camera, pos, placeSc, yaw, _fitDest, false, true);
+          // t1017: refit only when the key moved more than eps, or every 4th frame (also picks up the amp / guitar rects the key lacks)
+          const ce = camera.matrixWorld.elements, W0 = window.innerWidth, H0 = window.innerHeight;
+          const fk = _fitKey; fk[0] = ce[0]; fk[1] = ce[1]; fk[2] = ce[2]; fk[3] = ce[4]; fk[4] = ce[5]; fk[5] = ce[6]; fk[6] = ce[8]; fk[7] = ce[9]; fk[8] = ce[10];
+          fk[9] = ce[12]; fk[10] = ce[13]; fk[11] = ce[14]; fk[12] = pos.x; fk[13] = pos.y; fk[14] = pos.z; fk[15] = placeSc; fk[16] = yaw; fk[17] = W0; fk[18] = H0; fk[19] = ampK; fk[20] = camera.fov;
+          _fitStat.frames++;
+          if (_fitGate.due(fk)) { _fitStat.calls++; _fitSc = fitGroupToFrustum(camera, pos, placeSc, yaw, _fitDest, false, true); _fitKeep.copy(_fitDest); }
+          else _fitDest.copy(_fitKeep);
+          placeSc = _fitSc;
         }
-      }
+      } else _fitGate.reset();
       mesh.position.set(_fitDest.x, _fitDest.y + f * L * 0.012, _fitDest.z);
       mesh.rotation.set(0, yaw, zRot);
       mesh.scale.setScalar(placeSc);
       if (!zgW.path) zgW.path = window.__zgIntroPath = { start: null, end: null };
+      zgW.path.fit = _fitStat;
       const rec = { x: _fitDest.x, y: _fitDest.y, z: _fitDest.z };
       if (phase === 'in' || phase === 'hold' || phase === 'wait') zgW.path.start = rec;
       if (phase === 'down' || phase === 'done') zgW.path.end = rec;
@@ -2794,6 +2829,16 @@ function idleSkipRender(now) {   // true: skip this frame's render + tail (invis
   if (bootIdle() && lastIdleRender > 0 && now - lastIdleRender < IDLE_RENDER_MS) return true;
   lastIdleRender = now; return false;
 }
+/* t1017: the IDLE home view (Photo view, reveal done, amp boot over, nothing moving, 3 s since the last drag, or the layout's parked camera; never in the layout editor) renders at 30 fps (shared/frame-gate.js); everything else every frame */
+const IDLE30 = createIdleGate();
+function idle30Skip(now, turning) {
+  try {   // own failure domain: any surprise = render this frame
+    const idle = mode === 'show' && !free && !turning && !document.hidden && flipV === flipTarget && HOME7.done && (showT >= 3 || showT < -1e8) && document.body.dataset.edit !== '1' && Math.abs(showYaw - sYaw) < 6e-3 && Math.abs(showPitch - sPitch) < 6e-3
+      && document.body.classList.contains('zg-reveal-done') && document.body.classList.contains('zg-amp-settled');
+    const cv = renderer.domElement;
+    return IDLE30.skip(now, idle, cv.width + 'x' + cv.height + '@' + renderer.getPixelRatio());
+  } catch (_) { return false; }
+}
 requestAnimationFrame(loop);
 // intro-polish: build and warm the guitar BEFORE the word fade (under the black veil / loading overlay),
 // so the visible reveal is not fighting shader compiles or texture uploads. The word stays in phase 'wait'
@@ -2872,6 +2917,8 @@ const BACKG = [], BACKW = [];
 BODY.group.traverse(o => { if (solid(o) && !(o.userData && o.userData.backWalk)) { const bb = gLocalBox(o); if (bb.min.y < -1.6 && bb.max.y - bb.min.y < .3) BACKG.push(o); } });
 NECK.group.traverse(o => { if (solid(o) && gLocalBox(o).min.y < -0.2) BACKG.push(o); });
 if (TUN) TUN.group.traverse(o => { if (solid(o)) BACKW.push(o); });
+// t1017: merge the guitar's static meshes (shared/mesh-merge.js; originals stay, hidden, so BACKG / BACKW rays still hit them). ?nomerge = the old draw
+if (!QS.has("nomerge")) { try { const r = mergeStaticMeshes(THREE, mergeGeometries, { root: G, keep: new Set(GT.colliders) }); BOOT.merge = { before: r.before, after: r.after, merged: r.merged.length, hidden: r.hidden.length, setMerged: r.setMerged, groups: r.groups }; scene.updateMatrixWorld(true); } catch (e) { console.warn('[zg] mesh merge skipped:', e); } }
 let SIDE = 0, CUR_G = GT.colliders;                                 // 0 = top up (front colliders), 1 = back up
 function groundAt(x, z, feet) {
   ray.set(tA.set(x, feet + (SIDE ? 3.7 : STEP + 0.4), z), DOWN); ray.far = 80;   // v5: on the back nothing overhangs — look from higher so the body back above the neck is found (ledge, not a tunnel)
@@ -3291,7 +3338,7 @@ function tick(now) {   // amp10 (Blake t196u) 10e: driven by loop() below (rAF i
   if (zgWordTick && zgWordFail < 3) { try { zgWordTick(dt, camera, mode); } catch (e) { if (++zgWordFail === 3) console.warn('[zg] ZUNIGA word stopped:', e); } }
   try { amp6PopTick(); } catch (e) { if (!POP.warned) { POP.warned = true; console.warn('[amp] explore pop disabled:', e); } }
   if (window.__ampTick && window.__ampFail < 3) { try { window.__ampTick(dt, camera); } catch (e) { window.__ampFail = (window.__ampFail||0)+1; if (window.__ampFail === 3) console.warn('[amp] tick stopped:', e); } }
-  const skipR = idleSkipRender(now);   // t857u
+  const skipR = idleSkipRender(now) || idle30Skip(now, turning);   // t857u; t1017: the idle home view at 30 fps
   if (!skipR) STAGE.render();
   dbg.ready = true;
   if (!skipR) introCanvasTail(now);   // amp10 (Blake t196u) 10e: shared with the boot loop
@@ -3536,6 +3583,7 @@ if (document.body.classList.contains('zg-reveal-done')) whGo(); whMode();
 <script type="module" src="layout/index.js"></script>
 <script type="module">
 import { coarseNow, reducedMotion } from './shared/device.js';   // t965u
+import { digest as placeDigest, createPlaceCache } from './shared/place-cache.js';   // t1017: remembers a finished amp placement search (one owner)
 /* Lazy-load the amp after the guitar's first frame. A failure leaves the guitar running. */
 window.__ampFail = 0;
 /* amp11 (Blake t206u) 11a: the widget squares are ONE straight row at the bottom-left (harness.js layout()), not a ring.
@@ -3942,6 +3990,9 @@ function amp9LocalBoxFromObject(THREE, o) {   // the mounted amp's real box in i
 }
 let AMP9_LB = null;   // amp9 (Blake t188u): the mounted amp's real local box (world units), set once after the build
 function amp9Place(THREE, box, qs, why) { return amp8Drain(amp9PlaceGen(THREE, box, qs, why)); }
+/* t1017: the search is ~0.2 s of CPU per load / resize; its answer depends only on the numbers in `ck` below (screen, guitar, amp box, title box, floor, rules, search code): a hit skips the `search:` block (shared/place-cache.js) */
+const AMP9_PCACHE = createPlaceCache({ storage: (() => { try { return window.localStorage; } catch (_) { return null; } })(), name: 'zg-amp-place-v1', max: 8 });
+const AMP9_CODE = (() => { try { return placeDigest([amp9PlaceGen, amp9Poses, amp9Corners, amp9Rect, amp9Orbit, amp9GuitarCorners, amp9Gap, amp9LocalBoxFromWalk].map((f) => f.toString())); } catch (_) { return null; } })();
 function* amp9PlaceGen(THREE, box, qs, why) {
   if (qs.get('amp9Place') === '0' || (qs.get('ampPlace') || '').split(',').length === 3) return yield* amp7PlaceAutoGen(THREE, box, qs, why);
   const t0 = performance.now(), dbg = window.__dbg, G = dbg.G, GT = dbg.GT, scene = dbg.scene, V = THREE.Vector3, S = 3;
@@ -4002,10 +4053,14 @@ function* amp9PlaceGen(THREE, box, qs, why) {
     return { rect: r.slice(), acx: (r[0] + r[2]) / 2, gcx: gcx / Math.max(1, gn), gi, giFeet, tov, title: t,
       depth: Math.hypot(x - p1.x, z - p1.z) - Math.hypot(bc.x - p1.x, bc.z - p1.z) };
   };
-  yield;
+  const ck = (why === 'dbg' || qs.get('nocache') !== null || !AMP9_CODE) ? null : placeDigest({ code: AMP9_CODE, W, H, touch, floorY, gb, fp: pts, lb, tw, th, td, rule: { ...AMP9_RULE, refined: 0, refined2: 0, refined3: 0, refined4: 0 }, src: AMP9_LB ? 'model' : 'walk' });
+  const hit = ck ? AMP9_PCACHE.get(ck) : undefined;
+  const cands = hit ? new Array(hit.nc) : []; let n = hit ? hit.n : 0, best = null, fb = null;
+  if (!hit) yield;
+  search: {   // skipped on a cache hit
+  if (hit) { best = hit.feasible ? hit.pick : null; fb = hit.feasible ? null : hit.pick; break search; }
   // 1) candidates on the floor round the guitar, within the gap limit; start-pose rules + cost
   const ext = AMP9_RULE.gapMaxL * L + Math.hypot(lb.x1 - lb.x0, lb.z1 - lb.z0) / 2, step = L / 30, CLEAR = L * 0.04;
-  const cands = []; let n = 0;
   const q =[[0, 0], [0, 0], [0, 0], [0, 0]];
   // amp10 (Blake t196u) 10k: the per-spot candidate test as a function (the grid below and the fine position refinement share it)
   const mkCand = (x, z) => {
@@ -4027,7 +4082,7 @@ function* amp9PlaceGen(THREE, box, qs, why) {
   }
   cands.sort((a, b) => a.cost - b.cost);
   // 2) best few: smallest pull-back k that passes the whole orbit (amp re-aimed at that k's start camera)
-  let best = null, fb = null, ySlice = 0;
+  let ySlice = 0;
   // amp9 (Blake t188u) 9g2: one (candidate, centre shift F, pull-back k) trial, shared by the coarse grid and the
   // refinement below. Returns 'ok' | 'small' (guitar below the hero size: larger k only shrinks it more) | 'skip' | 'no'
   const near = new Map();   // 9g2: per candidate, its closest miss { bad, F, k } (refinement seeds)
@@ -4124,7 +4179,9 @@ function* amp9PlaceGen(THREE, box, qs, why) {
     }
     AMP9_RULE.refined4 = (AMP9_RULE.refined4 || 0) + 1;   // test/debug count
   }
+  }
   const pick = best || fb;
+  if (ck && !hit && pick) AMP9_PCACHE.put(ck, { pick: { x: pick.x, z: pick.z, yaw: pick.yaw, dy: pick.dy, k: pick.k, F: pick.F, gap: pick.gap, cost: pick.cost, o: pick.o }, feasible: !!best, n, nc: cands.length });
   if (!pick) {   // nothing within the gap limit (very unusual viewport): the amp8 search
     console.warn('[amp] place v9: no candidate near the guitar for ' + W + 'x' + H + '; using place v4');
     return yield* amp7PlaceAutoGen(THREE, box, qs, why);
@@ -4137,7 +4194,7 @@ function* amp9PlaceGen(THREE, box, qs, why) {
   window.__ampPlace = { ...r, version: 'amp9 place v9', used: 'v9', view, feasible: !!best, cost: r3(pick.cost), homeK: pick.k, ox: r3(ox), oz: r3(oz),
     screenCx: r3(st.acx / W), guitarCx: r3(st.gcx / W), left: st.acx < st.gcx, right: st.acx > st.gcx, behindGuitar: st.depth > 0, floorHits: 0, guitarHits: st.gi, guitarHitsFeet: st.giFeet,
     depthVsGuitar: r3(st.depth), facingErrDeg: +(Math.abs(pick.dy || 0) * 180 / Math.PI).toFixed(2), sizeFrac: r3((st.rect[3] - st.rect[1]) / H),
-    box: st.rect.map(Math.round), floorY, L: r3(L), gap: r3(pick.gap), endZ, candidates: n, nearCandidates: cands.length,
+    box: st.rect.map(Math.round), floorY, L: r3(L), gap: r3(pick.gap), endZ, candidates: n, nearCandidates: cands.length, cached: !!hit,
     searchMs: Math.round(performance.now() - t0), autoMs: Math.round(performance.now() - t0), moves };
   window.__amp9Home = { ampGuitarGap: r3(pick.gap), L: r3(L), orbitR: r3(L * 0.95 * Math.max(1, 1.1 / (W / H)) * pick.k), homeK: pick.k, centre: [r3(c0[0]), r3(c0[1])],
     worst: { areaFrac: r3(pick.o.areaFrac), cutFrac: r3(pick.o.cutFrac), camDistOverAmpSize: r3(pick.o.camDistOverAmpSize) }, startCut: r3(pick.o.startCut), guitarCut: r3(pick.o.guitarCut),
@@ -4625,7 +4682,7 @@ async function bootAmp() {   // amp8 (Blake t174u): staged boot, see the amp8 bl
     }
     return h;
   } catch (e) { console.warn('[amp] load failed, guitar continues:', e); }
-  finally { amp9RecStop(); }   // amp9 (Blake t188u) 9g
+  finally { amp9RecStop(); document.body.classList.add('zg-amp-settled'); }   // amp9 (Blake t188u) 9g; t1017: amp boot over
 }
 // amp8: boot right away (each step gates itself); amp7AfterIntro() above is no longer called (kept for reference)
 bootAmp();

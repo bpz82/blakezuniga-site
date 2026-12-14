@@ -8,11 +8,13 @@
  */
 
 // Test host -> preview origin per app. The only place the preview origins are typed.
+const PREVIEWS = Object.freeze({
+  zp: 'https://zp-morning-t970u.bz-zp-test.pages.dev',
+  vv: 'https://vv-morning-t971u.vinyl-vault-preview.pages.dev',
+});
 const TEST_PREVIEW = Object.freeze({
-  'morning-t969u.bz-zp-test.pages.dev': Object.freeze({
-    zp: 'https://zp-morning-t970u.bz-zp-test.pages.dev',
-    vv: 'https://vv-morning-t971u.vinyl-vault-preview.pages.dev',
-  }),
+  'morning-t969u.bz-zp-test.pages.dev': PREVIEWS,
+  'speed-fixes-t1017.bz-zp-test.pages.dev': PREVIEWS,   // t1017u speed-round test link: its ZP / VV tiles open the same previews, whose back arrow returns here
 });
 
 const VV_URL = 'https://vault.blakezuniga.com/';   // the production Vinyl Vault (typed once)

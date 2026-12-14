@@ -6,7 +6,7 @@
 // then fades after AUTO_MS or on the first walk / look / jump input, so it never sits on the Explore title.
 // Dismiss: x button, or Escape while the mouse is free (Esc while the mouse is captured only frees it). A small "?" (next to Home) reopens it.
 
-import { coarseNow } from './shared/device.js';   // t965u: the live coarse-pointer rule (F4)
+import { coarseNow, onCoarseChange } from './shared/device.js';   // t965u: the live coarse-pointer rule (F4)
 
 const OLD_KEY = 'zg-walk-help-dismissed'; // retired: only removed, never read or written
 const AUTO_MS = 6000; // auto-fade delay
@@ -41,9 +41,7 @@ function init() {
     }
   }
   fillRows();
-  if (mq) {
-    try { mq.addEventListener('change', fillRows); } catch (_) { try { mq.addListener(fillRows); } catch (__) { /* ignore */ } }
-  }
+  onCoarseChange(fillRows);   // t1017: the coarse query lives in shared/device.js; `mq` here was never defined, which threw and disabled the whole card
   const close = document.createElement('button');
   close.type = 'button';
   close.className = 'zg-wh-close';

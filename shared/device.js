@@ -88,3 +88,14 @@ export function anisoForTier(renderer, phone) {
 export function phoneTierFromTouch(touch) {
   return touch || (() => { try { return Math.min(screen.width, screen.height) < 600; } catch (_) { return false; } })();
 }
+
+// t1017 (speed round, Blake): walk-help.js listened to an undefined `mq` (a leftover of the t965u refactor), so the walking-controls card never started.
+// The coarse MediaQueryList is owned here (COARSE_MQ above); this is the one way to follow it. Calls fn() when the primary pointer's coarse state changes.
+// Returns true when a listener was attached, false when there is nothing to follow (no matchMedia / a throwing query). Never throws.
+export function onCoarseChange(fn) {
+  try {
+    if (!COARSE_MQ) return false;
+    try { COARSE_MQ.addEventListener('change', fn); } catch (_) { COARSE_MQ.addListener(fn); }
+    return true;
+  } catch (_) { return false; }
+}
