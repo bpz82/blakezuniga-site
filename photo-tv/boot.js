@@ -48,7 +48,6 @@ const S = window.__photoTV = { state: 'waiting', bootT: Math.round(performance.n
         // ampMissing is informational only (placement); a missing or failed amp must not block the panel.
         const ampMissing = !(window.__amp8 && (window.__amp8.fadedT || window.__amp8.modelShownT));
         await m.mountPhotoTV({ manifestUrl: new URL('./photos.json', import.meta.url).href, base: new URL('./', import.meta.url).href, ampMissing });
-        if (S.mode !== 'panel') import('./speed-layout.js').then((L) => L.startSpeedLayout()).catch((e) => console.warn('[photo-tv] speed layout', e));   // Blake 7:59 speed layout (TV mode only; Blake 9:50 panel mode keeps the live guitar / amp / orbit)
       } catch (e) { fail(e); }
     };
     setTimeout(poll, 250);

@@ -36,16 +36,15 @@ let baseTree = process.env.T689U_BASE_TREE || (process.argv.indexOf('--base') > 
 if (!baseTree) {
   baseTree = path.join(tmpRoot, 'base'); fs.mkdirSync(baseTree);
   try {
-    const tar = execFileSync('git', ['-C', root, 'archive', BASE_REF, 'index.html', 'amp13/amp-walk.js', 'amp10/amp-walk.js', 'shared'], { maxBuffer: 1 << 28 });
+    const tar = execFileSync('git', ['-C', root, 'archive', BASE_REF, 'index.html', 'amp13/amp-walk.js', 'shared'], { maxBuffer: 1 << 28 });
     fs.writeFileSync(path.join(tmpRoot, 'base.tar'), tar);
     execFileSync('tar', ['-xf', path.join(tmpRoot, 'base.tar'), '-C', baseTree]);
   } catch (e) { console.log('ENV cannot git-archive ' + BASE_REF + ': ' + String(e.message).split('\n')[0]); process.exit(2); }
 }
 // (c) temp copy of the tree with the shared number doubled
 const dblTree = path.join(tmpRoot, 'dbl');
-fs.mkdirSync(path.join(dblTree, 'amp13'), { recursive: true }); fs.mkdirSync(path.join(dblTree, 'amp10')); fs.mkdirSync(path.join(dblTree, 'shared'));
+fs.mkdirSync(path.join(dblTree, 'amp13'), { recursive: true }); fs.mkdirSync(path.join(dblTree, 'shared'));
 fs.copyFileSync(path.join(root, 'amp13/amp-walk.js'), path.join(dblTree, 'amp13/amp-walk.js'));
-fs.copyFileSync(path.join(root, 'amp10/amp-walk.js'), path.join(dblTree, 'amp10/amp-walk.js'));
 fs.copyFileSync(path.join(root, 'index.html'), path.join(dblTree, 'index.html'));
 for (const f of fs.readdirSync(path.join(root, 'shared'))) if (f.endsWith('.js')) fs.copyFileSync(path.join(root, 'shared', f), path.join(dblTree, 'shared', f));
 const lsPath = path.join(dblTree, 'shared/look-sens.js');
@@ -101,7 +100,7 @@ async function ampLook(tree, type, dxTotal, dyTotal, walkerRel = 'amp13/amp-walk
 }
 
 const NPX = 100, NPY = 40;
-const WALKERS = ['amp13/amp-walk.js', 'amp10/amp-walk.js'];   // amp10 is the legacy /amp10/ page (still reachable, pending delete): same createAmpWalk API, driven the same way
+const WALKERS = ['amp13/amp-walk.js'];   // t1006: the legacy amp10/ page and its walker were deleted (Blake "Yes delete", Dec 13 2026); amp13 is the only amp walker left
 const ampRes = {};
 for (const wk of WALKERS) for (const type of ['touch', 'mouse']) {
   const base = await ampLook(baseTree, type, NPX, NPY, wk);

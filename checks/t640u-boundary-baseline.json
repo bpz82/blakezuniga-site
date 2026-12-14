@@ -6,8 +6,7 @@
       "photo-tv/photo-tv.js": 1
     },
     "model-scan": {
-      "amp13/index.html": 2,
-      "zuniga3d.js": 5
+      "amp13/index.html": 2
     },
     "models-list": {
       "models/guitar.skin.js": 1,
@@ -20,17 +19,6 @@
       "amp13/amp-walk.js": 1,
       "index.html": 2
     },
-    "retired-names": {
-      "amp10/": 1,
-      "amp13/assets/fonts/zuniga-mission-v3.typeface.json": 1,
-      "index.html": 8,
-      "photo-tv/photo-tv.js": 2,
-      "photo-tv/speed-layout.js": 1,
-      "photos.js": 1,
-      "photos/photos.json": 1,
-      "widgets.js": 1,
-      "zuniga3d.js": 1
-    },
     "setup-stage": {
       "index.html": 1
     },
@@ -39,7 +27,7 @@
     },
     "touch-detect": {
       "amp-chrome.js": 2,
-      "index.html": 3
+      "index.html": 1
     },
     "window-globals": {
       "amp-chrome.js": 1,
@@ -48,19 +36,16 @@
       "amp13/amp.js": 2,
       "amp13/index.html": 5,
       "harness.js": 4,
-      "index.html": 95,
+      "index.html": 81,
       "layout/camera.js": 5,
       "layout/doc.js": 6,
       "layout/index.js": 7,
       "layout/pose.js": 1,
       "photo-tv/boot.js": 3,
       "photo-tv/film-browser.js": 1,
-      "photo-tv/photo-tv.js": 9,
-      "photo-tv/speed-layout.js": 5,
-      "photos.js": 1,
+      "photo-tv/photo-tv.js": 7,
       "vendor/three/build/three.module.min.js": 1,
-      "walk-help.js": 3,
-      "zuniga3d.js": 8
+      "walk-help.js": 3
     }
   }
 }
