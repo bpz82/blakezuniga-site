@@ -1,16 +1,13 @@
 {
  "version": 1,
- "count": 161,
+ "count": 123,
  "featured": [
   "2g0a5608",
   "2g0a5636",
-  "2g0a5683",
   "acoustic-cb",
   "back",
   "bz-uglee",
   "coleclear",
-  "cole-martin",
-  "cole-ryu",
   "blake-8376b-16",
   "f87a8451",
   "f87a7985",
@@ -27,7 +24,6 @@
   "sagg-ris-1",
   "trio-bros-1",
   "blake-img-6882",
-  "thomas-57c133",
   "ir2a9046",
   "maine-local-living-bros-5",
   "vert-red-and-white-guits"
@@ -50,15 +46,6 @@
    "tv": "photo-tv/photos/tv/2g0a5636.webp",
    "full": "photo-tv/photos/full/2g0a5636.webp",
    "alt": "Three guitarists in plaid shirts playing on a stage with colored lights, Blake Zuniga"
-  },
-  {
-   "id": "2g0a5683",
-   "src": "thecurltapes.com",
-   "w": 788,
-   "h": 1400,
-   "tv": "photo-tv/photos/tv/2g0a5683.webp",
-   "full": "photo-tv/photos/full/2g0a5683.webp",
-   "alt": "A guitarist in a plaid shirt standing on a stage, Blake Z folk, Blake music"
   },
   {
    "id": "blake-8376b-00",
@@ -385,15 +372,6 @@
    "alt": "Person standing in a dim backstage corner, Blake Z music"
   },
   {
-   "id": "bz6114005555-r1-e020",
-   "src": "thecurltapes.com",
-   "w": 957,
-   "h": 1400,
-   "tv": "photo-tv/photos/tv/bz6114005555-r1-e020.webp",
-   "full": "photo-tv/photos/full/bz6114005555-r1-e020.webp",
-   "alt": "Guitarist and speaker on a stand, black and white, Blake Zuniga"
-  },
-  {
    "id": "bz6114005555-r1-e023",
    "src": "thecurltapes.com",
    "w": 1400,
@@ -520,24 +498,6 @@
    "alt": "Two guitar amps side by side, close-up, Blake Z music"
   },
   {
-   "id": "cole-acoustic",
-   "src": "thecurltapes.com",
-   "w": 957,
-   "h": 1400,
-   "tv": "photo-tv/photos/tv/cole-acoustic.webp",
-   "full": "photo-tv/photos/full/cole-acoustic.webp",
-   "alt": "Acoustic guitar standing in hay, Blake Z guitar photo, Blake Zuniga"
-  },
-  {
-   "id": "cole-acoustic-2",
-   "src": "thecurltapes.com",
-   "w": 1400,
-   "h": 957,
-   "tv": "photo-tv/photos/tv/cole-acoustic-2.webp",
-   "full": "photo-tv/photos/full/cole-acoustic-2.webp",
-   "alt": "Sunburst acoustic guitar lying on hay, Blake Zuniga photo, Blake music"
-  },
-  {
    "id": "cole-and-thomas-yarmouth-gig",
    "src": "thecurltapes.com",
    "w": 1400,
@@ -556,15 +516,6 @@
    "alt": "Person with their back to the camera at a birthday gig with a balloon in the air, Blake Z music"
   },
   {
-   "id": "cole-at-bear-bellys-3",
-   "src": "thecurltapes.com",
-   "w": 1400,
-   "h": 957,
-   "tv": "photo-tv/photos/tv/cole-at-bear-bellys-3.webp",
-   "full": "photo-tv/photos/full/cole-at-bear-bellys-3.webp",
-   "alt": "Folk show under a white tent on a stage at Bear Belly's, Blake Z music, Blake Zuniga"
-  },
-  {
    "id": "blake-8376b-16",
    "src": "blake",
    "w": 1600,
@@ -572,15 +523,6 @@
    "tv": "photo-tv/photos/tv/blake-8376b-16.webp",
    "full": "photos/full/8376b-16.webp",
    "alt": "Guitarist playing in a dim black and white shot, Blake Zuniga"
-  },
-  {
-   "id": "cole-calluses",
-   "src": "thecurltapes.com",
-   "w": 1400,
-   "h": 957,
-   "tv": "photo-tv/photos/tv/cole-calluses.webp",
-   "full": "photo-tv/photos/full/cole-calluses.webp",
-   "alt": "Cole in a black and white portrait, hand raised near his face, Blake Z music"
   },
   {
    "id": "cole-edwina",
@@ -610,15 +552,6 @@
    "alt": "Back of an acoustic guitar on hay, top view, Blake Z music photo"
   },
   {
-   "id": "cole-guit-10",
-   "src": "thecurltapes.com",
-   "w": 750,
-   "h": 513,
-   "tv": "photo-tv/photos/tv/cole-guit-10.webp",
-   "full": "photo-tv/photos/full/cole-guit-10.webp",
-   "alt": "Guitar lying in a barn with chickens in hay, Blake Zuniga photo"
-  },
-  {
    "id": "blake-8376b-17",
    "src": "blake",
    "w": 1600,
@@ -626,60 +559,6 @@
    "tv": "photo-tv/photos/tv/blake-8376b-17.webp",
    "full": "photos/full/8376b-17.webp",
    "alt": "Guitarist seen close up in a dark barn, black and white, Blake Z music"
-  },
-  {
-   "id": "cole-guit-3",
-   "src": "thecurltapes.com",
-   "w": 750,
-   "h": 513,
-   "tv": "photo-tv/photos/tv/cole-guit-3.webp",
-   "full": "photo-tv/photos/full/cole-guit-3.webp",
-   "alt": "Guitar neck lying across hay, close-up, Blake Zuniga, Blake Z guitar"
-  },
-  {
-   "id": "cole-guit-4",
-   "src": "thecurltapes.com",
-   "w": 750,
-   "h": 1097,
-   "tv": "photo-tv/photos/tv/cole-guit-4.webp",
-   "full": "photo-tv/photos/full/cole-guit-4.webp",
-   "alt": "Resonator guitar standing upright in hay, Blake Z music photo"
-  },
-  {
-   "id": "cole-guit-5",
-   "src": "thecurltapes.com",
-   "w": 750,
-   "h": 513,
-   "tv": "photo-tv/photos/tv/cole-guit-5.webp",
-   "full": "photo-tv/photos/full/cole-guit-5.webp",
-   "alt": "Guitar headstock and tuners on hay, Blake Z guitar, Blake Zuniga"
-  },
-  {
-   "id": "cole-guit-6",
-   "src": "thecurltapes.com",
-   "w": 750,
-   "h": 513,
-   "tv": "photo-tv/photos/tv/cole-guit-6.webp",
-   "full": "photo-tv/photos/full/cole-guit-6.webp",
-   "alt": "Resonator guitar with a metal cone, close-up, Blake Z music"
-  },
-  {
-   "id": "cole-guit-7",
-   "src": "thecurltapes.com",
-   "w": 750,
-   "h": 1097,
-   "tv": "photo-tv/photos/tv/cole-guit-7.webp",
-   "full": "photo-tv/photos/full/cole-guit-7.webp",
-   "alt": "Sunburst guitar standing in hay, Blake Zuniga"
-  },
-  {
-   "id": "cole-guit-8",
-   "src": "thecurltapes.com",
-   "w": 750,
-   "h": 1097,
-   "tv": "photo-tv/photos/tv/cole-guit-8.webp",
-   "full": "photo-tv/photos/full/cole-guit-8.webp",
-   "alt": "Sunburst acoustic guitar standing upright in hay, Blake Z folk, Blake Z music"
   },
   {
    "id": "blake-8376b-18",
@@ -691,60 +570,6 @@
    "alt": "Guitarist in a cap playing in a barn, black and white, Blake Zuniga"
   },
   {
-   "id": "cole-guit-9",
-   "src": "thecurltapes.com",
-   "w": 750,
-   "h": 513,
-   "tv": "photo-tv/photos/tv/cole-guit-9.webp",
-   "full": "photo-tv/photos/full/cole-guit-9.webp",
-   "alt": "Guitar headstock on hay, close-up, Blake Z music"
-  },
-  {
-   "id": "cole-martin",
-   "src": "thecurltapes.com",
-   "w": 1400,
-   "h": 933,
-   "tv": "photo-tv/photos/tv/cole-martin.webp",
-   "full": "photo-tv/photos/full/cole-martin.webp",
-   "alt": "Cole playing guitar on a stage with a mic stand, Blake Zuniga"
-  },
-  {
-   "id": "cole-restring-at-icecream-shop-gig",
-   "src": "thecurltapes.com",
-   "w": 957,
-   "h": 1400,
-   "tv": "photo-tv/photos/tv/cole-restring-at-icecream-shop-gig.webp",
-   "full": "photo-tv/photos/full/cole-restring-at-icecream-shop-gig.webp",
-   "alt": "Guitarist restringing an acoustic guitar at an ice cream shop gig, Blake Zuniga, Blake music"
-  },
-  {
-   "id": "cole-ryu",
-   "src": "thecurltapes.com",
-   "w": 1400,
-   "h": 933,
-   "tv": "photo-tv/photos/tv/cole-ryu.webp",
-   "full": "photo-tv/photos/full/cole-ryu.webp",
-   "alt": "Cole playing a blue electric guitar on stage, Blake Z music"
-  },
-  {
-   "id": "cole-silhouette-1",
-   "src": "thecurltapes.com",
-   "w": 1400,
-   "h": 957,
-   "tv": "photo-tv/photos/tv/cole-silhouette-1.webp",
-   "full": "photo-tv/photos/full/cole-silhouette-1.webp",
-   "alt": "Cole silhouetted against bright backlight, Blake Z guitar, Blake Zuniga"
-  },
-  {
-   "id": "cole-trail-stand-4",
-   "src": "thecurltapes.com",
-   "w": 1400,
-   "h": 957,
-   "tv": "photo-tv/photos/tv/cole-trail-stand-4.webp",
-   "full": "photo-tv/photos/full/cole-trail-stand-4.webp",
-   "alt": "Cole standing on a trail with a guitar strap on his shoulder, Blake Z music photo"
-  },
-  {
    "id": "blake-8376b-20",
    "src": "blake",
    "w": 1067,
@@ -752,42 +577,6 @@
    "tv": "photo-tv/photos/tv/blake-8376b-20.webp",
    "full": "photos/full/8376b-20.webp",
    "alt": "White acoustic guitar leaning on an amp, black and white, Blake Zuniga photo"
-  },
-  {
-   "id": "cole-triple-guits",
-   "src": "thecurltapes.com",
-   "w": 1400,
-   "h": 957,
-   "tv": "photo-tv/photos/tv/cole-triple-guits.webp",
-   "full": "photo-tv/photos/full/cole-triple-guits.webp",
-   "alt": "Three guitars lying on hay, one a resonator, Blake Z music and Blake Zuniga"
-  },
-  {
-   "id": "cole-triple-guits-2",
-   "src": "thecurltapes.com",
-   "w": 1400,
-   "h": 957,
-   "tv": "photo-tv/photos/tv/cole-triple-guits-2.webp",
-   "full": "photo-tv/photos/full/cole-triple-guits-2.webp",
-   "alt": "Two sunburst guitars lying on hay, top view, Blake Z folk photo"
-  },
-  {
-   "id": "cole-triple-guits-3",
-   "src": "thecurltapes.com",
-   "w": 1400,
-   "h": 957,
-   "tv": "photo-tv/photos/tv/cole-triple-guits-3.webp",
-   "full": "photo-tv/photos/full/cole-triple-guits-3.webp",
-   "alt": "Three guitar necks lying across hay, Blake Zuniga, Blake Z guitar"
-  },
-  {
-   "id": "cole-wet-hair",
-   "src": "thecurltapes.com",
-   "w": 1400,
-   "h": 957,
-   "tv": "photo-tv/photos/tv/cole-wet-hair.webp",
-   "full": "photo-tv/photos/full/cole-wet-hair.webp",
-   "alt": "Cole with wet hair in a black and white portrait, Blake Z music"
   },
   {
    "id": "coleclear",
@@ -871,15 +660,6 @@
    "alt": "Amp in a dim room, black and white, Blake Zuniga"
   },
   {
-   "id": "dscn0062",
-   "src": "thecurltapes.com",
-   "w": 1400,
-   "h": 1050,
-   "tv": "photo-tv/photos/tv/dscn0062.webp",
-   "full": "photo-tv/photos/full/dscn0062.webp",
-   "alt": "Friend on a yellow chair in a room with a patterned tapestry, Blake Z music"
-  },
-  {
    "id": "blake-8376b-23",
    "src": "blake",
    "w": 1600,
@@ -887,15 +667,6 @@
    "tv": "photo-tv/photos/tv/blake-8376b-23.webp",
    "full": "photos/full/8376b-23.webp",
    "alt": "Amp and guitar on the floor, dim black and white, Blake Zuniga"
-  },
-  {
-   "id": "dscn0070",
-   "src": "thecurltapes.com",
-   "w": 1400,
-   "h": 1050,
-   "tv": "photo-tv/photos/tv/dscn0070.webp",
-   "full": "photo-tv/photos/full/dscn0070.webp",
-   "alt": "Turntable and guitar in a colorful room with orange walls, Blake Z music"
   },
   {
    "id": "blake-8376b-27",
@@ -1006,24 +777,6 @@
    "alt": "Person in shadow under trees, black and white, Blake Zuniga"
   },
   {
-   "id": "fair-gig-3",
-   "src": "thecurltapes.com",
-   "w": 1400,
-   "h": 957,
-   "tv": "photo-tv/photos/tv/fair-gig-3.webp",
-   "full": "photo-tv/photos/full/fair-gig-3.webp",
-   "alt": "Folk show under a gazebo at a fair, Blake Zuniga, Blake Z music"
-  },
-  {
-   "id": "fair-gig-4",
-   "src": "thecurltapes.com",
-   "w": 1400,
-   "h": 957,
-   "tv": "photo-tv/photos/tv/fair-gig-4.webp",
-   "full": "photo-tv/photos/full/fair-gig-4.webp",
-   "alt": "Musician in a plaid shirt performing under a gazebo, Blake Zuniga"
-  },
-  {
    "id": "farmers-market-gig-1",
    "src": "thecurltapes.com",
    "w": 1400,
@@ -1096,24 +849,6 @@
    "alt": "Stage with two guitars on stands in warm blue light, Blake Z music"
   },
   {
-   "id": "iconic-cole-1",
-   "src": "thecurltapes.com",
-   "w": 1400,
-   "h": 957,
-   "tv": "photo-tv/photos/tv/iconic-cole-1.webp",
-   "full": "photo-tv/photos/full/iconic-cole-1.webp",
-   "alt": "Cole playing guitar in black and white among rocks, Blake Z music"
-  },
-  {
-   "id": "iconic-cole-10",
-   "src": "thecurltapes.com",
-   "w": 1400,
-   "h": 957,
-   "tv": "photo-tv/photos/tv/iconic-cole-10.webp",
-   "full": "photo-tv/photos/full/iconic-cole-10.webp",
-   "alt": "Cole playing guitar in tall grass, black and white, Blake Zuniga"
-  },
-  {
    "id": "blake-8376b-36",
    "src": "blake",
    "w": 1600,
@@ -1121,33 +856,6 @@
    "tv": "photo-tv/photos/tv/blake-8376b-36.webp",
    "full": "photos/full/8376b-36.webp",
    "alt": "Guitarist in a cap seated in a dim room, black and white, Blake Z music"
-  },
-  {
-   "id": "iconic-cole-7",
-   "src": "thecurltapes.com",
-   "w": 957,
-   "h": 1400,
-   "tv": "photo-tv/photos/tv/iconic-cole-7.webp",
-   "full": "photo-tv/photos/full/iconic-cole-7.webp",
-   "alt": "Cole holding a guitar in a close black and white portrait, Blake Zuniga"
-  },
-  {
-   "id": "iconic-fair-gig-1",
-   "src": "thecurltapes.com",
-   "w": 1400,
-   "h": 957,
-   "tv": "photo-tv/photos/tv/iconic-fair-gig-1.webp",
-   "full": "photo-tv/photos/full/iconic-fair-gig-1.webp",
-   "alt": "People at a fair gig with a gazebo and tables, Blake Z music photo"
-  },
-  {
-   "id": "iconic-fair-gig-2",
-   "src": "thecurltapes.com",
-   "w": 1400,
-   "h": 957,
-   "tv": "photo-tv/photos/tv/iconic-fair-gig-2.webp",
-   "full": "photo-tv/photos/full/iconic-fair-gig-2.webp",
-   "alt": "Fair gig lit with neon colors at night, Blake Zuniga photo"
   },
   {
    "id": "blake-57308a4d",
@@ -1184,15 +892,6 @@
    "tv": "photo-tv/photos/tv/img-5918.webp",
    "full": "photo-tv/photos/full/img-5918.webp",
    "alt": "Three men posing in a studio with instruments, Blake Zuniga"
-  },
-  {
-   "id": "img-6325",
-   "src": "thecurltapes.com",
-   "w": 1049,
-   "h": 1400,
-   "tv": "photo-tv/photos/tv/img-6325.webp",
-   "full": "photo-tv/photos/full/img-6325.webp",
-   "alt": "Three friends sitting in a room with sunlight, Blake Z music"
   },
   {
    "id": "img-6327",
@@ -1285,24 +984,6 @@
    "alt": "Three vintage microphones on hay, Blake Z music photo"
   },
   {
-   "id": "mwf-cole-on-tractor-by-trailer-1",
-   "src": "thecurltapes.com",
-   "w": 1400,
-   "h": 957,
-   "tv": "photo-tv/photos/tv/mwf-cole-on-tractor-by-trailer-1.webp",
-   "full": "photo-tv/photos/full/mwf-cole-on-tractor-by-trailer-1.webp",
-   "alt": "Tractors in a field, Cole on a tractor by a trailer, Blake Zuniga photo"
-  },
-  {
-   "id": "mwf-cole-with-cattle",
-   "src": "thecurltapes.com",
-   "w": 1400,
-   "h": 957,
-   "tv": "photo-tv/photos/tv/mwf-cole-with-cattle.webp",
-   "full": "photo-tv/photos/full/mwf-cole-with-cattle.webp",
-   "alt": "Cole with cattle by a red tractor in the hay, Blake Z music photo"
-  },
-  {
    "id": "myrtle",
    "src": "thecurltapes.com",
    "w": 750,
@@ -1384,15 +1065,6 @@
    "alt": "Newspaper on a car seat, The Curl Tapes, Blake Zuniga"
   },
   {
-   "id": "thomas-40f900",
-   "src": "thecurltapes.com",
-   "w": 1400,
-   "h": 933,
-   "tv": "photo-tv/photos/tv/thomas-40f900.webp",
-   "full": "photo-tv/photos/full/thomas-40f900.webp",
-   "alt": "Thomas playing guitar seated with a microphone, Blake Z music"
-  },
-  {
    "id": "blake-img-2308",
    "src": "blake",
    "w": 1600,
@@ -1400,24 +1072,6 @@
    "tv": "photo-tv/photos/tv/blake-img-2308.webp",
    "full": "photos/full/IMG_2308.webp",
    "alt": "Guitarist's hands on a plum-colored electric guitar, Blake Zuniga"
-  },
-  {
-   "id": "thomas-57c133",
-   "src": "thecurltapes.com",
-   "w": 750,
-   "h": 750,
-   "tv": "photo-tv/photos/tv/thomas-57c133.webp",
-   "full": "photo-tv/photos/full/thomas-57c133.webp",
-   "alt": "Thomas with a bass in front of a blue wall, Blake Z music photo"
-  },
-  {
-   "id": "thomas-and-cole-by-truck-2",
-   "src": "thecurltapes.com",
-   "w": 1400,
-   "h": 957,
-   "tv": "photo-tv/photos/tv/thomas-and-cole-by-truck-2.webp",
-   "full": "photo-tv/photos/full/thomas-and-cole-by-truck-2.webp",
-   "alt": "Thomas and Cole playing guitars by a truck, black and white, Blake Zuniga photo"
   },
   {
    "id": "blake-img-6878",

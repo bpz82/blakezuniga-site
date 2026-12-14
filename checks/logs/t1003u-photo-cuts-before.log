@@ -1,0 +1,11 @@
+ok   expected lists are 38 removed / 123 kept / 25 featured
+FAIL none of the 38 removed ids in photos (still: 2g0a5683,bz6114005555-r1-e020,cole-acoustic,cole-acoustic-2,cole-at-bear-bellys-3,cole-calluses,cole-guit-10,cole-guit-3,cole-guit-4,cole-guit-5,cole-guit-6,cole-guit-7,cole-guit-8,cole-guit-9,cole-martin,cole-restring-at-icecream-shop-gig,cole-ryu,cole-silhouette-1,cole-trail-stand-4,cole-triple-guits,cole-triple-guits-2,cole-triple-guits-3,cole-wet-hair,dscn0062,dscn0070,fair-gig-3,fair-gig-4,iconic-cole-1,iconic-cole-10,iconic-cole-7,iconic-fair-gig-1,iconic-fair-gig-2,img-6325,mwf-cole-on-tractor-by-trailer-1,mwf-cole-with-cattle,thomas-40f900,thomas-57c133,thomas-and-cole-by-truck-2)
+FAIL none of the removed ids in featured (still: 2g0a5683,cole-martin,cole-ryu,thomas-57c133)
+FAIL none of the removed tv/full paths referenced (still: 2g0a5683,bz6114005555-r1-e020,cole-acoustic,cole-acoustic-2,cole-at-bear-bellys-3,cole-calluses,cole-guit-10,cole-guit-3,cole-guit-4,cole-guit-5,cole-guit-6,cole-guit-7,cole-guit-8,cole-guit-9,cole-martin,cole-restring-at-icecream-shop-gig,cole-ryu,cole-silhouette-1,cole-trail-stand-4,cole-triple-guits,cole-triple-guits-2,cole-triple-guits-3,cole-wet-hair,dscn0062,dscn0070,fair-gig-3,fair-gig-4,iconic-cole-1,iconic-cole-10,iconic-cole-7,iconic-fair-gig-1,iconic-fair-gig-2,img-6325,mwf-cole-on-tractor-by-trailer-1,mwf-cole-with-cattle,thomas-40f900,thomas-57c133,thomas-and-cole-by-truck-2)
+ok   every kept id present exactly once
+FAIL photos are exactly the kept ids in the f141b2f relative order
+FAIL count field (161) = photos length (161) = 123
+FAIL featured = f141b2f featured minus the 4 removed, same order (29)
+ok   every featured id exists in photos
+FAILED: 6
+exit 1

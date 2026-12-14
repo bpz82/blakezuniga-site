@@ -8,6 +8,11 @@
 // MEASUREMENT CHANGE (t549u): catalog 164→161; featured is the 29 batch-one
 // ids; every pass is featured-first (the previous later-pass full mix is retired);
 // film-browser scroll list = every remaining photo. Dummy picks stay check-only.
+// MEASUREMENT CHANGE (t1003u, Blake's OK by name 9:01 PM ET Dec 13 2026): Blake cut 38 photos in the
+// layout editor; catalog 161→123; featured 29→25 (batch one minus 2g0a5683, cole-martin, cole-ryu,
+// thomas-57c133, which are among the 38). Only those numbers/lists moved: BATCH_ONE stays Blake's
+// original 29 (history), FEATURED_NOW is the live 25 in the same order, CUT_FEATURED the 4 gone.
+// Every other assertion is unchanged and equally strict. Fail-before/pass-after: checks/logs/t547u-*-t1003u-*.log.
 // Evidence, logs under /workspace/website/slideshow-featured-notes/logs/ and checks/logs/:
 //   every-pass rule fail-before (0f62bfb tree): t547u-slideshow-featured-t549u-before.log -> FAIL
 //   after this change:                          t547u-slideshow-featured-t549u-after.log  -> PASS
@@ -42,12 +47,15 @@ const BATCH_ONE = [
   'sagg-ris-1', 'trio-bros-1', 'blake-img-6882', 'thomas-57c133',
   'ir2a9046', 'maine-local-living-bros-5', 'vert-red-and-white-guits',
 ];
+const CUT_FEATURED = ['2g0a5683', 'cole-martin', 'cole-ryu', 'thomas-57c133'];
+const FEATURED_NOW = BATCH_ONE.filter((id) => !CUT_FEATURED.includes(id));
 const REMOVED = [
   { id: 'headphones', tv: 'photo-tv/photos/tv/headphones.webp', full: 'photo-tv/photos/full/headphones.webp' },
   { id: 'headphones-1', tv: 'photo-tv/photos/tv/headphones-1.webp', full: 'photo-tv/photos/full/headphones-1.webp' },
   { id: 'headphones-2', tv: 'photo-tv/photos/tv/headphones-2.webp', full: 'photo-tv/photos/full/headphones-2.webp' },
 ];
-const EXPECT_COUNT = 161;
+const EXPECT_COUNT = 123;
+const EXPECT_FEATURED = 25;
 
 function lcg(seed) {
   let s = seed >>> 0;
@@ -62,11 +70,12 @@ try { man = JSON.parse(rd(manPath)); } catch (e) { t('photos.json parses', false
 t('photos.json parses as an object', !!(man && typeof man === 'object' && !Array.isArray(man)));
 const photos = man && Array.isArray(man.photos) ? man.photos : [];
 const n = photos.length;
-t('photos.json lists 161 slideshow photos (count field and array)', n === EXPECT_COUNT && man && man.count === EXPECT_COUNT, `len ${n} count ${man && man.count}`);
+t('photos.json lists 123 slideshow photos (count field and array)', n === EXPECT_COUNT && man && man.count === EXPECT_COUNT, `len ${n} count ${man && man.count}`);
 const ids = photos.map((p) => p && p.id);
 t('every photo has a unique id', ids.length === n && new Set(ids).size === n && n === EXPECT_COUNT);
 t('dummy check picks still exist in the manifest', DUMMY.every((id) => ids.includes(id)), DUMMY.filter((id) => !ids.includes(id)).join(','));
-t('batch-one featured ids all exist in the remaining photos', BATCH_ONE.every((id) => ids.includes(id)), BATCH_ONE.filter((id) => !ids.includes(id)).join(','));
+t('featured ids all exist in the remaining photos', FEATURED_NOW.every((id) => ids.includes(id)), FEATURED_NOW.filter((id) => !ids.includes(id)).join(','));
+t('the 4 cut batch-one ids (t1003u) are not in the manifest', CUT_FEATURED.every((id) => !ids.includes(id)), CUT_FEATURED.filter((id) => ids.includes(id)).join(','));
 
 const removedIds = REMOVED.map((r) => r.id);
 t('removed photos 119–121 are not in the manifest', removedIds.every((id) => !ids.includes(id)), removedIds.filter((id) => ids.includes(id)).join(','));
@@ -75,13 +84,13 @@ for (const r of REMOVED) {
 }
 
 const featuredOk = man && Array.isArray(man.featured);
-t('photos.json has a featured array of 29 batch-one ids', featuredOk && man.featured.length === 29, featuredOk ? `length ${man.featured.length}` : `missing`);
+t('photos.json has a featured array of 25 ids (batch one minus the 4 cut)', featuredOk && man.featured.length === EXPECT_FEATURED, featuredOk ? `length ${man.featured.length}` : `missing`);
 if (featuredOk) {
   const unknown = man.featured.filter((id) => !ids.includes(id));
   const dups = man.featured.filter((id, i) => man.featured.indexOf(id) !== i);
   t('live featured ids are all known and unique', unknown.length === 0 && dups.length === 0, `unknown ${unknown.join(',') || 'none'} dups ${dups.join(',') || 'none'}`);
-  t('live featured list is exactly Blake’s batch-one ids in the order he sent',
-    man.featured.length === BATCH_ONE.length && man.featured.every((id, i) => id === BATCH_ONE[i]));
+  t('live featured list is exactly Blake’s batch-one ids minus the 4 cut, in the order he sent',
+    man.featured.length === FEATURED_NOW.length && man.featured.every((id, i) => id === FEATURED_NOW[i]));
   info(`live featured count: ${man.featured.length}`);
 }
 
@@ -156,16 +165,16 @@ if (helper && typeof helper.buildSlideshowOrder === 'function') {
     t('every-pass rule: later passes reshuffle (pass 2 ≠ pass 1, pass 3 ≠ pass 2)', !sameArr(pass1, pass2) && !sameArr(pass2, pass3));
     info(`dummy first-pass ids: ${pass1.slice(0, 6).map((i) => ids[i]).join(', ')}`);
 
-    const liveIdx = BATCH_ONE.map((id) => ids.indexOf(id)).filter((i) => i >= 0);
-    if (liveIdx.length === 29 && n === EXPECT_COUNT) {
-      const qLive = createSlideshowQueue(photos, BATCH_ONE, lcg(17));
+    const liveIdx = FEATURED_NOW.map((id) => ids.indexOf(id)).filter((i) => i >= 0);
+    if (liveIdx.length === EXPECT_FEATURED && n === EXPECT_COUNT) {
+      const qLive = createSlideshowQueue(photos, FEATURED_NOW, lcg(17));
       const live1 = [];
       for (let i = 0; i < n; i++) live1.push(qLive.nextIndex());
       const live2 = [];
       for (let i = 0; i < n; i++) live2.push(qLive.nextIndex());
-      t('live batch-one queue: every pass starts with a shuffle of the 29, then the other 132',
+      t('live batch-one queue: every pass starts with a shuffle of the 25, then the other 98',
         isPerm(live1, n) && startsFeatured(live1, liveIdx) && isPerm(live2, n) && startsFeatured(live2, liveIdx) && !sameArr(live1, live2));
-      info(`live first-pass featured ids: ${live1.slice(0, 29).map((i) => ids[i]).join(', ')}`);
+      info(`live first-pass featured ids: ${live1.slice(0, 25).map((i) => ids[i]).join(', ')}`);
     }
   }
 }
@@ -198,8 +207,8 @@ if (fbSrc) {
 // Reachability: every remaining manifest id is in the list the browser would receive (same filter as photo-tv.js).
 const browserList = photos.filter((p) => p && p.tv && p.id);
 const browserIds = new Set(browserList.map((p) => p.id));
-t('film-browser scroll list includes every remaining slideshow photo (161), including all 29 featured',
-  browserList.length === EXPECT_COUNT && BATCH_ONE.every((id) => browserIds.has(id)) && removedIds.every((id) => !browserIds.has(id)));
+t('film-browser scroll list includes every remaining slideshow photo (123), including all 25 featured',
+  browserList.length === EXPECT_COUNT && FEATURED_NOW.every((id) => browserIds.has(id)) && removedIds.every((id) => !browserIds.has(id)));
 
 if (fails) {
   console.log(`FAIL ${fails} assertion(s)`);
