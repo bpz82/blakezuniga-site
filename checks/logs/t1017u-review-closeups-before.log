@@ -1,0 +1,11 @@
+FAIL a. bridgeClose: the glow is off (enabled true, strength 0.13)
+FAIL b. bridgeClose: no glow in the frame (35.6449% of pixels differ from the glow-off frame; limit 0.02%)
+FAIL a. pickupsTop: the glow is off (enabled true, strength 0.13)
+FAIL b. pickupsTop: no glow in the frame (13.6388% of pixels differ from the glow-off frame; limit 0.02%)
+FAIL a. knobsTop: the glow is off (enabled true, strength 0.13)
+FAIL b. knobsTop: no glow in the frame (48.4176% of pixels differ from the glow-off frame; limit 0.02%)
+FAIL a. toggleClose: the glow is off (enabled true, strength 0.13)
+FAIL b. toggleClose: no glow in the frame (35.9373% of pixels differ from the glow-off frame; limit 0.02%)
+FAIL c. guitar photo textures anisotropy 8 (want >= min(GPU max 16, 16)) over 34 mapped materials
+FAIL d. the amp casts no map shadow (33 of 44 meshes cast)
+FAIL: 10 assertion(s)

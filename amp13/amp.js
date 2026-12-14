@@ -1857,6 +1857,8 @@ function* buildAmpGen(tx, bag) {
   root.userData._cabinet = cabinet;
   root.userData.amp9Tilt = AMP_TILT_DEG;
   cabinet.userData.amp10Pivot = 'rear-bottom-edge';   // amp10 (Blake t196u) 10b: see the legDeployAngle note (front-edge pivot is rigidly impossible)
+  // Blake t1017 review: the amp's own contact blob (above) grounds it; its hard-edged key-light shadow on the floor catcher read as a stray dark slab left of the amp, so the amp casts no map shadow
+  root.traverse((o) => { if (o.isMesh) o.castShadow = false; });
   root.updateMatrixWorld(true);
   return root;
 }

@@ -388,7 +388,15 @@ function setupStage(renderer, scene, camera, focus) {
 
   const clock = new THREE.Clock();
   let tOver = null;   // tests: pin the grain clock
+  // Blake t1017 review: the glow (bloom) is the halo round the pickups / bridge and the white glare blob on the body in every close-up; it fades out when the camera is near the guitar (inside 1.0 x the stage radius: Explore / close-up spots) and is full again from 1.8 x (the home and orbit views, where the guitar is small)
+  const bloomK = bloom ? bloom.strength : 0, bloomCtr = focus.center, bloomR = focus.radius;
+  function bloomFade() {
+    if (!bloom) return;
+    const d = camera.position.distanceTo(bloomCtr) / bloomR, t = Math.min(1, Math.max(0, (d - 1.0) / 0.8)), k = t * t * (3 - 2 * t);
+    bloom.strength = bloomK * k; bloom.enabled = k > 0.002;
+  }
   function render() {
+    bloomFade();
     finalPass.uniforms.uTime.value = tOver !== null ? tOver : clock.getElapsedTime() % 1000;
     composer.render();
   }
