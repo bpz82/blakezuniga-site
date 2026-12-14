@@ -1,0 +1,11 @@
+ok   expected lists are 38 removed / 123 kept / 25 featured
+ok   none of the 38 removed ids in photos
+ok   none of the removed ids in featured
+ok   none of the removed tv/full paths referenced
+ok   every kept id present exactly once
+ok   photos are exactly the kept ids in the f141b2f relative order
+ok   count field (123) = photos length (123) = 123
+ok   featured = f141b2f featured minus the 4 removed, same order (25)
+ok   every featured id exists in photos
+PASS
+exit 0
