@@ -24,7 +24,7 @@ const T0 = Date.now();
 
 // ---------- args ----------
 const argv = process.argv.slice(2);
-const opt = { tree: SELF_ROOT, target: '', noTarget: false, export: '', servedFrom: '', jobs: Math.max(1, os.cpus().length - 1), browserJobs: 2, json: '', only: null, affected: false, since: '', changed: null, listAffected: false, sharedBrowser: true };
+const opt = { tree: SELF_ROOT, target: '', noTarget: false, export: '', servedFrom: '', jobs: Math.max(1, os.cpus().length - 1), browserJobs: 2, json: '', only: null, affected: false, since: '', changed: null, listAffected: false, sharedBrowser: true, keepOutput: '' };
 for (let i = 0; i < argv.length; i++) {
   const a = argv[i];
   const v = () => argv[++i];
@@ -40,6 +40,7 @@ for (let i = 0; i < argv.length; i++) {
   else if (a === '--since') opt.since = v();
   else if (a === '--changed') { opt.changed = v().split(',').map((x) => x.trim()).filter(Boolean); opt.affected = true; }
   else if (a === '--list-affected') { opt.listAffected = true; opt.affected = true; }
+  else if (a === '--keep-output') opt.keepOutput = path.resolve(v());   // write each check's full output to <dir>/<id>.log
   else if (a === '--no-shared-browser') opt.sharedBrowser = false;
   else if (a === '--only') opt.only = new Set(v().split(',').map((s) => s.trim()).filter(Boolean));
   else { console.error('unknown arg ' + a); process.exit(2); }
@@ -53,7 +54,7 @@ const GITDIR = sh('git', ['-C', opt.tree, 'rev-parse', '--absolute-git-dir']).st
 const LINE = `line=${branch}@${sha}`;
 
 // ---------- clean export ----------
-const workRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'suite-t963u-'));
+const workRoot = fs.mkdtempSync(path.join(os.tmpdir(), 's-'));   // SHORT names on purpose: Chrome's profile holds a unix socket (<tmp>/<check dir>/com.google.Chrome.XXXXXX/SingletonSocket) and a path over 107 characters kills it at start ("Socket path too long"); keep TMPDIR short (<= 52 characters);
 const EXP = opt.export || path.join(workRoot, 'export');
 fs.mkdirSync(EXP, { recursive: true });
 {
@@ -142,6 +143,7 @@ const kindOf = (id) => {
 
 // ---------- preflight (ENV, not RED) ----------
 const env0 = [];
+if (os.tmpdir().length > 52) env0.push(`ENV: TMPDIR ${os.tmpdir()} is ${os.tmpdir().length} characters; Chrome's profile socket path must stay under 108, so every Chrome check would fail to start -> export TMPDIR=<a folder with a path of at most 52 characters>`);
 const home = os.homedir();
 const kinds = Object.fromEntries(gate.map((id) => [id, kindOf(id)]));
 if (gate.some((id) => kinds[id] === 'browser')) {
@@ -183,7 +185,7 @@ const ENV_OUT_RE = /Executable doesn't exist|browserType\.launch|playwright inst
 function runOne(id, n, ws = '') {
   return new Promise((resolve) => {
     const kind = kinds[id];
-    const tmp = fs.mkdtempSync(path.join(workRoot, `t-${n}-`));
+    const tmp = fs.mkdtempSync(path.join(workRoot, `t${n}-`));
     const stage = path.join(tmp, 'stage');
     fs.mkdirSync(stage);
     // The export has no .git; checks that compare against a baseline commit read it with `git show <sha>:<path>` (t479u, t495u, t545u, t802u).
@@ -201,6 +203,7 @@ function runOne(id, n, ws = '') {
     child.on('close', (code, signal) => {
       clearTimeout(timer);
       try { process.kill(-child.pid, 'SIGKILL'); } catch {} // only this check's own process group
+      if (opt.keepOutput) { try { fs.mkdirSync(opt.keepOutput, { recursive: true }); fs.writeFileSync(path.join(opt.keepOutput, id + '.log'), out); } catch {} }
       const lines = out.split('\n').map((l) => l.replace(/\r$/, '')).filter((l) => l.trim());
       const last = lines[lines.length - 1] || '(no output)';
       const hasSkip = lines.some((l) => /^SKIP/.test(l));
