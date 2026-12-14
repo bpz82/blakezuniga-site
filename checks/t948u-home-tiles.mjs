@@ -38,12 +38,12 @@ const dotInfo = () => {
   const dots = [...c.querySelectorAll('.zg-dot')].map((d) => { const r = d.getBoundingClientRect(), s = getComputedStyle(d); return { l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width, h: r.height, radius: s.borderTopLeftRadius, disp: cs.display, on: d.classList.contains('zg-dot-on'), cur: d.getAttribute('aria-current') === 'true' }; });
   return { present: true, display: cs.display, visibility: getComputedStyle(ring).visibility, opacity: +getComputedStyle(ring).opacity, dots };
 };
-// ready signal (replaces the fixed 1.2-1.5 s waits and 250-300 ms pauses): resolves once the tile rects have not changed for 500 ms and 10 frames (the reveal / scale transition and any drag inertia are over); never loosens a value, only picks the moment of measuring
+// ready signal (replaces the fixed 1.2-1.5 s waits and 250-300 ms pauses): resolves once the tile rects have not changed for 500 ms and 3 frames (a busy box may draw only a frame every few seconds: 10 frames starved the wait under load) (the reveal / scale transition and any drag inertia are over); never loosens a value, only picks the moment of measuring
 const settle = (p) => p.evaluate(() => new Promise((res, rej) => {
   const snap = () => JSON.stringify([...document.querySelectorAll('.zg-ring .zg-tile')].map((e) => { const r = e.getBoundingClientRect(); return [r.left.toFixed(2), r.top.toFixed(2), r.width.toFixed(2), r.height.toFixed(2)]; }));
   let prev = snap(), since = performance.now(), frames = 0; const start = since;
   const tick = () => { const cur = snap(), now = performance.now(); if (cur !== prev) { prev = cur; since = now; frames = 0; } else frames++;
-    if (frames >= 10 && now - since >= 500) return res(true); if (now - start > 60000) return rej(new Error('tile rects never held still in 60 s (layout never settled): not measuring')); requestAnimationFrame(tick); };
+    if (frames >= 3 && now - since >= 500) return res(true); if (now - start > 180000) return rej(new Error('tile rects never held still in 180 s (layout never settled): not measuring')); requestAnimationFrame(tick); };
   requestAnimationFrame(tick); }));
 async function run(url, vp, isTree) {
   const ctx = await b.newContext({ viewport: { width: vp.w, height: vp.h }, deviceScaleFactor: 1, isMobile: vp.phone, hasTouch: vp.phone });

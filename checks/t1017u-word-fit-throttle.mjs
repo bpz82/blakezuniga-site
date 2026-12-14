@@ -10,7 +10,7 @@
 //      discontinuities: the base snaps by up to 14 px at some poses; the throttle takes such a snap at most 3 steps = 50 ms later, never differently)
 // CHECK_ROOT=<dir> runs against another tree (the fail-before run points at the previous commit: it has no fit counter, which is a FAIL).
 // Exit 0 = PASS, 1 = FAIL, 3 = ENV.
-import { TREE, BASE_REV, serve, launch, addStepper, startStepping, exportRev, stillCamera } from './t1017u-browser.mjs';
+import { TREE, BASE_REV, serve, launch, addStepper, startStepping, exportRev, stillCamera, stillScene } from './t1017u-browser.mjs';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
@@ -26,7 +26,11 @@ async function boot(url) {
   await page.waitForFunction(() => document.body.classList.contains('zg-reveal-done') && window.__amp8 && window.__amp8.fadedT, null, { timeout: 280000 }).catch(() => { console.log('ENV the page did not finish booting'); process.exit(3); });
   // the layout's camera module parks the home camera (re-applies its pose every tick) once everything on the home screen is up (the photo panel on); wait for that BEFORE the stepper starts, or the park lands mid-measurement and the camera jumps
   await page.waitForFunction(() => { const tv = window.__photoTV; return !!(tv && tv.state === 'on' && tv.shownIds && tv.shownIds.length > 0); }, null, { timeout: 120000 }).catch(() => { console.log('ENV the home photo panel never came on'); process.exit(3); });
-  await stillCamera(page, { frames: 20, ms: 500 });   // ready signal (was a fixed 2.5 s pause): the layout's camera park has landed and the camera holds still
+  // t1017u r3 (flaky e, root cause): the word's frame fit reads the amp's rect, and the amp's PLACEMENT (a search sliced by an idle time budget) lands at a different moment on a busy box: measured, the base run was
+  // still moving the amp (anchor 177 -> 116 px, 7 snaps up to 107 px) while the branch run had finished (the same amp-placement lateness that made t649u fail). READY SIGNAL = the placement result exists + the amp has faded in
+  // + guitar, amp and canvas hold still + the camera holds still (works on the base tree too: it only reads __ampPlace / __amp8 / the matrices).
+  await page.waitForFunction(() => !!(window.__ampPlace && window.__ampPlace.version) && !!(window.__amp8 && window.__amp8.fadedT), null, { timeout: 280000, polling: 250 }).catch(() => { console.log('ENV the amp placement never finished'); process.exit(3); });
+  await stillScene(page, { frames: 30, ms: 1000 });
   const step = await startStepping(page);
   await step(600);   // the word's settle ease (1.2 s) and the amp lift ease (1.6 s) are over: only the rest-pose fit is left
   const fit = () => page.evaluate(() => { const f = window.__zgIntroPath && window.__zgIntroPath.fit; return f ? { frames: f.frames, calls: f.calls } : null; });
@@ -42,8 +46,9 @@ try {
   // a. parked camera
   await t.step(150);   // 2.5 s: the layout's park is applied and the word's yaw (damped toward the camera) has settled
   // readiness (independent of the fit counter): the measurement starts once the word's anchor (px) AND the camera position have not moved more than 0.02 px / 1e-4 over two 30-step windows in a row (the damped word / amp eases, which run on the page's own clock, are over); at most 20 windows, else it is measured as is
-  const pose = () => t.page.evaluate(() => { const d = window.__dbg, e = window.__zgIntroPath.end, v = new d.camera.position.constructor(e.x, e.y, e.z).project(d.camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight, d.camera.position.x, d.camera.position.y, d.camera.position.z]; });
-  { let still = 0, p0 = await pose(); for (let w = 0; w < 20 && still < 2; w++) { await t.step(30); const p1 = await pose(); const moved = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) > 0.02 || Math.hypot(p1[2] - p0[2], p1[3] - p0[3], p1[4] - p0[4]) > 1e-4; still = moved ? 0 : still + 1; p0 = p1; } }
+  const pose = (r) => r.page.evaluate(() => { const d = window.__dbg, e = window.__zgIntroPath.end, v = new d.camera.position.constructor(e.x, e.y, e.z).project(d.camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight, d.camera.position.x, d.camera.position.y, d.camera.position.z]; });
+  const settleRun = async (r) => { let still = 0, p0 = await pose(r); for (let w = 0; w < 20 && still < 2; w++) { await r.step(30); const p1 = await pose(r); const moved = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) > 0.02 || Math.hypot(p1[2] - p0[2], p1[3] - p0[3], p1[4] - p0[4]) > 1e-4; still = moved ? 0 : still + 1; p0 = p1; } };
+  await settleRun(t);
   let f0 = await t.fit(); await t.step(240); let f1 = await t.fit(); let frames = f1.frames - f0.frames, calls = f1.calls - f0.calls;
   ok(frames >= 230 && calls / frames >= 0.25 && calls / frames <= 0.3, `a. parked camera: ${calls} fits in ${frames} frames = ${(100 * calls / frames).toFixed(0)}% (want 25-30%: every 4th)`);
   // b. drifting camera (same driver as the base run below)
@@ -66,9 +71,11 @@ try {
   // e. the same drift on the BASE tree (fits every frame)
   const b = await boot(srvBase.url);
   await b.page.evaluate(() => window.__dbg.orbit(0.6, 0.55)); await b.step(150);
+  await settleRun(b);   // t1017u r3 (flaky e): the base run now waits for the same pose stillness as the branch run (before, only the branch run did: under load the base's real-clock eases were still running, it 'snapped' 6 times and the comparison failed)
   const ref = await b.drift(240); await b.ctx.close();
   const dev = pts.map((p, i) => Math.hypot(p[0] - ref[i][0], p[1] - ref[i][1]));
   const snap = ref.map((p, i) => (i ? Math.hypot(p[0] - ref[i - 1][0], p[1] - ref[i - 1][1]) : 0));
+  console.log('info base snaps at steps: ' + snap.map((v, i) => (v > 2 ? i + ':' + v.toFixed(1) : null)).filter(Boolean).join(' ') + ' | ref[0..3] ' + JSON.stringify(ref.slice(0, 4).map((p) => p.map((x) => +x.toFixed(1)))) + ' pts[0..3] ' + JSON.stringify(pts.slice(0, 4).map((p) => p.map((x) => +x.toFixed(1)))));
   let bad = 0, worst = 0, snaps = 0;
   for (let i = 0; i < dev.length; i++) {
     const near = snap.slice(Math.max(0, i - 3), i + 1).some((v) => v > 2); if (snap[i] > 2) snaps++; if (!near) { worst = Math.max(worst, dev[i]); if (dev[i] > 1.5) bad++; }
