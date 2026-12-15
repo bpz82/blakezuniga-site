@@ -30,6 +30,11 @@ async function boot(url) {
   // still moving the amp (anchor 177 -> 116 px, 7 snaps up to 107 px) while the branch run had finished (the same amp-placement lateness that made t649u fail). READY SIGNAL = the placement result exists + the amp has faded in
   // + guitar, amp and canvas hold still + the camera holds still (works on the base tree too: it only reads __ampPlace / __amp8 / the matrices).
   await page.waitForFunction(() => !!(window.__ampPlace && window.__ampPlace.version) && !!(window.__amp8 && window.__amp8.fadedT), null, { timeout: 280000, polling: 250 }).catch(() => { console.log('ENV the amp placement never finished'); process.exit(3); });
+  // t1017u r4 (flaky e, root cause): layout/camera.js HOLDS the home camera (re-applies the layout yaw/pitch with d.orbit() on every real render, camera.js:58) until 17 s of real time after everything loaded, then RELEASES it for good
+  // (camera.js:59). Whether a real render slips in during the stepped measurement depends on the box's speed: on a loaded box the hold re-parked the camera (97 -> -112 px, anchor 91 -> 64) in the middle of the base run only, so the base
+  // answer moved 78 px (177 -> 98 -> 116 -> 88) while the branch run's did not (worst 86 px). READY SIGNAL = the hold has ended (window.__layoutRuntime.orbit().phase !== 'hold'; real renders still run here, before the stepper): both runs then
+  // measure the same, released camera that the test parks itself with __dbg.orbit.
+  await page.waitForFunction(() => { const r = window.__layoutRuntime; return !!(r && r.orbit && r.orbit().phase !== 'hold'); }, null, { timeout: 120000, polling: 250 }).catch(() => { console.log('ENV the layout camera hold never ended'); process.exit(3); });
   await stillScene(page, { frames: 30, ms: 1000 });
   const step = await startStepping(page);
   await step(600);   // the word's settle ease (1.2 s) and the amp lift ease (1.6 s) are over: only the rest-pose fit is left
@@ -44,7 +49,8 @@ try {
   const f00 = await t.fit();
   if (!f00) { ok(false, 'a. the page exposes its fit counter (window.__zgIntroPath.fit): not found'); throw new Error('no counter'); }
   // a. parked camera
-  await t.step(150);   // 2.5 s: the layout's park is applied and the word's yaw (damped toward the camera) has settled
+  await t.page.evaluate(() => window.__dbg.orbit(0.6, 0.55));   // t1017u r4: the layout hold has ended before the stepper (see boot), so the home spin would drift the camera: park it with the test's own orbit (like b, d, e)
+  await t.step(150);   // 2.5 s: the camera is parked and the word's yaw (damped toward the camera) has settled
   // readiness (independent of the fit counter): the measurement starts once the word's anchor (px) AND the camera position have not moved more than 0.02 px / 1e-4 over two 30-step windows in a row (the damped word / amp eases, which run on the page's own clock, are over); at most 20 windows, else it is measured as is
   const pose = (r) => r.page.evaluate(() => { const d = window.__dbg, e = window.__zgIntroPath.end, v = new d.camera.position.constructor(e.x, e.y, e.z).project(d.camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight, d.camera.position.x, d.camera.position.y, d.camera.position.z]; });
   const settleRun = async (r) => { let still = 0, p0 = await pose(r); for (let w = 0; w < 20 && still < 2; w++) { await r.step(30); const p1 = await pose(r); const moved = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) > 0.02 || Math.hypot(p1[2] - p0[2], p1[3] - p0[3], p1[4] - p0[4]) > 1e-4; still = moved ? 0 : still + 1; p0 = p1; } };
