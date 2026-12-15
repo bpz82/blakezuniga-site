@@ -173,8 +173,8 @@ const isRel = (s) => /^\.{1,2}\//.test(s);
     const ph = jpg('assets/' + PHONE), dk = jpg('assets/' + DESK);
     report(!!ph && ph.w === 1024 && ph.h === 1268 && ph.size < 150 * 1024, `a3 t861u assets/${PHONE} exists, is 1024x1268 and < 150 KB (${ph && ph.w}x${ph && ph.h}, ${ph && ph.size} B)`);
     report(!!ph && !!dk && Math.abs(ph.w / ph.h - dk.w / dk.h) < 0.001, `a3 t861u phone and desktop top photos have the same aspect (${ph && ph.w}/${ph && ph.h} = ${ph && (ph.w / ph.h).toFixed(5)} vs ${dk && dk.w}/${dk && dk.h} = ${dk && (dk.w / dk.h).toFixed(5)}), so UVs and the look are unchanged`);
-    report(!!dk && dk.size === 550555 && dk.md5 === '3cb59f271faec2a0ea0a320a001dccd7', `a3 t861u the desktop photo assets/${DESK} is byte-for-byte unchanged (${dk && dk.size} B, md5 ${dk && dk.md5})`);
-    report(!!ph && ph.md5 === '246652bdcd2fb1629e2f6c286f2695ce', `a3 t861u the phone photo is the approved file (md5 ${ph && ph.md5})`);
+    report(!!dk && dk.size === 503917 && dk.md5 === '06bd50ffb07897d17c5baf91b871e567', `a3 t861u the desktop photo assets/${DESK} is the approved file (Blake close-ups: ghost screws and specks removed, d6e8e9d; was 550555 B 3cb59f27... before cfd14c2) (${dk && dk.size} B, md5 ${dk && dk.md5})`);
+    report(!!ph && ph.md5 === 'a6d130a4a481da1f6006c49d9ffbca58', `a3 t861u the phone photo is the approved file (Blake close-ups, d6e8e9d; was 246652bd... before cfd14c2) (md5 ${ph && ph.md5})`);
   }
   const boot = idx.slice(idx.indexOf('const IDLE_SLICE_MS'));
   const fin = boot.slice(boot.indexOf('async function bootFinish'));
