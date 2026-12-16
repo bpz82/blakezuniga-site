@@ -31,7 +31,6 @@ export function applyPose(obj, p) {
   if (p.s != null) obj.scale.setScalar(p.s);
 }
 
-export function builtPose() { return base; }
 export function easeK() { return k; }
 
 const walkish = () => { const m = document.body.dataset.mode; return m === 'walk' || m === 'amp'; };

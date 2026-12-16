@@ -222,9 +222,6 @@ function vvNum(id) {
   for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   return h;
 }
-export function coverFamily(id) {
-  return vvNum(id) % 6;
-}
 export function coverTail(id) {
   const n = vvNum(id);
   return VV_TAILS[n % 6][Math.floor(n / 6) % 2];

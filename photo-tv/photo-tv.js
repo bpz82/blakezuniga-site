@@ -660,7 +660,7 @@ export async function mountPhotoTV(opts) {
     }
     // Blake 9:53 / t440u: the Precious Memories sign is placed on the panel (layout.json neon lx / ly / s / rz when present); place() inlays it in the frame rail.
     // t416u look #4: the walnut plaque (its own backing, so the old 0x050403 dark strip is gone) under the gold-leaf lettering.
-    let neonPh = null; const neonParts = [];   // [mesh, desktop renderOrder, z]
+    const neonParts = [];   // [mesh, desktop renderOrder, z]
     const NS = (SCR_W * 0.46) / SIGN.w;
     for (const [m, ro, z] of [[tv.signBoard, -0.4, 0.01], [tv.neonMesh, -0.3, 0.02], [tv.neonGlow, -0.25, 0.025]]) {
       if (!m) continue; m.parent.remove(m); panel.add(m); m.visible = true; m.position.set(SCR_W * 0.24, SCR_H / 2, z); m.scale.setScalar(NS); m.renderOrder = ro;

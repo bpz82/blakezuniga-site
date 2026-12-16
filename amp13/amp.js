@@ -2649,8 +2649,3 @@ export function ampTick(handle, dt, camera) {
     }
   }
 }
-
-export const AMP_DIM = {
-  W, H, D, FOOT_H, PANEL_H, HANDLE_LIFT,
-  TOP, KNOB_HEIGHT, PILOT_COLOR
-};

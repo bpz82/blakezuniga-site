@@ -433,7 +433,6 @@ const BD_T = 1.75;
 // nov14c (GPT, Blake pic #6): fair the treble horn's flank into its round tip; preserve all 49 indices.
 const BD_OUTLINE = [[-1.8,8.8],[-1.95,8.68],[-2.75,8.54],[-3.21,8.31],[-3.73,7.83],[-3.99,7.22],[-4.02,6.33],[-3.62,4.85],[-3.62,4.35],[-4.06,3.68],[-5.5,2.07],[-5.99,1.37],[-6.56,0.13],[-6.76,-0.76],[-6.84,-1.56],[-6.75,-2.87],[-6.12,-4.4],[-5.53,-5.15],[-4.82,-5.81],[-3.72,-6.42],[-1.83,-6.97],[-0.13,-7.17],[2.11,-6.86],[3.84,-6.23],[4.92,-5.4],[5.43,-4.7],[5.78,-3.99],[6.08,-2.96],[6.15,-1.92],[5.99,-0.82],[5.65,0.21],[5.28,0.94],[4.75,1.77],[3.5,3.38],[3.3,3.95],[3.34,4.72],[3.45,5.2],[3.57,5.93],[3.57,6.49],[3.51,6.72],[3.41,6.9],[3.25,6.98],[3.06,6.9],[2.62,6.5],[1.85,6.35],[1.47,6.39],[1.1,6.45],[1.1,8.9],[-1.1,8.9]];
 const BD_SHARP = new Set();   // body5: horn tip is now a 0.28" round (photos: back-full / back-from-headstock) instead of a cusp; horn tip rounded like the back photos (was sharp: its 0.42" roll crossed itself -> the 'notched stub')
-const BD_SHARP_OLD = new Set([40]);   // body4 (Grok Nov 14): neck-end + cutaway-root corners rounded like the photos (was 40,44,45,46)   // horn tip + neck-pocket corners stay sharp
 /* cleaned pickguard outline traced from the rectified top photo (fable2/assets/top-map.json "guardOutline"), spec inches */
 const BD_GUARD = [[-1.17,6.94],[-1.262,6.823],[-2.341,4.468],[-2.734,3.506],[-2.943,2.891],[-3.035,2.459],[-3.035,2.112],[-2.97,1.778],[-2.878,1.569],[-2.642,1.281],[-2.407,1.111],[-1.995,0.967],[-1.563,0.941],[1.6,0.92],[1.85,0.8],[2.0,0.55],[2.252,-0.041],[2.638,-0.675],[3.187,-1.794],[3.809,-3.194],[3.901,-3.299],[3.979,-3.325],[4.215,-3.286],[4.457,-3.109],[4.764,-2.684],[4.961,-2.278],[5.1,-1.85],[5.17,-1.4],[5.183,-0.636],[5.091,-0.113],[4.974,0.339],[4.79,0.849],[4.561,1.327],[4.182,1.955],[3.75,2.544],[3.56,2.786],[3.102,3.467],[2.95,3.8],[2.85,4.134],[2.88,4.86],[3.115,5.573],[3.115,5.861],[2.991,5.972],[2.762,5.959],[2.389,5.809],[2.134,5.757],[1.826,5.757],[1.473,5.861],[1.2,6.1],[1.0,6.5],[0.943,6.94]];
 const BD_GUARD_SHARP = new Set([0, 51]);        // the two ends of the straight edge under the fretboard
@@ -873,55 +872,10 @@ function hw_brushedMap() {
   return t;
 }
 
-// saddle: rounded "tongue" swept along Z, tall tail, scoop, hooked crown at front. base Y = plate top.
-function hw_saddleGeo(mobile, base, W) {
-  const NZ = mobile ? 20 : 40, NT = mobile ? 8 : 18;
-  const prof = new THREE.SplineCurve([
-    // Grok fix (Blake's low-angle photo): LOW rear face with the holes, tongue rises toward the hooked crown at the string slot
-    hw_v2(0.50, 0.33), hw_v2(0.44, 0.355), hw_v2(0.32, 0.39), hw_v2(0.18, 0.45), hw_v2(0.04, 0.53),
-    hw_v2(-0.07, 0.59), hw_v2(-0.15, 0.62), hw_v2(-0.21, 0.60), hw_v2(-0.29, 0.47), hw_v2(-0.37, 0.30),
-    hw_v2(-0.45, 0.17), hw_v2(-0.50, 0.125)
-  ]);
-  const pts = prof.getPoints(NZ);
-  const pos = [], idx = [];
-  const ringN = NT + 1;
-  for (let i = 0; i <= NZ; i++) {
-    const z = pts[i].x; const H = Math.max(0.005, Math.min(0.62, pts[i].y) - base);
-    const wz = W * (1 - 0.45 * hw_ss(-0.28, -0.5, z));
-    const groove = 0.022 * hw_ss(-0.05, 0.08, z) * (1 - hw_ss(0.36, 0.46, z));
-    for (let j = 0; j <= NT; j++) {
-      const th = Math.PI * j / NT, c = Math.cos(th), s = Math.sin(th);
-      let y = base + H * Math.pow(s, 0.72);
-      y -= groove * Math.exp(-(c * c) / 0.09) * s;
-      pos.push(wz * 0.5 * c, y, z);
-    }
-  }
-  for (let i = 0; i < NZ; i++) for (let j = 0; j < NT; j++) {
-    const a = i * ringN + j, b = a + ringN, c = a + 1, d = b + 1;
-    idx.push(a, b, c, b, d, c);
-  }
-  // flat rear (tail) cap with its own vertices
-  const capStart = pos.length / 3; const zt = pts[0].x; const Ht = Math.min(0.62, pts[0].y) - base;
-  pos.push(0, base + Ht * 0.5, zt);
-  for (let j = 0; j <= NT; j++) { const k = j * 3; pos.push(pos[k], pos[k + 1], zt); }
-  for (let j = 0; j < NT; j++) idx.push(capStart, capStart + 1 + j, capStart + 2 + j);
-  // flat front foot cap
-  const fStart = pos.length / 3; const zf = pts[NZ].x;
-  pos.push(0, base + 0.004, zf);
-  const r0 = NZ * ringN;
-  for (let j = 0; j <= NT; j++) { const k = (r0 + j) * 3; pos.push(pos[k], pos[k + 1], zf); }
-  for (let j = 0; j < NT; j++) idx.push(fStart, fStart + 2 + j, fStart + 1 + j);
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setIndex(idx); g.computeVertexNormals();
-  return g;
-}
-
 function* buildHardware() {   // amp10 (Blake t196u) 10f: generator, yields between sections
   const group = new THREE.Group(); group.name = 'hardware';
   const colliders = [];
   const M = !!Q.mobile;
-  const SEG = M ? 10 : 22;
   const D2R = Math.PI / 180;
 
   yield;   // amp10 (Blake t196u) 10f
@@ -1156,17 +1110,6 @@ function* buildNeck() {   // amp10 (Blake t196u) 10f: generator, yields between 
     }
     g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
     return g;
-  }
-  // keep only the side walls of an ExtrudeGeometry (materialIndex 1)
-  function nk_walls(geo) {
-    const grp = geo.groups.find(g => g.materialIndex === 1);
-    const out = new THREE.BufferGeometry();
-    for (const name of ['position', 'normal', 'uv']) {
-      const at = geo.getAttribute(name); const n = at.itemSize;
-      out.setAttribute(name, new THREE.BufferAttribute(at.array.slice(grp.start * n, (grp.start + grp.count) * n), n));
-    }
-    geo.dispose();
-    return out;
   }
   function nk_mesh(geo, mat, parent) {
     const m = new THREE.Mesh(geo, mat); (parent || group).add(m); return m;
@@ -1695,8 +1638,6 @@ function* buildTuners(){   // amp10 (Blake t196u) 10f: generator, yields between
   const holeGeo = new THREE.CylinderGeometry(0.03, 0.03, 0.26, 10);
   const wrapThin = new THREE.TorusGeometry(0.128, 0.011, 7, 28);
   const wrapThick = new THREE.TorusGeometry(0.133, 0.018, 7, 28);
-  const housingGeo = new THREE.ExtrudeGeometry(tn_roundRect(0.62, 0.75, 0.17), {
-    depth: 0.40, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 3, curveSegments: 8 });
   const housCylGeo = new THREE.CylinderGeometry(0.285, 0.285, 0.40, 40);   // v4: sheet SIDE 0.45" incl. cap
   // Grok v2 (tuners sheet TOP/SIDE): tapered cone nose from the barrel into the shaft
   const noseGeo = new THREE.CylinderGeometry(0.08, 0.16, 0.42, 40, 1, false);   // v4: slimmer so it stays inside the shorter barrel (it was poking through the Taylor caps) noseGeo.rotateZ(-Math.PI / 2);   // wide end at -X
@@ -2132,11 +2073,6 @@ const zgW = {
       const want = Math.min(1.2, Math.max(0.55, D / (L * 2.3)));
       tgt.set(bc.x + d.x * D * 0.2, bc.y + D * 0.17, bc.z + d.z * D * 0.2);
       return { D, want };
-    }
-
-    function placeCenter(camera, dist) {
-      camera.getWorldDirection(look);
-      center.copy(camera.position).addScaledVector(look, dist);
     }
 
     function fitVeil(camera, dist) {
@@ -4291,30 +4227,6 @@ function amp9RecStop() { if (AMP9_REC > 0) AMP9_REC--; }
 function amp9MedianFrame() {
   const n = Math.min(AMP9_GI, AMP9_GAPS.length); if (!n) return amp8FrameMs;
   AMP9_GS.set(AMP9_GAPS); const s = AMP9_GS.subarray(0, n).sort(); return s[n >> 2];   // lower quartile: the normal frame even when half the recent frames carried warm work
-}
-const amp8Budget = (base) => Math.max(base, 0.1 * amp8FrameMs);
-// resolves in a frame where one heavy step may run: the hold (static word) or after the reveal.
-// CPU-only steps (build) may use the whole hold: a long task just holds the static word a little longer. GPU steps
-// (texture uploads; shader compiles) are queued to the GPU and can still be running when the float-down starts, so in
-// the hold they only run in its first 350 ms, and compiles only where the driver compiles in parallel
-// (KHR_parallel_shader_compile); otherwise they wait for the end of the reveal.
-let amp8HoldAt = 0;
-document.addEventListener('zg:reveal', (e) => { if (e.detail && e.detail.phase === 'hold') amp8HoldAt = performance.now(); });
-async function amp8SafeSlot(what, gpu) {
-  for (;;) {
-    await amp8AfterFrame();
-    const ph = amp8Phase();
-    let ok = ph === 'done';
-    if (ph === 'hold') {
-      if (!gpu) ok = true;
-      else {
-        let par = false;
-        try { par = window.__dbg.renderer.extensions.has('KHR_parallel_shader_compile'); } catch (_) { }
-        ok = performance.now() - amp8HoldAt < 350 && (gpu !== 'compile' || par);
-      }
-    }
-    if (ok) { AMP8.safe.push(what + '@' + ph); return ph; }
-  }
 }
 // amp9 (Blake t188u) 9d2: placement chunk stats (longest main-thread chunk per reveal phase, ms) for the intro-hitch probe
 AMP8.placeChunkMax = { pre: 0, in: 0, hold: 0, down: 0, done: 0 }; AMP8.placeChunks = 0; AMP8.placeStepMax = 0;
