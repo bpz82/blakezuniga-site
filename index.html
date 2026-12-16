@@ -2995,9 +2995,12 @@ const modeBtn = document.getElementById('mode'), flipBtn = document.getElementBy
 // v3: Back/flip — turns the guitar over about its long axis (like laying it face-down) in photo view
 const G_Y0 = G.position.y, FLIP_C = 0.875 * 3;   // half body depth (world units): rotate about the body's mid-depth so it stays put
 let flipTarget = 0, flipV = 0;
-function applyFlip(v) {
+function flipPose(v, pos, rot) {   // the ONE flip formula: the built pose turned over by v (0 = top up, 1 = back up); layout/pose.js eases Explore to it via __dbg.flipPose
   const e = v * v * (3 - 2 * v), th = Math.PI * e;
-  G.rotation.z = th; G.position.x = -FLIP_C * Math.sin(th); G.position.y = G_Y0 - FLIP_C + FLIP_C * Math.cos(th);
+  rot.z = th; pos.x = -FLIP_C * Math.sin(th); pos.y = G_Y0 - FLIP_C + FLIP_C * Math.cos(th);
+}
+function applyFlip(v) {
+  flipPose(v, G.position, G.rotation);
   G.updateMatrixWorld(true);
   renderer.shadowMap.needsUpdate = true;   // v7: the shadow map is static and re-rendered only when the guitar moves (turning over)
 }
@@ -3335,6 +3338,7 @@ const dbg = window.__dbg = {
   cam(x, y, z, lx, ly, lz, fov) { free = true; camera.near = 0.05; camera.far = 2000; camera.fov = fov || 45; camera.position.set(x, y, z); camera.lookAt(lx, ly, lz); camera.updateProjectionMatrix(); },
   walk() { free = false; if (mode !== 'walk') setMode('walk'); mode = 'walk'; },
   flip(on) { setFlip(!!on); },
+  flipPose(pos, rot) { flipPose(flipV, pos, rot); }, get flipV() { return flipV; },   // layout/pose.js: the walk pose includes the current flip
   flipNow(on) { if (mode === 'walk') { dbgFlipWalk(!!on); return; } setFlip(!!on); flipV = flipTarget; applyFlip(flipV); setSide(flipTarget); },
   placeLocal(x, z) { placeWalker({ x, z }, false); return G.worldToLocal(P.pos.clone()); },
   rayCost(n) { const t0 = performance.now(); for (let i = 0; i < n; i++) groundAt(P.pos.x + (i % 7) * .1, P.pos.z, P.pos.y); return (performance.now() - t0) / n; },
