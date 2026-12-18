@@ -176,10 +176,18 @@ async function probeGpuArgs(pwPath) {
   return fallback || { channel: "", args: candidates[candidates.length - 1].args, renderer: "fallback-swiftshader", tried };
 }
 
+let jobState = { status: "idle", phase: "idle" };
 const server = http.createServer((req, res) => {
   if (req.method === "GET" && req.url === "/health") {
     res.writeHead(200, { "content-type": "application/json" });
     return res.end(JSON.stringify({ ok: true, gpu: gpuInfo, node: process.version }));
+  }
+  if (req.method === "GET" && req.url === "/status") {
+    if (req.headers["authorization"] !== "Bearer " + TOKEN) {
+      res.writeHead(401); return res.end("unauthorized");
+    }
+    res.writeHead(200, { "content-type": "application/json" });
+    return res.end(JSON.stringify(jobState));
   }
   if (req.method === "POST" && req.url.startsWith("/run")) {
     if (req.headers["authorization"] !== "Bearer " + TOKEN) {
@@ -187,62 +195,71 @@ const server = http.createServer((req, res) => {
     }
     const chunks = [];
     req.on("data", (c) => chunks.push(c));
-    req.on("end", async () => {
-      const t0 = Date.now();
-      try {
-        const u = new URL(req.url, "http://localhost");
-        const suiteArgs = JSON.parse(u.searchParams.get("args") || "[]");
-        const body = Buffer.concat(chunks);
-        fs.rmSync("/tmp/repo", { recursive: true, force: true });
-        fs.mkdirSync("/tmp/repo", { recursive: true });
-        fs.writeFileSync("/tmp/repo.tar.gz", body);
-        execSync("tar -xzf /tmp/repo.tar.gz -C /tmp/repo");
-        execSync("git -C /tmp/repo init -q && git -C /tmp/repo config user.email bot@local && git -C /tmp/repo config user.name bot && git -C /tmp/repo add -A && git -C /tmp/repo commit -q -m snapshot");
+    req.on("end", () => {
+      const u = new URL(req.url, "http://localhost");
+      const suiteArgs = JSON.parse(u.searchParams.get("args") || "[]");
+      const body = Buffer.concat(chunks);
+      fs.writeFileSync("/tmp/repo.tar.gz", body);
+      jobState = { status: "running", phase: "extracting", startedAt: Date.now() };
+      res.writeHead(202, { "content-type": "application/json" });
+      res.end(JSON.stringify({ accepted: true }));
 
-        const pwPath = findPlaywrightCore();
-        const pwDir = path.dirname(path.dirname(pwPath));
-        fs.mkdirSync("/workspace/website/node-checks", { recursive: true });
-        fs.rmSync("/workspace/website/node-checks/node_modules", { recursive: true, force: true });
-        fs.symlinkSync(pwDir, "/workspace/website/node-checks/node_modules");
-        if (fs.existsSync("/tmp/repo/vendor/three")) {
-          fs.mkdirSync("/workspace/website/check-deps/node_modules", { recursive: true });
-          fs.rmSync("/workspace/website/check-deps/node_modules/three", { recursive: true, force: true });
-          fs.symlinkSync("/tmp/repo/vendor/three", "/workspace/website/check-deps/node_modules/three");
+      (async () => {
+        const t0 = Date.now();
+        try {
+          fs.rmSync("/tmp/repo", { recursive: true, force: true });
+          fs.mkdirSync("/tmp/repo", { recursive: true });
+          execSync("tar -xzf /tmp/repo.tar.gz -C /tmp/repo");
+          execSync("git -C /tmp/repo init -q && git -C /tmp/repo config user.email bot@local && git -C /tmp/repo config user.name bot && git -C /tmp/repo add -A && git -C /tmp/repo commit -q -m snapshot");
+
+          jobState = { status: "running", phase: "installing-playwright-core", elapsedMs: Date.now() - t0 };
+          const pwPath = findPlaywrightCore();
+          const pwDir = path.dirname(path.dirname(pwPath));
+          fs.mkdirSync("/workspace/website/node-checks", { recursive: true });
+          fs.rmSync("/workspace/website/node-checks/node_modules", { recursive: true, force: true });
+          fs.symlinkSync(pwDir, "/workspace/website/node-checks/node_modules");
+          if (fs.existsSync("/tmp/repo/vendor/three")) {
+            fs.mkdirSync("/workspace/website/check-deps/node_modules", { recursive: true });
+            fs.rmSync("/workspace/website/check-deps/node_modules/three", { recursive: true, force: true });
+            fs.symlinkSync("/tmp/repo/vendor/three", "/workspace/website/check-deps/node_modules/three");
+          }
+
+          jobState = { status: "running", phase: "probing-gpu-webgl", elapsedMs: Date.now() - t0 };
+          const probe = await probeGpuArgs(pwPath);
+          const env = {
+            ...process.env,
+            PW: pwPath,
+            PLAYWRIGHT_BROWSERS_PATH: process.env.PLAYWRIGHT_BROWSERS_PATH || "/ms-playwright",
+            ZG_BROWSER_ARGS: JSON.stringify(probe.args),
+            TMPDIR: "/tmp",
+          };
+          if (probe.channel) env.ZG_BROWSER_CHANNEL = probe.channel;
+          else delete env.ZG_BROWSER_CHANNEL;
+
+          jobState = { status: "running", phase: "running-suite", webglRenderer: probe.renderer, elapsedMs: Date.now() - t0 };
+          const { spawn } = require("child_process");
+          const child = spawn("node", ["tools/suite.mjs", "--tree", "/tmp/repo", ...suiteArgs], { cwd: "/tmp/repo", env });
+          let stdout = "", stderr = "";
+          child.stdout.on("data", (d) => { stdout += d.toString(); });
+          child.stderr.on("data", (d) => { stderr += d.toString(); });
+          child.on("close", (code) => {
+            jobState = {
+              status: "done",
+              exitCode: code ?? 1,
+              durationMs: Date.now() - t0,
+              gpu: gpuInfo,
+              webglRenderer: probe.renderer,
+              browserChannel: probe.channel || "default",
+              browserArgs: probe.args,
+              probeTried: probe.tried,
+              stdout,
+              stderr,
+            };
+          });
+        } catch (err) {
+          jobState = { status: "done", exitCode: 1, durationMs: Date.now() - t0, error: String(err.stack || err) };
         }
-
-        const probe = await probeGpuArgs(pwPath);
-        const env = {
-          ...process.env,
-          PW: pwPath,
-          PLAYWRIGHT_BROWSERS_PATH: process.env.PLAYWRIGHT_BROWSERS_PATH || "/ms-playwright",
-          ZG_BROWSER_ARGS: JSON.stringify(probe.args),
-          TMPDIR: "/tmp",
-        };
-        if (probe.channel) env.ZG_BROWSER_CHANNEL = probe.channel;
-        else delete env.ZG_BROWSER_CHANNEL;
-
-        const r = spawnSync("node", ["tools/suite.mjs", "--tree", "/tmp/repo", ...suiteArgs], {
-          cwd: "/tmp/repo",
-          env,
-          encoding: "utf8",
-          maxBuffer: 64 * 1024 * 1024,
-        });
-        res.writeHead(200, { "content-type": "application/json" });
-        res.end(JSON.stringify({
-          exitCode: r.status ?? 1,
-          durationMs: Date.now() - t0,
-          gpu: gpuInfo,
-          webglRenderer: probe.renderer,
-          browserChannel: probe.channel || "default",
-          browserArgs: probe.args,
-          probeTried: probe.tried,
-          stdout: r.stdout || "",
-          stderr: r.stderr || "",
-        }));
-      } catch (err) {
-        res.writeHead(500, { "content-type": "application/json" });
-        res.end(JSON.stringify({ exitCode: 1, durationMs: Date.now() - t0, error: String(err.stack || err) }));
-      }
+      })();
     });
     return;
   }
@@ -379,9 +396,33 @@ async function main() {
         'Content-Type': 'application/gzip',
       },
       body: tarBuf,
-      signal: AbortSignal.timeout(1200000),
+      signal: AbortSignal.timeout(60000),
     });
-    const payload = await runRes.json();
+    if (!runRes.ok) throw new Error('POST /run failed: HTTP ' + runRes.status + ' ' + (await runRes.text()).slice(0, 200));
+
+    // Poll GET /status every 5s so long suite runs never hit Runpod's 100s HTTP proxy timeout
+    const statusUrl = `https://${pod.id}-8888.proxy.runpod.net/status`;
+    let payload = null;
+    let lastPhase = '';
+    const runDeadline = Date.now() + 1200000;
+    while (Date.now() < runDeadline) {
+      await new Promise((r) => setTimeout(r, 5000));
+      const sr = await fetch(statusUrl, {
+        headers: { 'Authorization': 'Bearer ' + token },
+        signal: AbortSignal.timeout(15000),
+      });
+      if (!sr.ok) continue;
+      const sj = await sr.json();
+      if (sj.phase && sj.phase !== lastPhase) {
+        lastPhase = sj.phase;
+        console.log(`[runpod] Phase: ${sj.phase}${sj.webglRenderer ? ' | WebGL: ' + sj.webglRenderer : ''}`);
+      }
+      if (sj.status === 'done') {
+        payload = sj;
+        break;
+      }
+    }
+    if (!payload) throw new Error('Timed out waiting for GPU suite job to complete');
     console.log(`[runpod] WebGL renderer: ${payload.webglRenderer || 'unknown'} (channel: ${payload.browserChannel || 'default'})`);
     if (payload.probeTried) {
       for (const p of payload.probeTried) {
