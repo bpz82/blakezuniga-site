@@ -7,7 +7,7 @@
 // Usage:
 //   node tools/runpod-gpu-suite.mjs [--tree <dir>] [--only id,id] [--affected] [--changed f1,f2]
 //                                   [--target <url> | --no-target] [--gpu "<gpuTypeId>"]
-//                                   [--boot-timeout 300] [--browser-jobs 2]
+//                                   [--boot-timeout 360] [--browser-jobs 2]
 import { spawnSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -30,7 +30,7 @@ const opt = {
   target: '',
   noTarget: true,
   gpu: '',
-  bootTimeoutSec: 300,
+  bootTimeoutSec: 360,
   browserJobs: 2,
 };
 for (let i = 0; i < argv.length; i++) {
@@ -42,7 +42,7 @@ for (let i = 0; i < argv.length; i++) {
   else if (a === '--target') { opt.target = v(); opt.noTarget = false; }
   else if (a === '--no-target') { opt.noTarget = true; opt.target = ''; }
   else if (a === '--gpu') opt.gpu = v();
-  else if (a === '--boot-timeout') opt.bootTimeoutSec = Math.max(60, +v() || 300);
+  else if (a === '--boot-timeout') opt.bootTimeoutSec = Math.max(60, +v() || 360);
   else if (a === '--browser-jobs') opt.browserJobs = Math.max(1, +v() || 2);
   else { console.error('Unknown arg: ' + a); process.exit(2); }
 }
@@ -75,6 +75,11 @@ async function gql(query) {
 async function getAccountState() {
   const data = await gql('{ myself { clientBalance currentSpendPerHr pods { id name desiredStatus } } }');
   return data.myself;
+}
+
+async function getPodRuntime(podId) {
+  const data = await gql(`{ pod(input: { podId: "${podId}" }) { id desiredStatus lastStatusChange runtime { uptimeInSeconds ports { privatePort publicPort type } gpus { id gpuUtilPercent } } } }`);
+  return data.pod;
 }
 
 let activePodId = null;
@@ -132,32 +137,43 @@ function findPlaywrightCore() {
 async function probeGpuArgs(pwPath) {
   const pw = await import("file://" + pwPath);
   const candidates = [
-    ["--use-gl=angle", "--use-angle=vulkan", "--enable-features=Vulkan", "--ignore-gpu-blocklist", "--no-sandbox", "--disable-dev-shm-usage"],
-    ["--use-gl=angle", "--use-angle=gl", "--ignore-gpu-blocklist", "--no-sandbox", "--disable-dev-shm-usage"],
-    ["--use-gl=egl", "--ignore-gpu-blocklist", "--no-sandbox", "--disable-dev-shm-usage"],
-    ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--no-sandbox", "--disable-dev-shm-usage"],
+    { channel: "chromium", args: ["--use-gl=angle", "--use-angle=vulkan", "--enable-features=Vulkan", "--ignore-gpu-blocklist", "--no-sandbox", "--disable-dev-shm-usage"] },
+    { channel: "chromium", args: ["--use-gl=angle", "--use-angle=egl", "--ignore-gpu-blocklist", "--no-sandbox", "--disable-dev-shm-usage"] },
+    { channel: "chromium", args: ["--use-gl=egl", "--ignore-gpu-blocklist", "--no-sandbox", "--disable-dev-shm-usage"] },
+    { channel: "", args: ["--use-gl=angle", "--use-angle=vulkan", "--enable-features=Vulkan", "--ignore-gpu-blocklist", "--no-sandbox", "--disable-dev-shm-usage"] },
+    { channel: "", args: ["--use-gl=angle", "--use-angle=egl", "--ignore-gpu-blocklist", "--no-sandbox", "--disable-dev-shm-usage"] },
+    { channel: "", args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--no-sandbox", "--disable-dev-shm-usage"] },
   ];
-  for (const args of candidates) {
+  const tried = [];
+  let fallback = null;
+  for (const c of candidates) {
     let browser;
     try {
-      browser = await pw.chromium.launch({ args });
+      const launchOpts = { args: c.args };
+      if (c.channel) launchOpts.channel = c.channel;
+      browser = await pw.chromium.launch(launchOpts);
       const page = await browser.newPage();
       const renderer = await page.evaluate(() => {
-        const c = document.createElement("canvas");
-        const gl = c.getContext("webgl2") || c.getContext("webgl");
+        const cv = document.createElement("canvas");
+        const gl = cv.getContext("webgl2") || cv.getContext("webgl");
         if (!gl) return "NO_WEBGL";
         const ext = gl.getExtension("WEBGL_debug_renderer_info");
         return ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
       });
       await browser.close();
+      tried.push({ channel: c.channel || "default", args: c.args.slice(0, 3).join(" "), renderer });
       if (renderer && renderer !== "NO_WEBGL") {
-        return { args, renderer };
+        if (!/swiftshader|llvmpipe|softpipe/i.test(renderer)) {
+          return { ...c, renderer, tried };
+        }
+        if (!fallback) fallback = { ...c, renderer, tried };
       }
     } catch (e) {
+      tried.push({ channel: c.channel || "default", args: c.args.slice(0, 3).join(" "), error: String(e.message).split("\n")[0] });
       if (browser) await browser.close().catch(() => {});
     }
   }
-  return { args: candidates[candidates.length - 1], renderer: "fallback-swiftshader" };
+  return fallback || { channel: "", args: candidates[candidates.length - 1].args, renderer: "fallback-swiftshader", tried };
 }
 
 const server = http.createServer((req, res) => {
@@ -181,12 +197,10 @@ const server = http.createServer((req, res) => {
         fs.mkdirSync("/tmp/repo", { recursive: true });
         fs.writeFileSync("/tmp/repo.tar.gz", body);
         execSync("tar -xzf /tmp/repo.tar.gz -C /tmp/repo");
-        // Initialize a minimal local git repo so tools/suite.mjs git archive HEAD works cleanly
         execSync("git -C /tmp/repo init -q && git -C /tmp/repo config user.email bot@local && git -C /tmp/repo config user.name bot && git -C /tmp/repo add -A && git -C /tmp/repo commit -q -m snapshot");
 
         const pwPath = findPlaywrightCore();
         const pwDir = path.dirname(path.dirname(pwPath));
-        // Symlink expected preflight paths for suite.mjs
         fs.mkdirSync("/workspace/website/node-checks", { recursive: true });
         fs.rmSync("/workspace/website/node-checks/node_modules", { recursive: true, force: true });
         fs.symlinkSync(pwDir, "/workspace/website/node-checks/node_modules");
@@ -204,6 +218,9 @@ const server = http.createServer((req, res) => {
           ZG_BROWSER_ARGS: JSON.stringify(probe.args),
           TMPDIR: "/tmp",
         };
+        if (probe.channel) env.ZG_BROWSER_CHANNEL = probe.channel;
+        else delete env.ZG_BROWSER_CHANNEL;
+
         const r = spawnSync("node", ["tools/suite.mjs", "--tree", "/tmp/repo", ...suiteArgs], {
           cwd: "/tmp/repo",
           env,
@@ -216,7 +233,9 @@ const server = http.createServer((req, res) => {
           durationMs: Date.now() - t0,
           gpu: gpuInfo,
           webglRenderer: probe.renderer,
+          browserChannel: probe.channel || "default",
           browserArgs: probe.args,
+          probeTried: probe.tried,
           stdout: r.stdout || "",
           stderr: r.stderr || "",
         }));
@@ -234,9 +253,8 @@ server.listen(8765, "0.0.0.0", () => console.log("runpod-gpu-runner ready on 876
 
 async function createPod(gpuCandidates, token) {
   const b64 = Buffer.from(POD_SERVER_JS, 'utf8').toString('base64');
-  const dockerArgs = `bash -lc "echo ${b64} | base64 -d > /tmp/runner.js && node /tmp/runner.js"`;
-  const escapedArgs = JSON.stringify(dockerArgs);
-  const escapedImg = JSON.stringify(DEFAULT_IMAGE);
+  // Keep dockerArgs short and shell-safe; pass the runner code via env RUNNER_B64.
+  const dockerArgs = `node -e "eval(Buffer.from(process.env.RUNNER_B64,'base64').toString())"`;
   const podName = `bz-suite-${Date.now().toString(36)}`;
 
   let lastErr = null;
@@ -253,11 +271,14 @@ async function createPod(gpuCandidates, token) {
           minMemoryInGb: 8
           gpuTypeId: ${JSON.stringify(gpuTypeId)}
           name: ${JSON.stringify(podName)}
-          imageName: ${escapedImg}
-          dockerArgs: ${escapedArgs}
+          imageName: ${JSON.stringify(DEFAULT_IMAGE)}
+          dockerArgs: ${JSON.stringify(dockerArgs)}
           ports: "8765/http"
           startSsh: false
-          env: [{ key: "RUNNER_TOKEN", value: ${JSON.stringify(token)} }]
+          env: [
+            { key: "RUNNER_TOKEN", value: ${JSON.stringify(token)} },
+            { key: "RUNNER_B64", value: ${JSON.stringify(b64)} }
+          ]
         }) {
           id
           name
@@ -281,7 +302,18 @@ async function waitForHealth(podId, timeoutSec) {
   const url = `https://${podId}-8765.proxy.runpod.net/health`;
   const deadline = Date.now() + timeoutSec * 1000;
   let lastStatus = 'starting';
+  let iter = 0;
   while (Date.now() < deadline) {
+    iter++;
+    if (iter % 3 === 1) {
+      try {
+        const info = await getPodRuntime(podId);
+        const rt = info?.runtime;
+        console.log(`[runpod] Pod status: ${info?.desiredStatus} | uptime=${rt?.uptimeInSeconds ?? 'pulling'}s | ports=${rt?.ports?.length ?? 0} | last=${lastStatus}`);
+      } catch (e) {
+        console.log(`[runpod] Pod status query err: ${e.message}`);
+      }
+    }
     try {
       const r = await fetch(url, { signal: AbortSignal.timeout(8000) });
       if (r.ok) {
@@ -303,7 +335,6 @@ async function main() {
   const preBalance = preState.clientBalance;
   console.log(`[runpod] Pre-run balance: $${preBalance.toFixed(4)} | active pods: ${preState.pods.length}`);
 
-  // Create clean git archive tar.gz of HEAD
   const tarRes = spawnSync('sh', ['-c', 'git -C "$0" archive --format=tar.gz HEAD', opt.tree], {
     maxBuffer: 128 * 1024 * 1024,
   });
@@ -344,7 +375,12 @@ async function main() {
       signal: AbortSignal.timeout(1200000),
     });
     const payload = await runRes.json();
-    console.log(`[runpod] WebGL renderer: ${payload.webglRenderer || 'unknown'}`);
+    console.log(`[runpod] WebGL renderer: ${payload.webglRenderer || 'unknown'} (channel: ${payload.browserChannel || 'default'})`);
+    if (payload.probeTried) {
+      for (const p of payload.probeTried) {
+        console.log(`[runpod]   probe: channel=${p.channel} args="${p.args}" -> ${p.renderer || p.error}`);
+      }
+    }
     console.log(`[runpod] Suite runtime on GPU pod: ${((payload.durationMs || 0) / 1000).toFixed(1)}s | exit: ${payload.exitCode}`);
     if (payload.stdout) process.stdout.write(payload.stdout);
     if (payload.stderr) process.stderr.write(payload.stderr);
@@ -357,8 +393,7 @@ async function main() {
       await terminatePod(pid);
       activePodId = null;
     }
-    // Wait briefly and verify 0 active pods + final balance
-    await new Promise((r) => setTimeout(r, 3000));
+    await new Promise((r) => setTimeout(r, 4000));
     const postState = await getAccountState();
     const spent = Math.max(0, preBalance - postState.clientBalance);
     const totalSec = ((Date.now() - tStart) / 1000).toFixed(1);
