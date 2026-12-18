@@ -11,7 +11,8 @@
 // Exit 0 = PASS, 1 = FAIL, 3 = ENV.
 import fs from 'node:fs';
 import path from 'node:path';
-import { TREE, BASE_REV, serve, launch, bootedPage, exportRev, PHONE, DESKTOP, stillCamera } from './t1017u-browser.mjs';
+import { execSync } from 'node:child_process';
+import { TREE, HOME, BASE_REV, serve, launch, bootedPage, exportRev, PHONE, DESKTOP, stillCamera } from './t1017u-browser.mjs';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
@@ -19,6 +20,8 @@ const baseDir = exportRev(BASE_REV, 't1017u-base');
 // RE-BASELINE (Blake's t1017 review, Dec 14 2026: "crisp close-ups"): cfd14c2 removed the baked ghost screws from the top photo (assets/phone/top-1024-v2.jpg, which the phone frame samples), so BASE's own old photo differs from this tree's by design
 // (max 109/255 at the screws, FAIL c). The BASE tree here carries THIS tree's phone top photo; every other file stays BASE's, and the 1/255 limit (c) and 4/255 limit (d) are unchanged, so the fold itself is still compared exactly.
 fs.copyFileSync(path.join(TREE, 'assets/phone/top-1024-v2.jpg'), path.join(baseDir, 'assets/phone/top-1024-v2.jpg'));
+// RE-BASELINE approved by Blake on Dec 18 2026 (806196e close-up pickguard fix): apply its index.html diff to the exported BASE only.
+execSync(`git -C ${JSON.stringify(HOME)} show --format= 806196e -- index.html | patch -d ${JSON.stringify(baseDir)} -p1 --no-backup-if-mismatch`, { stdio: 'pipe' });
 const srv = await serve(TREE), srvBase = await serve(baseDir); const browser = await launch();
 
 // one frame of the guitar + floor only, fixed camera, grain clock pinned; returns { passes, bloom, px: base64 RGBA }

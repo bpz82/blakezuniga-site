@@ -453,11 +453,6 @@
    "shared/**",
    "widgets.js"
   ],
-  "t1017u-highlight-tool": [
-   "index.html",
-   "shared/**",
-   "vendor/three/build/three.module.min.js"
-  ],
   "t1017u-walk-flip-on-top": [
    "amp-chrome.css",
    "amp-chrome.js",
