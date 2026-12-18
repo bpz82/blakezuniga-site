@@ -3828,14 +3828,33 @@ const AMP9_RULE = { gapMaxL: 0.35, areaMax: 0.35, cutMax: 1 / 3, distMin: 1.5, g
 // home-orbit poses (start yaw first) for pull-back k round centre (cx, bcY, cz), same camera as tick(): viewProj + cam xyz
 function amp9Poses(THREE, cx, bcY, cz, L, W, H, k, n) {
   const asp = W / H, R = L * 0.95 * Math.max(1, 1.1 / asp) * k, PITCH = 0.55, out = [], N = n || AMP9_RULE.N;
-  const cam = amp9Poses.cam || (amp9Poses.cam = new THREE.PerspectiveCamera(38, 1, 2, 2000)), m = amp9Poses.m || (amp9Poses.m = new THREE.Matrix4());
-  cam.aspect = asp; cam.updateProjectionMatrix();
+  // The old path built a Three camera, quaternion and inverse world matrix for every orbit sample. The fixed camera
+  // (38 deg, near 2, far 2000, up +Y) lets us write P * inverse(V) directly. Its orientation depends only on yaw, so
+  // all candidates share the trigonometry and basis vectors; only the three translation dots change per candidate.
+  const tables = amp9Poses.tables || (amp9Poses.tables = new Map()), tk = N + '/' + AMP9_RULE.N;
+  let ts = tables.get(tk);
+  if (!ts) {
+    const cp = Math.cos(PITCH), sp = Math.sin(PITCH); ts = new Float64Array(N * 11);
+    for (let i = 0; i < N; i++) {
+      const yaw = 0.6 + i / AMP9_RULE.N * Math.PI * 2, sy = Math.sin(yaw), cy = Math.cos(yaw), j = i * 11;
+      let zx = sy * cp, zy = sp, zz = cy * cp;
+      const zl = Math.sqrt(zx * zx + zy * zy + zz * zz); zx /= zl; zy /= zl; zz /= zl;
+      let xx = zz, xy = 0, xz = -zx;
+      const xl = Math.sqrt(xx * xx + xz * xz); xx /= xl; xz /= xl;
+      ts.set([sy, cy, zx, zy, zz, xx, xy, xz, zy * xz - zz * xy, zz * xx - zx * xz, zx * xy - zy * xx], j);
+    }
+    tables.set(tk, ts);
+  }
+  const cp = Math.cos(PITCH), sp = Math.sin(PITCH), near = 2, far = 2000;
+  const f = 1 / Math.tan(38 * Math.PI / 360), p0 = f / asp, p10 = (far + near) / (near - far), p14 = 2 * far * near / (near - far);
   for (let i = 0; i < N; i++) {
-    const yaw = 0.6 + i / AMP9_RULE.N * Math.PI * 2;
-    cam.position.set(cx + Math.sin(yaw) * Math.cos(PITCH) * R, bcY + Math.sin(PITCH) * R, cz + Math.cos(yaw) * Math.cos(PITCH) * R);
-    cam.lookAt(cx, bcY, cz); cam.updateMatrixWorld(true);
-    m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
-    out.push({ e: m.elements.slice(), x: cam.position.x, y: cam.position.y, z: cam.position.z, yaw });
+    const j = i * 11, sy = ts[j], cy = ts[j + 1], zx = ts[j + 2], zy = ts[j + 3], zz = ts[j + 4];
+    const xx = ts[j + 5], xy = ts[j + 6], xz = ts[j + 7], yx = ts[j + 8], yy = ts[j + 9], yz = ts[j + 10];
+    const x = cx + sy * cp * R, y = bcY + sp * R, z = cz + cy * cp * R;
+    const xd = xx * x + xy * y + xz * z, yd = yx * x + yy * y + yz * z, zd = zx * x + zy * y + zz * z;
+    const e = [p0 * xx, f * yx, p10 * zx, -zx, p0 * xy, f * yy, p10 * zy, -zy,
+      p0 * xz, f * yz, p10 * zz, -zz, -p0 * xd, -f * yd, -p10 * zd + p14, zd];
+    out.push({ e, x, y, z, yaw: 0.6 + i / AMP9_RULE.N * Math.PI * 2 });
   }
   return out;
 }
@@ -3867,11 +3886,11 @@ function amp9Rect(ps, pose, W, H, r) {
 function amp9Orbit(poses, lb, x, y, z, yaw, W, H, cs, rc, gcs) {   // gcs: the guitar's 8 bbox corners (cut check)
   amp9Corners(lb, x, y, z, yaw, cs);
   const c = Math.cos(yaw), s = Math.sin(yaw), size = Math.max(lb.x1 - lb.x0, lb.y1 - lb.y0, lb.z1 - lb.z0);
-  let area = 0, cut = 0, dist = Infinity, startCut = 0, gCut = 0;
+  let area = 0, cut = 0, dist2 = Infinity, startCut = 0, gCut = 0;
   for (let i = 0; i < poses.length; i++) {
     const p = poses[i], dx = p.x - x, dz = p.z - z, lx = dx * c - dz * s, lz = dx * s + dz * c, ly = p.y - y;
     const qx = lx - Math.min(lb.x1, Math.max(lb.x0, lx)), qy = ly - Math.min(lb.y1, Math.max(lb.y0, ly)), qz = lz - Math.min(lb.z1, Math.max(lb.z0, lz));
-    dist = Math.min(dist, Math.hypot(qx, qy, qz) / size);
+    const d2 = qx * qx + qy * qy + qz * qz; if (d2 < dist2) dist2 = d2;
     const r = amp9Rect(cs, p, W, H, rc);
     let a = 1, k = 1;
     if (r) {
@@ -3886,7 +3905,7 @@ function amp9Orbit(poses, lb, x, y, z, yaw, W, H, cs, rc, gcs) {   // gcs: the g
       else { const full = Math.max(1e-6, (g[2] - g[0]) * (g[3] - g[1])), vis = Math.max(0, Math.min(W, g[2]) - Math.max(0, g[0])) * Math.max(0, Math.min(H, g[3]) - Math.max(0, g[1])); gCut = Math.max(gCut, 1 - vis / full); }
     }
   }
-  const gMax = W >= H ? AMP9_RULE.guitarCutMax : AMP9_RULE.guitarCutMaxPortrait;
+  const dist = Math.sqrt(dist2) / size, gMax = W >= H ? AMP9_RULE.guitarCutMax : AMP9_RULE.guitarCutMaxPortrait;
   const ok = area <= AMP9_RULE.areaMax && cut <= AMP9_RULE.cutMax && dist >= AMP9_RULE.distMin && startCut <= AMP9_RULE.startCut && gCut <= gMax;
   return { ok, areaFrac: area, cutFrac: cut, camDistOverAmpSize: dist, startCut, guitarCut: gCut,
     bad: Math.max(0, area - AMP9_RULE.areaMax) * 4 + Math.max(0, cut - AMP9_RULE.cutMax) * 3 + Math.max(0, AMP9_RULE.distMin - dist) + Math.max(0, startCut - AMP9_RULE.startCut) + Math.max(0, gCut - gMax) * 3 };
@@ -3979,7 +3998,7 @@ function* amp9PlaceGen(THREE, box, qs, why) {
   const gws = []; { const st = Math.max(1, Math.ceil(pts.length / 240)); for (let i = 0; i < pts.length; i += st) for (const ly of [0.4, 2.5]) { const w = G.localToWorld(new V(pts[i][0], ly, pts[i][1])); gws.push(w.x, w.y, w.z); } }
   const gcs = amp9GuitarCorners(bb);
   const ctrOf = (x, z, F) => [bc.x + F * (x - bc.x), bc.z + 6 + F * (z - bc.z - 6)];   // home orbit centre for an amp at x,z
-  const rc = [0, 0, 0, 0], cs = new Float64Array(lb.pts ? lb.pts.length : 24) /* amp10 (Blake t196u) 10f */, one = new Float64Array(3), g4 = [0, 0, 0, 0];
+  const rc = [0, 0, 0, 0], cs = new Float64Array(lb.pts ? lb.pts.length : 24) /* amp10 (Blake t196u) 10f */, g4 = [0, 0, 0, 0];
   const startOf = (x, z, k, F) => { const c0 = ctrOf(x, z, F === undefined ? AMP9_RULE.centreF : F); return amp9Poses(THREE, c0[0], bc.y, c0[1], L, W, H, k, 1)[0]; };
   // hero reference: the guitar's start width in the amp8 framing (guitar-centred, amp8's pull-back)
   const gW = (pose) => { const g = amp9Rect(gcs, pose, W, H, g4); return g ? g[2] - g[0] : 0; };
@@ -4006,13 +4025,14 @@ function* amp9PlaceGen(THREE, box, qs, why) {
     if (!r) return null;
     const t = titleRect(p1);
     const tov = t ? Math.max(0, Math.min(r[2], t[2]) - Math.max(r[0], t[0])) * Math.max(0, Math.min(r[3], t[3]) - Math.max(r[1], t[1])) : 0;
-    let gcx = 0, gn = 0, gi = 0, giFeet = 0; const yFeet = r[3] - (r[3] - r[1]) * 0.25;
+    let gcx = 0, gn = 0, gi = 0, giFeet = 0; const yFeet = r[3] - (r[3] - r[1]) * 0.25, e = p1.e;
     for (let i = 0; i < gws.length; i += 3) {
-      one[0] = gws[i]; one[1] = gws[i + 1]; one[2] = gws[i + 2];
-      const g = amp9Rect(one, p1, W, H, g4); if (!g) continue;
-      gcx += g[0]; gn++;
+      // These are single points, not rectangles: project directly instead of making a one-point rectangle call per sample.
+      const x = gws[i], y = gws[i + 1], z = gws[i + 2], w = e[3] * x + e[7] * y + e[11] * z + e[15]; if (w < 2) continue;
+      const gx = ((e[0] * x + e[4] * y + e[8] * z + e[12]) / w + 1) / 2 * W, gy = (1 - (e[1] * x + e[5] * y + e[9] * z + e[13]) / w) / 2 * H;
+      gcx += gx; gn++;
       // the guitar may pass in front of the amp (it is nearer the camera) but never over the amp's lower quarter (feet)
-      if (g[0] > r[0] - 4 && g[0] < r[2] + 4 && g[1] > r[1] - 4 && g[1] < r[3] + 4) { gi++; if (g[1] > yFeet - 4) giFeet++; }
+      if (gx > r[0] - 4 && gx < r[2] + 4 && gy > r[1] - 4 && gy < r[3] + 4) { gi++; if (gy > yFeet - 4) giFeet++; }
     }
     return { rect: r.slice(), acx: (r[0] + r[2]) / 2, gcx: gcx / Math.max(1, gn), gi, giFeet, tov, title: t,
       depth: Math.hypot(x - p1.x, z - p1.z) - Math.hypot(bc.x - p1.x, bc.z - p1.z) };
