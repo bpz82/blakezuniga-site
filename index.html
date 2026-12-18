@@ -2104,12 +2104,13 @@ const zgW = {
     // [zg-intro-gate:begin] pure (no DOM, no closure state): checks/t845u-slow-phone-first-content.mjs extracts this block by marker and runs it
     const WAIT_PATIENCE_MS = 8000;
     const WAIT_FAILSAFE_MS = 60000;
-    function zgIntroGate(step, s) {   // step 'in' | 'down'; s = { now: ms since page start, ready: BOOT.ready, main: BOOT.main }
+    function zgIntroGate(step, s) {   // step 'in' | 'down'; s = { now: ms since page start, ready: BOOT.ready, main: BOOT.main, layout: layout runtime ready }
+      if (step === 'in' && s.layout === false && s.now < WAIT_FAILSAFE_MS) return false;   // no fallback-placement flash before the layout-driven intro
       if (s.ready || s.now >= WAIT_FAILSAFE_MS) return true;
       return step === 'in' && !!s.main && s.now >= WAIT_PATIENCE_MS;
     }
     // [zg-intro-gate:end]
-    const introGate = (step) => zgIntroGate(step, { now: performance.now(), ready: bootReady(), main: !!(typeof BOOT !== 'undefined' && BOOT.main) });
+    const introGate = (step) => zgIntroGate(step, { now: performance.now(), ready: bootReady(), main: !!(typeof BOOT !== 'undefined' && BOOT.main), layout: !!(window.__layoutRuntime && window.__layoutRuntime.ready) });
     let earlyIn = false, earlyInAt = 0, earlyReleased = false;   // t845u v3: 'in' started before BOOT.ready (slow phone)
     zgW.path = window.__zgIntroPath = { start: null, end: null };
     function placeIntroStart(camera) {
