@@ -226,7 +226,8 @@ async function sharedBrowser() {
   if (!opt.sharedBrowser) return null;
   try {
     pwLib = pwLib || await import(process.env.PW || '/workspace/website/node-checks/node_modules/playwright-core/index.mjs');
-    return await pwLib.chromium.launchServer({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+    const args = process.env.ZG_BROWSER_ARGS ? JSON.parse(process.env.ZG_BROWSER_ARGS) : ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
+    return await pwLib.chromium.launchServer({ args });
   } catch (e) { console.log('info shared browser unavailable (' + String(e.message).split('\n')[0] + '): each check launches its own'); return null; }
 }
 async function pool(list, n, counter, shared = false) {
