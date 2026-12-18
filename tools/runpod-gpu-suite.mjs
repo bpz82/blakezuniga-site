@@ -111,7 +111,7 @@ async function cleanupAndExit(signal, code) {
 process.on('SIGINT', () => cleanupAndExit('SIGINT', 130));
 process.on('SIGTERM', () => cleanupAndExit('SIGTERM', 143));
 
-// Self-contained HTTP runner launched inside the Runpod container on port 8765.
+// Self-contained HTTP runner launched inside the Runpod container on port 8888.
 const POD_SERVER_JS = `
 const http = require("http");
 const fs = require("fs");
@@ -169,7 +169,7 @@ async function probeGpuArgs(pwPath) {
         if (!fallback) fallback = { ...c, renderer, tried };
       }
     } catch (e) {
-      tried.push({ channel: c.channel || "default", args: c.args.slice(0, 3).join(" "), error: String(e.message).split("\n")[0] });
+      tried.push({ channel: c.channel || "default", args: c.args.slice(0, 3).join(" "), error: String(e.message).slice(0, 140) });
       if (browser) await browser.close().catch(() => {});
     }
   }
@@ -248,13 +248,13 @@ const server = http.createServer((req, res) => {
   }
   res.writeHead(404); res.end("not found");
 });
-server.listen(8765, "0.0.0.0", () => console.log("runpod-gpu-runner ready on 8765 | GPU:", gpuInfo));
+server.listen(8888, "0.0.0.0", () => console.log("runpod-gpu-runner ready on 8888 | GPU:", gpuInfo));
 `;
 
 async function createPod(gpuCandidates, token) {
   const b64 = Buffer.from(POD_SERVER_JS, 'utf8').toString('base64');
   // Keep dockerArgs short and shell-safe; pass the runner code via env RUNNER_B64.
-  const dockerArgs = 'node -e eval(Buffer.from(process.env.RUNNER_B64,String.fromCharCode(98,97,115,101,54,52)).toString())';
+  const dockerArgs = 'bash -c "which node base64 printenv > /tmp/err.log 2>&1; printenv RUNNER_B64 | base64 -d > /tmp/r.js 2>> /tmp/err.log; node /tmp/r.js >> /tmp/err.log 2>&1; python3 -m http.server 8888 --directory /tmp"';
   const podName = `bz-suite-${Date.now().toString(36)}`;
 
   let lastErr = null;
@@ -273,7 +273,7 @@ async function createPod(gpuCandidates, token) {
           name: ${JSON.stringify(podName)}
           imageName: ${JSON.stringify(DEFAULT_IMAGE)}
           dockerArgs: ${JSON.stringify(dockerArgs)}
-          ports: "8765/http"
+          ports: "8888/http"
           startSsh: false
           env: [
             { key: "RUNNER_TOKEN", value: ${JSON.stringify(token)} },
@@ -299,7 +299,7 @@ async function createPod(gpuCandidates, token) {
 }
 
 async function waitForHealth(podId, timeoutSec) {
-  const url = `https://${podId}-8765.proxy.runpod.net/health`;
+  const url = `https://${podId}-8888.proxy.runpod.net/health`;
   const deadline = Date.now() + timeoutSec * 1000;
   let lastStatus = 'starting';
   let iter = 0;
@@ -309,7 +309,7 @@ async function waitForHealth(podId, timeoutSec) {
       try {
         const info = await getPodRuntime(podId);
         const rt = info?.runtime;
-        console.log(`[runpod] Pod status: ${info?.desiredStatus} | uptime=${rt?.uptimeInSeconds ?? 'pulling'}s | ports=${rt?.ports?.length ?? 0} | last=${lastStatus}`);
+        console.log(`[runpod] Pod status: ${info?.desiredStatus} | uptime=${rt?.uptimeInSeconds ?? 'pulling'}s | ports=${JSON.stringify(rt?.ports || [])} | last=${lastStatus} | change=${info?.lastStatusChange || ''}`);
       } catch (e) {
         console.log(`[runpod] Pod status query err: ${e.message}`);
       }
@@ -321,7 +321,14 @@ async function waitForHealth(podId, timeoutSec) {
         if (j?.ok) return j;
       }
       lastStatus = 'HTTP ' + r.status;
+      if (r.status === 404) {
+        try {
+          const er = await fetch(`https://${podId}-8888.proxy.runpod.net/err.log`, { signal: AbortSignal.timeout(5000) });
+          if (er.ok) throw new Error('Container startup failed; /tmp/err.log:\n' + await er.text());
+        } catch (e2) { if (String(e2.message).includes('/tmp/err.log')) throw e2; }
+      }
     } catch (e) {
+      if (String(e.message).includes('/tmp/err.log')) throw e;
       lastStatus = e.name === 'TimeoutError' ? 'timeout' : (e.cause?.code || e.message);
     }
     await new Promise((r) => setTimeout(r, 5000));
@@ -364,7 +371,7 @@ async function main() {
     const bootSec = ((Date.now() - tStart) / 1000).toFixed(1);
     console.log(`[runpod] Pod ready in ${bootSec}s | GPU: ${health.gpu} | Node: ${health.node}`);
 
-    const runUrl = `https://${pod.id}-8765.proxy.runpod.net/run?args=${encodeURIComponent(JSON.stringify(suiteArgs))}`;
+    const runUrl = `https://${pod.id}-8888.proxy.runpod.net/run?args=${encodeURIComponent(JSON.stringify(suiteArgs))}`;
     const runRes = await fetch(runUrl, {
       method: 'POST',
       headers: {
