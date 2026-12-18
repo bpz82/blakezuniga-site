@@ -17,9 +17,6 @@ const TEST_PREVIEW = Object.freeze({
   'speed-fixes-t1017.bz-zp-test.pages.dev': PREVIEWS,   // t1017u speed-round test link: its ZP / VV tiles open the same previews, whose back arrow returns here
 });
 
-// t1017u: is this a named TEST host? (the highlight tool loads only here; the live site is never on this list)
-export function isTestHost(hostname) { return typeof hostname === 'string' && Object.prototype.hasOwnProperty.call(TEST_PREVIEW, hostname); }
-
 const VV_URL = 'https://vault.blakezuniga.com/';   // the production Vinyl Vault (typed once)
 
 // Production URL, no loc (Node, workers), unknown host, empty/odd origin or lone surrogate: productionUrl exactly (no param).

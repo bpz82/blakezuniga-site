@@ -3528,8 +3528,6 @@ try { await bootFinish(); } catch (e) { console.warn('[zg] boot finish failed:',
 <button id="zg-home" type="button" aria-label="Back to home">Home</button>
 <div id="zg-root"></div>
 <script type="module" src="chrome.js"></script>
-<script type="module">/* t1017u: Blake's pixel highlight tool, TEST LINK ONLY (named test host in shared/test-return.js); the live site never fetches either import beyond test-return's tiny file, and highlight.js only on a test host */
-import('./shared/test-return.js').then(m => m.isTestHost(location.hostname) ? import('./shared/highlight.js').then(h => h.start()) : null).catch(() => {});</script>
 <script type="module">/* round 2 load: the Explore directions (walk-help.js) are off the scene-ready path: loaded when the reveal is done, or at once on the first Explore / amp entry (its init opens the card for the mode it finds) */
 let wh = 0; const whGo = () => { if (!wh) { wh = 1; import('./walk-help.js').catch((e) => console.warn('[walk-help] load failed', e)); } };
 const whMode = () => { const d = document.body.dataset.mode; if (d === 'walk' || d === 'amp') whGo(); };
