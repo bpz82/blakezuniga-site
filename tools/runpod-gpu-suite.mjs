@@ -254,7 +254,7 @@ server.listen(8765, "0.0.0.0", () => console.log("runpod-gpu-runner ready on 876
 async function createPod(gpuCandidates, token) {
   const b64 = Buffer.from(POD_SERVER_JS, 'utf8').toString('base64');
   // Keep dockerArgs short and shell-safe; pass the runner code via env RUNNER_B64.
-  const dockerArgs = `bash -c 'printenv RUNNER_B64 | base64 -d > /tmp/r.js && exec node /tmp/r.js'`;
+  const dockerArgs = 'node -e eval(Buffer.from(process.env.RUNNER_B64,String.fromCharCode(98,97,115,101,54,52)).toString())';
   const podName = `bz-suite-${Date.now().toString(36)}`;
 
   let lastErr = null;
