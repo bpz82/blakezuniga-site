@@ -3530,13 +3530,7 @@ try { await bootFinish(); } catch (e) { console.warn('[zg] boot finish failed:',
 <button id="zg-home" type="button" aria-label="Back to home">Home</button>
 <div id="zg-root"></div>
 <script type="module" src="chrome.js"></script>
-<script type="module">/* round 2 load: the Explore directions (walk-help.js) are off the scene-ready path: loaded when the reveal is done, or at once on the first Explore / amp entry (its init opens the card for the mode it finds) */
-let wh = 0; const whGo = () => { if (!wh) { wh = 1; import('./walk-help.js').catch((e) => console.warn('[walk-help] load failed', e)); } };
-const whMode = () => { const d = document.body.dataset.mode; if (d === 'walk' || d === 'amp') whGo(); };
-document.addEventListener('zg:reveal', (e) => { if (e.detail && e.detail.phase === 'done') whGo(); });
-document.addEventListener('zg:mode', whMode); new MutationObserver(whMode).observe(document.body, { attributes: true, attributeFilter: ['data-mode'] });
-if (document.body.classList.contains('zg-reveal-done')) whGo(); whMode();
-</script>
+<script type="module" src="walk-help-loader.js"></script><!-- was: inline round 2 loader for the Explore directions (walk-help.js) -->
 <script type="module" src="harness.js"></script>
 <!-- amp6 hook (WEBSITE, Nov 16): amp6 module, computed placement beyond the headstock, Explore Amp pop + fly -->
 <!-- amp7 (Blake t164u): no "Explore the Amp" button on the home screen; the only way in is the neck-end pop-up -->
