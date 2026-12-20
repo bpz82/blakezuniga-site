@@ -1042,7 +1042,7 @@ export function makePilotLight(opts = {}) {
  */
 // amp9 (Blake t188u) 9g: optional subKey(object) -> string splits a material's bucket (the tilted cabinet keeps its
 // floor-level pieces in their own batch, see buildAmp). Same material object, so no new programs.
-function batchStatic(root, bag, subKey = null) {
+function* batchStatic(root, bag, subKey = null) {
   root.updateMatrixWorld(true);
   const buckets = new Map();
   root.traverse(object => {
@@ -1086,6 +1086,7 @@ function batchStatic(root, bag, subKey = null) {
     mesh.castShadow = cast;
     mesh.receiveShadow = receive;
     root.add(mesh);
+    yield;   // t1177: the site's existing build driver stops here at its slice budget; standalone buildAmp still drains it synchronously
   }
 }
 
@@ -1445,7 +1446,7 @@ function* buildAmpGen(tx, bag) {
     };
   }
   yield;   // amp10 (Blake t196u) 10h: slice point (buildAmpGen)
-  batchStatic(handleGroup, bag);
+  yield* batchStatic(handleGroup, bag);
   handleGroup.traverse(o => {
     if (o.isMesh && o.name.startsWith('amp-batch-')) {
       o.name = o.material === M.chrome ? 'amp-handle-caps' : 'amp-handle-part';   // amp9 (Blake t188u): stitching is in the texture now
@@ -1833,7 +1834,7 @@ function* buildAmpGen(tx, bag) {
   const lowBox = new THREE.Box3();
   const rearBuckets = new Map();   // amp10 (Blake t196u) 10b
   yield;   // amp10 (Blake t196u) 10h: slice point (buildAmpGen)
-  batchStatic(cabinet, bag, (o) => {
+  yield* batchStatic(cabinet, bag, (o) => {
     if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
     lowBox.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);
     // amp10 (Blake t196u) 10b: at 20 deg the 'rear' split was not enough (a merged chrome batch holding the leg screws far

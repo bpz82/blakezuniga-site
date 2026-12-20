@@ -14,6 +14,7 @@ import { steadyPanel } from './panel-pose.js';
 import { createSlideshowQueue } from './slideshow-order.js';
 import { viewportOf } from '../layout/doc.js';
 import { PHONE_TIER } from '../shared/device.js';   // t965u: the tier canvasSize reads the panel manifest with
+import { afterWorkFrame } from '../shared/frame-gate.js';   // t1177: the amp/photo post-reveal work queue (one owner)
 import { makeCanvasTexture, canvasSize, fitText } from '../shared/skin.js';   // t965u (as ZP t640u step 7)
 import { FONT_URL } from '../shared/assets.js';   // t965u: the one JS path to the sign font
 import PANEL_SKIN from './panel.skin.js';   // t965u: the panel's canvas sizes
@@ -49,8 +50,9 @@ function glowTexture() {
 const NEON_CW = canvasSize(PANEL_SKIN, 'signW', PHONE_TIER), NEON_CH = canvasSize(PANEL_SKIN, 'signH', PHONE_TIER), SIGN_TEXT_W = 800;   // t965u: 1024 x 192 on every tier
 const SIGN_MAX_PX = 104;   // the lettering never grows past 104 px
 const SIGN_WALNUT = 0x6a4126;   // stained walnut (sRGB), multiplied by the grain map
-function signTextures(fontFamily) {
+async function signTextures(fontFamily, sliceAfter) {
   const family = '"' + fontFamily + '", "Zuniga Mission", fantasy, sans-serif';
+  await sliceAfter();   // hidden mount work joins the same FIFO as the amp; no pixels or visibility state change
   let seed = 41625; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;   // fixed wear pattern (same every load)
   const board = canvasTex(256, 64, (g, w, h) => {   // walnut grain: light grey (mean ~0.8) so the board keeps the walnut colour
     g.fillStyle = '#d6d6d6'; g.fillRect(0, 0, w, h);
@@ -66,6 +68,7 @@ function signTextures(fontFamily) {
     const eh = g.createLinearGradient(0, 0, w, 0); eh.addColorStop(0, 'rgba(35,35,35,0.55)'); eh.addColorStop(0.035, 'rgba(35,35,35,0)'); eh.addColorStop(0.965, 'rgba(35,35,35,0)'); eh.addColorStop(1, 'rgba(35,35,35,0.55)');
     g.fillStyle = eh; g.fillRect(0, 0, w, h);
   }, true, false);
+  await sliceAfter();   // board / lettering / glow / alpha scan are separate work slices
   const letters = canvasTex(NEON_CW, NEON_CH, (g, w, h) => {
     g.clearRect(0, 0, w, h);
     const px = fitText(g, NEON_TEXT, family, SIGN_TEXT_W, SIGN_MAX_PX);   // t965u: shared/skin.js
@@ -100,6 +103,7 @@ function signTextures(fontFamily) {
       }
     }
   }, true, false);
+  await sliceAfter();
   // round 2 (Blake t418u): the neon layer. The same lettering as a lit warm tube (bright core + soft halo), drawn ADDITIVELY over the
   // gold leaf. Its opacity is 0 until 13 s after the panel is running, so before that the sign is exactly the painted look #4.
   const glow = canvasTex(NEON_CW, NEON_CH, (g, w, h) => {
@@ -111,6 +115,7 @@ function signTextures(fontFamily) {
     g.shadowColor = 'rgba(255,190,110,1)'; g.shadowBlur = 9; g.fillStyle = 'rgba(255,222,160,0.9)'; g.fillText(NEON_TEXT, tx, ty);    // hot tube core
     g.shadowBlur = 0;
   }, true, false);
+  await sliceAfter();
   // tight ink box of the painted marks (alpha scan, canvas px) so neonRect() measures the sign, not the empty canvas
   let ink = { x0: 60, y0: 40, x1: NEON_CW - 60, y1: NEON_CH - 40 };
   try {
@@ -532,6 +537,7 @@ export async function mountPhotoTV(opts) {
   if (!dbg || !dbg.scene || !dbg.renderer || !dbg.camera) throw new Error('scene not available');
   const { scene, camera, renderer } = dbg;
   const qs = new URLSearchParams(location.search);
+  const sliceAfter = typeof opts.sliceAfter === 'function' ? opts.sliceAfter : afterWorkFrame;
   let cycleMs = 6000; { const q = +qs.get('tvCycle'); if (q >= 300 && isFinite(q)) cycleMs = q; }
   S.cycleMs = cycleMs; S.browserOpen = false; S.shownIds = []; S.photoId = null; S.count = 0;
   S.neon = { text: NEON_TEXT, state: 'off', onT: null, font: NEON_FONT };
@@ -546,9 +552,10 @@ export async function mountPhotoTV(opts) {
   // build hidden
   const fontOk = await ensureFont();
   S.neon.font = fontOk ? NEON_FONT : 'fallback';
-  const nt = signTextures(NEON_FONT);
+  const nt = await signTextures(NEON_FONT, sliceAfter);
   const tex = { grille: grilleTexture(), glow: glowTexture(), signBoard: nt.board, signLetters: nt.letters, signGlow: nt.glow };
   const ink = nt.ink;
+  await sliceAfter();
   const tv = buildTV(tex);
   // Blake 9:50: the home scene shows a large photo PANEL in the dark background (behind the guitar and amp) instead of the TV
   // model. The TV code stays (?panel=0 brings it back). The panel is the same CRT screen material (photos, scanlines, grain),
@@ -557,6 +564,7 @@ export async function mountPhotoTV(opts) {
   S.mode = PANEL ? 'panel' : 'tv';
   let panel = null, panelGlowM = null, panelFrameMats = [];
   if (PANEL) {
+    await sliceAfter();
     tv.root.traverse(o => { if ((o.isMesh || o.isSprite) && o !== tv.screen) o.visible = false; });
     tv.meshes.length = 0; tv.meshes.push(tv.screen);
     const lock = new THREE.Group(); lock.name = 'photo-panel-lock';
@@ -566,6 +574,7 @@ export async function mountPhotoTV(opts) {
     panelGlowM = new THREE.MeshBasicMaterial({ map: panelGlowTexture(), color: new THREE.Color(1.0, 0.72, 0.42), blending: THREE.AdditiveBlending, transparent: false, depthTest: false, depthWrite: false, toneMapped: false, opacity: 0 });
     const glow = new THREE.Mesh(new THREE.PlaneGeometry(SCR_W * 1.3, SCR_H * 1.42), panelGlowM); glow.renderOrder = -1.5; glow.position.z = -0.01; panel.add(glow);
     glow.scale.set(1.07, 1.07, 1);   // border job: the halo now starts at the frame's outer edge
+    await sliceAfter();
     const panelFrame = buildPanelFrame(); panel.add(panelFrame); panelFrameMats = []; panelFrame.traverse(o => { if (o.isMesh) panelFrameMats.push(o.material); });
     const fw = new THREE.Vector3(), up = new THREE.Vector3(), rt = new THREE.Vector3();
     const offE = new THREE.Euler(), offQ = new THREE.Quaternion();
@@ -702,6 +711,10 @@ export async function mountPhotoTV(opts) {
   const queue = createSlideshowQueue(photos, featuredIds);
   const isActive = () => !document.hidden && !S.browserOpen && !document.querySelector('.zg-panel');
   const untilActive = () => new Promise((res) => { const chk = () => { if (dead) return res(); if (isActive()) res(); else setTimeout(chk, 300); }; chk(); });
+  async function uploadOne(t) {
+    await sliceAfter(true);   // t1177: one queued upload, on a frame the page's existing counter says is upload-free
+    try { renderer.initTexture(t); } catch (_) { }
+  }
   async function loadTex(idx) {
     const p = photos[idx], url = new URL(p.tv, siteRoot).href;
     let img = null, flipped = false;
@@ -714,7 +727,7 @@ export async function mountPhotoTV(opts) {
     }
     const t = new THREE.Texture(img); t.colorSpace = THREE.SRGBColorSpace; t.flipY = !flipped; t.generateMipmaps = false;
     t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.needsUpdate = true;
-    try { renderer.initTexture(t); } catch (_) { }
+    await uploadOne(t);
     return { tex: t, asp: (img.width || 4) / (img.height || 3), idx, img };
   }
   async function loadNext() {   // next in the shuffled order, skipping failures
@@ -735,7 +748,7 @@ export async function mountPhotoTV(opts) {
     if (panel) { panel.traverse(o => { o.layers.set(0); }); await Promise.race([renderer.compileAsync(panel, camera, scene), new Promise(r => setTimeout(r, 30000))]); panel.traverse(o => { o.layers.set(1); }); }
     // Panel mode never draws the TV cabinet: skip compiling it so the panel can appear sooner (isolated from the unused model).
     if (!PANEL) await Promise.race([renderer.compileAsync(tv.root, camera, scene), new Promise(r => setTimeout(r, 30000))]);
-    for (const t of [tex.grille, tex.glow, tex.signBoard, tex.signLetters, tex.signGlow]) if (t) renderer.initTexture(t);
+    for (const t of [tex.grille, tex.glow, tex.signBoard, tex.signLetters, tex.signGlow]) if (t) await uploadOne(t);
   } catch (e) { console.warn('[photo-tv] precompile skipped', e); }
   await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
 

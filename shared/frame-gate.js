@@ -1,5 +1,5 @@
-// shared/frame-gate.js: the ONE owner of "which frames do the expensive work" (t1017 speed round, Blake). Pure functions, no DOM, no THREE, no globals,
-// imports nothing, no import-time work. Two gates:
+// shared/frame-gate.js: the ONE owner of "which frames do the expensive work" (t1017 speed round, Blake). The gates are pure;
+// imports nothing, no import-time work. afterWorkFrame touches the browser only when called. Two gates plus the shared post-frame work queue:
 //
 //  createIdleGate()  the idle home view is drawn at 30 fps. The caller says whether the scene is idle (nothing but the slow home orbit moves)
 //                    and passes a signature of the output size; the gate answers "skip this frame's render?". Anything not idle (transition,
@@ -12,6 +12,29 @@
 //                    recomputes every frame exactly as before.
 
 export const IDLE_FRAME_MS = 1000 / 30;
+
+// t1177: ONE FIFO for independent modules' expensive post-reveal slices. Each continuation runs after that frame's render and at most one runs
+// per animation frame, so the amp build/placement and the photo panel cannot pile into one task. Requesting the next slice rejoins the queue.
+// An upload slice also waits for a frame with no level-0 image/canvas upload reported by the page's existing counter.
+const WORK_FRAMES = [];
+let workFramePending = false, workFrameUploaded = false;
+export function resetWorkFrameUpload() { workFrameUploaded = false; }   // called by the page's one existing upload-frame reset
+export function noteWorkFrameUpload() { workFrameUploaded = true; }   // called by its WebGL upload wrapper; no second counter
+function pumpWorkFrame() {
+  if (workFramePending || !WORK_FRAMES.length) return;
+  workFramePending = true;
+  requestAnimationFrame((t) => {
+    setTimeout(() => {
+      workFramePending = false;
+      const next = WORK_FRAMES[0];
+      if (next && !(next.upload && workFrameUploaded)) { WORK_FRAMES.shift(); next.resolve(t); }
+      pumpWorkFrame();
+    }, 0);
+  });
+}
+export function afterWorkFrame(upload = false) {
+  return new Promise((resolve) => { WORK_FRAMES.push({ resolve, upload }); pumpWorkFrame(); });
+}
 
 // Time-based: renders sit on a 33.3 ms grid (`next`); a frame renders when it is the display frame NEAREST the grid point (now >= next - half the last frame interval), so a frame that lands a little
 // early, by jitter or because 33.3 is not a whole number of frames, is not pushed a whole frame late, and the gap never exceeds 33.3 + one frame. Average = 30 fps at ANY refresh rate (60 -> every 2nd frame, 75 -> 2-3 frames,

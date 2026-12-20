@@ -71,6 +71,7 @@ let ringShown = false;
 let introTimer = 0;
 let introOn = false;
 let modeQueued = false;
+let labelFitSignature = '';
 
 // cached geometry (updated on layout only)
 let vw = 1280;
@@ -669,6 +670,7 @@ function startIntro() {
 function maybeShowRing() {
   if (ringShown || !ring) return;
   if (revealPhase === 'down' || revealPhase === 'widgets' || revealPhase === 'done') {
+    fitTileLabels();
     ring.classList.add('zg-on');
     ringShown = true;
     startIntro();
@@ -679,6 +681,7 @@ function onReveal(e) {
   const d = (e && e.detail) || {};
   const phase = d.phase || '';
   if (phase) revealPhase = phase === 'widgets' ? 'down' : phase;
+  if (phase === 'in') fitTileLabels();   // first needed now, before the first visible intro frame; not during guitar geometry boot
   maybeShowRing();
 }
 
@@ -781,30 +784,45 @@ function layout() {
   maxScroll = Math.max(0, total - (vw - rowX * 2));
   if (scroll > maxScroll) scroll = maxScroll;
   render();
-  fitTileLabels();
+  if (revealPhase) fitTileLabels();
 }
 
 function fitTileLabels() {
   // Keep each label fully visible (no ellipsis). Shrink tracking, then type size, until the text fits.
   try {
+    const signature = vw + '|' + size + '|' + document.documentElement.classList.contains('zg-css') + '|' + (document.fonts ? document.fonts.status : '') + '|' + order.map((e) => e.def.title).join('|');
+    if (signature === labelFitSignature) return;
+    const states = [];
     for (const e of order) {
       const label = e.el && e.el.querySelector('.zg-label');
-      if (!label) continue;
-      label.style.fontSize = '';
-      label.style.letterSpacing = '';
+      if (label) { label.style.fontSize = ''; label.style.letterSpacing = ''; states.push(label); }
+    }
+    // Batch all reads, then all writes. Each label follows the EXACT old iteration, but one label's write no longer
+    // forces a synchronous layout before the next label's read (and fonts.ready / resize do not repeat an unchanged fit).
+    const fits = states.map((label) => {
       let fs = parseFloat(getComputedStyle(label).fontSize) || 10;
       let ls = parseFloat(getComputedStyle(label).letterSpacing);
       if (!isFinite(ls)) ls = fs * 0.03;
-      for (let i = 0; i < 24 && label.scrollWidth > label.clientWidth; i++) {
-        if (ls > 0) {
-          ls = Math.max(0, ls - fs * 0.005);
-          label.style.letterSpacing = ls + 'px';
+      return { label, fs, ls };
+    });
+    for (let i = 0; i < 24; i++) {
+      let overflowing = false;
+      const widths = fits.map(({ label }) => [label.scrollWidth, label.clientWidth]);
+      for (let j = 0; j < fits.length; j++) {
+        const f = fits[j];
+        if (widths[j][0] <= widths[j][1]) continue;
+        overflowing = true;
+        if (f.ls > 0) {
+          f.ls = Math.max(0, f.ls - f.fs * 0.005);
+          f.label.style.letterSpacing = f.ls + 'px';
         } else {
-          fs = Math.max(7, fs - 0.5);
-          label.style.fontSize = fs + 'px';
+          f.fs = Math.max(7, f.fs - 0.5);
+          f.label.style.fontSize = f.fs + 'px';
         }
       }
+      if (!overflowing) break;
     }
+    labelFitSignature = signature;
   } catch (err) {
     console.warn('[zg] fitTileLabels failed', err);
   }

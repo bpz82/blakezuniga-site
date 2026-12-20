@@ -10,7 +10,7 @@
 //   meshes inside an invisible group, and any mesh whose world matrix mirrors (negative determinant: three flips its winding per object).
 // Returns { merged: [Mesh], hidden: [Mesh], groups: [{mesh, parts}], before, after, setMerged(on) } where before / after are the visible mesh (draw call) counts of the root.
 
-export function mergeStaticMeshes(THREE, mergeGeometries, { root, keep = new Set(), minGroup = 2 } = {}) {
+export function* mergeStaticMeshesGen(THREE, mergeGeometries, { root, keep = new Set(), minGroup = 2 } = {}) {
   root.updateMatrixWorld(true);
   const inv = new THREE.Matrix4().copy(root.matrixWorld).invert();
   const baseOnBefore = THREE.Object3D.prototype.onBeforeRender;
@@ -35,6 +35,7 @@ export function mergeStaticMeshes(THREE, mergeGeometries, { root, keep = new Set
     let grp = groups.get(key); if (!grp) groups.set(key, grp = { material: m, castShadow: o.castShadow, receiveShadow: o.receiveShadow, list: [] });
     grp.list.push(o);
   });
+  yield;
   const merged = [], hidden = [], groupsOut = [];
   const rel = new THREE.Matrix4();
   for (const grp of groups.values()) {
@@ -51,9 +52,17 @@ export function mergeStaticMeshes(THREE, mergeGeometries, { root, keep = new Set
     root.add(mesh);
     for (const o of grp.list) { o.visible = false; hidden.push(o); }
     merged.push(mesh); groupsOut.push({ mesh, parts: grp.list.slice() });
+    yield;
   }
   root.updateMatrixWorld(true);
   // setMerged(false) shows the originals and hides the merged meshes (the old draw), setMerged(true) goes back: the before / after switch for tests and measurements
   const setMerged = (on) => { for (const o of hidden) o.visible = !on; for (const m of merged) m.visible = !!on; };
   return { merged, hidden, groups: groupsOut, before, after: before - hidden.length + merged.length, setMerged };
+}
+
+// Synchronous callers keep the original contract; boot uses the same implementation through its generator scheduler.
+export function mergeStaticMeshes(THREE, mergeGeometries, opts) {
+  const g = mergeStaticMeshesGen(THREE, mergeGeometries, opts); let r;
+  do { r = g.next(); } while (!r.done);
+  return r.value;
 }

@@ -145,8 +145,8 @@ import { TextGeometry } from './vendor/three/examples/jsm/geometries/TextGeometr
 import { phoneTierFromTouch, touchInputNow, reducedMotion, LIGHT_SLOT_COARSE, anisoForTier } from './shared/device.js';   // t965u
 import J from './shared/look-sens.js';
 import I from './shared/intro-seen.js';
-import { mergeStaticMeshes } from './shared/mesh-merge.js';   // t1017: the guitar's static meshes -> fewer draw calls (one owner)
-import { createIdleGate, createFitGate } from './shared/frame-gate.js';   // t1017: the 30 fps idle gate + the word-fit throttle (one owner)
+import { mergeStaticMeshesGen } from './shared/mesh-merge.js';   // t1017: the guitar's static meshes -> fewer draw calls (one owner)
+import { createIdleGate, createFitGate, resetWorkFrameUpload, noteWorkFrameUpload } from './shared/frame-gate.js';   // t1017 gates + t1177 upload-frame contract (one owner)
 let TX = {}, Q = {};
 
 /* stage5 (Grok Nov 14 9:46, Blake 'this is messy'): floor falls off to black (radial albedo falloff, matte, walk fill lights excluded),
@@ -509,17 +509,19 @@ function bd_sweep(src, o) {
     }
     return best;
   };
+  // convex bends: an inward offset larger than the local radius of curvature folds over -> keep r*vm under 85% of it
+  const curvR = (j) => {
+    const at = (dir) => { let k = j, acc = 0; while (acc < .12) { const k2 = (k + dir + n) % n; acc += Math.hypot(pts[k2][0] - pts[k][0], pts[k2][1] - pts[k][1]); k = k2; if (k === j) break; } return pts[k]; };
+    const A = at(-1), B = pts[j], C = at(1), cr = (B[0] - A[0]) * (C[1] - A[1]) - (B[1] - A[1]) * (C[0] - A[0]);
+    if (cr <= 0) return 1e9;   // concave (pts are CCW): the inset spreads out, no limit
+    const ab = Math.hypot(B[0] - A[0], B[1] - A[1]), bc = Math.hypot(C[0] - B[0], C[1] - B[1]), ca = Math.hypot(A[0] - C[0], A[1] - C[1]);
+    return ab * bc * ca / (2 * Math.abs(cr));
+  };
+  const inw = [], crv = [];   // neither depends on the top/bottom radius: share the exact same values between both scaleFor calls
+  if (n > 8 && !o.noLimit && (rT > 0 || rB > 0)) for (let j = 0; j < n; j++) { inw.push(inward(j)); crv.push(curvR(j)); }
   const scaleFor = (r) => {
     if (!(r > 0)) return new Array(n).fill(1);
-    // convex bends: an inward offset larger than the local radius of curvature folds over -> keep r*vm under 85% of it
-    const curvR = (j) => {
-      const at = (dir) => { let k = j, acc = 0; while (acc < .12) { const k2 = (k + dir + n) % n; acc += Math.hypot(pts[k2][0] - pts[k][0], pts[k2][1] - pts[k][1]); k = k2; if (k === j) break; } return pts[k]; };
-      const A = at(-1), B = pts[j], C = at(1), cr = (B[0] - A[0]) * (C[1] - A[1]) - (B[1] - A[1]) * (C[0] - A[0]);
-      if (cr <= 0) return 1e9;   // concave (pts are CCW): the inset spreads out, no limit
-      const ab = Math.hypot(B[0] - A[0], B[1] - A[1]), bc = Math.hypot(C[0] - B[0], C[1] - B[1]), ca = Math.hypot(A[0] - C[0], A[1] - C[1]);
-      return ab * bc * ca / (2 * Math.abs(cr));
-    };
-    let sc = []; for (let j = 0; j < n; j++) sc.push(Math.min(1, .4 * inward(j) / (r * vm[j]), .85 * curvR(j) / (r * vm[j])));
+    let sc = []; for (let j = 0; j < n; j++) sc.push(Math.min(1, .4 * inw[j] / (r * vm[j]), .85 * crv[j] / (r * vm[j])));
     for (let pass = 0; pass < 6; pass++) {   // min-then-average along the outline (~6 vertices each way) so the radius changes smoothly
       const m = sc.map((v, j) => Math.min(v, sc[(j + 1) % n], sc[(j - 1 + n) % n]));
       sc = m.map((v, j) => Math.min(v, (m[(j - 1 + n) % n] + 2 * v + m[(j + 1) % n]) / 4));
@@ -608,18 +610,20 @@ function* buildBody() {   // amp10 (Blake t196u) 10f: generator, yields between 
   yield;   // amp10 (Blake t196u) 10f
   /* ---------- materials ---------- */
   // Blake t1017: the body top must not carry the tortoiseshell (it only belongs on the separate raised pickguard): body-only copy of the top photo with the guard area (+.15" margin) painted over with the body's own red
-  const bodyTopMap = () => {   // runs once the photo has downloaded (TXP): the guitar is built while the images load
+  function* bodyTopMap() {   // same pixels as the one-shot draw, in row bands / samples on the existing boot scheduler
     const img = TX.top.image, W = img.width || img.naturalWidth, H = img.height || img.naturalHeight; if (!W) return TX.top;
-    const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d'); c.drawImage(img, 0, 0, W, H);
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
+    for (let y = 0; y < H; y += 256) { const sh = Math.min(256, H - y); c.drawImage(img, 0, y, W, sh, 0, y, W, sh); yield 'flush'; }
     const ppi = W / 13.4, P = ([x, y]) => [(x + 7) * ppi, (1 - (y + 7.5) / 16.6) * H];
     let r = 0, g = 0, b = 0; const S = [[-5.5, 3], [-5, -2], [5.5, 5], [0, 8], [-4.5, 6], [5.8, -1]];
-    S.forEach(q => { const [px, py] = P(q), d = c.getImageData(Math.round(px) - 6, Math.round(py) - 6, 12, 12).data; for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; } });
+    for (const q of S) { const [px, py] = P(q), d = c.getImageData(Math.round(px) - 6, Math.round(py) - 6, 12, 12).data; for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; } yield; }
     const k = S.length * 144; c.fillStyle = c.strokeStyle = `rgb(${Math.round(r / k)},${Math.round(g / k)},${Math.round(b / k)})`;
-    c.lineJoin = 'round'; c.lineWidth = .3 * ppi; c.beginPath(); bd_smooth(BD_GUARD, true, BD_GUARD_SHARP, 12).forEach((q, i) => { const [px, py] = P(q); i ? c.lineTo(px, py) : c.moveTo(px, py); }); c.closePath(); c.fill(); c.stroke();
+    const guardLine = bd_smooth(BD_GUARD, true, BD_GUARD_SHARP, 12); yield;
+    c.lineJoin = 'round'; c.lineWidth = .3 * ppi; c.beginPath(); guardLine.forEach((q, i) => { const [px, py] = P(q); i ? c.lineTo(px, py) : c.moveTo(px, py); }); c.closePath(); c.fill(); c.stroke();
     const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = TX.top.anisotropy; return t;
-  };
+  }
   const mTop = new THREE.MeshPhysicalMaterial({ map: TX.top, color: 0xffe8e8, roughness: .62, metalness: 0, clearcoat: .85, clearcoatRoughness: .16, specularIntensity: .08, envMapIntensity: .5 });
-  TXP.then(() => { mTop.map = bodyTopMap(); mTop.needsUpdate = true; }).catch(() => { });
+  bodyTopP = TXP.then(async () => { const g = bodyTopMap(); for (;;) { const r = g.next(); if (r.done) { mTop.map = r.value; mTop.needsUpdate = true; break; } await bootYield(false, r.value === 'flush'); } }).catch(() => { });
   const mBack = new THREE.MeshPhysicalMaterial({ map: TX.wood, color: 0xffe8e8, roughness: .62, metalness: 0, clearcoat: .85, clearcoatRoughness: .16, specularIntensity: .08, envMapIntensity: .5 });
   const mSide = new THREE.MeshPhysicalMaterial({ map: TX.wood, color: new THREE.Color(2.1, 1.6, 1.6), roughness: .42, metalness: 0, clearcoat: 1, clearcoatRoughness: .08, specularIntensity: .3, envMapIntensity: 1.35, emissive: 0xffd8d8, emissiveMap: TX.wood, emissiveIntensity: 0 });   // emissiveIntensity driven by app7 (room bounce while walking on the back)   // body5: sides read as lit cherry wood (the dark back-wood map x2.1: the photos' sides are a mid wine red where light hits them; was a black slab)   // body4: glossy cherry sides that catch the room (were a flat dark box from the walk camera)
   const mGuardTop = new THREE.MeshPhysicalMaterial({ map: TX.top, color: 0xffffff, roughness: .5, clearcoat: .7, clearcoatRoughness: .18, specularIntensity: .1, envMapIntensity: .5 });
@@ -792,14 +796,18 @@ function* buildBody() {   // amp10 (Blake t196u) 10f: generator, yields between 
   const JACK_X = -.35, JACK_Z = -8.1;   // 0.8" in from the neck end (photo ~0.6") so the 0.375" barrel stays on the flat back, clear of the 0.42" roll
   const jack = { pos: [JACK_X, -BD_T, JACK_Z], nrm: [0, -1, 0] };
   {
-    const coverTex = bd_canvas(256, 256, (x, w, h) => {
+    const coverTex = yield* (function* () {
+      const cv = document.createElement('canvas'); cv.width = cv.height = 256;
+      const x = cv.getContext('2d'), w = cv.width, h = cv.height;
       x.fillStyle = '#17171a'; x.fillRect(0, 0, w, h); const r = bd_rng(7);
       for (let i = 0; i < 9000; i++) {
         const v = r(), s = .8 + r() * 1.8;
         x.fillStyle = v < .5 ? `rgba(0,0,0,${(.35 + r() * .4).toFixed(2)})` : `rgba(${110 + r() * 60 | 0},${110 + r() * 60 | 0},${120 + r() * 60 | 0},${(.25 + r() * .35).toFixed(2)})`;
         x.fillRect(r() * w, r() * h, s, s);
+        if (i % 1500 === 1499) yield 'flush';
       }
-    });
+      const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = bd_aniso(); return t;
+    })();
     const mCover = new THREE.MeshStandardMaterial({ map: coverTex, bumpMap: coverTex, bumpScale: .02, roughness: .9, metalness: 0 });
     const cover = add(bd_sweep(bd_rrPts(3.6, 1.9, .3, 6), { T: .03, rT: .012, rB: 0, segT: 2, uvTop: (x, y) => [(x + 1.8) / 3.6, (y + .95) / 1.9], capBot: false }), mCover, 0, -BD_T - .03, 1.5);   // Grok Nov 13 9:28: centred on the body centre line (was x=.5, Blake: move to center)
     cover.rotation.x = Math.PI;
@@ -859,16 +867,19 @@ function hw_planarUV(geo, gi, su, sv) {
   uv.needsUpdate = true;
 }
 
-function hw_brushedMap() {
-  const t = bd_canvas(1024, 1024, (ctx, w, h) => {   // Blake t1017: 1024 (was 512) so the brushed pickup/hardware grain stays crisp up close
-    ctx.fillStyle = '#b4b4b4'; ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < 2800; i++) {
-      const y = Math.random() * h, l = 120 + Math.random() * 100;
-      ctx.strokeStyle = 'rgb(' + l + ',' + l + ',' + l + ')';
-      ctx.lineWidth = 0.8 + Math.random() * 2.6;
-      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y + (Math.random() - 0.5) * 1.5); ctx.stroke();
-    }
-  }, false);
+function* hw_brushedMap() {
+  // Consume the SAME Math.random sequence up front, then replay it in the SAME stroke order. Yielding cannot let another
+  // module's Math.random call change the texture; every canvas pixel is identical to the old one-shot 2800-stroke draw.
+  const R = new Float64Array(2800 * 4); for (let i = 0; i < R.length; i++) R[i] = Math.random();
+  const t = bd_canvas(1024, 1024, (ctx, w, h) => { ctx.fillStyle = '#b4b4b4'; ctx.fillRect(0, 0, w, h); }, false);   // Blake t1017: 1024 (unchanged)
+  const ctx = t.image.getContext('2d'), w = t.image.width, h = t.image.height;
+  for (let i = 0; i < 2800; i++) {
+    const j = i * 4, y = R[j] * h, l = 120 + R[j + 1] * 100;
+    ctx.strokeStyle = 'rgb(' + l + ',' + l + ',' + l + ')';
+    ctx.lineWidth = 0.8 + R[j + 2] * 2.6;
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y + (R[j + 3] - 0.5) * 1.5); ctx.stroke();
+    if (i % 140 === 139) yield 'flush';
+  }
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   return t;
 }
@@ -882,7 +893,7 @@ function* buildHardware() {   // amp10 (Blake t196u) 10f: generator, yields betw
   yield;   // amp10 (Blake t196u) 10f
   // ---- materials ----
   const chrome = new THREE.MeshStandardMaterial({ color: 0xd2d4d6, metalness: 1, roughness: 0.18, envMapIntensity: 0.8 });   // Grok 7:10 glare pass
-  const satin = new THREE.MeshStandardMaterial({ color: 0xc8cbcf, metalness: 1, roughness: 0.42, roughnessMap: hw_brushedMap(), envMapIntensity: 0.75 });   // Grok 7:10: pickup tops no longer blow out under the key light
+  const satin = new THREE.MeshStandardMaterial({ color: 0xc8cbcf, metalness: 1, roughness: 0.42, roughnessMap: yield* hw_brushedMap(), envMapIntensity: 0.75 });   // Grok 7:10: pickup tops no longer blow out under the key light
   const black = new THREE.MeshPhysicalMaterial({ color: 0x0b0b0c, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.12 });
   const cream = new THREE.MeshPhysicalMaterial({ color: 0xd9ccaa, roughness: 0.42, clearcoat: 0.3, clearcoatRoughness: 0.2 });   // Grok tune: aged cream, no bloom halo
   const dark = new THREE.MeshStandardMaterial({ color: 0x08080a, roughness: 0.75, metalness: 0.3 });
@@ -1118,7 +1129,7 @@ function* buildNeck() {   // amp10 (Blake t196u) 10f: generator, yields between 
 
   yield;   // amp10 (Blake t196u) 10f
   // ---------- procedural Indian rosewood (tileable along v) ----------
-  function nk_rosewoodTex() {
+  function* nk_rosewoodTex() {
     const W = 256, H = 1024;
     const c = document.createElement('canvas'); c.width = W; c.height = H;
     const g = c.getContext('2d');
@@ -1138,17 +1149,19 @@ function* buildNeck() {   // amp10 (Blake t196u) 10f: generator, yields between 
       g.strokeStyle = dark ? `rgba(14,7,4,${0.3 + nk_rand() * 0.45})` : `rgba(118,62,38,${0.14 + nk_rand() * 0.26})`;
       g.lineWidth = dark ? 0.7 + nk_rand() * 1.5 : 1 + nk_rand() * 2.4;
       for (const off of [0, -H, H]) { g.beginPath(); g.moveTo(x, y0 + off); g.lineTo(x + drift, y0 + len + off); g.stroke(); }
+      if (i % 64 === 63) yield 'flush';   // same nk_rand sequence and draw order; only the canvas work is paced
     }
     // fine speckle
     for (let i = 0; i < 5000; i++) {
       g.fillStyle = nk_rand() < 0.6 ? 'rgba(0,0,0,0.14)' : 'rgba(255,190,150,0.06)';
       g.fillRect(nk_rand() * W, nk_rand() * H, 1, 2 + nk_rand() * 7);
+      if (i % 1000 === 999) yield 'flush';
     }
     const t = new THREE.CanvasTexture(c);
     t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Q.aniso;
     return t;
   }
-  const rwTex = nk_rosewoodTex();
+  const rwTex = yield* nk_rosewoodTex();
 
   yield;   // amp10 (Blake t196u) 10f
   // ---------- materials ----------
@@ -1473,9 +1486,9 @@ function tn_edgeX(s, side){
   return L[L.length-1][0];
 }
 
-function tn_canvas(size, draw){
+function* tn_canvas(size, draw){
   const c = document.createElement('canvas'); c.width = c.height = size;
-  draw(c.getContext('2d'), size);
+  yield* draw(c.getContext('2d'), size);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = (typeof Q !== 'undefined' && Q.aniso) ? Q.aniso : 4;
@@ -1527,8 +1540,8 @@ function tn_mesh(geo, mat, parent, x, y, z, noCast){
   return m;
 }
 
-function tn_capTexture(){
-  return tn_canvas(256, (g, S) => {
+function* tn_capTexture(){
+  return yield* tn_canvas(256, function* (g, S) {
     const c = S / 2;
     g.fillStyle = '#b4b5b9'; g.fillRect(0, 0, S, S);
     // radial brushed lines
@@ -1539,6 +1552,7 @@ function tn_capTexture(){
       g.strokeStyle = `rgba(${v},${v},${v},${0.04 + tn_rnd() * 0.12})`;
       g.beginPath(); g.moveTo(c + Math.cos(a) * r0, c + Math.sin(a) * r0);
       g.lineTo(c + Math.cos(a) * r1, c + Math.sin(a) * r1); g.stroke();
+      if (i % 300 === 299) yield 'flush';
     }
     // soft anisotropic highlight
     const gr = g.createLinearGradient(0, 0, S, S);
@@ -1576,13 +1590,13 @@ function* tn_displayTexture(){
     // top row: "<"  refresh  ">"
     g.font = '700 64px Helvetica, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText('<', 150, 150); g.fillText('>', 362, 150);
-    yield;   // amp10 (Blake t196u) 10h
+    yield 'flush';   // amp10 (Blake t196u) 10h
     g.lineWidth = 9; g.beginPath(); g.arc(256, 150, 30, 0.35 * Math.PI, 1.85 * Math.PI); g.stroke();
     g.beginPath(); g.moveTo(256 + 30 * Math.cos(1.85 * Math.PI) + 10, 150 + 30 * Math.sin(1.85 * Math.PI) - 18);
     g.lineTo(256 + 30 * Math.cos(1.85 * Math.PI) + 12, 150 + 30 * Math.sin(1.85 * Math.PI) + 8);
     g.lineTo(256 + 30 * Math.cos(1.85 * Math.PI) - 14, 150 + 30 * Math.sin(1.85 * Math.PI) + 2);
     g.closePath(); g.fill();
-    yield;   // amp10 (Blake t196u) 10h
+    yield 'flush';   // amp10 (Blake t196u) 10h
     // power button: rounded square with power icon
     g.lineWidth = 4; g.strokeStyle = '#8a8a8c';
     const rr = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.lineTo(x + w - r, y); g.quadraticCurveTo(x + w, y, x + w, y + r);
@@ -1593,7 +1607,7 @@ function* tn_displayTexture(){
     g.beginPath(); g.arc(256, 294, 40, -0.3 * Math.PI, 1.3 * Math.PI); g.stroke();
     g.beginPath(); g.moveTo(256, 236); g.lineTo(256, 288); g.stroke();
     // brand
-    yield;   // amp10 (Blake t196u) 10h
+    yield 'flush';   // amp10 (Blake t196u) 10h
     g.font = '700 54px Helvetica, Arial, sans-serif';
     g.fillText("D'Addario", 256, 436);
   }
@@ -1619,7 +1633,7 @@ function* buildTuners(){   // amp10 (Blake t196u) 10f: generator, yields between
   const chromeFlat   = new THREE.MeshPhysicalMaterial({ color: 0xe4e4e6, metalness: 1, roughness: 0.22 });
   const chromeDark   = new THREE.MeshPhysicalMaterial({ color: 0x9a9a9e, metalness: 1, roughness: 0.3 });
   yield;   // amp10 (Blake t196u) 10f: finer split (per-section timing)
-  const capTex2 = tn_capTexture(); const capMat = new THREE.MeshStandardMaterial({ map: capTex2, color: 0xffffff, metalness: 0.35, roughness: 0.45, emissive: 0xffffff, emissiveMap: capTex2, emissiveIntensity: 0.22 });   // Grok v2: cap + Taylor readable in the black void   // Grok tune: less mirror so the brushed cap + Taylor read in the black void
+  const capTex2 = yield* tn_capTexture(); const capMat = new THREE.MeshStandardMaterial({ map: capTex2, color: 0xffffff, metalness: 0.35, roughness: 0.45, emissive: 0xffffff, emissiveMap: capTex2, emissiveIntensity: 0.22 });   // Grok v2: cap + Taylor readable in the black void   // Grok tune: less mirror so the brushed cap + Taylor read in the black void
   const stringMat = new THREE.MeshStandardMaterial({ color: 0xd9d9dc, metalness: 1, roughness: 0.32 });
   const blackMat = new THREE.MeshPhysicalMaterial({ color: 0x141414, roughness: 0.7, metalness: 0, specularIntensity: 0.18 });
   const rubberMat = new THREE.MeshPhysicalMaterial({ color: 0x0c0c0c, roughness: 0.95, metalness: 0, specularIntensity: 0.1 });
@@ -1784,6 +1798,7 @@ const TXP = Promise.all(Object.entries(files).map(([k, f]) => new Promise((res, 
   tx.colorSpace = THREE.SRGBColorSpace; tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.anisotropy = Q.aniso; TX[k] = tx;
 })));
 TXP.catch(() => { });   // amp10 (Blake t196u) 10e: no unhandled-rejection noise before the build awaits it
+let bodyTopP = null;   // buildBody's generated top joins bootFinish's texture upload / warm gate
 
 /* ---------- scene, model ---------- */
 const scene = new THREE.Scene();
@@ -1803,7 +1818,7 @@ const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerH
    (renderer.compile one material per slice, then polled with program.isReady(), KHR_parallel_shader_compile), every material
    is warm-drawn once into a 4x4 twin of the composer's target, and only then does BOOT.ready start the visible fade. */
 const BOOT = window.__zgBoot = { main: false, ready: false, t: {}, build: [], maxTaskMs: 0, texInit: 0, compiled: 0, warmed: 0, programsAtReady: 0, log: [] };
-const bootFrame = () => new Promise((r) => requestAnimationFrame(() => r()));
+const bootFrame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));   // continue after the frame's render, not inside its rAF callback
 const G = new THREE.Group();
 G.scale.setScalar(3); G.position.set(0, 24 + 1.75 * 3, 0);   // back of the body floats 8" (24 units) over the floor
 scene.add(G);
@@ -2774,17 +2789,20 @@ function loop(now) {   // the one rAF loop (boot loop first, the main tick once 
    frame pacing (8 ms of CPU per frame, one texture upload / compile / warm draw per frame, a full render of the invisible scene every frame) only
    delays BOOT.ready. In that phase (bootIdle) a boot step keeps going in the same frame until IDLE_SLICE_MS of CPU is used, and the invisible
    scene is re-rendered at most every IDLE_RENDER_MS. The moment the intro starts (word 'in', failure, or the 30 s net) every limit is the old one. */
-const IDLE_SLICE_MS = 40, IDLE_RENDER_MS = 400;
+const IDLE_SLICE_MS = 18, IDLE_RENDER_MS = 400;
 const bootIdle = () => !document.body.dataset.reveal && !document.body.classList.contains('zg-ready');
 let sliceT0 = 0;
 const sliceMs = (o) => (bootIdle() ? IDLE_SLICE_MS : o);   // o = the old per-frame CPU budget
-async function bootYield(upl) {   // the old `await bootFrame(); [await uplSlot();]`: skipped while idle and this frame's slice is not used up
-  if (bootIdle() && performance.now() - sliceT0 < IDLE_SLICE_MS) return;
+async function bootYield(upl, flush = false) {   // ordinary slices may share an idle frame; a canvas flush must reach the compositor first
+  if (!flush && bootIdle() && performance.now() - sliceT0 < IDLE_SLICE_MS) return;
+  if (flush && bootIdle()) { await new Promise((r) => setTimeout(r, 0)); sliceT0 = performance.now(); return; }
   await bootFrame(); if (upl) await uplSlot(); sliceT0 = performance.now();
 }
 let lastIdleRender = -1e9;
 function idleSkipRender(now) {   // true: skip this frame's render + tail (invisible canvas, rendered < IDLE_RENDER_MS ago)
-  if (bootIdle() && lastIdleRender > 0 && now - lastIdleRender < IDLE_RENDER_MS) return true;
+  // Once the main scene exists, its off-screen boot steps do their own warm draws. Re-rendering the same black veil here
+  // only competes with them; the two shadow-warm frames at the end explicitly re-arm lastIdleRender below.
+  if (bootIdle() && lastIdleRender > 0) return true;
   lastIdleRender = now; return idle30Skip(now);   // t1017: the ONE other skip source, folded in here so the main tick and the boot loop still skip only through idleSkipRender
 }
 /* t1017: the IDLE home view (Photo view, reveal done, amp boot over, nothing moving, 3 s since the last drag, or the layout's parked camera; never in the layout editor) renders at 30 fps (shared/frame-gate.js); everything else every frame */
@@ -2816,10 +2834,10 @@ const bootStep = async (name, g) => {
   let r, n = 0;
   for (;;) {
     const t0 = performance.now();
-    do { r = g.next(); } while (!r.done && performance.now() - t0 < sliceMs(BB_MS));
+    do { r = g.next(); } while (!r.done && r.value !== 'flush' && performance.now() - t0 < sliceMs(BB_MS));
     const d = performance.now() - t0; BOOT.build.push([name + '.' + (n++), Math.round(d)]); if (d > BOOT.maxTaskMs) BOOT.maxTaskMs = Math.round(d);
     if (r.done) return r.value;
-    await bootYield(false);
+    await bootYield(false, r.value === 'flush');
   }
 };
 const BODY = await bootStep('body', buildBody()), NECK = await bootStep('neck', buildNeck());   // amp10 (Blake t196u) 10f: generators
@@ -2878,7 +2896,7 @@ BODY.group.traverse(o => { if (solid(o) && !(o.userData && o.userData.backWalk))
 NECK.group.traverse(o => { if (solid(o) && gLocalBox(o).min.y < -0.2) BACKG.push(o); });
 if (TUN) TUN.group.traverse(o => { if (solid(o)) BACKW.push(o); });
 // t1017: merge the guitar's static meshes (shared/mesh-merge.js; originals stay, hidden, so BACKG / BACKW rays still hit them). ?nomerge = the old draw
-if (!QS.has("nomerge")) { try { const r = mergeStaticMeshes(THREE, mergeGeometries, { root: G, keep: new Set(GT.colliders) }); BOOT.merge = { before: r.before, after: r.after, merged: r.merged.length, hidden: r.hidden.length, setMerged: r.setMerged, groups: r.groups }; scene.updateMatrixWorld(true); } catch (e) { console.warn('[zg] mesh merge skipped:', e); } }
+if (!QS.has("nomerge")) { try { const r = await bootStep('merge', mergeStaticMeshesGen(THREE, mergeGeometries, { root: G, keep: new Set(GT.colliders) })); BOOT.merge = { before: r.before, after: r.after, merged: r.merged.length, hidden: r.hidden.length, setMerged: r.setMerged, groups: r.groups }; scene.updateMatrixWorld(true); } catch (e) { console.warn('[zg] mesh merge skipped:', e); } }
 let SIDE = 0, CUR_G = GT.colliders;                                 // 0 = top up (front colliders), 1 = back up
 function groundAt(x, z, feet) {
   ray.set(tA.set(x, feet + (SIDE ? 3.7 : STEP + 0.4), z), DOWN); ray.far = 80;   // v5: on the back nothing overhangs — look from higher so the body back above the neck is found (ledge, not a tunnel)
@@ -3392,18 +3410,18 @@ const UPL = window.__zgUpl = { n: 0, total: 0, frame: 0, dups: [], deferred: 0 }
       const last = a[a.length - 1];
       if (a[1] === 0 && last && typeof last === 'object' && !ArrayBuffer.isView(last)) {   // a level-0 image / canvas / bitmap source (typed-array 1x1 placeholders are not counted)
         if (UPL.n > 0 && UPL.dups.length < 12) { let st = ''; try { st = new Error().stack.split('\n').slice(2, 7).map((l) => l.trim().replace(/https?:\/\/[^ )]*\//g, '')).join(' < '); } catch (_) { } UPL.dups.push([Math.round(performance.now()), nm, (last.width || 0) + 'x' + (last.height || 0), st]); }
-        UPL.n++; UPL.total++; UPL.lastT = performance.now();   // amp10 (Blake t196u) 10h3
+        UPL.n++; UPL.total++; UPL.lastT = performance.now(); noteWorkFrameUpload();   // amp10 counter + t1177 queue share the same upload fact
       }
       return orig.apply(this, a);
     };
   }
-  const uplReset = () => { UPL.n = 0; UPL.frame++; requestAnimationFrame(uplReset); };
+  const uplReset = () => { UPL.n = 0; UPL.frame++; resetWorkFrameUpload(); requestAnimationFrame(uplReset); };
   requestAnimationFrame(uplReset);
 }
 // resolves in a frame in which no upload has happened yet (the caller then does its ONE upload)
 async function uplSlot() { while (UPL.n > 0) { UPL.deferred++; await bootFrame(); } }
 async function bootFinish() {
-  await TXP; BOOT.t.texturesLoaded = Math.round(performance.now());   // t857u: was awaited before the geometry build
+  await TXP; if (bodyTopP) await bodyTopP; BOOT.t.texturesLoaded = Math.round(performance.now());   // t857u: was awaited before the geometry build; the generated top is complete before upload / warm, as before
   const tb0 = performance.now(); let warmRT = null;
   const logm = (k) => { BOOT.t[k] = Math.round(performance.now()); };
   try {
@@ -3461,24 +3479,26 @@ async function bootFinish() {
     }
     logm('uploaded');
     // 3. compile slices (the word, its blob shadow and the veil were drawn in the first frames: not repeated)
-    const entries = BW.warmEntries({ scene, G, STAGE, BOOT, meshes, wm });
+    const entries = BW.warmParts(BW.warmEntries({ scene, G, STAGE, BOOT, meshes, wm }));
     const rt = STAGE.composer.renderTarget1;
     warmRT = BW.makeWarmTarget(rt);
     const prevRT = renderer.getRenderTarget();
     for (let i = 0; i < entries.length;) {
       await bootYield(false);
       const t0 = performance.now(); renderer.setRenderTarget(warmRT);
-      try { let np; do { np = renderer.info.programs.length; renderer.compile(entries[i++], camera, scene); BOOT.compiled++; } while (i < entries.length && (BOOT.parallel || renderer.info.programs.length === np) && performance.now() - t0 < sliceMs(8));   /* amp10 (Blake t196u) 10h adaptive: steps that made no new program (cache hit) keep going inside the ~8 ms budget */ /* amp10 (Blake t196u) 10f: WITHOUT KHR_parallel_shader_compile every compile is synchronous in the GPU process: ONE program per frame (a small hitch each, not a wall); with it, links run in parallel and several are submitted per slice */ } finally { renderer.setRenderTarget(prevRT); }
+      try { let np; do { np = renderer.info.programs.length; BW.runWarmPart(entries[i++], (e) => renderer.compile(e, camera, scene)); BOOT.compiled++; } while (i < entries.length && (BOOT.parallel || renderer.info.programs.length === np) && performance.now() - t0 < sliceMs(8));   /* amp10 (Blake t196u) 10h adaptive: steps that made no new program (cache hit) keep going inside the ~8 ms budget */ /* amp10 (Blake t196u) 10f: WITHOUT KHR_parallel_shader_compile every compile is synchronous in the GPU process: ONE program per frame (a small hitch each, not a wall); with it, links run in parallel and several are submitted per slice */ } finally { renderer.setRenderTarget(prevRT); }
       const d = performance.now() - t0; if (d > BOOT.maxTaskMs) BOOT.maxTaskMs = Math.round(d);
     }
     logm('compiled');
-    // 4. wait for the links (non-blocking COMPLETION_STATUS_KHR poll; without the extension isReady() is true at once)
+    // 4. wait for the links (non-blocking COMPLETION_STATUS_KHR poll), then let queued GL links finish behind a fence before any warm draw queries uniforms
     for (let k = 0; k < 900 && !renderer.info.programs.every((p) => !p.isReady || p.isReady()); k++) await bootFrame();
+    await BW.waitGpuSync(renderer.getContext(), bootFrame);
     logm('linked');
     // 5. warm draws, one frame at a time (a few per frame while they stay cheap)
     let wc = 0;
     const warmCam = camera.clone();
-    const draw = (e) => {
+    const draw = (part) => {
+      const e = part.object;
       const saved = meshes.map((o) => o.visible), chain = []; const gv = G.visible, fc = e.frustumCulled;
       for (const o of meshes) o.visible = false;
       for (let p = e; p && p !== scene; p = p.parent) { chain.push(p, p.visible); p.visible = true; }
@@ -3486,7 +3506,7 @@ async function bootFinish() {
       const pAC = renderer.autoClear, pSh = renderer.shadowMap.needsUpdate;
       try {
         warmCam.position.copy(camera.position); warmCam.quaternion.copy(camera.quaternion); warmCam.projectionMatrix.copy(camera.projectionMatrix); warmCam.updateMatrixWorld(true);
-        renderer.shadowMap.needsUpdate = false; renderer.autoClear = false; renderer.setRenderTarget(warmRT); renderer.render(scene, warmCam);
+        renderer.shadowMap.needsUpdate = false; renderer.autoClear = false; renderer.setRenderTarget(warmRT); BW.runWarmPart(part, () => renderer.render(scene, warmCam));
       } finally {
         renderer.setRenderTarget(prevRT); renderer.autoClear = pAC; renderer.shadowMap.needsUpdate = pSh;
         // amp10 (Blake t196u) 10j ROOT CAUSE FIX: the chain (the drawn mesh + its ancestors) captured its visibility AFTER every mesh had been hidden, and was
@@ -3517,7 +3537,7 @@ async function bootFinish() {
   } catch (e) { console.warn('[zg] boot precompile skipped (the guitar still shows, compiling on first use):', e); try { if (warmRT) warmRT.dispose(); } catch (_) { } }
   // 6. show under the veil, with the shadow pass: two frames, then the hold may end
   STAGE.floor.visible = true; STAGE.catcher.visible = true; G.visible = true; renderer.shadowMap.needsUpdate = true;
-  await bootFrame(); await bootFrame();
+  lastIdleRender = -1e9; await bootFrame(); lastIdleRender = -1e9; await bootFrame();
   BOOT.programsAtReady = renderer.info.programs ? renderer.info.programs.length : 0;
   BOOT.finishMs = Math.round(performance.now() - tb0); logm('ready'); BOOT.ready = true;
   try { document.dispatchEvent(new CustomEvent('zg:bootready')); } catch (_) { }
@@ -3541,6 +3561,7 @@ try { await bootFinish(); } catch (e) { console.warn('[zg] boot finish failed:',
 <script type="module" src="layout/index.js"></script>
 <script type="module">
 import { coarseNow, reducedMotion } from './shared/device.js';   // t965u
+import { afterWorkFrame } from './shared/frame-gate.js';   // t1177: second inline module uses the same queue instance as boot + photo-tv
 import { digest as placeDigest, createPlaceCache } from './shared/place-cache.js';   // t1017: remembers a finished amp placement search (one owner)
 /* Lazy-load the amp after the guitar's first frame. A failure leaves the guitar running. */
 window.__ampFail = 0;
@@ -4232,11 +4253,12 @@ document.addEventListener('zg:reveal', (e) => { if (e.detail && e.detail.phase =
 // It also keeps a rough frame time, so the per-frame work budgets scale with the device (8 ms at 60 fps, ~10% of a
 // slow frame on a software GPU).
 let amp8LastRaf = 0, amp8FrameMs = 16.7;
-const amp8AfterFrame = () => new Promise((r) => requestAnimationFrame((t) => {
+function amp8Frame(t) {
   const d = t - amp8LastRaf; amp8LastRaf = t;
   if (d > 0 && d < 3000) amp8FrameMs += (d - amp8FrameMs) * 0.3;
-  setTimeout(r, 0);
-}));
+}
+const amp8AfterFrame = () => new Promise((r) => requestAnimationFrame((t) => { amp8Frame(t); setTimeout(r, 0); }));
+const amp8WorkFrame = () => afterWorkFrame().then((t) => { amp8Frame(t); });   // exclusive with the other modules' post-reveal work slices
 // amp9 (Blake t188u) 9g: every frame's gap while the warm draws run (amp8AfterFrame only sees the frames someone awaits,
 // so its gaps can span several frames), its median over the last 15 frames, and the last gap. Preallocated; the
 // recorder only runs during the warm-up.
@@ -4252,7 +4274,7 @@ function amp9MedianFrame() {
 AMP8.placeChunkMax = { pre: 0, in: 0, hold: 0, down: 0, done: 0 }; AMP8.placeChunks = 0; AMP8.placeStepMax = 0;
 // amp10 (Blake t196u) 10h3: slice budget scales with the frame time: ~12% of a frame, 8 ms at 60 fps, at most 30 ms (a 4x-throttled 230 ms frame gets ~28 ms)
 const amp10Slice = () => Math.min(30, Math.max(8, 0.12 * amp8FrameMs));
-const amp9HoldBudget = () => amp10Slice();   /* amp10 (Blake t196u) 10h2: ~8 ms CPU per frame (adaptive spec; was 6) */   // amp10 (Blake t196u) 10e: no placement slice > 8 ms CPU in any phase (was max(12, half a frame)); one generator step may overshoot the budget
+const amp9HoldBudget = () => amp10Slice();   /* amp10 (Blake t196u) 10h2: ~8 ms CPU per frame (adaptive spec; was 6) */
 function amp9Chunk(ms, ph) { const k = ph || 'pre'; AMP8.placeChunks++; if (!(AMP8.placeChunkMax[k] >= ms)) AMP8.placeChunkMax[k] = Math.round(ms * 10) / 10; }
 // drive a generator in idle-time slices (requestIdleCallback; Safari has none: small after-frame slices instead)
 function amp8RunSliced(gen, tok) {   // amp10 (Blake t196u) 10h3: tok.stop ends the run (resolves null)
@@ -4263,18 +4285,21 @@ function amp8RunSliced(gen, tok) {   // amp10 (Blake t196u) 10h3: tok.stop ends 
     const sched = (f) => {
       let fired = false;
       const go = (dl) => { if (!fired) { fired = true; f(dl); } };
-      if (!window.requestIdleCallback || safe()) { amp8AfterFrame().then(() => go(null)); return; }
+      if (safe()) { amp8WorkFrame().then(() => go({ workFrame: true })); return; }   // one amp/photo slice per frame, FIFO
+      if (!window.requestIdleCallback) { amp8AfterFrame().then(() => go(null)); return; }
       requestIdleCallback(go, { timeout: 1000 });
       (async () => { while (!fired) { await amp8AfterFrame(); if (safe()) go(null); } })();
     };
     const step = (dl) => {
       if (tok && tok.stop) { resolve(null); return; }
-      const t0 = performance.now(), ph = amp8Phase();
+      const ph = amp8Phase();
+      if ((ph === 'hold' || ph === 'done') && !(dl && dl.workFrame)) { sched(step); return; }   // a phase-changing idle callback rejoins the work queue
+      const t0 = performance.now();
       // hold: the frame is static, so finishing in one go is invisible (the whole search is ~0.1-0.3 s);
       // after the reveal: ~8 ms after-frame slices; elsewhere stay inside the idle budget
       // amp9 (Blake t188u) 9d2: the hold is no longer one unbounded chunk (v9 search: 70-230 ms). The intro-hitch rule
       // allows a frame gap of 3x the median frame, so each hold chunk stays under half a frame (min 12 ms)
-      let budget = ph === 'hold' ? amp9HoldBudget() : ph === 'done' ? amp10Slice() : (dl && !dl.didTimeout ? Math.min(6, dl.timeRemaining() - 1) : 4);   /* amp10 (Blake t196u) 10h2: 8 ms in hold/done */   // amp10 (Blake t196u) 10e: all phases <= 6 ms (+ one step)
+      let budget = ph === 'hold' ? amp9HoldBudget() : ph === 'done' ? amp10Slice() : (dl && typeof dl.timeRemaining === 'function' && !dl.didTimeout ? Math.min(6, dl.timeRemaining() - 1) : 4);   /* amp10 (Blake t196u) 10h2: adaptive ~8-30 ms budget; t1177: only one module's slice per frame */
       if (!(budget > 1)) budget = 1;
       AMP8.placeSlices++;
       try {
@@ -4561,14 +4586,14 @@ async function bootAmp() {   // amp8 (Blake t174u): staged boot, see the amp8 bl
     const m = await (hookP || import('./amp13/amp-hook.js'));
     // 3a. build + add (hidden on layer 1, lights dark) right after a frame. amp9 (Blake t188u) 9g: no longer held for
     // the hold / reveal end (the build is ~45 ms of CPU; it is placed at the default spot and moved once the search is done)
-    await amp8AfterFrame(); AMP8.safe.push('build@' + amp8Phase());
+    await amp8WorkFrame(); AMP8.safe.push('build@' + amp8Phase());
     const tb = performance.now();
     const h = await m.bootAmp({
       forceFail: qs.get('ampFail') === '1',
       assetBase,
       place: undefined,   // amp9 (Blake t188u) 9g: default spot until placeP is done (scale is 3 either way)
       deferWalk: true,   // amp8: walk is attached after the model is visible (step 5)
-      sliceAfter: amp8AfterFrame, sliceMs: amp10Slice,   /* amp10 10h3: scaled with the frame time */   // amp10 (Blake t196u) 10h: GATE B, buildAmp runs in ~8 ms slices, one per frame (was one 200-270 ms task at 4x)
+      sliceAfter: amp8WorkFrame, sliceMs: amp10Slice,   /* amp10 adaptive budget + t1177 exclusive work frame */   // amp10 (Blake t196u) 10h: GATE B, buildAmp runs in ~8 ms slices, one per frame (was one 200-270 ms task at 4x)
       // amp7 perf: same frame as the amp is added: swap the light slots out, and keep its meshes on layer 1 (not drawn)
       // until their shaders are compiled and textures uploaded. amp8: its own lights start dark (they used to light
       // the floor for the whole compile/upload time before the model appeared) and fade in with it.
@@ -4585,7 +4610,9 @@ async function bootAmp() {   // amp8 (Blake t174u): staged boot, see the amp8 bl
     AMP8.mountedT = amp8Now();
     if (h && h.object3d) {
       // amp9 (Blake t188u) 9g: warm draws start right after the build, alongside the re-place below (they draw each
-      // material once with frustum culling off, so the amp's final position does not matter to them)
+      // material once with frustum culling off, so the amp's final position does not matter to them). t1177: the final build
+      // continuation and this preparation do not share a frame.
+      await amp8WorkFrame();
       const prepP = amp8Prepare(h, lights).catch((e) => { console.warn('[amp] precompile/upload skipped:', e); return null; });
       PLACE1.stop = true;   // amp10 (Blake t196u) 10h3: the model is mounted: the model-box search below replaces the boot search, so stop it (it took ~10 s of 8 ms slices at 4x)
       await placeP;   // amp9 (Blake t188u) 9g: then move the amp to the searched spot (default spot if the search failed)
@@ -4594,6 +4621,7 @@ async function bootAmp() {   // amp8 (Blake t174u): staged boot, see the amp8 bl
       // 9b back-tilt) and move it before it is ever shown
       if (THREE) {   // amp10 (Blake t196u) 10i: no longer requires the boot search to have finished (10h3 stops it at mount: on phones __ampPlace was never written, so this model-box search and __amp9Home src 'model' were skipped)
         try {
+          await amp8WorkFrame();   // t1177: measuring the real box is its own slice, not the tail of the build / boot placement
           AMP9_LB = amp9LocalBoxFromObject(THREE, h.object3d);
           const a = await amp8RunSliced(amp9PlaceGen(THREE, box, qs, 'model-box'));
           place = a.r; homeK = a.k; homeO = [a.ox || 0, a.oz || 0];

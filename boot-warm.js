@@ -15,6 +15,41 @@ export function warmEntries({ scene, G, STAGE, BOOT, meshes, wm }) {
   return [...seen.values()];
 }
 
+// A merged mesh can carry many materials. Compile and first-draw ONE material at a time: three finalizes each program's
+// uniform table on that first draw, so drawing the whole material array made one boot frame pay for every group at once.
+export function warmParts(entries) {
+  const out = [];
+  for (const object of entries) for (const material of (Array.isArray(object.material) ? object.material : [object.material])) if (material) out.push({ object, material });
+  return out;
+}
+
+export function runWarmPart(part, fn) {
+  const { object, material } = part, previous = object.material;
+  if (previous === material) return fn(object);
+  object.material = material;
+  try { return fn(object); } finally { object.material = previous; }
+}
+
+// Wait for already-queued GL commands without a synchronous getProgramParameter/readback. WebGL1 (or any fence failure) is a safe no-op.
+export async function waitGpuSync(gl, yieldFrame, maxFrames = 600) {
+  if (!gl || typeof gl.fenceSync !== 'function' || !gl.SYNC_GPU_COMMANDS_COMPLETE || !gl.SIGNALED) return;
+  let fence = null;
+  try {
+    fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    if (!fence) return;
+    gl.flush();
+    for (let i = 0; i < maxFrames; i++) {
+      const status = gl.getSyncParameter(fence, gl.SYNC_STATUS);
+      if (status === gl.SIGNALED || status === null) break;
+      await yieldFrame();
+    }
+  } catch (_) {
+    // A lost/limited context must not block the existing first-use compile fallback.
+  } finally {
+    try { if (fence) gl.deleteSync(fence); } catch (_) { }
+  }
+}
+
 // the warm target: a 4x4 twin of the composer's target (same type, format, MSAA samples, depth/stencil, colour space) so the programs built against it
 // are the ones the real frame uses. ONE owner: earlyCompile and bootFinish both build it here, so their programs always share a cache key.
 export function makeWarmTarget(rt) {
@@ -26,12 +61,12 @@ export function makeWarmTarget(rt) {
 export function earlyCompile({ renderer, scene, camera, G, STAGE, BOOT }) {
   if (!renderer.extensions.has('KHR_parallel_shader_compile')) return 0;
   const meshes = []; scene.traverse((o) => { if (o.isMesh) meshes.push(o); });
-  const entries = warmEntries({ scene, G, STAGE, BOOT, meshes, wm: null });
+  const entries = warmParts(warmEntries({ scene, G, STAGE, BOOT, meshes, wm: null }));
   const rt = STAGE.composer.renderTarget1;
   const tmp = makeWarmTarget(rt);
   const prev = renderer.getRenderTarget(); let n = 0;
   renderer.setRenderTarget(tmp);
-  try { for (const e of entries) { renderer.compile(e, camera, scene); n++; } }
+  try { for (const part of entries) { runWarmPart(part, (e) => renderer.compile(e, camera, scene)); n++; } }
   finally { renderer.setRenderTarget(prev); }
   try { tmp.dispose(); } catch (_) { }
   return n;
