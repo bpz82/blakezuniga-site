@@ -2,6 +2,7 @@
 // Owns every editor control. The notebook supplies a root / library / refresh contract; no globals and no data duplication.
 import { PATHS } from '../../shared/zp-pay-config.js';
 import { sessionLineCarrierId, sessionLineText } from '../../shared/zp-session-lines.js';
+import { joinQuoteLines } from '../../shared/zp-quote-lines.js';
 
 const CSS = `
 .zpe-control{font-family:'Zuniga Mission',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
@@ -18,6 +19,9 @@ const CSS = `
 .zpe-status{flex:1 1 100%;margin:2px 4px;min-height:1.4em;font-size:13px;color:var(--zp-dim)}
 .zpe-popover{position:fixed;z-index:70;display:grid;grid-template-columns:1fr 1fr;gap:8px;width:min(300px,calc(100vw - 24px));padding:10px;box-sizing:border-box;background:var(--zp-paper);border:1px solid var(--zp-line);border-radius:14px;box-shadow:0 12px 42px rgba(42,34,29,.25)}
 .zpe-popover .zp-btn{padding:10px 16px}
+.zpe-popover .zpe-delete{grid-column:1/-1;color:var(--zp-oxblood-deep);border-color:rgba(184,58,40,.42);background:rgba(184,58,40,.06)}
+.zpe-popover .zpe-delete:hover{background:rgba(184,58,40,.13)}
+.zpe-popover .zpe-delete[data-confirm="true"]{color:var(--zp-paper);background:var(--zp-oxblood-deep);border-color:var(--zp-oxblood-deep)}
 .zpe-modal{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:18px;box-sizing:border-box;background:rgba(42,34,29,.42)}
 .zpe-form{width:100%;max-width:560px;max-height:calc(100dvh - 36px);overflow:auto;padding:22px;box-sizing:border-box;background:var(--zp-paper);color:var(--zp-ink);border:1px solid var(--zp-line);border-radius:14px;box-shadow:0 20px 70px rgba(42,34,29,.25)}
 .zpe-form h2{margin:0 0 16px;font-size:22px;font-weight:400;letter-spacing:.06em;text-transform:uppercase}
@@ -70,6 +74,8 @@ export function mountMasterEditor(initialContext) {
   let popup = null;
   let inlineId = '';
   let locationKey = '';
+  let clickSequenceId = '';
+  let clickSequenceSelected = false;
   let dead = false;
   const style = node('style');
   style.dataset.zpMasterEditor = '';
@@ -205,7 +211,9 @@ export function mountMasterEditor(initialContext) {
     popup.setAttribute('role', 'dialog');
     popup.setAttribute('aria-label', kind === 'edit' ? 'Quote actions' : 'Highlighted quote actions');
     if (kind === 'edit') {
-      popup.append(actionButton('Edit', 'edit-quote'), actionButton('Highlight', 'highlight'));
+      const remove = actionButton('Delete', 'delete-quote');
+      remove.classList.add('zpe-delete');
+      popup.append(actionButton('Edit', 'edit-quote'), actionButton('Highlight', 'highlight'), remove);
     } else {
       const combine = actionButton('Combine', 'combine');
       combine.disabled = busy || selected.size < 2;
@@ -226,6 +234,19 @@ export function mountMasterEditor(initialContext) {
     if (busy || inlineId) return;
     const id = card.dataset.zpeQuote;
     if (!highlighting) { openPopup(card, 'edit', event); return; }
+    const detail = Number(event && event.detail) || 0;
+    if (detail <= 1 || clickSequenceId !== id) {
+      clickSequenceId = id;
+      clickSequenceSelected = selected.has(id);
+    }
+    // Only a quote already selected on click one unhighlights on click three; a new quote stays selected.
+    if (detail >= 3 && clickSequenceSelected && selected.has(id)) {
+      selected.delete(id);
+      if (!selected.size) { exitHighlight(); return; }
+      closePopup();
+      decorate();
+      return;
+    }
     if (selected.has(id)) { openPopup(card, 'combine', event); return; }
     selected.add(id);
     closePopup();
@@ -329,7 +350,7 @@ export function mountMasterEditor(initialContext) {
     const textarea = node('textarea');
     textarea.name = 'text';
     textarea.required = !(items.length === 1 && items[0].sessionLine);
-    textarea.value = items.map((item) => item.text).join('\n\n');
+    textarea.value = items.length === 1 ? items[0].text : joinQuoteLines(items.map((item) => item.text));
     textarea.setAttribute('aria-label', 'Formatted quote text');
     form.appendChild(textarea);
     formActions(form, 'Save & Publish');
@@ -375,7 +396,8 @@ export function mountMasterEditor(initialContext) {
             : action.action === 'add-quote' ? 'Quote published. Undo is available.'
               : action.action === 'edit_quote' ? 'Quote updated. Undo is available.'
                 : action.action === 'edit_session_line' ? 'Session line updated. Undo is available.'
-                  : 'Quotes combined and published. Undo is available.';
+                  : action.action === 'delete_quote' ? `${action.sessionLine === true ? 'Session line' : 'Quote'} deleted. Undo is available.`
+                    : 'Quotes combined and published. Undo is available.';
       const refreshed = await context.refresh();
       if (!refreshed) message += ' Reload to see the published library.';
     } catch (error) {
@@ -419,7 +441,17 @@ export function mountMasterEditor(initialContext) {
       if (action === 'add-book') openForm('book');
       else if (action === 'add-quote') openForm('quote');
       else if (action === 'edit-quote') openInline(quoteById(popup && popup.dataset.quoteId));
-      else if (action === 'highlight') {
+      else if (action === 'delete-quote') {
+        const item = itemForCard(quoteById(popup && popup.dataset.quoteId));
+        if (!item) return;
+        if (button.dataset.confirm !== 'true') {
+          button.dataset.confirm = 'true';
+          button.textContent = 'Confirm delete';
+          button.setAttribute('aria-label', item.sessionLine ? 'Confirm delete session line' : 'Confirm delete quote');
+        } else {
+          save({ action: 'delete_quote', bookId: context.bookId, noteId: item.note.id, ...(item.sessionLine ? { sessionLine: true } : {}) });
+        }
+      } else if (action === 'highlight') {
         const id = popup && popup.dataset.quoteId;
         closePopup();
         closeInline();

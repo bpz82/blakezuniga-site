@@ -1,4 +1,4 @@
-// functions/api/zp-library-edit.js — POST the master publisher's add / edit / combine / undo actions.
+// functions/api/zp-library-edit.js — POST the master publisher's add / edit / delete / combine / undo actions.
 // Authentication is deliberately repeated at this boundary; hiding the client controls is not a security check.
 import LIBRARY from '../../zp-chat-data/notes-library.json' with { type: 'json' };
 import { masterAccess } from '../../shared/zp-master.js';

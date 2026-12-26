@@ -6,6 +6,9 @@ import { ENV_NAMES } from './zp-pay-config.js';
 import { BOOK_LINK_LIMITS, safeAmazon, safeCover } from './zp-book-links.js';
 import { EMBED, embedTexts, packVectors, base64FromBytes, bytesFromBase64, unpackVectors, idsHash } from './zp-chat-embed.js';
 import { sessionLabel, sessionLineCarrierId, sessionLineId, sessionLineText } from './zp-session-lines.js';
+import { joinQuoteLines } from './zp-quote-lines.js';
+
+export { joinQuoteLines };
 
 export const LIBRARY_EDIT_KEY = 'lib:edits';
 export const LIBRARY_EDIT_LIMITS = Object.freeze({
@@ -90,6 +93,15 @@ function applyLibraryEntry(library, entry) {
     const book = library.books.find((book) => book.id === entry.bookId);
     const note = book && book.notes.find((note) => note.id === entry.noteId);
     if (note) note.sessionLine = entry.text;
+  } else if (entry.action === 'delete_quote') {
+    const book = library.books.find((book) => book.id === entry.bookId);
+    if (!book) return;
+    if (entry.sessionLine === true) {
+      const note = book.notes.find((note) => note.id === entry.noteId);
+      if (note) note.sessionLine = '';
+    } else {
+      book.notes = book.notes.filter((note) => note.id !== entry.noteId);
+    }
   } else if (entry.action === 'combine' || entry.action === 'combine_quotes') {
     const book = library.books.find((book) => book.id === entry.bookId);
     if (!book) return;
@@ -113,6 +125,8 @@ function applyIndexEntry(index, entry) {
   } else if (entry.action === 'edit_quote') {
     const at = index.passages.findIndex((passage) => passage.bookId === entry.bookId && passage.id === entry.noteId);
     if (at >= 0) index.passages.splice(at, 1, { ...index.passages[at], text: entry.note.text });
+  } else if (entry.action === 'delete_quote') {
+    if (entry.sessionLine !== true) index.passages = index.passages.filter((passage) => !(passage.bookId === entry.bookId && passage.id === entry.noteId));
   } else if (entry.action === 'combine' || entry.action === 'combine_quotes') {
     const selected = new Set(entry.noteIds);
     const anchors = new Set([...selected, ...(entry.sessionLineIds || []).map(sessionLineCarrierId)]);
@@ -319,6 +333,15 @@ export async function publishEdit(env, baseLibrary, input) {
     const original = book.notes.find((note) => note.id === noteId);
     if (!original || !sessionLabel(original.session)) throw problem(404, 'session line not found');
     entry = { seq, action: input.action, bookId, noteId, text: exactText(input, 'text', true) };
+  } else if (input.action === 'delete_quote') {
+    const bookId = limited(input, 'bookId', LIBRARY_EDIT_LIMITS.idChars, true);
+    const noteId = limited(input, 'noteId', LIBRARY_EDIT_LIMITS.idChars, true);
+    if (input.sessionLine !== undefined && typeof input.sessionLine !== 'boolean') throw problem(400, 'invalid sessionLine');
+    const book = bookFor(library, bookId);
+    const original = book.notes.find((note) => note.id === noteId);
+    if (!original) throw problem(404, 'quote not found');
+    if (input.sessionLine === true && (!sessionLabel(original.session) || !sessionLineText(original).trim())) throw problem(404, 'session line not found');
+    entry = { seq, action: input.action, bookId, noteId, ...(input.sessionLine === true ? { sessionLine: true } : {}) };
   } else if (input.action === 'combine' || input.action === 'combine_quotes') {
     const bookId = limited(input, 'bookId', LIBRARY_EDIT_LIMITS.idChars, true);
     const book = bookFor(library, bookId);
@@ -344,7 +367,8 @@ export async function publishEdit(env, baseLibrary, input) {
     const id = uniqueId(`${bookId}-combined-${seq}`, new Set(library.books.flatMap((item) => item.notes.map((note) => note.id))));
     const formattedText = input.action === 'combine_quotes' && Object.prototype.hasOwnProperty.call(input, 'text') ? exactText(input) : undefined;
     const sourceNotes = [...new Map(items.map((item) => [item.note.id, item.note])).values()];
-    const note = combinedNote(sourceNotes, id, formattedText === undefined ? joinQuoteTexts(items.map((item) => item.text)) : formattedText);
+    const joinedText = input.action === 'combine_quotes' ? joinQuoteLines(items.map((item) => item.text)) : joinQuoteTexts(items.map((item) => item.text));
+    const note = combinedNote(sourceNotes, id, formattedText === undefined ? joinedText : formattedText);
     if (lineIds.length) note.sessionLine = '';
     entry = { seq, action: input.action, bookId,
       noteIds: items.filter((item) => !item.sessionLine).map((item) => item.id),
