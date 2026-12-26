@@ -28,7 +28,7 @@ import ANCHOR_VECTORS_B64 from '../../zp-chat-data/anchor-vectors.js';
 import { CHAT_API, HTTP_STATUS, shapeResponse } from '../../shared/zp-chat-contract.js';
 import { PERSONA, NOT_IN_NOTES, buildSelectionMessages, contactLine, groupByBook } from '../../shared/zp-chat-persona.js';
 import { hybridSearch, semanticFloor, anchorsBound, topicStems, HYBRID } from '../../shared/zp-chat-retrieval.js';
-import { publishedIndex } from '../../shared/zp-library-overlay.js';
+import { publishedRetrieval } from '../../shared/zp-library-overlay.js';
 import { guardReason } from '../../shared/zp-chat-guard.js';
 import { EMBED, embedQuery, unpackVectors, bytesFromBase64 } from '../../shared/zp-chat-embed.js';
 import { clipMarkdown } from '../../shared/zp-chat-md.js';
@@ -164,12 +164,9 @@ export function createHandler({
         }));
       }
 
-      // The master publisher's live overlay uses the same passage ids as the library. No effective edits returns the bundled
-      // index itself (bundled vectors still match); with edits BM25 covers new / merged text and hidden fragments stay absent.
+      // The master publisher's live overlay owns both the passage order and its aligned vectors. With no effective edits
+      // both original objects pass through unchanged; an unembedded new note gets a zero cosine row but remains in BM25.
       let activeIndex = index;
-      try { activeIndex = await publishedIndex(index, env); } catch (_) { activeIndex = index; }
-
-      // Meaning: embed the question only when everything semantic is on and present; any failure -> null -> BM25.
       let vecs = null;
       let queryVec = null;
       let anc = null;
@@ -178,8 +175,15 @@ export function createHandler({
       const minCosine = ready ? semanticFloor(calibration) : null;
       if (minCosine !== null && HYBRID.enabled && EMBED.enabled) {
         try { vecs = typeof vectors === 'function' ? vectors() : vectors; } catch (_) { vecs = null; }
-        if (vecs) queryVec = await embedQuery(env, v.message, { embedImpl });
       }
+      try {
+        const active = await publishedRetrieval(index, vecs, env);
+        activeIndex = active.index;
+        vecs = active.vectors;
+      } catch (_) { activeIndex = index; }
+
+      // Meaning: embed the question only when everything semantic is on and present; any failure -> null -> BM25.
+      if (vecs) queryVec = await embedQuery(env, v.message, { embedImpl });
       const found = hybridSearch(activeIndex, v.message, { queryVec, vectors: vecs, minCosine, anchors: ready ? anc : null });
       if (!found.covered) {
         logCounts({ kind: 'none' });

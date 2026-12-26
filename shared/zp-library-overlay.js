@@ -1,9 +1,10 @@
 // shared/zp-library-overlay.js — ONE owner of the master publisher's versioned overlay.
 // The bundled library / index are read-only. ZP_MEMBERS['lib:edits'] holds {v:1,next,entries:[...]}; every publish
 // (including Undo) appends an entry and never edits or removes an earlier one. With no effective entries the ORIGINAL
-// library / index object is returned, so the bundled Ask vectors still match exactly.
+// library / index object and bundled vectors are returned, so Ask keeps its exact original inputs.
 import { ENV_NAMES } from './zp-pay-config.js';
 import { BOOK_LINK_LIMITS, safeAmazon, safeCover } from './zp-book-links.js';
+import { EMBED, embedTexts, packVectors, base64FromBytes, bytesFromBase64, unpackVectors, idsHash } from './zp-chat-embed.js';
 
 export const LIBRARY_EDIT_KEY = 'lib:edits';
 export const LIBRARY_EDIT_LIMITS = Object.freeze({
@@ -115,12 +116,59 @@ export function applyIndexOverlay(index, log) {
   return out;
 }
 
+// Align Ask's packed vectors with the same overlaid passage order. Bundled rows are copied verbatim; each publish entry
+// carries its own packed noteVector. A missing/failed embedding becomes a zero row: invisible to cosine, still in BM25.
+export function applyRetrievalOverlay(index, vectors, log) {
+  const entries = activeEntries(log || emptyLog());
+  if (!entries.length) return { index, vectors };
+  const outIndex = applyIndexOverlay(index, log);
+  const before = index.passages || [];
+  const after = outIndex.passages || [];
+  if (!vectors || (before.length === after.length && before.every((p, i) => p.id === after[i].id))) return { index: outIndex, vectors };
+  const canMerge = Number.isInteger(vectors.dims) && vectors.dims > 0 && vectors.count === before.length
+    && vectors.idsHash === idsHash(before.map((p) => p.id)) && vectors.data?.length === before.length * vectors.dims
+    && vectors.scales?.length === before.length && vectors.invNorms?.length === before.length;
+  if (!canMerge) return { index: outIndex, vectors };
+
+  const added = new Map();
+  for (const entry of log.entries) {
+    const id = entry.note && entry.note.id;
+    if (!id || typeof entry.noteVector !== 'string') continue;
+    const packed = unpackVectors(bytesFromBase64(entry.noteVector));
+    if (packed && packed.count === 1 && packed.dims === vectors.dims && packed.idsHash === idsHash([id])) added.set(id, packed);
+  }
+  const merged = {
+    version: vectors.version,
+    dims: vectors.dims,
+    count: after.length,
+    idsHash: idsHash(after.map((p) => p.id)),
+    data: new Int8Array(after.length * vectors.dims),
+    scales: new Float32Array(after.length),
+    invNorms: new Float32Array(after.length),
+  };
+  const bundledRows = new Map(before.map((p, i) => [p.id, i]));
+  const copyRow = (source, from, to) => {
+    merged.data.set(source.data.subarray(from * merged.dims, (from + 1) * merged.dims), to * merged.dims);
+    merged.scales[to] = source.scales[from];
+    merged.invNorms[to] = source.invNorms[from];
+  };
+  after.forEach((passage, i) => {
+    if (bundledRows.has(passage.id)) copyRow(vectors, bundledRows.get(passage.id), i);
+    else if (added.has(passage.id)) copyRow(added.get(passage.id), 0, i);
+  });
+  return { index: outIndex, vectors: merged };
+}
+
 export async function publishedLibrary(library, env) {
   return applyLibraryOverlay(library, await readEditLog(env));
 }
 
 export async function publishedIndex(index, env) {
   return applyIndexOverlay(index, await readEditLog(env));
+}
+
+export async function publishedRetrieval(index, vectors, env) {
+  return applyRetrievalOverlay(index, vectors, await readEditLog(env));
 }
 
 function limited(input, key, max, required = false) {
@@ -152,6 +200,15 @@ function bookFor(library, id) {
   const book = library.books.find((book) => book.id === id);
   if (!book) throw problem(404, 'book not found');
   return book;
+}
+
+// Publish must survive a missing, failing, or malformed AI response. The next request supplies a zero row for this note.
+async function embedEntry(env, entry) {
+  if (!entry.note || !EMBED.enabled) return;
+  try {
+    const vectors = await embedTexts(env, [entry.note.text.slice(0, EMBED.maxTextChars)]);
+    entry.noteVector = base64FromBytes(packVectors(vectors, { ids: [entry.note.id] }));
+  } catch (_) { /* BM25 remains available for this note; all bundled vectors stay usable. */ }
 }
 
 /** Validate and append one publish record. Throws {status:400|404|409|503}; no partial record is returned on failure. */
@@ -210,6 +267,7 @@ export async function publishEdit(env, baseLibrary, input) {
   }
 
   entry.at = Date.now();
+  await embedEntry(env, entry);
   const next = { v: 1, next: seq + 1, entries: [...log.entries, entry] };
   await kv.put(LIBRARY_EDIT_KEY, JSON.stringify(next));
   return { entry, log: next };
