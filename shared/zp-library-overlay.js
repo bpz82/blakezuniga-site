@@ -16,6 +16,7 @@ export const LIBRARY_EDIT_LIMITS = Object.freeze({
   urlChars: BOOK_LINK_LIMITS.urlMaxChars,
   idChars: 240,
   combineMax: 50,
+  batchMax: EMBED.batch,
 });
 
 const clone = (value) => JSON.parse(JSON.stringify(value));
@@ -55,8 +56,8 @@ export function joinQuoteTexts(texts) {
 
 const uniqueText = (values, separator) => [...new Set(values.map(clean).filter(Boolean))].join(separator);
 
-function combinedNote(notes, id) {
-  const note = { id, text: joinQuoteTexts(notes.map((note) => note.text)) };
+function combinedNote(notes, id, formattedText) {
+  const note = { id, text: typeof formattedText === 'string' ? formattedText : joinQuoteTexts(notes.map((note) => note.text)) };
   if (notes.some((note) => note.starred === true)) note.starred = true;
   const aside = uniqueText(notes.map((note) => note.aside), ' ');
   const attribution = uniqueText(notes.map((note) => note.attribution), '; ');
@@ -76,7 +77,15 @@ function applyLibraryEntry(library, entry) {
   } else if (entry.action === 'add-quote') {
     const book = library.books.find((book) => book.id === entry.bookId);
     if (book) book.notes.push(clone(entry.note));
-  } else if (entry.action === 'combine') {
+  } else if (entry.action === 'add_quotes') {
+    const book = library.books.find((book) => book.id === entry.bookId);
+    if (book) book.notes.push(...entry.notes.map(clone));
+  } else if (entry.action === 'edit_quote') {
+    const book = library.books.find((book) => book.id === entry.bookId);
+    if (!book) return;
+    const at = book.notes.findIndex((note) => note.id === entry.noteId);
+    if (at >= 0) book.notes.splice(at, 1, clone(entry.note));
+  } else if (entry.action === 'combine' || entry.action === 'combine_quotes') {
     const book = library.books.find((book) => book.id === entry.bookId);
     if (!book) return;
     const selected = new Set(entry.noteIds);
@@ -92,7 +101,12 @@ function applyIndexEntry(index, entry) {
     index.books.push({ id, title, author });
   } else if (entry.action === 'add-quote') {
     index.passages.push({ id: entry.note.id, bookId: entry.bookId, text: entry.note.text });
-  } else if (entry.action === 'combine') {
+  } else if (entry.action === 'add_quotes') {
+    for (const note of entry.notes) index.passages.push({ id: note.id, bookId: entry.bookId, text: note.text });
+  } else if (entry.action === 'edit_quote') {
+    const at = index.passages.findIndex((passage) => passage.bookId === entry.bookId && passage.id === entry.noteId);
+    if (at >= 0) index.passages.splice(at, 1, { ...index.passages[at], text: entry.note.text });
+  } else if (entry.action === 'combine' || entry.action === 'combine_quotes') {
     const selected = new Set(entry.noteIds);
     const at = index.passages.findIndex((passage) => passage.bookId === entry.bookId && selected.has(passage.id));
     index.passages = index.passages.filter((passage) => !(passage.bookId === entry.bookId && selected.has(passage.id)));
@@ -117,25 +131,31 @@ export function applyIndexOverlay(index, log) {
 }
 
 // Align Ask's packed vectors with the same overlaid passage order. Bundled rows are copied verbatim; each publish entry
-// carries its own packed noteVector. A missing/failed embedding becomes a zero row: invisible to cosine, still in BM25.
+// carries packed vector data for its added / edited note(s). A missing/failed embedding becomes a zero row: invisible to cosine, still in BM25.
 export function applyRetrievalOverlay(index, vectors, log) {
   const entries = activeEntries(log || emptyLog());
   if (!entries.length) return { index, vectors };
   const outIndex = applyIndexOverlay(index, log);
   const before = index.passages || [];
   const after = outIndex.passages || [];
-  if (!vectors || (before.length === after.length && before.every((p, i) => p.id === after[i].id))) return { index: outIndex, vectors };
+  const beforeIds = new Set(before.map((p) => p.id));
+  const replacesVector = entries.some((entry) => (entry.note ? [entry.note] : entry.notes || []).some((note) => beforeIds.has(note.id)));
+  if (!vectors || (!replacesVector && before.length === after.length && before.every((p, i) => p.id === after[i].id))) return { index: outIndex, vectors };
   const canMerge = Number.isInteger(vectors.dims) && vectors.dims > 0 && vectors.count === before.length
     && vectors.idsHash === idsHash(before.map((p) => p.id)) && vectors.data?.length === before.length * vectors.dims
     && vectors.scales?.length === before.length && vectors.invNorms?.length === before.length;
   if (!canMerge) return { index: outIndex, vectors };
 
+  // Only ACTIVE entries supply overlay vectors. A null row intentionally zeroes an edited passage when embedding failed;
+  // an undone edit therefore reveals the prior entry's vector (or the original bundled row), never a stale future value.
   const added = new Map();
-  for (const entry of log.entries) {
-    const id = entry.note && entry.note.id;
-    if (!id || typeof entry.noteVector !== 'string') continue;
-    const packed = unpackVectors(bytesFromBase64(entry.noteVector));
-    if (packed && packed.count === 1 && packed.dims === vectors.dims && packed.idsHash === idsHash([id])) added.set(id, packed);
+  const remember = (id, encoded) => {
+    const packed = typeof encoded === 'string' ? unpackVectors(bytesFromBase64(encoded)) : null;
+    added.set(id, packed && packed.count === 1 && packed.dims === vectors.dims && packed.idsHash === idsHash([id]) ? packed : null);
+  };
+  for (const entry of entries) {
+    if (entry.note) remember(entry.note.id, entry.noteVector);
+    if (Array.isArray(entry.notes)) entry.notes.forEach((note, i) => remember(note.id, entry.noteVectors && entry.noteVectors[i]));
   }
   const merged = {
     version: vectors.version,
@@ -153,8 +173,10 @@ export function applyRetrievalOverlay(index, vectors, log) {
     merged.invNorms[to] = source.invNorms[from];
   };
   after.forEach((passage, i) => {
-    if (bundledRows.has(passage.id)) copyRow(vectors, bundledRows.get(passage.id), i);
-    else if (added.has(passage.id)) copyRow(added.get(passage.id), 0, i);
+    if (added.has(passage.id)) {
+      const overlay = added.get(passage.id);
+      if (overlay) copyRow(overlay, 0, i);
+    } else if (bundledRows.has(passage.id)) copyRow(vectors, bundledRows.get(passage.id), i);
   });
   return { index: outIndex, vectors: merged };
 }
@@ -175,6 +197,15 @@ function limited(input, key, max, required = false) {
   const value = clean(input && input[key]);
   if (required && !value) throw problem(400, `${key} required`);
   if (value.length > max) throw problem(400, `${key} too long`);
+  return value;
+}
+
+// v2 editing/formatting is deliberately lossless. Validation uses trim() only to reject an empty quote;
+// the stored string itself keeps every space, tab and line break exactly as the master submitted it.
+function exactText(input, key = 'text') {
+  const value = input && input[key];
+  if (typeof value !== 'string' || !value.trim()) throw problem(400, `${key} required`);
+  if (value.length > LIBRARY_EDIT_LIMITS.textChars) throw problem(400, `${key} too long`);
   return value;
 }
 
@@ -202,13 +233,16 @@ function bookFor(library, id) {
   return book;
 }
 
-// Publish must survive a missing, failing, or malformed AI response. The next request supplies a zero row for this note.
+// Publish must survive a missing, failing, or malformed AI response. The next request supplies a zero row for each note.
 async function embedEntry(env, entry) {
-  if (!entry.note || !EMBED.enabled) return;
+  const notes = entry.note ? [entry.note] : Array.isArray(entry.notes) ? entry.notes : [];
+  if (!notes.length || !EMBED.enabled) return;
   try {
-    const vectors = await embedTexts(env, [entry.note.text.slice(0, EMBED.maxTextChars)]);
-    entry.noteVector = base64FromBytes(packVectors(vectors, { ids: [entry.note.id] }));
-  } catch (_) { /* BM25 remains available for this note; all bundled vectors stay usable. */ }
+    const vectors = await embedTexts(env, notes.map((note) => note.text.slice(0, EMBED.maxTextChars)));
+    const packed = notes.map((note, i) => base64FromBytes(packVectors([vectors[i]], { ids: [note.id] })));
+    if (entry.note) entry.noteVector = packed[0];
+    else entry.noteVectors = packed;
+  } catch (_) { /* BM25 remains available; all bundled vectors stay usable. */ }
 }
 
 /** Validate and append one publish record. Throws {status:400|404|409|503}; no partial record is returned on failure. */
@@ -248,16 +282,40 @@ export async function publishEdit(env, baseLibrary, input) {
     if (input.starred === true) note.starred = true;
     if (!book.notes) book.notes = [];
     entry = { seq, action: input.action, bookId, note };
-  } else if (input.action === 'combine') {
+  } else if (input.action === 'add_quotes') {
     const bookId = limited(input, 'bookId', LIBRARY_EDIT_LIMITS.idChars, true);
     const book = bookFor(library, bookId);
-    if (!Array.isArray(input.noteIds) || input.noteIds.length < 2 || input.noteIds.length > LIBRARY_EDIT_LIMITS.combineMax
-      || input.noteIds.some((id) => typeof id !== 'string' || !id) || new Set(input.noteIds).size !== input.noteIds.length) throw problem(400, 'select 2 or more quotes');
+    if (!Array.isArray(input.texts) || input.texts.length < 1 || input.texts.length > LIBRARY_EDIT_LIMITS.batchMax) throw problem(400, 'select 1 or more quotes');
+    const used = new Set(library.books.flatMap((item) => item.notes.map((note) => note.id)));
+    const notes = input.texts.map((text) => {
+      const id = uniqueId(`${bookId}-master-${seq}`, used);
+      used.add(id);
+      const note = { id, text: exactText({ text }) };
+      if (input.starred === true) note.starred = true;
+      return note;
+    });
+    if (!book.notes) book.notes = [];
+    entry = { seq, action: input.action, bookId, notes };
+  } else if (input.action === 'edit_quote') {
+    const bookId = limited(input, 'bookId', LIBRARY_EDIT_LIMITS.idChars, true);
+    const noteId = limited(input, 'noteId', LIBRARY_EDIT_LIMITS.idChars, true);
+    const book = bookFor(library, bookId);
+    const original = book.notes.find((note) => note.id === noteId);
+    if (!original) throw problem(404, 'quote not found');
+    const note = { ...clone(original), text: exactText(input) };
+    entry = { seq, action: input.action, bookId, noteId, note };
+  } else if (input.action === 'combine' || input.action === 'combine_quotes') {
+    const bookId = limited(input, 'bookId', LIBRARY_EDIT_LIMITS.idChars, true);
+    const book = bookFor(library, bookId);
+    const minimum = input.action === 'combine_quotes' ? 1 : 2;
+    if (!Array.isArray(input.noteIds) || input.noteIds.length < minimum || input.noteIds.length > LIBRARY_EDIT_LIMITS.combineMax
+      || input.noteIds.some((id) => typeof id !== 'string' || !id) || new Set(input.noteIds).size !== input.noteIds.length) throw problem(400, `select ${minimum} or more quotes`);
     const selected = new Set(input.noteIds);
     const notes = book.notes.filter((note) => selected.has(note.id));
     if (notes.length !== selected.size) throw problem(404, 'quote not found');
     const id = uniqueId(`${bookId}-combined-${seq}`, new Set(library.books.flatMap((item) => item.notes.map((note) => note.id))));
-    entry = { seq, action: input.action, bookId, noteIds: notes.map((note) => note.id), note: combinedNote(notes, id) };
+    const formattedText = input.action === 'combine_quotes' && Object.prototype.hasOwnProperty.call(input, 'text') ? exactText(input) : undefined;
+    entry = { seq, action: input.action, bookId, noteIds: notes.map((note) => note.id), note: combinedNote(notes, id, formattedText) };
   } else if (input.action === 'undo') {
     const last = log.entries[log.entries.length - 1];
     if (!last || last.action === 'undo') throw problem(409, 'nothing to undo');

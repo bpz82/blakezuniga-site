@@ -1,4 +1,4 @@
-// functions/api/zp-library-edit.js — POST the master publisher's add / combine / undo action.
+// functions/api/zp-library-edit.js — POST the master publisher's add / edit / combine / undo actions.
 // Authentication is deliberately repeated at this boundary; hiding the client controls is not a security check.
 import LIBRARY from '../../zp-chat-data/notes-library.json' with { type: 'json' };
 import { masterAccess } from '../../shared/zp-master.js';
@@ -19,6 +19,7 @@ export function createHandler({ library = LIBRARY } = {}) {
         action: entry.action,
         ...(entry.bookId ? { bookId: entry.bookId } : {}),
         ...(entry.note ? { noteId: entry.note.id } : {}),
+        ...(entry.notes ? { noteIds: entry.notes.map((note) => note.id) } : {}),
         ...(entry.target ? { target: entry.target } : {}),
       }, { 'Cache-Control': 'private, no-store' });
     } catch (error) {

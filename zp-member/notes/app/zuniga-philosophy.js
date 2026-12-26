@@ -82,7 +82,7 @@ export const CSS = `
 @keyframes zp-flash{0%,30%{box-shadow:0 0 0 2px var(--zp-accent)}100%{box-shadow:0 0 0 0 transparent}}
 .zp-tag{display:inline-block;margin:0 0 6px;font-family:${UI_FONT};font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--zp-accent)}
 .zp-starmark{font-family:${UI_FONT};color:var(--zp-accent);margin-right:6px}
-.zp-text{margin:0;font-family:${BODY_FONT};font-size:19px;line-height:1.5;letter-spacing:0;color:var(--zp-ink-hi);white-space:pre-line;overflow-wrap:break-word}
+.zp-text{margin:0;font-family:${BODY_FONT};font-size:19px;line-height:1.5;letter-spacing:0;color:var(--zp-ink-hi);white-space:pre-wrap;overflow-wrap:break-word}
 .zp-item--star .zp-text{font-weight:700}
 .zp-attr{margin:8px 0 0;font-family:${BODY_FONT};font-size:16px;font-style:italic;letter-spacing:0;color:var(--zp-dim)}
 .zp-aside{margin:10px 0 0;padding:8px 12px;border-radius:8px;background:rgba(42,34,29,.05)}

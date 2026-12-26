@@ -85,8 +85,10 @@ if (baseText && newText) {
   const CONT = new Set(['  font-family:${UI_FONT};font-size:13px;letter-spacing:.06em;cursor:pointer}', '  font-family:${UI_FONT};font-size:18px;line-height:1;color:var(--zp-dim);cursor:pointer}']);   // the 2nd line of a removed .zp-chip / .zp-fav rule
   // pt880u RETARGET: five more exact lines are allowed IN, and exactly three baseline lines may go OUT because they were rewritten to the oxblood tokens: the .zp token line (--zp-accent:#b83a28 -> var(--zp-oxblood)),
   // the .zp-buy rule (color:#fffaf0 -> var(--zp-on-oxblood)) and the .zp-buy:hover rule; plus the two new .zp-joinbtn[data-trial] rules. An added line must be one of those exact strings or the exact rewrite of a removed one.
+  // MEASUREMENT CHANGE (Blake's master UI v2 Format request): ONLY .zp-text also changes pre-line -> pre-wrap so saved manual spaces render; every other declaration stays exact.
   const RETIRED_RE = /^\.zp\{--zp-accent:#b83a28;|^\.zp-buy\{|^\.zp-buy:hover\{/;
-  const REWRITE = (l) => l.replace('.zp{--zp-accent:#b83a28;', '.zp{--zp-accent:var(--zp-oxblood);').replace(/^(\.zp-buy\{.*?)color:#fffaf0;/, '$1color:var(--zp-on-oxblood);');
+  const FORMAT_RE = /^\.zp-text\{.*white-space:pre-line;/;
+  const REWRITE = (l) => l.replace('.zp{--zp-accent:#b83a28;', '.zp{--zp-accent:var(--zp-oxblood);').replace(/^(\.zp-buy\{.*?)color:#fffaf0;/, '$1color:var(--zp-on-oxblood);').replace('white-space:pre-line', 'white-space:pre-wrap');
   const OXB_ADD = new Set([
     '.zp-joinbtn[data-trial]{min-height:44px;padding:8px 18px;white-space:nowrap;border-radius:999px;background:var(--zp-oxblood);border-color:var(--zp-oxblood);color:var(--zp-on-oxblood)}',
     '.zp-joinbtn[data-trial]:hover{background:var(--zp-oxblood-deep);border-color:var(--zp-oxblood-deep)}',
@@ -100,9 +102,9 @@ if (baseText && newText) {
     '.zp-nav button:focus-visible,.zp-btn:focus-visible,.zp-card:focus-visible,.zp-credit:focus-visible{outline:2px solid var(--zp-accent);outline-offset:2px}',
   ]);
   t(`the CSS block changed only by removals for search / saved / sample (${removed.length} lines out) and ${added.length} replaced / added lines, every one on the allow list (the Join button rule, the .zp-bq lines, the focus ring line)`,
-    ch.length > 0 && removed.every((l) => REMOVABLE.test(l) || CONT.has(l) || RETIRED_RE.test(l)) && added.every((l) => ALLOWED_ADD.has(l) || OXB_ADD.has(l) || removed.map(REWRITE).includes(l)) && removed.filter((l) => RETIRED_RE.test(l)).length <= 3,
-    `removed not allowed: ${removed.filter((l) => !(REMOVABLE.test(l) || CONT.has(l) || RETIRED_RE.test(l))).slice(0, 2).join(' | ')}; added not allowed: ${added.filter((l) => !(ALLOWED_ADD.has(l) || OXB_ADD.has(l) || removed.map(REWRITE).includes(l))).slice(0, 2).join(' | ')}`);
-  t('colours, cards, cover thumbs, Books grid, book page, pager CSS lines are untouched (every CSS line that mentions them is identical; pt880u: except the two oxblood rewrites below, each EXACTLY the old line with its one colour token swapped)', ['.zp-feed-thumb{', '.zp-item{', '.zp-cover{', '.zp-grid{', '.zp-blurb{', '.zp-pager{', '.zp-book-head', '.zp-text{', '.zp-attr{'].every((p) => baseText.split('\n').filter((l) => l.startsWith(p)).every((l) => newText.split('\n').includes(l)))
+    ch.length > 0 && removed.every((l) => REMOVABLE.test(l) || CONT.has(l) || RETIRED_RE.test(l) || FORMAT_RE.test(l)) && added.every((l) => ALLOWED_ADD.has(l) || OXB_ADD.has(l) || removed.map(REWRITE).includes(l)) && removed.filter((l) => RETIRED_RE.test(l)).length <= 3 && removed.filter((l) => FORMAT_RE.test(l)).length === 1,
+    `removed not allowed: ${removed.filter((l) => !(REMOVABLE.test(l) || CONT.has(l) || RETIRED_RE.test(l) || FORMAT_RE.test(l))).slice(0, 2).join(' | ')}; added not allowed: ${added.filter((l) => !(ALLOWED_ADD.has(l) || OXB_ADD.has(l) || removed.map(REWRITE).includes(l))).slice(0, 2).join(' | ')}`);
+  t('colours, cards, cover thumbs, Books grid, book page, pager CSS lines are untouched (every CSS line that mentions them is identical; pt880u: except the two oxblood rewrites below; master UI v2: except .zp-text pre-line -> pre-wrap, each EXACTLY the old line with its one token swapped)', ['.zp-feed-thumb{', '.zp-item{', '.zp-cover{', '.zp-grid{', '.zp-blurb{', '.zp-pager{', '.zp-book-head', '.zp-text{', '.zp-attr{'].every((p) => baseText.split('\n').filter((l) => l.startsWith(p)).every((l) => newText.split('\n').includes(l) || (FORMAT_RE.test(l) && newText.split('\n').includes(REWRITE(l)))))
     && baseText.split('\n').filter((l) => l.startsWith('.zp{--zp-accent:#b83a28;--zp-bg:#f7f1e6') || l.startsWith('.zp-buy{')).length === 2 && baseText.split('\n').filter((l) => l.startsWith('.zp{--zp-accent:#b83a28;--zp-bg:#f7f1e6') || l.startsWith('.zp-buy{')).every((l) => newText.split('\n').includes(REWRITE(l)) && REWRITE(l) !== l));
 }
 {
