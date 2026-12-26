@@ -19,6 +19,8 @@
  *   onBack    optional. Shows a "Close" button that calls it.
  *   hash      optional (default false). true = deep links #zp/{feed|ask|books}, #zp/{bookId}[/{noteId}]. Empty / unknown tab -> Feed.
  *   scroller  optional element that scrolls the app (default: window).
+ *   mountEditor optional master-only module contract: mountEditor(context) -> {update(context), unmount()}. A frame passes
+ *               {root, view, bookId, library, refresh()}; refresh re-fetches the same gated library and paints it. Without it, nothing changes.
  *
  * This app is its own failure domain. mountZunigaPhilosophy never throws: a bad fetch shows a short message in `el` and logs
  * console.warn('[zuniga-philosophy] ...'). unmount() aborts fetches, removes listeners and the injected <style>, empties `el`.
@@ -28,6 +30,9 @@
  * ('Times New Roman', Times, serif). Everything else (title, nav, buttons, search, book titles, authors, counts, session
  * metadata, empty states, errors) is UI_FONT (Zuniga Mission v3). Font families are only ever set with `font-family:`.
  */
+
+import { safeAmazon, safeCover } from '../../../shared/zp-book-links.js';
+export { safeAmazon, safeCover };
 
 export const BODY_FONT = "'Times New Roman', Times, serif";
 export const UI_FONT = "'Zuniga Mission', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
@@ -169,22 +174,6 @@ const str = (v) => (typeof v === 'string' ? v : '');
 export const DEFAULT_META_URL = new URL('./data/books-meta.json', import.meta.url).href;
 export const DEFAULT_COVERS_BASE = new URL('./', import.meta.url).href;
 
-/** A jacket path: relative, under covers/, an image extension. Anything else is dropped (typographic cover stays). */
-export function safeCover(v) {
-  const s = str(v).trim();
-  return /^covers\/[\w.-]+\.(?:jpe?g|webp|png)$/i.test(s) && !s.includes('..') ? s : '';
-}
-/** Plain amazon.com link only (/dp/... or /s?k=...). No affiliate/tracking params; anything else returns '' (no button). */
-export function safeAmazon(v) {
-  try {
-    const u = new URL(str(v).trim());
-    if (!/^https?:$/.test(u.protocol) || !/^(?:www\.)?amazon\.com$/i.test(u.hostname)) return '';
-    if (u.username || u.password) return '';
-    if (/\/ref=/i.test(u.pathname)) return '';
-    for (const k of u.searchParams.keys()) if (!/^(?:k|i)$/i.test(k)) return '';
-    return u.href;
-  } catch { return ''; }
-}
 /** Merge books-meta.json ({ books: [{ id, cover, amazon }] }) onto a normalized library. Unknown fields ignored. */
 export function mergeMeta(lib, meta) {
   const rows = meta && Array.isArray(meta.books) ? meta.books : [];
@@ -595,6 +584,7 @@ export function mountZunigaPhilosophy(el, opts = {}) {
   let lib = null;
   let feed = null, feedCount = 0;
   let askHost = null, askHandle = null;   // the Ask chat: mounted once into its own element, moved into each Ask view
+  let editorHandle = null;                // optional master editor; absent for every ordinary member
 
   const on = (t, ev, fn, o) => {
     if (!t || typeof t.addEventListener !== 'function') return;
@@ -618,13 +608,35 @@ export function mountZunigaPhilosophy(el, opts = {}) {
     if (typeof document !== 'undefined') on(document, 'visibilitychange', tickTrial);
   }
 
+  function editorContext(root) {
+    return { root, view: state.view, bookId: state.bookId, library: lib, refresh: refreshLibrary };
+  }
+
+  function updateEditor(root) {
+    if (!root || !lib || lib.error || lib.forbidden || typeof opts.mountEditor !== 'function') return;
+    try {
+      if (!editorHandle) editorHandle = opts.mountEditor(editorContext(root));
+      else if (editorHandle && typeof editorHandle.update === 'function') editorHandle.update(editorContext(root));
+    } catch (err) { console.warn(LOG, 'editor failed', err); }
+  }
+
+  async function refreshLibrary() {
+    const res = await loadLibrary({ fullUrl: opts.fullUrl, metaUrl: opts.metaUrl, fetch: opts.fetch, signal: ctl ? ctl.signal : undefined });
+    if (dead || res.aborted || res.error) return false;
+    lib = res;
+    feed = null;
+    render();
+    return true;
+  }
+
   function frame(inner) {
     el.innerHTML = `<div class="zp">${renderHeader(state, hasBack, hasJoin, trialLabel())}<main class="zp-main">${inner}</main></div>`;
     try {
       const root = q('.zp');
       const g = grainUrl.cached ?? (grainUrl.cached = grainUrl());
       if (root && g && root.style) root.style.setProperty('--zp-grain', g);
-    } catch { /* cosmetic */ }
+      updateEditor(root);
+    } catch { /* cosmetic / optional editor */ }
   }
 
   // The Ask view: the chat lives in ONE host element (created and mounted on the first visit), moved into each Ask frame so a tab switch keeps the conversation.
@@ -778,6 +790,8 @@ export function mountZunigaPhilosophy(el, opts = {}) {
       try { if (ctl) ctl.abort(); } catch { /* ignore */ }
       if (io) { try { io.disconnect(); } catch { /* ignore */ } io = null; }
       try { Promise.resolve(askHandle).then((h) => { if (h && typeof h.unmount === 'function') h.unmount(); }).catch(() => {}); } catch { /* ignore */ }
+      try { if (editorHandle && typeof editorHandle.unmount === 'function') editorHandle.unmount(); } catch { /* ignore */ }
+      editorHandle = null;
       offs.splice(0).forEach((f) => f());
       try { if (styleEl && styleEl.parentNode) styleEl.parentNode.removeChild(styleEl); } catch { /* ignore */ }
       try { el.innerHTML = ''; } catch { /* ignore */ }

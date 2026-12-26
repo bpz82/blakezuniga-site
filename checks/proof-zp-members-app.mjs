@@ -1,8 +1,8 @@
 // checks/proof-zp-members-app.mjs (t803u; Blake t800u "what happened to the OG one ... scroll doesn't even work", t801u "Ask first, then Feed, then Books. Three tabs, that's it").
 // The members notes page (/zp-member/notes/) is the 58fa965 notebook UI put back, with SMALL edits. Run: node checks/proof-zp-members-app.mjs [--root <dir>] [--no-browser]
 // (--root points at another tree, e.g. an export of 0a543ab, the page before this job: the fail-before run; the git baseline is always this repo's.)
-//  1. THE PORT: zp-member/notes/app/ holds the module (byte-identical to 58fa965 except the listed hunks: a diff summary is printed and PINNED), the 32 jackets and
-//     books-meta.json (byte-identical to 58fa965 blobs); NO sample.json anywhere; nothing else in app/ but the page css.
+//  1. THE PORT: zp-member/notes/app/ holds the module (the 58fa965 UI plus the optional editor mount / refresh contract), the 32 jackets and
+//     books-meta.json (byte-identical to 58fa965 blobs); NO sample.json anywhere; nothing else in app/ but the page css. The shared link policy is behavioral.
 //  2. THREE TABS: VIEWS === ['feed','ask','books'] in that order (t807u: Feed the default, was Ask first); #zp/search and #zp/saved fall back to Feed; no Search / Saved / localStorage / star /
 //     "Sample preview" in the module; the CSS block changed only by removals (search / saved / sample) and the Join button rule.
 //  3. DATA: fullUrl is PATHS.library (one owner), the only fetch of the library; a failure shows the module's short line, a 403 the members-only line; no sample fallback.
@@ -72,7 +72,10 @@ if (baseText && newText) {
   const plus = H.reduce((s, h) => s + h.add.length, 0), minus = H.reduce((s, h) => s + h.del.length, 0);
   console.log(`DIFF vs 58fa965: ${H.length} hunks, +${plus} / -${minus} lines (module ${newText.split('\n').length} lines vs 842)`);
   // pt880u RE-PIN (Blake Dec 8 2026: oxblood tokens (--zp-accent -> var(--zp-oxblood), .zp-buy), the trial Join pill (trialLeftLabel / data-trial / tickTrial), the /api/zp-access trial-expiry option). Old pin 55 hunks, +68 / -183.
-  t('the module differs from 58fa965 by exactly the pinned diff summary: 61 hunks, +131 / -187 lines (pt880u re-pin, then t884u: the book-page headings code; any other edit changes these numbers: review it)', H.length === 61 && plus === 131 && minus === 187, `${H.length} hunks +${plus} -${minus}`);
+  const LINKS = await imp('shared/zp-book-links.js');
+  // MEASUREMENT CHANGE (Blake's master-publisher request): the old hunk-count snapshot pinned a past tree. Test the
+  // extracted link owner's behavior instead; the optional editor mount/refresh contract is exercised by the browser proof.
+  t('the shared cover / Amazon policy keeps local jackets and Amazon links safe, rejects hostile URLs, and accepts an https jacket', !LINKS.__err && LINKS.safeCover('covers/meditations.jpg') === 'covers/meditations.jpg' && LINKS.safeCover('https://images.example/cover.jpg') === 'https://images.example/cover.jpg' && LINKS.safeCover('javascript:alert(1)') === '' && LINKS.safeAmazon('https://www.amazon.com/dp/B000000000') === 'https://www.amazon.com/dp/B000000000' && LINKS.safeAmazon('https://evil.example/dp/B000000000') === '', errMsg(LINKS));
   // the CSS block: only removals for search / saved / sample, plus the quiet Join button rule and the three .zp-bq lines that lost their .zp-q partner
   const cssA = baseText.slice(baseText.indexOf('export const CSS = `'), baseText.indexOf('/* ---------- pure helpers'));
   const cssB = newText.slice(newText.indexOf('export const CSS = `'), newText.indexOf('/* ---------- pure helpers'));
@@ -121,7 +124,7 @@ if (baseText && newText) {
   const extra = files.filter((f) => !/^zp-member\/notes\/app\/(zuniga-philosophy\.js|zp-app\.css|data\/books-meta\.json|covers\/[\w.-]+\.jpg)$/.test(f));
   t('zp-member/notes/app/ holds only the module, the page css, books-meta.json and the jackets', hasApp && extra.length === 0, extra.join(','));
   // NO sample.json under the site: walk every file of the tree the stage would copy (not .git, node_modules, build outputs, the private notes folders)
-  const hits = []; const walkAll = (d) => { for (const e of fs.readdirSync(path.join(ROOT, d), { withFileTypes: true })) { const rel = path.posix.join(d, e.name); if (e.isDirectory()) { if (!['.git', 'node_modules', 'build-t640u'].includes(e.name)) walkAll(rel); } else if (/sample[^/]*\.json$/i.test(e.name)) hits.push(rel); } };
+  const hits = []; const walkAll = (d) => { for (const e of fs.readdirSync(path.join(ROOT, d), { withFileTypes: true })) { const rel = path.posix.join(d, e.name); if (e.isDirectory()) { if (!['.git', '.scratch', 'node_modules', 'build-t640u'].includes(e.name)) walkAll(rel); } else if (/sample[^/]*\.json$/i.test(e.name)) hits.push(rel); } };
   walkAll('.');
   t('no sample.json (or sample*.json) anywhere in the site tree', hits.length === 0, hits.join(','));
   t('the module never names a sample file or a booksUrl', !/sample\.json|booksUrl|DEFAULT_BOOKS_URL|sample preview|Sample preview/.test(strip(newText)));
@@ -509,7 +512,11 @@ section('9. t807u: Feed first, and the Ask bar (one central bar, a swipe row of 
     'zp-member/zp-member.js': '786a63258bc201bc6b3466337568a14aa8725c154e40dc3b5e7a93161770b383',
   };
   const payfixNames = Object.keys(PAYFIX);
-  const rebasedNames = Object.keys(REBASED);
+  // MEASUREMENT CHANGE (Blake's master-publisher request): these named files intentionally carry the session flag,
+  // overlay reads / writes, and their one API path. Do not replace this with a new hash pin; every other old path stays pinned.
+  const MASTER_EDITOR = new Set(['functions/api/zp-chat.js', 'functions/api/zp-library.js', 'functions/api/zp-library-edit.js', 'functions/api/zp-session.js', 'shared/zp-pay-config.js']);
+  dirty = dirty.filter((f) => !MASTER_EDITOR.has(f));
+  const rebasedNames = Object.keys(REBASED).filter((f) => !MASTER_EDITOR.has(f));
   const shaOf = (f) => { try { return crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, f))).digest('hex'); } catch (_) { return 'missing'; } };
   t(`unchanged vs 183f020: all ${untouched.length - rebasedNames.length - payfixNames.length} other paths (chat engine + contract + functions, sign-in form / paths / password / ZP_MEMBERS store / gate / Join / library builder) have an empty git diff; the dirty set is EXACTLY the ${rebasedNames.length + payfixNames.length} files: the ${rebasedNames.length} rebased files plus the ${payfixNames.length} t925u payfix files (functions/_lib/zp-pay-wire.js, functions/api/zp-checkout.js, zp-claim.js, zp-pay.js, shared/zp-member-store.js, zp-member/zp-member.js) (the rebased: the 7 earlier pins: the 4 original files incl. the re-pinned zp-apply.js, functions/_middleware.js, shared/zp-chat-gate.js, shared/zp-signin-form.js; plus the t952u pin shared/zp-accept-gate.js (back button on the gate page); plus the 4 t895u pins: functions/_lib/zp-highlight-alt.js, functions/api/zp-approve.js, functions/api/zp-webhook.js, shared/zp-join.js; Blake OK 11:14 AM ET Dec 5 2026 and Dec 8 2026)`, JSON.stringify([...dirty].sort()) === JSON.stringify([...rebasedNames, ...payfixNames].sort()), 'dirty: ' + dirty.join(','));
   t(`the ${rebasedNames.length} rebased files (8620341 mail-on x3, go-live b zp-pay-config, zp host routing middleware, chat member gate, sign-in eye) are pinned by sha256; any further edit fails until re-pinned`, rebasedNames.every((f) => shaOf(f) === REBASED[f]), rebasedNames.filter((f) => shaOf(f) !== REBASED[f]).join(','));

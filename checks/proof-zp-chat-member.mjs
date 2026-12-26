@@ -232,7 +232,7 @@ t('the gate wires MEMBERSHIP_CHECK to memberAllowed (no longer null)', /export c
   }
   // closure: the gate is imported only by the two functions and the stage verifier / checks; never by the cover, main site or browser UI
   const importers = [];
-  const walkAll = (d) => { for (const e of fs.readdirSync(path.join(ROOT, d), { withFileTypes: true })) { if (['node_modules', '.git', 'checks', 'logs'].includes(e.name)) continue; const p = d ? d + '/' + e.name : e.name; if (e.isDirectory()) walkAll(p); else if (/\.(m?js|html)$/.test(e.name) && /zp-chat-(gate|member)\.js/.test(rd(p))) importers.push(p); } };
+  const walkAll = (d) => { for (const e of fs.readdirSync(path.join(ROOT, d), { withFileTypes: true })) { if (['node_modules', '.git', '.scratch', 'checks', 'logs'].includes(e.name)) continue; const p = d ? d + '/' + e.name : e.name; if (e.isDirectory()) walkAll(p); else if (/\.(m?js|html)$/.test(e.name) && /zp-chat-(gate|member)\.js/.test(rd(p))) importers.push(p); } };
   walkAll('');
   t('(n) shared/zp-chat-gate.js and zp-chat-member.js are imported only by the Pages functions, the gate itself, and the stage verifier', importers.every((f) => /^functions\/api\/zp-chat(-suggest)?\.js$|^shared\/zp-chat-(gate|member)\.js$|^tools\/stage-zp-chat-verify\.mjs$/.test(f)), importers.join(','));
 }
@@ -328,7 +328,7 @@ t('the gate wires MEMBERSHIP_CHECK to memberAllowed (no longer null)', /export c
   const memberImports = [...MEMBER_SRC.matchAll(/^import .* from '([^']+)'/gm)].map((m) => m[1]);
   t('(closure) shared/zp-chat-member.js imports exactly ./zp-membership.js and ./zp-accept-gate.js (both already in the Pages-function closure)', memberImports.slice().sort().join() === './zp-accept-gate.js,./zp-membership.js', memberImports.join());
   const importers = [];
-  const walkI = (d) => { for (const e of fs.readdirSync(path.join(ROOT, d), { withFileTypes: true })) { if (['node_modules', '.git', 'checks', 'logs'].includes(e.name)) continue; const p = d ? d + '/' + e.name : e.name; if (e.isDirectory()) walkI(p); else if (/\.(m?js|html)$/.test(e.name) && /zp-accept-gate\.js/.test(rd(p))) importers.push(p); } };
+  const walkI = (d) => { for (const e of fs.readdirSync(path.join(ROOT, d), { withFileTypes: true })) { if (['node_modules', '.git', '.scratch', 'checks', 'logs'].includes(e.name)) continue; const p = d ? d + '/' + e.name : e.name; if (e.isDirectory()) walkI(p); else if (/\.(m?js|html)$/.test(e.name) && /zp-accept-gate\.js/.test(rd(p))) importers.push(p); } };
   walkI('');
   t('(closure) every importer of shared/zp-accept-gate.js is under functions/, shared/ or tools/ (never the cover, main-site pages or the browser UI)', importers.every((f) => /^functions\/|^shared\/|^tools\//.test(f)), importers.join(','));
 }

@@ -332,11 +332,11 @@ for (const f of ['functions/zp-member/_middleware.js']) {   // t787u: the welcom
 }
 {
   const owners = [];
-  const walk = (d) => { for (const e of fs.readdirSync(path.join(ROOT, d), { withFileTypes: true })) { const rel = path.posix.join(d, e.name); if (e.isDirectory()) { if (!['node_modules', '.git', 'checks', 'tools', 'retired'].includes(e.name)) walk(rel); } else if (/\.(m?js|html)$/.test(e.name) && /zp_accepted/.test(rd(rel))) owners.push(rel); } };
+  const walk = (d) => { for (const e of fs.readdirSync(path.join(ROOT, d), { withFileTypes: true })) { const rel = path.posix.join(d, e.name); if (e.isDirectory()) { if (!['node_modules', '.git', '.scratch', 'checks', 'tools', 'retired'].includes(e.name)) walk(rel); } else if (/\.(m?js|html)$/.test(e.name) && /zp_accepted/.test(rd(rel))) owners.push(rel); } };
   try { walk('.'); } catch (_) { }
   t('the cookie name zp_accepted is written in ONE file of the site and functions (shared/zp-accept-gate.js)', owners.length === 1 && owners[0] === 'shared/zp-accept-gate.js', owners.join(','));
   const copies = [];
-  const walk2 = (d) => { for (const e of fs.readdirSync(path.join(ROOT, d), { withFileTypes: true })) { const rel = path.posix.join(d, e.name); if (e.isDirectory()) { if (!['node_modules', '.git', 'checks', 'tools', 'retired'].includes(e.name)) walk2(rel); } else if (/\.(m?js|html)$/.test(e.name) && /is by invitation/.test(rd(rel))) copies.push(rel); } };
+  const walk2 = (d) => { for (const e of fs.readdirSync(path.join(ROOT, d), { withFileTypes: true })) { const rel = path.posix.join(d, e.name); if (e.isDirectory()) { if (!['node_modules', '.git', '.scratch', 'checks', 'tools', 'retired'].includes(e.name)) walk2(rel); } else if (/\.(m?js|html)$/.test(e.name) && /is by invitation/.test(rd(rel))) copies.push(rel); } };
   try { walk2('.'); } catch (_) { }
   t('the by-invitation sentence is written in ONE file (shared/zp-accept-gate.js)', copies.length === 1 && copies[0] === 'shared/zp-accept-gate.js', copies.join(','));
 }

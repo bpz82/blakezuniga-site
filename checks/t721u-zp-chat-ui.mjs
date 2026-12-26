@@ -370,7 +370,7 @@ const lastLib = (el) => byClass(el, 'zpc-msg--lib').at(-1);
 
 // ---------------------------------------------------------------- (g) one value, one file ------------------------------------
 {
-  const SKIP = new Set(['.git', 'node_modules', 'zp-chat-data']);
+  const SKIP = new Set(['.git', '.scratch', 'node_modules', 'zp-chat-data']);
   const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (SKIP.has(e.name) ? [] : e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
   const TEXT = /\.(m?js|cjs|html?|css|json|jsonc|md|sh|txt|xml)$/i;
   const files = walk(ROOT).filter((f) => TEXT.test(f)).map((f) => path.relative(ROOT, f));

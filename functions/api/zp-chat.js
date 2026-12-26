@@ -28,6 +28,7 @@ import ANCHOR_VECTORS_B64 from '../../zp-chat-data/anchor-vectors.js';
 import { CHAT_API, HTTP_STATUS, shapeResponse } from '../../shared/zp-chat-contract.js';
 import { PERSONA, NOT_IN_NOTES, buildSelectionMessages, contactLine, groupByBook } from '../../shared/zp-chat-persona.js';
 import { hybridSearch, semanticFloor, anchorsBound, topicStems, HYBRID } from '../../shared/zp-chat-retrieval.js';
+import { publishedIndex } from '../../shared/zp-library-overlay.js';
 import { guardReason } from '../../shared/zp-chat-guard.js';
 import { EMBED, embedQuery, unpackVectors, bytesFromBase64 } from '../../shared/zp-chat-embed.js';
 import { clipMarkdown } from '../../shared/zp-chat-md.js';
@@ -163,6 +164,11 @@ export function createHandler({
         }));
       }
 
+      // The master publisher's live overlay uses the same passage ids as the library. No effective edits returns the bundled
+      // index itself (bundled vectors still match); with edits BM25 covers new / merged text and hidden fragments stay absent.
+      let activeIndex = index;
+      try { activeIndex = await publishedIndex(index, env); } catch (_) { activeIndex = index; }
+
       // Meaning: embed the question only when everything semantic is on and present; any failure -> null -> BM25.
       let vecs = null;
       let queryVec = null;
@@ -174,7 +180,7 @@ export function createHandler({
         try { vecs = typeof vectors === 'function' ? vectors() : vectors; } catch (_) { vecs = null; }
         if (vecs) queryVec = await embedQuery(env, v.message, { embedImpl });
       }
-      const found = hybridSearch(index, v.message, { queryVec, vectors: vecs, minCosine, anchors: ready ? anc : null });
+      const found = hybridSearch(activeIndex, v.message, { queryVec, vectors: vecs, minCosine, anchors: ready ? anc : null });
       if (!found.covered) {
         logCounts({ kind: 'none' });
         record('none');
@@ -228,7 +234,7 @@ export function createHandler({
       // numbers are dropped). Not the JSON shape -> the top retrieved notes (fallback, never prose). No valid pick -> not in the notes.
       // Round 2: the picks are SENTENCE numbers; the server applies the relevance gate (the question's topic stems, retrieval owner), the referent
       // rule and the length cap (shared/zp-chat-sources.js resolvePicks). A pick that fails a gate is dropped, never shown.
-      const topic = topicStems(index, v.message);
+      const topic = topicStems(activeIndex, v.message);
       const parsed = out.ok ? parseSelection(out.text) : { ok: false, reason: 'all-engines-invalid' };
       const via = parsed.ok ? 'model' : 'fallback';
       const engineId = out.ok ? out.engine : 'none';
@@ -243,7 +249,7 @@ export function createHandler({
         logCounts({ kind: 'none', engine: engineId, via, path: 'none', picksBefore: rawPicks.length, picksAfter: 0, reason: parsed.ok ? 'no-valid-pick' : parsed.reason, gates: resolved.dropped });
         return respond('none', shapeResponse({ ok: true, kind: 'none', reply: `${PERSONA.copy.notCovered} ${contactLine()}`, contact: PERSONA.contactEmail }), engineHeader);
       }
-      const ans = assembleAnswer(resolved.picks, absentAuthor(v.message, index));
+      const ans = assembleAnswer(resolved.picks, absentAuthor(v.message, activeIndex));
       const dropped = Object.values(resolved.dropped).reduce((a, b) => a + b, 0);
       logCounts({ kind: 'notes', engine: engineId, via, path: via, picksBefore: rawPicks.length, picksAfter: resolved.picks.length, filled: done.filled, picks: resolved.picks.length, books: ans.books, words: ans.words, dropped, gates: resolved.dropped, meaning: queryVec !== null, ...(parsed.ok ? {} : { parse: parsed.reason }) });
       record('notes', via, rawPicks.length, resolved.picks.length);

@@ -160,7 +160,7 @@ const r1 = await getNotes(envMock, {});
 ok('(1) denial response is JSON, Cache-Control: no-store', /no-store/.test(r1.headers.get('cache-control') || '') && /application\/json/.test(r1.headers.get('content-type') || ''), r1.headers.get('cache-control') || 'none');
 
 // static files: the notes data is only reachable through the gate
-const SKIP_DIRS = new Set(['functions', 'checks', 'module-system-notes', '.git', 'node_modules', 'retired']);
+const SKIP_DIRS = new Set(['functions', 'checks', 'module-system-notes', '.git', '.scratch', 'node_modules', 'retired']);
 const staticFiles = [];
 (function walk(dir, rel) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {

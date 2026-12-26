@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // tools/zp-pay-dev-server.mjs (WB-38; a local dev / test tool, NOT deployed code). A tiny Node server: GET/POST /api/<name> is routed to
 // the REAL Pages Function handler functions/api/<name>.js (onRequestGet / onRequestPost / onRequest) with a real Request; every other
-// path is a static file from the repo root (directory -> index.html). Mock pay mode only: env = {} (no secrets, in-memory store),
-// globalThis.fetch is replaced by a blocker so no handler can reach the network.
+// path is a static file from the repo root (directory -> index.html). Mock pay mode only: opts.env may inject a local KV / throwaway secret;
+// globalThis.fetch is replaced by a blocker so no handler can reach the network. opts.root serves an archived tree for fail-before proofs.
 // Usage: node tools/zp-pay-dev-server.mjs [port]   (default 8788; listens on 127.0.0.1; open http://localhost:<port>/zuniga-philosophy/)
 // Import { start } to run it in-process: const s = await start(0); s.port; await s.close();
 // t787u: start(port, { layout }) routes /api/* to <layout>/functions/api/<name>.js instead of the repo's own functions/ (a staged-like layout: functions/,
@@ -14,12 +14,13 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.glb': 'model/gltf-binary' };
-const ROUTES = new Set(['zp-checkout', 'zp-webhook', 'zp-claim', 'zp-mock-pay', 'zp-notes', 'zp-session', 'zp-library', 'zp-signin', 'zp-signin-link', 'zp-password']);   // t792u: the sign-in functions
+const ROUTES = new Set(['zp-checkout', 'zp-webhook', 'zp-claim', 'zp-mock-pay', 'zp-notes', 'zp-session', 'zp-library', 'zp-library-edit', 'zp-signin', 'zp-signin-link', 'zp-password']);   // t792u: the sign-in functions
 
 export async function start(port = 8788, opts = {}) {
-  const fnRoot = opts.layout ? path.resolve(opts.layout) : ROOT;
+  const siteRoot = opts.root ? path.resolve(opts.root) : ROOT;
+  const fnRoot = opts.layout ? path.resolve(opts.layout) : siteRoot;
   globalThis.fetch = async (u) => { throw new Error('zp-pay-dev-server: network blocked (' + String(u).slice(0, 80) + ')'); };
-  const env = {};
+  const env = { ...(opts.env || {}) };
   const mods = {};
   const log = [];
   const srv = http.createServer(async (q, r) => {
@@ -46,8 +47,8 @@ export async function start(port = 8788, opts = {}) {
         r.writeHead(res.status, h);
         return r.end(out);
       }
-      let f = path.join(ROOT, decodeURIComponent(url.pathname));
-      if (!f.startsWith(ROOT) || /(^|\/)(functions|\.git)(\/|$)/.test(path.relative(ROOT, f))) { r.writeHead(404); return r.end(); }
+      let f = path.join(siteRoot, decodeURIComponent(url.pathname));
+      if (!f.startsWith(siteRoot) || /(^|\/)(functions|\.git)(\/|$)/.test(path.relative(siteRoot, f))) { r.writeHead(404); return r.end(); }
       try { if (fs.statSync(f).isDirectory()) f = path.join(f, 'index.html'); } catch (_) { }
       // t792u: with { gate: true } /zp-member/* goes through the REAL Pages middleware (functions/zp-member/_middleware.js: the acceptance gate), so a
       // visitor with no cookie gets the by-invitation page (with the sign-in form) exactly as in production. Off by default (the older tools do not need it).

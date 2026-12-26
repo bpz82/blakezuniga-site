@@ -59,7 +59,7 @@ t('the welcome page and its middleware are removed', !exists('zuniga-philosophy/
 {
   // no live reference to the old path: every text file of the tree except history / logs and the two rows that pin its absence
   const OLD = '/zuniga-philosophy/' + 'welcome';
-  const SKIP_DIR = new Set(['.git', 'node_modules', 'build-t640u', 'retired']);
+  const SKIP_DIR = new Set(['.git', '.scratch', 'node_modules', 'build-t640u', 'retired']);
   const SKIP_FILE = new Set(['REGISTRY.md', 'proof-zp-notes-page.mjs', 'proof-zp-accept-gate.mjs']);
   const hits = [];
   const walk = (d) => { for (const e of fs.readdirSync(path.join(ROOT, d), { withFileTypes: true })) { const rel = path.posix.join(d, e.name); if (e.isDirectory()) { if (!SKIP_DIR.has(e.name)) walk(rel); } else if (/\.(m?js|html|css|json|md|txt|sh|jsonc)$/.test(e.name) && !SKIP_FILE.has(e.name) && !/\.log$/.test(e.name) && rd(rel).includes(OLD)) hits.push(rel); } };

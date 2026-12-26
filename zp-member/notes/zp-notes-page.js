@@ -92,11 +92,13 @@ async function passwordState() {
 // ---- t803u: the notebook (three tabs) ----
 async function startNotebook() {
   let paid = false;
+  let master = false;
   let trialEndsAt = null;                                              // pt880u: ms, the SERVER's trial expiry (never computed here)
   try {
     const r = await fetch('/api/zp-session', { cache: 'no-store', credentials: 'same-origin' });
     const j = r.status === 200 ? await r.json() : null;
     paid = !!(j && j.member === true && j.kind === 'member');
+    master = paid && j.master === true;
     if (j && j.member === true && j.kind === 'trial' && Number.isFinite(j.expiresAt)) trialEndsAt = j.expiresAt;
   } catch (_) { paid = false; }                                        // cannot tell: keep Join (the 24 h visitor's view)
   if (!paid && trialEndsAt === null) {
@@ -116,6 +118,9 @@ async function startNotebook() {
     mountAsk: (host) => import('../../shared/zp-chat-ui.js').then(({ mount }) => mount(host, { header: false, layout: 'bar' })).catch(() => { /* the notebook still works without the chat */ }),
   };
   if (!paid) { opts.onJoin = openJoin; if (trialEndsAt !== null) opts.trialEndsAt = trialEndsAt; }
+  if (master) {
+    try { opts.mountEditor = (await import('./zp-master-editor.js')).mountMasterEditor; } catch (_) { /* an editor failure never blocks the notebook */ }
+  }
   try {
     const { mountZunigaPhilosophy } = await import('./app/zuniga-philosophy.js');
     mountZunigaPhilosophy(app, opts);

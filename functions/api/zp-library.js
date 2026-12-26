@@ -6,25 +6,37 @@
  * {"error":"forbidden"} (the same status the gate's by-invitation page answers; the page shows the by-invitation message). A membership
  * check that is MISCONFIGURED (503) with no acceptance cookie answers 503 {"error":"unavailable"} (fail closed, nothing served).
  * The data is private: tools/build-zp-library.mjs writes <stage>/zp-chat-data/notes-library.json (never under site/, never in git;
- * tools/stage-zp-chat-preview.sh). It is imported statically here, like zp-chat.js imports notes-index.json, and nowhere else.
+ * tools/stage-zp-chat-preview.sh). It is imported statically here and by the master write endpoint, like zp-chat.js imports notes-index.json.
  * Headers (functions/_lib/zp-pay-wire.js json()): Cache-Control: no-store, X-Robots-Tag: noindex, X-Content-Type-Options: nosniff, JSON.
  * Cache-Control is no-store (private: the body is member-only and must not sit in a shared cache).
  */
 import LIBRARY from '../../zp-chat-data/notes-library.json' with { type: 'json' };
 import { acceptanceOf } from '../../shared/zp-accept-gate.js';
 import { checkAccess } from '../../shared/zp-membership.js';
+import { publishedLibrary } from '../../shared/zp-library-overlay.js';
 import { fail, json, modeInvalid } from '../_lib/zp-pay-wire.js';
 
 const PRIVATE = { 'Cache-Control': 'private, no-store' };
 
+export function createHandler({ library = LIBRARY } = {}) {
+  return async function handle(request, env) {
+    if (modeInvalid(env)) return fail(env, 503);
+    let allowed = (await acceptanceOf(request, env)).ok;
+    if (!allowed) {
+      const m = await checkAccess(request, env);
+      if (m.ok) allowed = true;
+      else if (m.status === 503) return fail(env, 503);
+    }
+    if (!allowed) return fail(env, 403);
+    try {
+      return json(env, 200, await publishedLibrary(library, env), PRIVATE);
+    } catch (_) {
+      return fail(env, 503);
+    }
+  };
+}
+
+const HANDLE = createHandler();
 export async function onRequestGet({ request, env }) {
-  if (modeInvalid(env)) return fail(env, 503);
-  let allowed = (await acceptanceOf(request, env)).ok;
-  if (!allowed) {
-    const m = await checkAccess(request, env);
-    if (m.ok) allowed = true;
-    else if (m.status === 503) return fail(env, 503);
-  }
-  if (!allowed) return fail(env, 403);
-  return json(env, 200, LIBRARY, PRIVATE);
+  return HANDLE(request, env);
 }

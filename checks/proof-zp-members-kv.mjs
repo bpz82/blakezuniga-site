@@ -84,7 +84,7 @@ await guard(async () => {
   const hits = { log: [], members: [], plog: [], pmembers: [] };
   const walk = (d) => { for (const e of fs.readdirSync(path.join(ROOT, d), { withFileTypes: true })) {
     const rel = d ? d + '/' + e.name : e.name;
-    if (e.isDirectory()) { if (!/^(\.git|node_modules|build-t640u|zp-chat-data)$/.test(e.name)) walk(rel); continue; }
+    if (e.isDirectory()) { if (!/^(\.git|\.scratch|node_modules|build-t640u|zp-chat-data)$/.test(e.name)) walk(rel); continue; }
     if (/^checks\/logs\/.*\.log$/.test(rel)) continue;   // go-live (c): recorded proof output (*.log) echoes the ids; not a source copy
     let txt = ''; try { txt = fs.readFileSync(path.join(ROOT, rel), 'utf8'); } catch (_) { continue; }
     if (own[0] && txt.includes(own[0][1])) hits.log.push(rel);
