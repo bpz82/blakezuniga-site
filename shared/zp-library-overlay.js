@@ -5,6 +5,7 @@
 import { ENV_NAMES } from './zp-pay-config.js';
 import { BOOK_LINK_LIMITS, safeAmazon, safeCover } from './zp-book-links.js';
 import { EMBED, embedTexts, packVectors, base64FromBytes, bytesFromBase64, unpackVectors, idsHash } from './zp-chat-embed.js';
+import { sessionLabel, sessionLineCarrierId, sessionLineId, sessionLineText } from './zp-session-lines.js';
 
 export const LIBRARY_EDIT_KEY = 'lib:edits';
 export const LIBRARY_EDIT_LIMITS = Object.freeze({
@@ -56,8 +57,8 @@ export function joinQuoteTexts(texts) {
 
 const uniqueText = (values, separator) => [...new Set(values.map(clean).filter(Boolean))].join(separator);
 
-function combinedNote(notes, id, formattedText) {
-  const note = { id, text: typeof formattedText === 'string' ? formattedText : joinQuoteTexts(notes.map((note) => note.text)) };
+function combinedNote(notes, id, text) {
+  const note = { id, text };
   if (notes.some((note) => note.starred === true)) note.starred = true;
   const aside = uniqueText(notes.map((note) => note.aside), ' ');
   const attribution = uniqueText(notes.map((note) => note.attribution), '; ');
@@ -85,13 +86,19 @@ function applyLibraryEntry(library, entry) {
     if (!book) return;
     const at = book.notes.findIndex((note) => note.id === entry.noteId);
     if (at >= 0) book.notes.splice(at, 1, clone(entry.note));
+  } else if (entry.action === 'edit_session_line') {
+    const book = library.books.find((book) => book.id === entry.bookId);
+    const note = book && book.notes.find((note) => note.id === entry.noteId);
+    if (note) note.sessionLine = entry.text;
   } else if (entry.action === 'combine' || entry.action === 'combine_quotes') {
     const book = library.books.find((book) => book.id === entry.bookId);
     if (!book) return;
     const selected = new Set(entry.noteIds);
-    const at = book.notes.findIndex((note) => selected.has(note.id));
+    const carriers = new Set((entry.sessionLineIds || []).map(sessionLineCarrierId));
+    const at = book.notes.findIndex((note) => selected.has(note.id) || carriers.has(note.id));
     book.notes = book.notes.filter((note) => !selected.has(note.id));
     book.notes.splice(Math.max(0, at), 0, clone(entry.note));
+    for (const note of book.notes) if (carriers.has(note.id)) note.sessionLine = '';
   }
 }
 
@@ -108,7 +115,8 @@ function applyIndexEntry(index, entry) {
     if (at >= 0) index.passages.splice(at, 1, { ...index.passages[at], text: entry.note.text });
   } else if (entry.action === 'combine' || entry.action === 'combine_quotes') {
     const selected = new Set(entry.noteIds);
-    const at = index.passages.findIndex((passage) => passage.bookId === entry.bookId && selected.has(passage.id));
+    const anchors = new Set([...selected, ...(entry.sessionLineIds || []).map(sessionLineCarrierId)]);
+    const at = index.passages.findIndex((passage) => passage.bookId === entry.bookId && anchors.has(passage.id));
     index.passages = index.passages.filter((passage) => !(passage.bookId === entry.bookId && selected.has(passage.id)));
     index.passages.splice(Math.max(0, at), 0, { id: entry.note.id, bookId: entry.bookId, text: entry.note.text });
   }
@@ -201,10 +209,10 @@ function limited(input, key, max, required = false) {
 }
 
 // v2 editing/formatting is deliberately lossless. Validation uses trim() only to reject an empty quote;
-// the stored string itself keeps every space, tab and line break exactly as the master submitted it.
-function exactText(input, key = 'text') {
+// session lines may intentionally be blank to suppress the generated card. Stored strings keep every space, tab and line break exactly.
+function exactText(input, key = 'text', allowBlank = false) {
   const value = input && input[key];
-  if (typeof value !== 'string' || !value.trim()) throw problem(400, `${key} required`);
+  if (typeof value !== 'string' || (!allowBlank && !value.trim())) throw problem(400, `${key} required`);
   if (value.length > LIBRARY_EDIT_LIMITS.textChars) throw problem(400, `${key} too long`);
   return value;
 }
@@ -304,18 +312,43 @@ export async function publishEdit(env, baseLibrary, input) {
     if (!original) throw problem(404, 'quote not found');
     const note = { ...clone(original), text: exactText(input) };
     entry = { seq, action: input.action, bookId, noteId, note };
+  } else if (input.action === 'edit_session_line') {
+    const bookId = limited(input, 'bookId', LIBRARY_EDIT_LIMITS.idChars, true);
+    const noteId = limited(input, 'noteId', LIBRARY_EDIT_LIMITS.idChars, true);
+    const book = bookFor(library, bookId);
+    const original = book.notes.find((note) => note.id === noteId);
+    if (!original || !sessionLabel(original.session)) throw problem(404, 'session line not found');
+    entry = { seq, action: input.action, bookId, noteId, text: exactText(input, 'text', true) };
   } else if (input.action === 'combine' || input.action === 'combine_quotes') {
     const bookId = limited(input, 'bookId', LIBRARY_EDIT_LIMITS.idChars, true);
     const book = bookFor(library, bookId);
     const minimum = input.action === 'combine_quotes' ? 1 : 2;
-    if (!Array.isArray(input.noteIds) || input.noteIds.length < minimum || input.noteIds.length > LIBRARY_EDIT_LIMITS.combineMax
-      || input.noteIds.some((id) => typeof id !== 'string' || !id) || new Set(input.noteIds).size !== input.noteIds.length) throw problem(400, `select ${minimum} or more quotes`);
-    const selected = new Set(input.noteIds);
-    const notes = book.notes.filter((note) => selected.has(note.id));
-    if (notes.length !== selected.size) throw problem(404, 'quote not found');
+    const noteIds = input.noteIds;
+    const lineIds = input.sessionLineIds === undefined ? [] : input.sessionLineIds;
+    if (!Array.isArray(noteIds) || !Array.isArray(lineIds) || noteIds.length + lineIds.length < minimum || noteIds.length + lineIds.length > LIBRARY_EDIT_LIMITS.combineMax
+      || noteIds.some((id) => typeof id !== 'string' || !id) || lineIds.some((id) => typeof id !== 'string' || !id)
+      || new Set(noteIds).size !== noteIds.length || new Set(lineIds).size !== lineIds.length) throw problem(400, `select ${minimum} or more quotes`);
+    const selected = new Set(noteIds);
+    const selectedLines = new Set(lineIds);
+    const items = [];
+    for (const note of book.notes) {
+      const lineId = sessionLineId(note.id);
+      if (selectedLines.has(lineId)) {
+        const text = sessionLineText(note);
+        if (!sessionLabel(note.session) || !text.trim()) throw problem(404, 'session line not found');
+        items.push({ id: lineId, note, text, sessionLine: true });
+      }
+      if (selected.has(note.id)) items.push({ id: note.id, note, text: note.text, sessionLine: false });
+    }
+    if (items.filter((item) => !item.sessionLine).length !== noteIds.length || items.filter((item) => item.sessionLine).length !== lineIds.length) throw problem(404, 'quote not found');
     const id = uniqueId(`${bookId}-combined-${seq}`, new Set(library.books.flatMap((item) => item.notes.map((note) => note.id))));
     const formattedText = input.action === 'combine_quotes' && Object.prototype.hasOwnProperty.call(input, 'text') ? exactText(input) : undefined;
-    entry = { seq, action: input.action, bookId, noteIds: notes.map((note) => note.id), note: combinedNote(notes, id, formattedText) };
+    const sourceNotes = [...new Map(items.map((item) => [item.note.id, item.note])).values()];
+    const note = combinedNote(sourceNotes, id, formattedText === undefined ? joinQuoteTexts(items.map((item) => item.text)) : formattedText);
+    if (lineIds.length) note.sessionLine = '';
+    entry = { seq, action: input.action, bookId,
+      noteIds: items.filter((item) => !item.sessionLine).map((item) => item.id),
+      ...(lineIds.length ? { sessionLineIds: items.filter((item) => item.sessionLine).map((item) => item.id) } : {}), note };
   } else if (input.action === 'undo') {
     const last = log.entries[log.entries.length - 1];
     if (!last || last.action === 'undo') throw problem(409, 'nothing to undo');

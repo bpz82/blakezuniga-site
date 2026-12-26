@@ -32,7 +32,8 @@
  */
 
 import { safeAmazon, safeCover } from '../../../shared/zp-book-links.js';
-export { safeAmazon, safeCover };
+import { sessionLabel, sessionLineId, sessionLineText } from '../../../shared/zp-session-lines.js';
+export { safeAmazon, safeCover, sessionLabel };
 
 export const BODY_FONT = "'Times New Roman', Times, serif";
 export const UI_FONT = "'Zuniga Mission', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
@@ -211,6 +212,7 @@ export function normalizeLibrary(json) {
         aside: str(n.aside),
         attribution: str(n.attribution),
         session: n.session && typeof n.session === 'object' ? n.session : null,
+        ...(typeof n.sessionLine === 'string' ? { sessionLine: n.sessionLine } : {}),
       }));
     const full = Number.isFinite(b.full_note_count) && b.full_note_count >= notes.length ? b.full_note_count : notes.length;
     books.push({
@@ -349,11 +351,6 @@ function hue(id) {
   let h = 0;
   for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
   return [8, 18, 28, 345, 200, 215, 160, 35, 280, 0][h % 10];
-}
-
-export function sessionLabel(s) {
-  if (!s) return '';
-  return [s.label, s.date, s.time, s.place].filter((x) => typeof x === 'string' && x.trim()).join(' · ');
 }
 
 /* pt883u (Blake t884u, Dec 8 2026, option b): the data's session.label is two different things. THE ONE LIST below is the first kind: where / when he read
@@ -499,9 +496,11 @@ export function renderBook(lib, book) {
   h += '<ol class="zp-list zp-notes">';
   let lastSession = null;
   for (const n of notes) {
-    const s = sessionLabel(n.session);
-    if (s && s !== lastSession && !isHiddenSessionLabel(book.id, n.session && n.session.label, n.id)) h += renderItem(book, { id: n.id + '-line', text: s });   // pt883u: his own line, the normal note card, before the note that carried it
-    if (s) lastSession = s;
+    const original = sessionLabel(n.session);
+    const overridden = typeof n.sessionLine === 'string';
+    const s = sessionLineText(n);
+    if (s.trim() && (overridden || s !== lastSession) && !isHiddenSessionLabel(book.id, n.session && n.session.label, n.id)) h += renderItem(book, { id: sessionLineId(n.id), text: s });   // pt883u: his own line, the normal note card, before the note that carried it
+    if (original) lastSession = original;   // a suppressed override must not move the original header to the next note
     h += renderItem(book, n);
   }
   h += '</ol>';

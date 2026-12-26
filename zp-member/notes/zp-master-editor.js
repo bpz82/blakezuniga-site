@@ -1,6 +1,7 @@
 // zp-member/notes/zp-master-editor.js — loaded ONLY after /api/zp-session says master:true.
 // Owns every editor control. The notebook supplies a root / library / refresh contract; no globals and no data duplication.
 import { PATHS } from '../../shared/zp-pay-config.js';
+import { sessionLineCarrierId, sessionLineText } from '../../shared/zp-session-lines.js';
 
 const CSS = `
 .zpe-control{font-family:'Zuniga Mission',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
@@ -79,9 +80,19 @@ export function mountMasterEditor(initialContext) {
   const closePopup = () => { if (popup) popup.remove(); popup = null; };
   const currentBook = () => context.library && context.library.books.find((item) => item.id === context.bookId);
   const quoteById = (id) => root && [...root.querySelectorAll('[data-zpe-quote]')].find((card) => card.dataset.zpeQuote === id);
-  const orderedSelection = () => {
+  const itemForCard = (card) => {
     const book = currentBook();
-    return book ? book.notes.filter((note) => selected.has(note.id)) : [];
+    const id = card && card.dataset.zpeQuote;
+    if (!book || !id) return null;
+    const exact = book.notes.find((note) => note.id === id);
+    const note = exact || book.notes.find((note) => note.id === sessionLineCarrierId(id));
+    if (!note) return null;
+    return { id, note, text: exact ? note.text : sessionLineText(note), sessionLine: !exact };
+  };
+  const orderedSelection = () => {
+    if (!root) return [];
+    return [...root.querySelectorAll('.zp-notes > li.zp-item[data-zpe-quote]')]
+      .filter((card) => selected.has(card.dataset.zpeQuote)).map(itemForCard).filter(Boolean);
   };
 
   function closeInline() {
@@ -144,11 +155,11 @@ export function mountMasterEditor(initialContext) {
     const back = article.querySelector('.zp-back');
     if (back) back.after(controls); else article.prepend(controls);
 
-    const valid = new Set(book.notes.map((note) => note.id));
-    selected = new Set([...selected].filter((id) => valid.has(id)));
-    article.querySelectorAll('.zp-notes > li.zp-item[data-note-id]').forEach((card) => {
+    const cards = [...article.querySelectorAll('.zp-notes > li.zp-item[data-note-id]')];
+    const visible = new Set(cards.map((card) => card.dataset.noteId));
+    selected = new Set([...selected].filter((id) => visible.has(id)));
+    cards.forEach((card) => {
       const id = card.dataset.noteId;
-      if (!valid.has(id)) return; // generated session-label cards are not quotes
       card.dataset.zpeQuote = id;
       card.tabIndex = 0;
       card.setAttribute('role', 'button');
@@ -284,8 +295,8 @@ export function mountMasterEditor(initialContext) {
 
   function openInline(card) {
     const id = card && card.dataset.zpeQuote;
-    const note = currentBook() && currentBook().notes.find((item) => item.id === id);
-    if (!card || !note) return;
+    const item = itemForCard(card);
+    if (!card || !item) return;
     closePopup();
     closeInline();
     inlineId = id;
@@ -294,9 +305,9 @@ export function mountMasterEditor(initialContext) {
     form.dataset.zpeForm = 'inline-edit';
     const textarea = node('textarea');
     textarea.name = 'text';
-    textarea.required = true;
-    textarea.value = note.text;
-    textarea.setAttribute('aria-label', 'Edit quote');
+    textarea.required = !item.sessionLine;
+    textarea.value = item.text;
+    textarea.setAttribute('aria-label', item.sessionLine ? 'Edit session line' : 'Edit quote');
     form.appendChild(textarea);
     formActions(form, 'Save');
     card.appendChild(form);
@@ -304,8 +315,8 @@ export function mountMasterEditor(initialContext) {
   }
 
   function openFormat() {
-    const notes = orderedSelection();
-    if (!notes.length) return;
+    const items = orderedSelection();
+    if (!items.length) return;
     closePopup();
     closeModal();
     modal = node('div', 'zpe-modal zpe-modal--format');
@@ -314,11 +325,11 @@ export function mountMasterEditor(initialContext) {
     modal.setAttribute('aria-label', 'Format Quotes');
     const form = node('form', 'zpe-form zpe-format');
     form.dataset.zpeForm = 'format';
-    form.appendChild(node('h2', '', notes.length === 1 ? 'Format Quote' : 'Format Quotes'));
+    form.appendChild(node('h2', '', items.length === 1 ? 'Format Quote' : 'Format Quotes'));
     const textarea = node('textarea');
     textarea.name = 'text';
-    textarea.required = true;
-    textarea.value = notes.map((note) => note.text).join('\n\n');
+    textarea.required = !(items.length === 1 && items[0].sessionLine);
+    textarea.value = items.map((item) => item.text).join('\n\n');
     textarea.setAttribute('aria-label', 'Formatted quote text');
     form.appendChild(textarea);
     formActions(form, 'Save & Publish');
@@ -326,6 +337,16 @@ export function mountMasterEditor(initialContext) {
     root.appendChild(modal);
     textarea.focus();
   }
+
+  const editItemAction = (item, text) => ({
+    action: item.sessionLine ? 'edit_session_line' : 'edit_quote', bookId: context.bookId, noteId: item.note.id, text,
+  });
+  const combineAction = (items, text) => ({
+    action: 'combine_quotes', bookId: context.bookId,
+    noteIds: items.filter((item) => !item.sessionLine).map((item) => item.note.id),
+    ...(items.some((item) => item.sessionLine) ? { sessionLineIds: items.filter((item) => item.sessionLine).map((item) => item.id) } : {}),
+    ...(text === undefined ? {} : { text }),
+  });
 
   async function save(action, form = null) {
     if (busy) return;
@@ -353,7 +374,8 @@ export function mountMasterEditor(initialContext) {
           : action.action === 'add_quotes' ? 'Quotes published. Undo is available.'
             : action.action === 'add-quote' ? 'Quote published. Undo is available.'
               : action.action === 'edit_quote' ? 'Quote updated. Undo is available.'
-                : 'Quotes combined and published. Undo is available.';
+                : action.action === 'edit_session_line' ? 'Session line updated. Undo is available.'
+                  : 'Quotes combined and published. Undo is available.';
       const refreshed = await context.refresh();
       if (!refreshed) message += ' Reload to see the published library.';
     } catch (error) {
@@ -379,12 +401,13 @@ export function mountMasterEditor(initialContext) {
       if (!texts.length) return;
       await save({ action: 'add_quotes', bookId: context.bookId, texts, starred: values.get('starred') === 'on' }, form);
     } else if (kind === 'inline-edit') {
-      await save({ action: 'edit_quote', bookId: context.bookId, noteId: inlineId, text: text('text') }, form);
+      const item = itemForCard(quoteById(inlineId));
+      if (item) await save(editItemAction(item, text('text')), form);
     } else if (kind === 'format') {
-      const notes = orderedSelection();
-      if (!notes.length) return;
-      if (notes.length === 1) await save({ action: 'edit_quote', bookId: context.bookId, noteId: notes[0].id, text: text('text') }, form);
-      else await save({ action: 'combine_quotes', bookId: context.bookId, noteIds: notes.map((note) => note.id), text: text('text') }, form);
+      const items = orderedSelection();
+      if (!items.length) return;
+      if (items.length === 1) await save(editItemAction(items[0], text('text')), form);
+      else await save(combineAction(items, text('text')), form);
     }
   }
 
@@ -404,7 +427,7 @@ export function mountMasterEditor(initialContext) {
         selected = new Set(id ? [id] : []);
         message = '';
         decorate();
-      } else if (action === 'combine' && selected.size >= 2) save({ action: 'combine_quotes', bookId: context.bookId, noteIds: orderedSelection().map((note) => note.id) });
+      } else if (action === 'combine' && selected.size >= 2) save(combineAction(orderedSelection()));
       else if (action === 'format') openFormat();
       else if (action === 'undo' && canUndo) save({ action: 'undo' });
       else if (action === 'cancel-highlight') exitHighlight();
