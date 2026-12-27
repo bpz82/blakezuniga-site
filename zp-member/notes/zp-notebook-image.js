@@ -1,18 +1,57 @@
 // zp-member/notes/zp-notebook-image.js — the page-scan maths for the notebook scanner (Blake t1311u). Pure: works on { data, width, height } RGBA
 // pixels, no DOM and no network, so Node checks run the exact code the phone runs. A quad is four {x, y} source points: top-left, top-right,
 // bottom-right, bottom-left.
-export const SCAN_MAX_EDGE = 1800;
+export const SCAN_MAX_EDGE = 1500;
 
 const lum = (r, g, b) => 0.299 * r + 0.587 * g + 0.114 * b;
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 
 export const fullQuad = (width, height) => [{ x: 0, y: 0 }, { x: width, y: 0 }, { x: width, y: height }, { x: 0, y: height }];
 
 export function isConvexQuad(quad) {
+  if (!Array.isArray(quad) || quad.length !== 4 || quad.some((p) => !Number.isFinite(p.x) || !Number.isFinite(p.y))) return false;
   return quad.every((p, i) => {
     const q = quad[(i + 1) % 4], r = quad[(i + 2) % 4];
     return (q.x - p.x) * (r.y - q.y) - (q.y - p.y) * (r.x - q.x) > 1;
   });
+}
+
+function quadArea(quad) {
+  return Math.abs(quad.reduce((sum, p, i) => { const q = quad[(i + 1) % 4]; return sum + p.x * q.y - q.x * p.y; }, 0)) / 2;
+}
+
+function cornerAngle(quad, i) {
+  const p = quad[i], a = quad[(i + 3) % 4], b = quad[(i + 1) % 4];
+  const ax = a.x - p.x, ay = a.y - p.y, bx = b.x - p.x, by = b.y - p.y;
+  const cosine = (ax * bx + ay * by) / Math.max(1e-6, Math.hypot(ax, ay) * Math.hypot(bx, by));
+  return Math.acos(clamp(cosine, -1, 1)) * 180 / Math.PI;
+}
+
+function matchingSides(a, b) {
+  const ratio = a / Math.max(1e-6, b);
+  return ratio >= 0.85 && ratio <= 1.18;
+}
+
+/** Conservative geometry gate: a near-rectangular page filling most of the guide and most of its own bright blob. */
+export function isSafePageQuad(quad, blobArea, guideArea) {
+  if (!isConvexQuad(quad) || !(blobArea > 0) || !(guideArea > 0)) return false;
+  const area = quadArea(quad);
+  if (area < guideArea * 0.6) return false;
+  const fill = blobArea / area;
+  if (fill < 0.88 || fill > 1.08) return false;
+  if (!quad.every((_, i) => { const angle = cornerAngle(quad, i); return angle >= 78 && angle <= 102; })) return false;
+  return matchingSides(dist(quad[0], quad[1]), dist(quad[3], quad[2])) && matchingSides(dist(quad[0], quad[3]), dist(quad[1], quad[2]));
+}
+
+/** Add a 2% safety margin on every side, without ever leaving the source video/photo. */
+export function expandPageQuad(quad, width, height, margin = 0.02) {
+  const center = quad.reduce((at, p) => ({ x: at.x + p.x / 4, y: at.y + p.y / 4 }), { x: 0, y: 0 });
+  const scale = 1 + margin * 2;
+  return quad.map((p) => ({
+    x: clamp(center.x + (p.x - center.x) * scale, 0, width),
+    y: clamp(center.y + (p.y - center.y) * scale, 0, height),
+  }));
 }
 
 export function scanSize(quad, maxEdge = SCAN_MAX_EDGE) {
@@ -49,82 +88,82 @@ export function warpPage(src, quad, out) {
   return out;
 }
 
-// The light on the page: the bright (paper) level of each grid cell. Dark cells are drawing or cover, not shadow, so they are left alone.
-function readPaper({ data, width, height }) {
-  const cell = Math.max(8, Math.ceil(Math.max(width, height) / 24));
-  const gw = Math.ceil(width / cell), gh = Math.ceil(height / cell);
-  const level = new Float32Array(gw * gh);
-  const tint = [];
-  for (let gy = 0; gy < gh; gy++) for (let gx = 0; gx < gw; gx++) {
-    const px = [];
-    for (let y = gy * cell; y < Math.min(height, (gy + 1) * cell); y += 3) for (let x = gx * cell; x < Math.min(width, (gx + 1) * cell); x += 3) {
-      const i = (y * width + x) * 4;
-      px.push([lum(data[i], data[i + 1], data[i + 2]), i]);
-    }
-    px.sort((a, b) => a[0] - b[0]);
-    const [value, i] = px[Math.floor(px.length * 0.8)];
-    level[gy * gw + gx] = value;
-    tint.push([value, data[i], data[i + 1], data[i + 2]]);
+// Sample the paper once; the expensive per-pixel work is reduced to three lookup-table reads.
+function samplePaper({ data, width, height }) {
+  const step = Math.max(1, Math.floor(Math.sqrt(width * height / 24000)));
+  const samples = new Uint8Array(Math.ceil(width / step) * Math.ceil(height / step) * 3), hist = new Uint32Array(256);
+  let count = 0;
+  for (let y = 0; y < height; y += step) for (let x = 0; x < width; x += step) {
+    const i = (y * width + x) * 4, n = count * 3;
+    samples[n] = data[i]; samples[n + 1] = data[i + 1]; samples[n + 2] = data[i + 2];
+    hist[lum(samples[n], samples[n + 1], samples[n + 2]) | 0]++; count++;
   }
-  const paper = [...level].sort((a, b) => a - b)[Math.floor(level.length * 0.75)];
-  let map = level.map((value) => (value < paper * 0.6 ? 0 : Math.max(1, value))); // 0 = no paper seen in this cell
-  const near = (x, y) => { const out = []; for (let j = Math.max(0, y - 1); j <= Math.min(gh - 1, y + 1); j++) for (let i = Math.max(0, x - 1); i <= Math.min(gw - 1, x + 1); i++) out.push(map[j * gw + i]); return out; };
-  const spread = (pick) => {
-    const next = new Float32Array(map.length);
-    for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) next[y * gw + x] = pick(near(x, y), map[y * gw + x]);
-    map = next;
-  };
-  const average = (list) => (list.length ? list.reduce((a, b) => a + b, 0) / list.length : 0);
-  while (map.some((value) => !value)) spread((list, own) => own || average(list.filter(Boolean))); // solid colour takes the light of the paper beside it
-  spread((list) => Math.max(...list));
-  spread(average);
-  const whites = tint.filter(([value]) => value >= paper * 0.9);
-  const mean = [1, 2, 3].map((k) => whites.reduce((sum, item) => sum + item[k], 0) / Math.max(1, whites.length));
-  const lightAt = (x, y) => {
-    const fx = Math.max(0, Math.min(gw - 1, (x + 0.5) / cell - 0.5)), fy = Math.max(0, Math.min(gh - 1, (y + 0.5) / cell - 0.5));
-    const x0 = fx | 0, y0 = fy | 0, x1 = Math.min(gw - 1, x0 + 1), y1 = Math.min(gh - 1, y0 + 1), ax = fx - x0, ay = fy - y0;
-    return (map[y0 * gw + x0] * (1 - ax) + map[y0 * gw + x1] * ax) * (1 - ay) + (map[y1 * gw + x0] * (1 - ax) + map[y1 * gw + x1] * ax) * ay;
-  };
-  return { paper, mean, lightAt };
+  const wanted = count * 0.82;
+  let seen = 0, paper = 0;
+  for (let v = 0; v < 256; v++) { seen += hist[v]; if (seen >= wanted) { paper = v; break; } }
+  const sums = [0, 0, 0];
+  let whites = 0;
+  for (let n = 0; n < count; n++) {
+    const i = n * 3, r = samples[i], g = samples[i + 1], b = samples[i + 2];
+    if (lum(r, g, b) < paper * 0.9) continue;
+    sums[0] += r; sums[1] += g; sums[2] += b; whites++;
+  }
+  return { paper, mean: whites ? sums.map((sum) => sum / whites) : [paper, paper, paper] };
 }
 
-/**
- * Color Scan, in place: evens the light across the page, eases a colour cast from the lamp, deepens ink and sharpens strokes.
- * One gain per pixel for all three channels, so ink, highlighter and paper keep their hue. A dark cover is only sharpened.
- */
+function colorLuts(paper, mean) {
+  const target = Math.max(paper, Math.min(242, paper * 1.3));
+  const meanLum = lum(...mean), cast = Math.max(...mean) - Math.min(...mean);
+  const balance = cast < 48 ? 0.35 : 0.12; // ease lamp cast without bleaching yellow legal paper white
+  return mean.map((value) => {
+    const white = 1 + balance * (meanLum / Math.max(1, value) - 1), lut = new Uint8ClampedArray(256);
+    for (let v = 0; v < 256; v++) lut[v] = target * Math.pow(v / Math.max(1, paper), 1.12) * white; // darker ink, brighter paper
+    return lut;
+  });
+}
+
+/** Fast colour scan in place: sampled white balance, then one typed-array pass through three 256-entry contrast LUTs. */
 export function enhanceColorScan(image) {
-  const { data, width, height } = image;
-  const { paper, mean, lightAt } = readPaper(image);
-  const isPaper = paper >= 120;
-  const target = Math.max(paper, Math.min(240, paper * 1.5));
-  const meanLum = lum(...mean);
-  const cast = Math.max(...mean) - Math.min(...mean);
-  const white = isPaper && cast < 48 ? mean.map((value) => 1 + 0.35 * (meanLum / Math.max(1, value) - 1)) : [1, 1, 1];
-  const light = new Float32Array(width * height);
-  for (let y = 0, i = 0, n = 0; y < height; y++) for (let x = 0; x < width; x++, i += 4, n++) {
-    let r = data[i] * white[0], g = data[i + 1] * white[1], b = data[i + 2] * white[2];
-    if (isPaper) {
-      let gain = target / Math.max(1, lightAt(x, y));
-      const t = lum(r, g, b) * gain / target;
-      if (t < 0.92) gain *= 1 - 0.28 * (1 - t / 0.92);
-      gain = Math.min(gain, 255 / Math.max(1, r, g, b));
-      r *= gain; g *= gain; b *= gain;
-    }
-    data[i] = r; data[i + 1] = g; data[i + 2] = b;
-    light[n] = lum(r, g, b);
-  }
-  for (let y = 1; y < height - 1; y++) for (let x = 1; x < width - 1; x++) {
-    const n = y * width + x;
-    const around = (light[n - width - 1] + light[n - width] + light[n - width + 1] + light[n - 1] + light[n + 1] + light[n + width - 1] + light[n + width] + light[n + width + 1]) / 8;
-    const edge = light[n] - around;
-    if (edge > -2 && edge < 2) continue; // paper grain and sensor noise stay as they are
-    const i = n * 4, add = Math.max(-40, Math.min(40, edge * 0.5));
-    data[i] += add; data[i + 1] += add; data[i + 2] += add; // clamped by Uint8ClampedArray
+  const { data } = image, { paper, mean } = samplePaper(image);
+  if (paper < 110) return image; // a dark cover is not paper; leave its colour alone
+  const [rLut, gLut, bLut] = colorLuts(paper, mean);
+  for (let i = 0; i < data.length; i += 4) {
+    data[i] = rLut[data[i]]; data[i + 1] = gLut[data[i + 1]]; data[i + 2] = bLut[data[i + 2]];
   }
   return image;
 }
 
-/** Find one bright page on a darker table in a small image. Returns its quad, or null when unsure (the caller then keeps the full frame). */
+function sampleGray(gray, width, height, x, y) {
+  const px = Math.round(x), py = Math.round(y);
+  return px >= 0 && px < width && py >= 0 && py < height ? gray[py * width + px] : null;
+}
+
+function sideSample(gray, width, height, x, y, nx, ny, band, direction) {
+  const a = sampleGray(gray, width, height, x + nx * band * direction * 0.65, y + ny * band * direction * 0.65);
+  const b = sampleGray(gray, width, height, x + nx * band * direction * 1.35, y + ny * band * direction * 1.35);
+  return a === null || b === null ? null : (a + b) / 2;
+}
+
+/** Every edge must have bright paper on the inside and a clearly darker background on the outside. */
+function hasClearPaperEdges(gray, width, height, quad) {
+  const band = Math.max(2, Math.min(width, height) * 0.025);
+  for (let i = 0; i < 4; i++) {
+    const p = quad[i], q = quad[(i + 1) % 4], dx = q.x - p.x, dy = q.y - p.y, length = Math.hypot(dx, dy);
+    const nx = -dy / Math.max(1e-6, length), ny = dx / Math.max(1e-6, length), contrasts = [];
+    for (let sample = 1; sample <= 9; sample++) {
+      const t = sample / 10, x = p.x + dx * t, y = p.y + dy * t;
+      const inside = sideSample(gray, width, height, x, y, nx, ny, band, 1);
+      const outside = sideSample(gray, width, height, x, y, nx, ny, band, -1);
+      if (inside === null || outside === null) return false;
+      contrasts.push(inside - outside);
+    }
+    contrasts.sort((a, b) => a - b);
+    if (contrasts[4] < 45 || contrasts.filter((value) => value >= 32).length < 7) return false;
+  }
+  return true;
+}
+
+/** Find a bright page only when geometry and all four paper/dark-background edges are unmistakable. */
 export function findPageQuad({ data, width, height }) {
   const count = width * height;
   const light = new Uint8Array(count), hist = new Uint32Array(256);
@@ -151,16 +190,7 @@ export function findPageQuad({ data, width, height }) {
     if (part.length > blob.length) blob = part;
   }
   if (blob.length < count * 0.2) return null;
-  const inside = new Uint8Array(count);
-  let sumIn = 0;
-  for (const n of blob) { inside[n] = 1; sumIn += light[n]; }
-  let sumOut = 0, countOut = 0;
-  for (let n = 0; n < count; n++) if (!inside[n] && light[n] <= cut) { sumOut += light[n]; countOut++; }
-  if (countOut < count * 0.05 || sumIn / blob.length - sumOut / countOut < 45) return null;
   const far = (score) => { let top = -Infinity, at = null; for (const n of blob) { const x = n % width, y = (n / width) | 0, s = score(x, y); if (s > top) { top = s; at = { x: x + 0.5, y: y + 0.5 }; } } return at; };
   const quad = [far((x, y) => -x - y), far((x, y) => x - y), far((x, y) => x + y), far((x, y) => y - x)];
-  if (!isConvexQuad(quad)) return null;
-  const area = Math.abs(quad.reduce((sum, p, i) => { const q = quad[(i + 1) % 4]; return sum + p.x * q.y - q.x * p.y; }, 0)) / 2;
-  const fit = blob.length / area;
-  return area > count * 0.2 && fit > 0.8 && fit < 1.12 ? quad : null;
+  return isSafePageQuad(quad, blob.length, count) && hasClearPaperEdges(light, width, height, quad) ? quad : null;
 }

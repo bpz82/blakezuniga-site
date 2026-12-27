@@ -6,11 +6,12 @@
 // Live captures are flattened, colour-scanned and uploaded in order by a background queue, so the camera never waits.
 // A failed save is kept and offered again; closing warns before losing it.
 import { NOTEBOOK_LIMITS, newNotebookId, pageCountLabel } from '../../shared/zp-notebooks.js';
-import { enhanceColorScan, findPageQuad, fullQuad, isConvexQuad, scanSize, warpPage } from './zp-notebook-image.js';
+import { enhanceColorScan, expandPageQuad, findPageQuad, fullQuad, isConvexQuad, SCAN_MAX_EDGE, scanSize, warpPage } from './zp-notebook-image.js';
 import { ANALYSIS, createAutoCapture, portraitGuide, quadFromCrop, rectQuad, toGray, viewRectToVideo } from './zp-notebook-scan-engine.js';
 
-const JPEG_QUALITY = 0.86;
-const SOURCE_MAX_EDGE = 3200; // keeps a 12 MP photo inside iPhone canvas memory, still well above the 1800 px scan
+const JPEG_QUALITY = 0.84;
+const SOURCE_MAX_EDGE = 2400; // keeps a 12 MP photo inside iPhone canvas memory, still well above the 1500 px scan
+const LIVE_SOURCE_MAX_EDGE = 1800;
 const CSS = `
 .zns{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;background:#f7f1e6}
 .zns[open]{display:flex;flex-direction:column}
@@ -36,9 +37,10 @@ const CSS = `
 .zns[data-live] .zns-top{display:none}
 .zns-camera{position:absolute;inset:0;overflow:hidden;background:#000}
 .zns-camera video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
-.zns-guide{position:absolute;pointer-events:none;transition:opacity .2s}
-.zns-guide i{position:absolute;width:38px;height:38px;border:4px solid rgba(255,250,240,.8);transition:border-color .15s,filter .15s}
+.zns-guide{position:absolute;pointer-events:none;outline:1px solid rgba(255,250,240,.58);outline-offset:-1px;transition:opacity .2s,outline-color .12s}
+.zns-guide i{position:absolute;width:38px;height:38px;border:4px solid rgba(255,250,240,.9);transition:border-color .15s,filter .15s}
 .zns-guide[data-phase="lock"] i,.zns-guide[data-phase="captured"] i{border-color:rgb(255,calc(250 - 60 * var(--lock,0)),calc(240 - 150 * var(--lock,0)))}
+.zns-guide[data-phase="captured"]{outline:2px solid #7ee08f;outline-offset:-2px;box-shadow:inset 0 0 0 1px rgba(126,224,143,.75)}
 .zns-guide[data-phase="captured"] i{border-color:#7ee08f}
 .zns-guide i:nth-child(1){left:0;top:0;border-right:0;border-bottom:0;border-radius:8px 0 0 0}.zns-guide i:nth-child(2){right:0;top:0;border-left:0;border-bottom:0;border-radius:0 8px 0 0}
 .zns-guide i:nth-child(3){right:0;bottom:0;border-left:0;border-top:0;border-radius:0 0 8px 0}.zns-guide i:nth-child(4){left:0;bottom:0;border-right:0;border-top:0;border-radius:0 0 0 8px}
@@ -158,14 +160,21 @@ async function jpegOf(canvas) {
   return blob;
 }
 
-/** Source photo + corners + mode -> the finished page canvas. */
+function straightBounds(quad) {
+  const level = Math.abs(quad[0].y - quad[1].y) < 0.01 && Math.abs(quad[3].y - quad[2].y) < 0.01;
+  const upright = Math.abs(quad[0].x - quad[3].x) < 0.01 && Math.abs(quad[1].x - quad[2].x) < 0.01;
+  if (!level || !upright) return null;
+  const left = Math.min(quad[0].x, quad[1].x), top = Math.min(quad[0].y, quad[3].y);
+  return { left, top, width: Math.abs(quad[1].x - quad[0].x), height: Math.abs(quad[3].y - quad[0].y) };
+}
+
+/** Source photo + corners + mode -> the finished page canvas. Axis-aligned guide crops never enter the projective warp. */
 function makeScan(source, quad, mode, maxEdge) {
   const size = scanSize(quad, maxEdge);
-  const canvas = makeCanvas(size.width, size.height), g = pen(canvas);
-  const whole = quad.every((p, i) => { const q = fullQuad(source.width, source.height)[i]; return Math.abs(p.x - q.x) < 1 && Math.abs(p.y - q.y) < 1; });
-  if (whole) g.drawImage(source, 0, 0, size.width, size.height);
-  if (whole && mode === 'original') return canvas;
-  const page = whole ? g.getImageData(0, 0, size.width, size.height) : warpPage(pen(source).getImageData(0, 0, source.width, source.height), quad, g.createImageData(size.width, size.height));
+  const canvas = makeCanvas(size.width, size.height), g = pen(canvas), straight = straightBounds(quad);
+  if (straight) g.drawImage(source, straight.left, straight.top, straight.width, straight.height, 0, 0, size.width, size.height);
+  if (straight && mode === 'original') return canvas;
+  const page = straight ? g.getImageData(0, 0, size.width, size.height) : warpPage(pen(source).getImageData(0, 0, source.width, source.height), quad, g.createImageData(size.width, size.height));
   if (mode === 'color') enhanceColorScan(page);
   g.putImageData(page, 0, 0);
   return canvas;
@@ -381,7 +390,7 @@ export function openNotebookScanner({ notebooks, notebookId, post, onView, onClo
   /** Grab the full frame now, show it at once, and scan + upload it in the background in capture order. */
   function capture() {
     if (!video.videoWidth || !guideCrop || finishing) return;
-    const frame = copyOf(video, video.videoWidth, video.videoHeight, SOURCE_MAX_EDGE);
+    const frame = copyOf(video, video.videoWidth, video.videoHeight, LIVE_SOURCE_MAX_EDGE);
     const k = frame.width / video.videoWidth;
     const crop = { left: guideCrop.left * k, top: guideCrop.top * k, width: guideCrop.width * k, height: guideCrop.height * k };
     const shotMode = liveMode;
@@ -393,7 +402,7 @@ export function openNotebookScanner({ notebooks, notebookId, post, onView, onClo
     const shot = { thumb: thumbCanvas.toDataURL('image/jpeg', 0.7), job: null, cancelled: false };
     release(thumbCanvas);
     shots.push(shot);
-    liveStatus('Scanned');
+    liveStatus('Flip page');
     guide.dataset.phase = 'captured';
     paintStatus();
     processing = processing.then(() => processShot(shot, frame, crop, shotMode)).catch((error) => {
@@ -407,9 +416,9 @@ export function openNotebookScanner({ notebooks, notebookId, post, onView, onClo
     const small = makeCanvas(Math.round(ANALYSIS.width * 1.5), Math.round(ANALYSIS.height * 1.5));
     pen(small).drawImage(frame, crop.left, crop.top, crop.width, crop.height, 0, 0, small.width, small.height);
     const found = findPageQuad(pen(small).getImageData(0, 0, small.width, small.height));
-    const pageQuad = found ? quadFromCrop(found, crop, small) : rectQuad(crop); // unsure: exactly what the portrait guide showed
+    const pageQuad = found ? expandPageQuad(quadFromCrop(found, crop, small), frame.width, frame.height) : rectQuad(crop); // unsure: exactly the straight portrait guide
     release(small);
-    const page = makeScan(frame, pageQuad, shotMode);
+    const page = makeScan(frame, pageQuad, shotMode, SCAN_MAX_EDGE);
     release(frame);
     const blob = await jpegOf(page);
     const { width, height } = page;
@@ -466,7 +475,7 @@ export function openNotebookScanner({ notebooks, notebookId, post, onView, onClo
     const small = copyOf(photo, photo.width, photo.height, 200);
     const found = findPageQuad(pen(small).getImageData(0, 0, small.width, small.height));
     const kx = photo.width / small.width, ky = photo.height / small.height;
-    quad = found ? found.map((p) => ({ x: p.x * kx, y: p.y * ky })) : fullQuad(photo.width, photo.height);
+    quad = found ? expandPageQuad(found.map((p) => ({ x: p.x * kx, y: p.y * ky })), photo.width, photo.height) : fullQuad(photo.width, photo.height);
     release(small);
     preview = false;
     $('[data-zns="retake"]').textContent = from === 'photos' ? 'Skip' : 'Retake';

@@ -49,7 +49,13 @@ const CSS = `
 .znb-form label{display:grid;gap:5px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--zp-dim)}
 .znb-form input{width:100%;min-height:46px;padding:9px 14px;font-size:16px;letter-spacing:.02em;color:var(--zp-ink-hi);background:var(--zp-paper);border:1px solid rgba(42,34,29,.28);border-radius:10px}
 .znb-msg{min-height:1.4em;margin:12px 0 0;text-align:center;font-size:14px;color:var(--zp-oxblood-deep)}
-@media (max-width:520px){.znb-title{font-size:21px}.znb-turn .zp-btn{padding:6px 11px;letter-spacing:.04em}.znb-reader .znb-stage{margin-left:-10px;margin-right:-10px}}
+@media (max-width:520px){
+  .znb-reader{padding-top:12px}
+  .znb-title{font-size:21px}
+  .znb-turn{margin-top:22px;padding-top:10px;scroll-margin-top:calc(150px + env(safe-area-inset-top))}
+  .znb-turn .zp-btn{padding:6px 11px;letter-spacing:.04em}
+  .znb-reader .znb-stage{margin-left:-10px;margin-right:-10px}
+}
 @media (prefers-reduced-motion:reduce){.znb-cover{transition:none}}
 `;
 
