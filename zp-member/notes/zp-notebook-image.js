@@ -137,24 +137,59 @@ function documentGray({ data, width, height }) {
   return { data: gray, width: w, height: h };
 }
 
-/** Separable grayscale dilation / erosion. Closing first lifts dark ink and rules out of the paper. */
+/** Separable grayscale dilation / erosion with sliding-window extrema. Closing first lifts dark ink and rules out of the paper. */
 function morphGray(source, width, height, radius, dilate) {
-  const temp = new Uint8ClampedArray(source.length), out = new Uint8ClampedArray(source.length);
-  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
-    let value = dilate ? 0 : 255;
-    for (let xx = Math.max(0, x - radius), end = Math.min(width - 1, x + radius); xx <= end; xx++) {
-      const at = source[y * width + xx];
-      value = dilate ? Math.max(value, at) : Math.min(value, at);
+  const temp = new Uint8ClampedArray(source.length), out = new Uint8ClampedArray(source.length), queue = new Int32Array(Math.max(width, height));
+  for (let y = 0; y < height; y++) {
+    const row = y * width;
+    let head = 0, tail = 0;
+    for (let xx = 0, end = Math.min(width - 1, radius); xx <= end; xx++) {
+      const value = source[row + xx];
+      while (tail > head) {
+        const previous = source[row + queue[tail - 1]];
+        if (dilate ? previous > value : previous < value) break;
+        tail--;
+      }
+      queue[tail++] = xx;
     }
-    temp[y * width + x] = value;
+    for (let x = 0; x < width; x++) {
+      while (head < tail && queue[head] < x - radius) head++;
+      temp[row + x] = source[row + queue[head]];
+      const xx = x + radius + 1;
+      if (xx >= width) continue;
+      const value = source[row + xx];
+      while (tail > head) {
+        const previous = source[row + queue[tail - 1]];
+        if (dilate ? previous > value : previous < value) break;
+        tail--;
+      }
+      queue[tail++] = xx;
+    }
   }
-  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
-    let value = dilate ? 0 : 255;
-    for (let yy = Math.max(0, y - radius), end = Math.min(height - 1, y + radius); yy <= end; yy++) {
-      const at = temp[yy * width + x];
-      value = dilate ? Math.max(value, at) : Math.min(value, at);
+  for (let x = 0; x < width; x++) {
+    let head = 0, tail = 0;
+    for (let yy = 0, end = Math.min(height - 1, radius); yy <= end; yy++) {
+      const value = temp[yy * width + x];
+      while (tail > head) {
+        const previous = temp[queue[tail - 1] * width + x];
+        if (dilate ? previous > value : previous < value) break;
+        tail--;
+      }
+      queue[tail++] = yy;
     }
-    out[y * width + x] = value;
+    for (let y = 0; y < height; y++) {
+      while (head < tail && queue[head] < y - radius) head++;
+      out[y * width + x] = temp[queue[head] * width + x];
+      const yy = y + radius + 1;
+      if (yy >= height) continue;
+      const value = temp[yy * width + x];
+      while (tail > head) {
+        const previous = temp[queue[tail - 1] * width + x];
+        if (dilate ? previous > value : previous < value) break;
+        tail--;
+      }
+      queue[tail++] = yy;
+    }
   }
   return out;
 }
@@ -312,6 +347,18 @@ function scoreDocumentQuad(raw, lines, gray, width, height) {
   return confidence >= 0.58 ? { quad, confidence } : null;
 }
 
+function refineDetectedQuad(quad, width, height) {
+  const inset = 0.018, bottomPadding = 0.02;
+  const adjusted = quad.map((p) => ({ ...p }));
+  const [tl, tr, br, bl] = quad;
+  adjusted[0] = { x: tl.x + (tr.x - tl.x) * inset + (bl.x - tl.x) * inset, y: tl.y + (tr.y - tl.y) * inset + (bl.y - tl.y) * inset };
+  adjusted[1] = { x: tr.x + (tl.x - tr.x) * inset + (br.x - tr.x) * inset, y: tr.y + (tl.y - tr.y) * inset + (br.y - tr.y) * inset };
+  adjusted[2] = { x: br.x + (br.x - adjusted[1].x) * bottomPadding, y: br.y + (br.y - adjusted[1].y) * bottomPadding };
+  adjusted[3] = { x: bl.x + (bl.x - adjusted[0].x) * bottomPadding, y: bl.y + (bl.y - adjusted[0].y) * bottomPadding };
+  for (const p of adjusted) { p.x = clamp(p.x, 0, width); p.y = clamp(p.y, 0, height); }
+  return isConvexQuad(adjusted) ? adjusted : quad;
+}
+
 /**
  * Bank-check-style four-edge detection: closed / blurred paper, oriented Sobel edges, two Hough spaces, then geometric and contrast gates.
  * Returns source-image TL, TR, BR, BL coordinates only for a confident bright page; ambiguous scenes return null for the caller's safe fallback.
@@ -343,18 +390,27 @@ export function detectDocumentQuad(image) {
   const yAt = (line) => (-line.c - line.a * cx) / line.b;
   const xAt = (line) => (-line.c - line.b * cy) / line.a;
   let best = null;
+  const candidates = [];
   for (const top of horizontal) for (const bottom of horizontal) {
     if (top === bottom || yAt(top) >= cy || yAt(bottom) <= cy || yAt(top) >= yAt(bottom)) continue;
     for (const left of vertical) for (const right of vertical) {
       if (left === right || xAt(left) >= cx || xAt(right) <= cx || xAt(left) >= xAt(right)) continue;
       const raw = [intersectLines(top, left), intersectLines(top, right), intersectLines(bottom, right), intersectLines(bottom, left)];
       const scored = scoreDocumentQuad(raw, [top, right, bottom, left], gray, width, height);
-      if (scored && (!best || scored.confidence > best.confidence)) best = scored;
+      if (scored) {
+        candidates.push({ ...scored, top, right, bottom, left });
+        if (!best || scored.confidence > best.confidence) best = candidates[candidates.length - 1];
+      }
     }
   }
   if (!best) return null;
+  const anchor = best, maxConfidence = best.confidence, bottomY = (quad) => (quad[2].y + quad[3].y) / 2;
+  for (const candidate of candidates) {
+    if (candidate.top === anchor.top && candidate.right === anchor.right && candidate.left === anchor.left && candidate.confidence >= maxConfidence - 0.06 && bottomY(candidate.quad) > bottomY(best.quad)) best = candidate;
+  }
   const kx = image.width / width, ky = image.height / height;
-  return { quad: best.quad.map((p) => ({ x: p.x * kx, y: p.y * ky })), confidence: best.confidence };
+  const sourceQuad = best.quad.map((p) => ({ x: p.x * kx, y: p.y * ky }));
+  return { quad: refineDetectedQuad(sourceQuad, image.width, image.height), confidence: best.confidence };
 }
 
 /** Conservative geometry gate: a near-rectangular page filling enough of the guide and most of its own bright blob. */
@@ -458,17 +514,19 @@ export function enhanceColorScan(image) {
 }
 
 /**
- * Shadow-free monochrome scan in place. A small, widely dilated and blurred paper map divides away lamp falloff and yellow cast;
+ * Shadow-free monochrome scan in place. A small, locally closed and lightly blurred paper map divides away lamp falloff and yellow cast;
  * the final smoothstep-like shoulder keeps antialiased ink instead of turning the page into a hard one-bit bitmap.
  */
 export function enhanceBWScan(image) {
   if (!image || !image.data || image.width < 1 || image.height < 1 || image.data.length < image.width * image.height * 4) return image;
   const { data, width, height } = image, count = width * height, gray = new Uint8ClampedArray(count);
   for (let n = 0, i = 0; n < count; n++, i += 4) gray[n] = 0.22 * data[i] + 0.55 * data[i + 1] + 0.23 * data[i + 2];
-  const small = downsampleGray(gray, width, height, 180), sw = small.width, sh = small.height;
-  const radius = Math.max(3, Math.round(Math.max(sw, sh) * 0.045));
+  const small = downsampleGray(gray, width, height, 400), sw = small.width, sh = small.height;
+  const scale = Math.min(sw / width, sh / height);
+  const radius = Math.max(2, Math.round(width * 0.017 * scale));
   const dilated = morphGray(small.data, sw, sh, radius, true);
-  const background = blurGray(dilated, sw, sh, Math.max(2, Math.round(Math.max(sw, sh) * 0.02)));
+  const closed = morphGray(dilated, sw, sh, radius, false);
+  const background = blurGray(closed, sw, sh, Math.max(1, Math.round(width * 0.003 * scale)));
   const x0s = new Uint16Array(width), x1s = new Uint16Array(width), axs = new Float32Array(width);
   for (let x = 0; x < width; x++) {
     const bx = width === 1 ? 0 : x * (sw - 1) / (width - 1), x0 = Math.floor(bx);
