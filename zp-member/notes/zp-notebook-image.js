@@ -133,99 +133,214 @@ export function enhanceColorScan(image) {
   return image;
 }
 
-function sampleGray(gray, width, height, x, y) {
-  const px = Math.round(x), py = Math.round(y);
-  return px >= 0 && px < width && py >= 0 && py < height ? gray[py * width + px] : null;
+/** The bright 60% of the guaranteed-page centre patch supplies the paper colour, not the desk or ink. */
+function paperSwatch({ data, width, height }) {
+  const left = Math.floor(width * 0.35), right = Math.ceil(width * 0.65);
+  const top = Math.floor(height * 0.35), bottom = Math.ceil(height * 0.65);
+  const hist = new Uint32Array(256);
+  let count = 0;
+  for (let y = top; y < bottom; y++) for (let x = left; x < right; x++) {
+    const i = (y * width + x) * 4;
+    hist[lum(data[i], data[i + 1], data[i + 2]) | 0]++;
+    count++;
+  }
+  let seen = 0, cut = 0;
+  for (; cut < 255; cut++) { seen += hist[cut]; if (seen >= count * 0.4) break; }
+  const sums = [0, 0, 0];
+  let whites = 0;
+  for (let y = top; y < bottom; y++) for (let x = left; x < right; x++) {
+    const i = (y * width + x) * 4, r = data[i], g = data[i + 1], b = data[i + 2];
+    if (lum(r, g, b) < cut) continue;
+    sums[0] += r; sums[1] += g; sums[2] += b; whites++;
+  }
+  if (!whites) return null;
+  const [pr, pg, pb] = sums.map((sum) => sum / whites), pLum = lum(pr, pg, pb);
+  let colorMad = 0, lumSquares = 0;
+  for (let y = top; y < bottom; y++) for (let x = left; x < right; x++) {
+    const i = (y * width + x) * 4, r = data[i], g = data[i + 1], b = data[i + 2], l = lum(r, g, b);
+    if (l < cut) continue;
+    colorMad += (Math.abs(r - pr) + Math.abs(g - pg) + Math.abs(b - pb)) / 3;
+    lumSquares += (l - pLum) ** 2;
+  }
+  const spread = clamp(colorMad / whites + Math.sqrt(lumSquares / whites) * 0.35, 5, 38);
+  return { pr, pg, pb, pLum, spread };
 }
 
-function sideSample(gray, width, height, x, y, nx, ny, band, direction) {
-  const a = sampleGray(gray, width, height, x + nx * band * direction * 0.65, y + ny * band * direction * 0.65);
-  const b = sampleGray(gray, width, height, x + nx * band * direction * 1.35, y + ny * band * direction * 1.35);
-  return a === null || b === null ? null : (a + b) / 2;
+function segmentPaper(image, swatch) {
+  const { data, width, height } = image, count = width * height, mask = new Uint8Array(count);
+  const { pr, pg, pb, pLum } = swatch;
+  const threshold = clamp(54 + swatch.spread * 2.1, 58, 118);
+  for (let n = 0, i = 0; n < count; n++, i += 4) {
+    const r = data[i], g = data[i + 1], b = data[i + 2];
+    const color = Math.abs(r - pr) + Math.abs(g - pg) + Math.abs(b - pb);
+    const brightness = Math.abs(lum(r, g, b) - pLum) * 0.35;
+    mask[n] = color + brightness <= threshold ? 1 : 0;
+  }
+  return mask;
 }
 
-/** At least three edges must have bright paper on the inside and a clearly darker background on the outside. */
-function hasClearPaperEdges(gray, width, height, quad) {
-  const band = Math.max(2, Math.min(width, height) * 0.025);
-  let clearEdges = 0;
-  for (let i = 0; i < 4; i++) {
-    const p = quad[i], q = quad[(i + 1) % 4], dx = q.x - p.x, dy = q.y - p.y, length = Math.hypot(dx, dy);
-    const nx = -dy / Math.max(1e-6, length), ny = dx / Math.max(1e-6, length), contrasts = [];
-    let clipped = false;
-    for (let sample = 1; sample <= 9; sample++) {
-      const t = sample / 10, x = p.x + dx * t, y = p.y + dy * t;
-      const inside = sideSample(gray, width, height, x, y, nx, ny, band, 1);
-      const outside = sideSample(gray, width, height, x, y, nx, ny, band, -1);
-      if (inside === null || outside === null) { clipped = true; break; }
-      contrasts.push(inside - outside);
+/** One-pixel closing fills handwriting and ruled lines without joining the page to nearby objects. */
+function morphMask(mask, width, height, dilate) {
+  const out = new Uint8Array(mask.length);
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    let value = dilate ? 0 : 1;
+    search: for (let yy = y - 1; yy <= y + 1; yy++) for (let xx = x - 1; xx <= x + 1; xx++) {
+      const bit = xx >= 0 && xx < width && yy >= 0 && yy < height ? mask[yy * width + xx] : 0;
+      if (dilate ? bit : !bit) { value = dilate ? 1 : 0; break search; }
     }
-    if (clipped) continue;
-    contrasts.sort((a, b) => a - b);
-    if (contrasts[4] >= 22 && contrasts.filter((value) => value >= 32).length >= 7) clearEdges++;
+    out[y * width + x] = value;
   }
-  return clearEdges >= 3;
+  return out;
 }
 
-/** Otsu table/paper split, followed by the largest connected bright region. */
-function largestBrightBlob({ data, width, height }) {
-  const count = width * height;
-  const light = new Uint8Array(count), hist = new Uint32Array(256);
-  for (let n = 0; n < count; n++) { light[n] = lum(data[n * 4], data[n * 4 + 1], data[n * 4 + 2]); hist[light[n]]++; }
-  let total = 0, below = 0, sumBelow = 0, best = -1, cut = 0;
-  for (let v = 0; v < 256; v++) total += v * hist[v];
-  for (let v = 0; v < 256; v++) { // Otsu: the split that best separates table and paper
-    below += hist[v]; sumBelow += v * hist[v];
-    if (!below || below === count) continue;
-    const gap = sumBelow / below - (total - sumBelow) / (count - below), score = below * (count - below) * gap * gap;
-    if (score > best) { best = score; cut = v; }
-  }
-  const seen = new Uint8Array(count);
-  let blob = [];
-  for (let start = 0; start < count; start++) {
-    if (seen[start] || light[start] <= cut) continue;
-    const stack = [start], part = [];
-    seen[start] = 1;
-    while (stack.length) {
-      const n = stack.pop(), x = n % width;
-      part.push(n);
-      for (const next of [x > 0 ? n - 1 : -1, x < width - 1 ? n + 1 : -1, n - width, n + width]) if (next >= 0 && next < count && !seen[next] && light[next] > cut) { seen[next] = 1; stack.push(next); }
+function centerConnectedPaper(mask, width, height) {
+  const cx = (width - 1) / 2, cy = (height - 1) / 2;
+  let seed = -1, nearest = Infinity;
+  for (let y = Math.floor(height * 0.35); y < Math.ceil(height * 0.65); y++) {
+    for (let x = Math.floor(width * 0.35); x < Math.ceil(width * 0.65); x++) {
+      const n = y * width + x, distance = (x - cx) ** 2 + (y - cy) ** 2;
+      if (mask[n] && distance < nearest) { seed = n; nearest = distance; }
     }
-    if (part.length > blob.length) blob = part;
   }
-  return !count || blob.length < count * 0.18 ? null : { light, blob };
+  if (seed < 0) return null;
+  const connected = new Uint8Array(mask.length), stack = new Int32Array(mask.length);
+  let top = 1;
+  stack[0] = seed;
+  connected[seed] = 1;
+  while (top) {
+    const n = stack[--top], x = n % width;
+    const neighbours = [x > 0 ? n - 1 : -1, x < width - 1 ? n + 1 : -1, n - width, n + width];
+    for (const next of neighbours) if (next >= 0 && next < mask.length && mask[next] && !connected[next]) {
+      connected[next] = 1;
+      stack[top++] = next;
+    }
+  }
+  return connected;
 }
 
-/** Tight axis-aligned paper bounds, trimmed against sparse shadow/reflection edges in the bright blob. */
-export function findPaperBounds(image) {
-  const found = largestBrightBlob(image);
-  if (!found) return null;
-  const { blob } = found, { width, height } = image, count = width * height;
-  let minX = width, minY = height, maxX = -1, maxY = -1;
-  for (const n of blob) {
-    const x = n % width, y = (n / width) | 0;
-    minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+function boundaryPoints(mask, width, height) {
+  const top = [], bottom = [], left = [], right = [];
+  for (let x = 0; x < width; x++) {
+    let first = -1, last = -1;
+    for (let y = 0; y < height; y++) if (mask[y * width + x]) { if (first < 0) first = y; last = y; }
+    if (first >= 0) {
+      top.push({ x: x + 0.5, y: first + 0.5 });
+      bottom.push({ x: x + 0.5, y: last + 0.5 });
+    }
   }
-  const rows = new Uint32Array(maxY - minY + 1), columns = new Uint32Array(maxX - minX + 1);
-  for (const n of blob) { const x = n % width, y = (n / width) | 0; rows[y - minY]++; columns[x - minX]++; }
-  const rowPeak = rows.reduce((peak, value) => Math.max(peak, value), 0), columnPeak = columns.reduce((peak, value) => Math.max(peak, value), 0);
-  let firstRow = 0, lastRow = rows.length - 1, firstColumn = 0, lastColumn = columns.length - 1;
-  while (firstRow <= lastRow && rows[firstRow] < rowPeak * 0.3) firstRow++;
-  while (lastRow >= firstRow && rows[lastRow] < rowPeak * 0.3) lastRow--;
-  while (firstColumn <= lastColumn && columns[firstColumn] < columnPeak * 0.3) firstColumn++;
-  while (lastColumn >= firstColumn && columns[lastColumn] < columnPeak * 0.3) lastColumn--;
-  const left = minX + firstColumn, top = minY + firstRow, right = minX + lastColumn + 1, bottom = minY + lastRow + 1;
-  const padX = (right - left) * 0.008, padY = (bottom - top) * 0.008;
-  const x0 = clamp(left - padX, 0, width), y0 = clamp(top - padY, 0, height), x1 = clamp(right + padX, 0, width), y1 = clamp(bottom + padY, 0, height);
+  for (let y = 0; y < height; y++) {
+    let first = -1, last = -1;
+    for (let x = 0; x < width; x++) if (mask[y * width + x]) { if (first < 0) first = x; last = x; }
+    if (first >= 0) {
+      left.push({ x: first + 0.5, y: y + 0.5 });
+      right.push({ x: last + 0.5, y: y + 0.5 });
+    }
+  }
+  return { top, bottom, left, right };
+}
+
+function leastSquares(points) {
+  const center = points.reduce((sum, p) => ({ u: sum.u + p.u / points.length, v: sum.v + p.v / points.length }), { u: 0, v: 0 });
+  let numerator = 0, denominator = 0;
+  for (const p of points) { numerator += (p.u - center.u) * (p.v - center.v); denominator += (p.u - center.u) ** 2; }
+  if (denominator < 1e-6) return null;
+  const slope = numerator / denominator;
+  return { slope, intercept: center.v - slope * center.u };
+}
+
+/** Trim both ends of a side, then its residual outliers, before the final straight-line fit. */
+function boundaryLine(points, vertical) {
+  if (points.length < 8) return null;
+  const ordered = points.map((p) => vertical ? { u: p.y, v: p.x } : { u: p.x, v: p.y }).sort((a, b) => a.u - b.u);
+  let kept = ordered.slice(Math.floor(ordered.length * 0.15), Math.max(Math.ceil(ordered.length * 0.85), Math.floor(ordered.length * 0.15) + 8));
+  let fit = leastSquares(kept);
+  if (!fit) return null;
+  for (let pass = 0; pass < 2; pass++) {
+    const residuals = kept.map((p) => Math.abs(p.v - fit.slope * p.u - fit.intercept)).sort((a, b) => a - b);
+    const cutoff = Math.max(1.5, residuals[Math.floor((residuals.length - 1) * 0.85)] * 1.5);
+    const inliers = kept.filter((p) => Math.abs(p.v - fit.slope * p.u - fit.intercept) <= cutoff);
+    if (inliers.length < 8) break;
+    kept = inliers;
+    fit = leastSquares(kept);
+    if (!fit) return null;
+  }
+  return vertical ? { a: 1, b: -fit.slope, c: -fit.intercept } : { a: -fit.slope, b: 1, c: -fit.intercept };
+}
+
+function intersectLines(a, b) {
+  const determinant = a.a * b.b - b.a * a.b;
+  if (Math.abs(determinant) < 1e-6) return null;
+  return { x: (a.b * b.c - b.b * a.c) / determinant, y: (a.c * b.a - b.c * a.a) / determinant };
+}
+
+function fittedPageQuad(mask, width, height) {
+  const sides = boundaryPoints(mask, width, height);
+  const top = boundaryLine(sides.top, false), bottom = boundaryLine(sides.bottom, false);
+  const left = boundaryLine(sides.left, true), right = boundaryLine(sides.right, true);
+  if (!top || !bottom || !left || !right) return null;
+  return [intersectLines(top, left), intersectLines(top, right), intersectLines(bottom, right), intersectLines(bottom, left)];
+}
+
+function validPerspective(quad, width, height) {
+  if (!quad || quad.some((p) => !p) || !isConvexQuad(quad) || quadArea(quad) < width * height * 0.22) return false;
+  if (!quad.every((_, i) => { const angle = cornerAngle(quad, i); return angle >= 78 && angle <= 102; })) return false;
+  return matchingSides(dist(quad[0], quad[1]), dist(quad[3], quad[2])) && matchingSides(dist(quad[0], quad[3]), dist(quad[1], quad[2]));
+}
+
+function trimmedBounds(mask, width, height) {
+  const rows = new Uint32Array(height), columns = new Uint32Array(width);
+  let area = 0;
+  for (let n = 0; n < mask.length; n++) if (mask[n]) { rows[(n / width) | 0]++; columns[n % width]++; area++; }
+  if (!area) return null;
+  const rowPeak = rows.reduce((peak, value) => Math.max(peak, value), 0);
+  const columnPeak = columns.reduce((peak, value) => Math.max(peak, value), 0);
+  let top = 0, bottom = height - 1, left = 0, right = width - 1;
+  while (top <= bottom && rows[top] < rowPeak * 0.35) top++;
+  while (bottom >= top && rows[bottom] < rowPeak * 0.35) bottom--;
+  while (left <= right && columns[left] < columnPeak * 0.35) left++;
+  while (right >= left && columns[right] < columnPeak * 0.35) right--;
+  if (top > bottom || left > right) return null;
+  const rawWidth = right - left + 1, rawHeight = bottom - top + 1;
+  const x0 = clamp(left - rawWidth * 0.005, 0, width), y0 = clamp(top - rawHeight * 0.005, 0, height);
+  const x1 = clamp(right + 1 + rawWidth * 0.005, 0, width), y1 = clamp(bottom + 1 + rawHeight * 0.005, 0, height);
   const bounds = { left: x0, top: y0, width: x1 - x0, height: y1 - y0 };
-  return bounds.width * bounds.height < count * 0.18 ? null : bounds;
+  return bounds.width * bounds.height >= width * height * 0.18 ? bounds : null;
 }
 
-/** Find a bright page only when geometry and at least three paper/dark-background edges are unmistakable. */
+const boundsQuad = (bounds) => [
+  { x: bounds.left, y: bounds.top },
+  { x: bounds.left + bounds.width, y: bounds.top },
+  { x: bounds.left + bounds.width, y: bounds.top + bounds.height },
+  { x: bounds.left, y: bounds.top + bounds.height },
+];
+
+function livePaper(image) {
+  if (!image || image.width < 4 || image.height < 4 || !image.data || image.data.length < image.width * image.height * 4) return null;
+  const { width, height } = image, swatch = paperSwatch(image);
+  if (!swatch || swatch.pLum < 35) return null;
+  const segmented = segmentPaper(image, swatch);
+  const closed = morphMask(morphMask(segmented, width, height, true), width, height, false);
+  const paperMask = centerConnectedPaper(closed, width, height);
+  if (!paperMask) return null;
+  const bounds = trimmedBounds(paperMask, width, height);
+  if (!bounds) return null;
+  const fitted = fittedPageQuad(paperMask, width, height);
+  const quad = validPerspective(fitted, width, height) ? expandPageQuad(fitted, width, height, 0.005) : boundsQuad(bounds);
+  return { bounds, quad };
+}
+
+/** Centre-swatch segmentation, connected-paper flood fill, and four fitted lines (or a tight rectangular fallback). */
+export function detectLivePageQuad(image) {
+  const found = livePaper(image);
+  return found ? found.quad : null;
+}
+
+/** Compatibility exports use the same live detector, so still photos and the green overlay agree. */
+export function findPaperBounds(image) {
+  const found = livePaper(image);
+  return found ? found.bounds : null;
+}
+
 export function findPageQuad(image) {
-  const found = largestBrightBlob(image);
-  if (!found) return null;
-  const { light, blob } = found, { width, height } = image;
-  const far = (score) => { let top = -Infinity, at = null; for (const n of blob) { const x = n % width, y = (n / width) | 0, s = score(x, y); if (s > top) { top = s; at = { x: x + 0.5, y: y + 0.5 }; } } return at; };
-  const quad = [far((x, y) => -x - y), far((x, y) => x - y), far((x, y) => x + y), far((x, y) => y - x)];
-  return isSafePageQuad(quad, blob.length, width * height) && hasClearPaperEdges(light, width, height, quad) ? quad : null;
+  return detectLivePageQuad(image);
 }

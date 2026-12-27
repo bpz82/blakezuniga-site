@@ -6,7 +6,7 @@
 // Live captures are flattened, colour-scanned and uploaded in order by a background queue, so the camera never waits.
 // A failed save is kept and offered again; closing warns before losing it.
 import { NOTEBOOK_LIMITS, newNotebookId, pageCountLabel } from '../../shared/zp-notebooks.js';
-import { enhanceColorScan, expandPageQuad, findPageQuad, findPaperBounds, fullQuad, isConvexQuad, SCAN_MAX_EDGE, scanSize, warpPage } from './zp-notebook-image.js';
+import { detectLivePageQuad, enhanceColorScan, findPageQuad, fullQuad, isConvexQuad, SCAN_MAX_EDGE, scanSize, warpPage } from './zp-notebook-image.js';
 import { ANALYSIS, createAutoCapture, portraitGuide, quadFromCrop, rectQuad, toGray, viewRectToVideo } from './zp-notebook-scan-engine.js';
 
 const JPEG_QUALITY = 0.84;
@@ -37,6 +37,9 @@ const CSS = `
 .zns[data-live] .zns-top{display:none}
 .zns-camera{position:absolute;inset:0;overflow:hidden;background:#000}
 .zns-camera video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
+.zns-live-overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.zns-live-overlay polygon{fill:rgba(126,224,143,.13);stroke:#7ee08f;stroke-width:2;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.zns .zns-crop-mode{border-color:rgba(126,224,143,.8)}
 .zns-guide{position:absolute;pointer-events:none;outline:1px solid rgba(255,250,240,.58);outline-offset:-1px;transition:opacity .2s,outline-color .12s}
 .zns-guide i{position:absolute;width:38px;height:38px;border:4px solid rgba(255,250,240,.9);transition:border-color .15s,filter .15s}
 .zns-guide[data-phase="lock"] i,.zns-guide[data-phase="captured"] i{border-color:rgb(255,calc(250 - 60 * var(--lock,0)),calc(240 - 150 * var(--lock,0)))}
@@ -92,10 +95,12 @@ const SHELL = `
   <div class="zns-camera" hidden>
     <video playsinline muted autoplay></video>
     <div class="zns-guide" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <svg class="zns-live-overlay" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polygon hidden></polygon></svg>
     <div class="zns-flash" aria-hidden="true"></div>
     <div class="zns-live-top">
       <strong class="zns-live-title"></strong>
       <span class="zns-count" aria-label="Pages scanned">0</span>
+      <button type="button" class="zns-pill zns-crop-mode" data-zns="crop-mode" aria-pressed="true">Auto Crop</button>
       <button type="button" class="zns-pill" data-zns="auto" aria-pressed="true">Auto</button>
       <button type="button" class="zns-pill" data-zns="done">Done</button>
     </div>
@@ -191,7 +196,7 @@ export function openNotebookScanner({ notebooks, notebookId, post, onView, onClo
   // live camera
   const auto = createAutoCapture();
   const analysis = makeCanvas(ANALYSIS.width, ANALYSIS.height);
-  let autoOn = true, liveMode = 'color', loopTimer = 0, guideCrop = null, shots = [], processing = Promise.resolve(), finishing = false;
+  let autoOn = true, liveMode = 'color', cropMode = 'auto', liveQuad = null, loopTimer = 0, guideCrop = null, shots = [], processing = Promise.resolve(), finishing = false;
 
   const style = document.createElement('style');
   style.dataset.zpNotebookScanner = '';
@@ -348,6 +353,7 @@ export function openNotebookScanner({ notebooks, notebookId, post, onView, onClo
   }
   function stopCamera() {
     stopLoop();
+    clearLiveQuad();
     if (stream) for (const track of stream.getTracks()) track.stop();
     stream = null;
     video.srcObject = null;
@@ -358,29 +364,66 @@ export function openNotebookScanner({ notebooks, notebookId, post, onView, onClo
     const g = portraitGuide(box.width, box.height);
     Object.assign(guide.style, { left: g.left + 'px', top: g.top + 'px', width: g.width + 'px', height: g.height + 'px' });
     guideCrop = video.videoWidth ? viewRectToVideo(g, { width: box.width, height: box.height }, { width: video.videoWidth, height: video.videoHeight }) : null;
+    paintLiveQuad();
   }
 
   // ---- live analysis: page present -> steady -> capture, never the same page twice ----
+  function clearLiveQuad() {
+    liveQuad = null;
+    $('.zns-live-overlay polygon').setAttribute('hidden', '');
+  }
+  function paintLiveQuad() {
+    const polygon = $('.zns-live-overlay polygon'), box = $('.zns-camera').getBoundingClientRect();
+    if (cropMode !== 'auto' || !liveQuad || !box.width || !box.height || !video.videoWidth) {
+      polygon.setAttribute('hidden', '');
+      return;
+    }
+    const scale = Math.max(box.width / video.videoWidth, box.height / video.videoHeight);
+    const offsetX = (box.width - video.videoWidth * scale) / 2, offsetY = (box.height - video.videoHeight * scale) / 2;
+    const points = liveQuad.map((p) => ({
+      x: (offsetX + p.x * scale) * 100 / box.width,
+      y: (offsetY + p.y * scale) * 100 / box.height,
+    }));
+    polygon.setAttribute('points', points.map((p) => p.x + ',' + p.y).join(' '));
+    polygon.removeAttribute('hidden');
+  }
+  function updateLiveQuad(pixels) {
+    const found = detectLivePageQuad(pixels);
+    if (!found || !guideCrop) { clearLiveQuad(); return; }
+    const detected = quadFromCrop(found, guideCrop, { width: ANALYSIS.width, height: ANALYSIS.height });
+    const jump = liveQuad && detected.some((p, i) => Math.hypot(p.x - liveQuad[i].x, p.y - liveQuad[i].y) > Math.min(video.videoWidth, video.videoHeight) * 0.12);
+    liveQuad = !liveQuad || jump ? detected : detected.map((p, i) => ({
+      x: liveQuad[i].x * 0.65 + p.x * 0.35,
+      y: liveQuad[i].y * 0.65 + p.y * 0.35,
+    }));
+    paintLiveQuad();
+  }
   function startLoop() {
     stopLoop();
+    clearLiveQuad();
     const tick = () => {
       loopTimer = 0;
       if (closed || $('.zns-camera').hidden || !video.videoWidth) return;
       if (!guideCrop) placeGuide();
-      if (guideCrop && autoOn && !finishing) analyse();
+      if (guideCrop && (autoOn || cropMode === 'auto') && !finishing) analyse();
       loopTimer = setTimeout(tick, ANALYSIS.everyMs);
     };
     loopTimer = setTimeout(tick, ANALYSIS.everyMs);
   }
   function stopLoop() { if (loopTimer) clearTimeout(loopTimer); loopTimer = 0; }
-  function readGuide() {
+  function readAnalysis() {
     const g = pen(analysis);
     g.drawImage(video, guideCrop.left, guideCrop.top, guideCrop.width, guideCrop.height, 0, 0, ANALYSIS.width, ANALYSIS.height);
-    return toGray(g.getImageData(0, 0, ANALYSIS.width, ANALYSIS.height));
+    return g.getImageData(0, 0, ANALYSIS.width, ANALYSIS.height);
+  }
+  function readGuide() {
+    return toGray(readAnalysis());
   }
   function analyse() {
-    const gray = readGuide();
-    const answer = auto.tick(gray, ANALYSIS.width, ANALYSIS.height, performance.now());
+    const pixels = readAnalysis();
+    if (cropMode === 'auto') updateLiveQuad(pixels);
+    if (!autoOn) return;
+    const answer = auto.tick(toGray(pixels), ANALYSIS.width, ANALYSIS.height, performance.now());
     guide.dataset.phase = answer.phase;
     guide.style.setProperty('--lock', answer.progress.toFixed(2));
     if (!stuck) liveStatus(answer.status);
@@ -393,7 +436,8 @@ export function openNotebookScanner({ notebooks, notebookId, post, onView, onClo
     const frame = copyOf(video, video.videoWidth, video.videoHeight, LIVE_SOURCE_MAX_EDGE);
     const k = frame.width / video.videoWidth;
     const crop = { left: guideCrop.left * k, top: guideCrop.top * k, width: guideCrop.width * k, height: guideCrop.height * k };
-    const shotMode = liveMode;
+    const shotMode = liveMode, shotCropMode = cropMode;
+    const lockedQuad = shotCropMode === 'auto' && liveQuad ? liveQuad.map((p) => ({ x: p.x * k, y: p.y * k })) : null;
     const flash = $('.zns-flash');
     flash.removeAttribute('data-on'); void flash.offsetWidth; flash.setAttribute('data-on', '');
     navigator.vibrate?.(20);
@@ -405,25 +449,23 @@ export function openNotebookScanner({ notebooks, notebookId, post, onView, onClo
     liveStatus('Flip page');
     guide.dataset.phase = 'captured';
     paintStatus();
-    processing = processing.then(() => processShot(shot, frame, crop, shotMode)).catch((error) => {
+    processing = processing.then(() => processShot(shot, frame, crop, shotMode, lockedQuad, shotCropMode)).catch((error) => {
       console.warn('[zp-notebook-scanner] scan failed', error);
       release(frame);
     });
   }
-  async function processShot(shot, frame, crop, shotMode) {
+  async function processShot(shot, frame, crop, shotMode, lockedQuad, shotCropMode) {
     await pause(0);
     if (shot.cancelled) { release(frame); return; }
-    const small = makeCanvas(Math.round(ANALYSIS.width * 1.5), Math.round(ANALYSIS.height * 1.5));
-    pen(small).drawImage(frame, crop.left, crop.top, crop.width, crop.height, 0, 0, small.width, small.height);
-    const smallData = pen(small).getImageData(0, 0, small.width, small.height);
-    const found = findPageQuad(smallData), bounds = found ? null : findPaperBounds(smallData);
-    const pageQuad = found ? expandPageQuad(quadFromCrop(found, crop, small), frame.width, frame.height, 0.008) : bounds ? rectQuad({
-      left: crop.left + bounds.left * crop.width / small.width,
-      top: crop.top + bounds.top * crop.height / small.height,
-      width: bounds.width * crop.width / small.width,
-      height: bounds.height * crop.height / small.height,
-    }) : rectQuad(crop);
-    release(small);
+    let pageQuad = shotCropMode === 'frame' ? rectQuad(crop) : lockedQuad;
+    if (!pageQuad) {
+      const small = makeCanvas(Math.round(ANALYSIS.width * 1.5), Math.round(ANALYSIS.height * 1.5));
+      pen(small).drawImage(frame, crop.left, crop.top, crop.width, crop.height, 0, 0, small.width, small.height);
+      const smallData = pen(small).getImageData(0, 0, small.width, small.height);
+      const found = detectLivePageQuad(smallData);
+      pageQuad = found ? quadFromCrop(found, crop, small) : rectQuad(crop);
+      release(small);
+    }
     const page = makeScan(frame, pageQuad, shotMode, SCAN_MAX_EDGE);
     release(frame);
     const blob = await jpegOf(page);
@@ -480,14 +522,9 @@ export function openNotebookScanner({ notebooks, notebookId, post, onView, onClo
     source = photo;
     const small = copyOf(photo, photo.width, photo.height, 200);
     const smallData = pen(small).getImageData(0, 0, small.width, small.height);
-    const found = findPageQuad(smallData), bounds = found ? null : findPaperBounds(smallData);
+    const found = findPageQuad(smallData);
     const kx = photo.width / small.width, ky = photo.height / small.height;
-    quad = found ? expandPageQuad(found.map((p) => ({ x: p.x * kx, y: p.y * ky })), photo.width, photo.height) : bounds ? rectQuad({
-      left: bounds.left * kx,
-      top: bounds.top * ky,
-      width: bounds.width * kx,
-      height: bounds.height * ky,
-    }) : fullQuad(photo.width, photo.height);
+    quad = found ? found.map((p) => ({ x: p.x * kx, y: p.y * ky })) : fullQuad(photo.width, photo.height);
     release(small);
     preview = false;
     $('[data-zns="retake"]').textContent = from === 'photos' ? 'Skip' : 'Retake';
@@ -585,6 +622,12 @@ export function openNotebookScanner({ notebooks, notebookId, post, onView, onClo
     back: () => step('start'),
     shoot: () => { if (!video.videoWidth || !guideCrop) return; auto.noteCaptured(readGuide(), ANALYSIS.width, ANALYSIS.height, performance.now()); capture(); },
     auto: () => { autoOn = !autoOn; $('[data-zns="auto"]').setAttribute('aria-pressed', String(autoOn)); $('[data-zns="auto"]').textContent = autoOn ? 'Auto' : 'Manual'; liveStatus(autoOn ? 'Point the camera at a page…' : 'Tap the shutter to scan'); },
+    'crop-mode': () => {
+      cropMode = cropMode === 'auto' ? 'frame' : 'auto';
+      clearLiveQuad();
+      paintCropMode();
+      liveStatus(cropMode === 'auto' ? 'Green box shows the crop' : 'White frame is the crop');
+    },
     'live-color': () => { liveMode = 'color'; paintLiveMode(); },
     'live-original': () => { liveMode = 'original'; paintLiveMode(); },
     camera: () => { if (chooseTarget()) openCamera(); },
@@ -597,6 +640,11 @@ export function openNotebookScanner({ notebooks, notebookId, post, onView, onClo
     retake: () => nextPage(),
     'save-next': () => save(false), 'save-view': () => save(true),
   };
+  function paintCropMode() {
+    const control = $('[data-zns="crop-mode"]');
+    control.setAttribute('aria-pressed', String(cropMode === 'auto'));
+    control.textContent = cropMode === 'auto' ? 'Auto Crop' : 'Frame Crop';
+  }
   function paintLiveMode() {
     $('[data-zns="live-color"]').setAttribute('aria-pressed', String(liveMode === 'color'));
     $('[data-zns="live-original"]').setAttribute('aria-pressed', String(liveMode === 'original'));

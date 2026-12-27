@@ -24,6 +24,14 @@ const CSS = `
 .znb-cover img{display:block;width:100%;height:100%;object-fit:cover;object-position:top center}
 .znb-cover-empty{display:flex;height:100%;align-items:center;justify-content:center;padding:16px;text-align:center;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--zp-dim)}
 .znb-card:hover .znb-cover{transform:translateY(-3px)}
+.znb-item{min-width:0}
+.znb-delete{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.znb-delete .zp-btn{flex:1 1 auto;padding:6px 10px}
+.znb-danger.zp-btn{background:var(--zp-oxblood);border-color:var(--zp-oxblood);color:var(--zp-on-oxblood)}
+.znb-danger.zp-btn:hover{background:var(--zp-oxblood-deep)}
+.znb-reader-bar{align-items:flex-start}
+.znb-reader-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+.znb-reader-actions .znb-delete{margin-top:0}
 .znb-name,.znb-note,.znb-count{display:block;overflow-wrap:anywhere}
 .znb-name{margin-top:11px;font-size:15px;letter-spacing:.05em;color:var(--zp-ink-hi)}
 .znb-note{font-size:13px;color:var(--zp-dim)}
@@ -69,6 +77,7 @@ export function mountNotebooks(host, { api, navigate }) {
   let pageId = '';            // the page the reader shows
   let shownNotebook = '';
   let editing = false;
+  let confirmDelete = null;
   let busy = false;
   let message = '';
   let swiped = false;
@@ -85,6 +94,16 @@ export function mountNotebooks(host, { api, navigate }) {
   const current = () => (data ? data.notebooks.find((item) => item.id === route.notebookId) : null);
   const pageIndex = (notebook) => Math.max(0, notebook.pages.findIndex((item) => item.id === pageId));
   const button = (act, label, extra = '') => `<button type="button" class="zp-btn" data-nb="${act}"${extra}>${label}</button>`;
+
+  function deleteControl(kind, notebookId, pageId = '') {
+    const armed = confirmDelete && confirmDelete.kind === kind && confirmDelete.notebookId === notebookId && confirmDelete.pageId === pageId;
+    const ids = ` data-id="${esc(notebookId)}"${pageId ? ` data-page-id="${esc(pageId)}"` : ''}`;
+    const label = kind === 'page' ? 'Delete Page' : 'Delete Notebook';
+    const controls = armed ?
+      `<button type="button" class="zp-btn znb-danger" data-nb="confirm-delete-${kind}"${ids}>Confirm Delete</button>` + button('cancel-delete', 'Cancel') :
+      button('delete-' + kind, label, ids);
+    return '<div class="znb-delete">' + controls + '</div>';
+  }
 
   function accept(reply) {
     if (!data || reply.version >= data.version) data = { version: reply.version, notebooks: reply.notebooks, isMaster: reply.isMaster === true };
@@ -123,10 +142,11 @@ export function mountNotebooks(host, { api, navigate }) {
       return '<section class="znb"><div class="znb-empty"><p>' + (data.isMaster ? 'No notebooks yet. Scan your first page and it appears here for your readers.' : 'The handwritten notebooks will open here soon.') + '</p>' + scan + '</div></section>';
     }
     return `<section class="znb"><div class="znb-bar"><h2 class="zp-sub" style="margin:0">Notebooks</h2>${scan}</div><div class="znb-shelf">` + data.notebooks.map((notebook) =>
-      `<button type="button" class="znb-card" data-nb="open" data-id="${esc(notebook.id)}"><span class="znb-cover">` +
+      `<div class="znb-item"><button type="button" class="znb-card" data-nb="open" data-id="${esc(notebook.id)}"><span class="znb-cover">` +
       (notebook.coverPageId ? `<img src="${esc(imageUrl(notebook, notebook.coverPageId))}" alt="" loading="lazy" decoding="async">` : '<span class="znb-cover-empty">No pages yet</span>') +
       `</span><span class="znb-name">${esc(notebook.title)}</span>${notebook.subtitle ? `<span class="znb-note">${esc(notebook.subtitle)}</span>` : ''}` +
-      `<span class="znb-count">${[pageCountLabel(notebook.pages.length), dateLabel(notebook.createdAt)].filter(Boolean).join(' · ')}</span></button>`).join('') + '</div></section>';
+      `<span class="znb-count">${[pageCountLabel(notebook.pages.length), dateLabel(notebook.createdAt)].filter(Boolean).join(' · ')}</span></button>` +
+      (data.isMaster ? deleteControl('notebook', notebook.id) : '') + '</div>').join('') + '</div></section>';
   }
 
   function readerHtml() {
@@ -135,7 +155,9 @@ export function mountNotebooks(host, { api, navigate }) {
     if (!notebook) return `<section class="znb"><div class="znb-reader">${back}<p class="zp-empty">That notebook is not here.</p></div></section>`;
     const at = pageIndex(notebook), page = notebook.pages[at], last = notebook.pages.length - 1;
     const off = (yes) => (yes ? ' disabled' : '');
-    let html = `<section class="znb"><article class="znb-reader">${back}<h2 class="znb-title">${esc(notebook.title)}</h2>${notebook.subtitle ? `<p class="znb-sub">${esc(notebook.subtitle)}</p>` : ''}`;
+    const actions = data.isMaster ? '<div class="znb-reader-actions"><button type="button" class="zp-btn znb-main" data-nb="scan">Scan Pages</button>' +
+      (page ? deleteControl('page', notebook.id, page.id) : '') + deleteControl('notebook', notebook.id) + '</div>' : '';
+    let html = `<section class="znb"><article class="znb-reader"><div class="znb-bar znb-reader-bar">${back}${actions}</div><h2 class="znb-title">${esc(notebook.title)}</h2>${notebook.subtitle ? `<p class="znb-sub">${esc(notebook.subtitle)}</p>` : ''}`;
     if (page) {
       html += '<div class="znb-turn">' + button('prev', '← Prev', ' aria-label="Previous page"' + off(at === 0)) +
         `<p aria-live="polite">Page ${at + 1} of ${last + 1}${page.label ? ' · ' + esc(page.label) : ''}</p>` + button('zoom', 'Zoom', ' aria-pressed="false"') + button('next', 'Next →', ' aria-label="Next page"' + off(at === last)) + '</div>' +
@@ -156,9 +178,8 @@ export function mountNotebooks(host, { api, navigate }) {
         html += '<button type="button" class="zp-btn znb-main" data-nb="scan">Scan Pages</button>' + button('edit', 'Edit Details');
         if (page) {
           html += button('left', 'Move Page Left', off(at === 0)) + button('right', 'Move Page Right', off(at === last)) +
-            button('cover', page.id === notebook.coverPageId ? 'Cover Page' : 'Set as Cover', off(page.id === notebook.coverPageId)) + button('delete-page', 'Delete Page');
+            button('cover', page.id === notebook.coverPageId ? 'Cover Page' : 'Set as Cover', off(page.id === notebook.coverPageId));
         }
-        html += button('delete-notebook', 'Delete Notebook');
       }
       html += '</div>';
     }
@@ -185,6 +206,7 @@ export function mountNotebooks(host, { api, navigate }) {
     if (!notebook || !notebook.pages.some((item) => item.id === id)) return;
     pageId = id;
     editing = false;
+    confirmDelete = null;
     message = '';
     render();
     const stage = host.querySelector('.znb-stage');
@@ -243,6 +265,35 @@ export function mountNotebooks(host, { api, navigate }) {
     }
   }
 
+  function armDelete(kind, target) {
+    const notebookId = target.dataset.id || '', pageId = kind === 'page' ? target.dataset.pageId || '' : '';
+    const notebook = data.notebooks.find((item) => item.id === notebookId);
+    if (!notebook || (kind === 'page' && !notebook.pages.some((item) => item.id === pageId))) return;
+    confirmDelete = { kind, notebookId, pageId };
+    message = '';
+    render();
+  }
+
+  async function confirmNotebookDelete() {
+    if (!confirmDelete || confirmDelete.kind !== 'notebook') return;
+    const { notebookId } = confirmDelete;
+    confirmDelete = null;
+    if (await edit([{ action: 'delete-notebook', notebookId }]) && route.view === 'notebook' && route.notebookId === notebookId) {
+      navigate({ view: 'notebooks' }, { replace: true });
+    }
+  }
+
+  async function confirmPageDelete() {
+    if (!confirmDelete || confirmDelete.kind !== 'page') return;
+    const { notebookId, pageId: deletedId } = confirmDelete, notebook = data.notebooks.find((item) => item.id === notebookId);
+    if (!notebook) return;
+    const at = notebook.pages.findIndex((item) => item.id === deletedId);
+    if (at < 0) return;
+    const beside = notebook.pages[at + 1] || notebook.pages[at - 1];
+    confirmDelete = null;
+    if (await edit([{ action: 'delete-page', notebookId, pageId: deletedId }]) && beside && route.notebookId === notebookId) show(beside.id);
+  }
+
   async function onClick(event) {
     const target = event.target.closest('[data-nb]');
     if (!target) {
@@ -251,15 +302,21 @@ export function mountNotebooks(host, { api, navigate }) {
     }
     const act = target.dataset.nb, notebook = current();
     if (act === 'retry') { failed = false; render(); load(); return; }
-    if (act === 'open') { navigate({ view: 'notebook', notebookId: target.dataset.id }); return; }
-    if (act === 'shelf') { navigate({ view: 'notebooks' }); return; }
+    if (act === 'open') { confirmDelete = null; navigate({ view: 'notebook', notebookId: target.dataset.id }); return; }
+    if (act === 'shelf') { confirmDelete = null; navigate({ view: 'notebooks' }); return; }
     if (act === 'page') { show(target.dataset.id); return; }
     if (act === 'prev') { turn(-1, { focus: 'prev' }); return; }
     if (act === 'next') { turn(1, { focus: 'next' }); return; }
     if (act === 'zoom') { zoom(); return; }
     if (!data || !data.isMaster || busy) return;
-    if (act === 'scan') { scan(); return; }
+    if (act === 'scan') { confirmDelete = null; scan(); return; }
+    if (act === 'cancel-delete') { confirmDelete = null; render(); return; }
+    if (act === 'delete-notebook') { armDelete('notebook', target); return; }
+    if (act === 'delete-page') { armDelete('page', target); return; }
+    if (act === 'confirm-delete-notebook') { await confirmNotebookDelete(); return; }
+    if (act === 'confirm-delete-page') { await confirmPageDelete(); return; }
     if (!notebook) return;
+    confirmDelete = null;
     const page = notebook.pages[pageIndex(notebook)], ids = { notebookId: notebook.id, pageId: page && page.id };
     if (page) pageId = page.id; // keep looking at the same page while it moves
     if (act === 'edit' || act === 'cancel') {
@@ -268,15 +325,6 @@ export function mountNotebooks(host, { api, navigate }) {
       if (editing) host.querySelector('.znb-form input').focus();
     } else if (act === 'left' || act === 'right') await edit([{ action: 'reorder-page', ...ids, direction: act === 'left' ? 'up' : 'down' }]);
     else if (act === 'cover') await edit([{ action: 'update-notebook', notebookId: notebook.id, coverPageId: page.id }]);
-    else if (act === 'delete-page') {
-      const at = pageIndex(notebook);
-      if (!confirm('Delete page ' + (at + 1) + ' of “' + notebook.title + '”? This cannot be undone.')) return;
-      const beside = notebook.pages[at + 1] || notebook.pages[at - 1];
-      if (await edit([{ action: 'delete-page', ...ids }]) && beside) show(beside.id);
-    } else if (act === 'delete-notebook') {
-      if (!confirm('Delete “' + notebook.title + '” and its ' + pageCountLabel(notebook.pages.length) + '? This cannot be undone.')) return;
-      if (await edit([{ action: 'delete-notebook', notebookId: notebook.id }])) navigate({ view: 'notebooks' }, { replace: true });
-    }
   }
 
   async function onSubmit(event) {
@@ -331,7 +379,7 @@ export function mountNotebooks(host, { api, navigate }) {
     update(next) {
       const moved = next.view !== route.view || next.notebookId !== route.notebookId;
       route = { view: next.view, notebookId: isNotebookId(next.notebookId) ? next.notebookId : '' };
-      if (moved) { editing = false; message = ''; }
+      if (moved) { editing = false; confirmDelete = null; message = ''; }
       if (route.notebookId && route.notebookId !== shownNotebook) { shownNotebook = route.notebookId; pageId = ''; }
       if (!host.firstChild || moved) render();
       if (!data || moved) load();
