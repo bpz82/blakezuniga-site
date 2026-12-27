@@ -520,64 +520,80 @@ export function enhanceColorScan(image) {
 export function enhanceBWScan(image) {
   if (!image || !image.data || image.width < 1 || image.height < 1 || image.data.length < image.width * image.height * 4) return image;
   const { data, width, height } = image, count = width * height, gray = new Uint8ClampedArray(count);
-  const { mean: paperColor } = samplePaper(image); // Chroma reference only; the local background estimators stay unchanged.
-  const paperPeak = Math.max(1, ...paperColor);
-  const channels = [new Uint8ClampedArray(count), new Uint8ClampedArray(count), new Uint8ClampedArray(count)];
-  for (let n = 0, i = 0; n < count; n++, i += 4) {
-    gray[n] = 0.22 * data[i] + 0.55 * data[i + 1] + 0.23 * data[i + 2];
-    channels[0][n] = data[i]; channels[1][n] = data[i + 1]; channels[2][n] = data[i + 2];
-  }
+  for (let n = 0, i = 0; n < count; n++, i += 4) gray[n] = 0.22 * data[i] + 0.55 * data[i + 1] + 0.23 * data[i + 2];
   const small = downsampleGray(gray, width, height, 400), sw = small.width, sh = small.height;
   const scale = Math.min(sw / width, sh / height);
   const radius = Math.max(2, Math.round(width * 0.017 * scale));
-  const blurRadius = Math.max(1, Math.round(width * 0.003 * scale));
   const dilated = morphGray(small.data, sw, sh, radius, true);
   const closed = morphGray(dilated, sw, sh, radius, false);
-  const background = blurGray(closed, sw, sh, blurRadius);
-  const channelBackgrounds = channels.map((channel) => {
-    const smallChannel = downsampleGray(channel, width, height, 400);
-    const dilatedChannel = morphGray(smallChannel.data, sw, sh, radius, true);
-    const closedChannel = morphGray(dilatedChannel, sw, sh, radius, false);
-    return blurGray(closedChannel, sw, sh, blurRadius);
-  });
+  const background = blurGray(closed, sw, sh, Math.max(1, Math.round(width * 0.003 * scale)));
+  const blueMinusRed = new Uint8ClampedArray(sw * sh);
+  for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) {
+    const sx = Math.min(width - 1, Math.floor((x + 0.5) * width / sw));
+    const sy = Math.min(height - 1, Math.floor((y + 0.5) * height / sh));
+    const i = (sy * width + sx) * 4;
+    blueMinusRed[y * sw + x] = data[i + 2] - data[i] + 128;
+  }
+  const blueBackground = blurGray(blueMinusRed, sw, sh, radius * 2);
   const x0s = new Uint16Array(width), x1s = new Uint16Array(width), axs = new Float32Array(width);
   for (let x = 0; x < width; x++) {
     const bx = width === 1 ? 0 : x * (sw - 1) / (width - 1), x0 = Math.floor(bx);
     x0s[x] = x0; x1s[x] = Math.min(sw - 1, x0 + 1); axs[x] = bx - x0;
   }
+  const blueStrength = new Float32Array(count), smoothRow = new Float32Array(width);
+  for (let y = 0, n = 0; y < height; y++) {
+    const by = height === 1 ? 0 : y * (sh - 1) / (height - 1), y0 = Math.floor(by), y1 = Math.min(sh - 1, y0 + 1), ay = by - y0;
+    const row0 = y0 * sw, row1 = y1 * sw;
+    for (let x = 0; x < width; x++, n++) {
+      const x0 = x0s[x], x1 = x1s[x], ax = axs[x], i = n * 4;
+      const topBlue = blueBackground[row0 + x0] * (1 - ax) + blueBackground[row0 + x1] * ax;
+      const bottomBlue = blueBackground[row1 + x0] * (1 - ax) + blueBackground[row1 + x1] * ax;
+      const localBgBlueMinusRed = topBlue * (1 - ay) + bottomBlue * ay - 128;
+      blueStrength[n] = (data[i + 2] - data[i]) - localBgBlueMinusRed;
+    }
+  }
+  const smoothRadius = 3, ridgeDistance = clamp(Math.round(height * 0.0045), 4, 9);
+  for (let y = 0; y < height; y++) {
+    const row = y * width;
+    for (let x = 0; x < width; x++) smoothRow[x] = blueStrength[row + x];
+    let sum = 0;
+    for (let x = 0; x <= Math.min(width - 1, smoothRadius); x++) sum += smoothRow[x];
+    for (let x = 0; x < width; x++) {
+      if (x) {
+        const add = x + smoothRadius, remove = x - smoothRadius - 1;
+        if (add < width) sum += smoothRow[add];
+        if (remove >= 0) sum -= smoothRow[remove];
+      }
+      const samples = Math.min(width - 1, x + smoothRadius) - Math.max(0, x - smoothRadius) + 1;
+      blueStrength[row + x] = sum / samples;
+    }
+  }
   for (let y = 0, n = 0, i = 0; y < height; y++) {
     const by = height === 1 ? 0 : y * (sh - 1) / (height - 1), y0 = Math.floor(by), y1 = Math.min(sh - 1, y0 + 1), ay = by - y0;
     const row0 = y0 * sw, row1 = y1 * sw;
+    const aboveRow = Math.max(0, y - ridgeDistance) * width, belowRow = Math.min(height - 1, y + ridgeDistance) * width;
     for (let x = 0; x < width; x++, n++, i += 4) {
       const x0 = x0s[x], x1 = x1s[x], ax = axs[x];
       const top = background[row0 + x0] * (1 - ax) + background[row0 + x1] * ax;
       const bottom = background[row1 + x0] * (1 - ax) + background[row1 + x1] * ax;
       const paper = top * (1 - ay) + bottom * ay;
-      let normalized = clamp(255 * gray[n] / Math.max(24, paper), 0, 255);
-      if (data[i] !== data[i + 1] || data[i] !== data[i + 2]) {
-        const pixelPeak = Math.max(1, data[i], data[i + 1], data[i + 2]);
-        let chromaDistance = 0;
-        for (let c = 0; c < 3; c++) chromaDistance += Math.abs(data[i + c] / pixelPeak - paperColor[c] / paperPeak);
-        if (chromaDistance < 0.12) normalized = 255; // The paper's own hue, darkened only by shade.
-        else {
-          normalized = 255;
-          for (let c = 0; c < 3; c++) {
-            const channelBackground = channelBackgrounds[c];
-            const channelTop = channelBackground[row0 + x0] * (1 - ax) + channelBackground[row0 + x1] * ax;
-            const channelBottom = channelBackground[row1 + x0] * (1 - ax) + channelBackground[row1 + x1] * ax;
-            const channelPaper = channelTop * (1 - ay) + channelBottom * ay;
-            normalized = Math.min(normalized, clamp(255 * data[i + c] / Math.max(24, channelPaper), 0, 255));
-          }
-        }
-      }
-      let value;
-      if (normalized <= 160) value = 12 * normalized / 160;
-      else if (normalized >= 218) value = 255;
+      const normalized = clamp(255 * gray[n] / Math.max(24, paper), 0, 255);
+      let bwVal;
+      if (normalized <= 160) bwVal = 12 * normalized / 160;
+      else if (normalized >= 218) bwVal = 255;
       else {
         const t = (normalized - 160) / 58;
-        value = 12 + 243 * t * t * (3 - 2 * t);
+        bwVal = 12 + 243 * t * t * (3 - 2 * t);
       }
-      data[i] = data[i + 1] = data[i + 2] = value; data[i + 3] = 255;
+      const smoothed = blueStrength[n];
+      const ridge = smoothed - 0.5 * (blueStrength[aboveRow + x] + blueStrength[belowRow + x]);
+      let lineVal = 255;
+      if (bwVal >= 160 && (data[i] !== data[i + 1] || data[i + 1] !== data[i + 2]) && ridge > 3 && smoothed > 2.5) {
+        const strength = clamp((ridge - 3) / 8, 0, 1);
+        lineVal = 210 - 35 * strength;
+      }
+      const finalVal = Math.min(bwVal, lineVal);
+      data[i] = data[i + 1] = data[i + 2] = finalVal; data[i + 3] = 255;
     }
   }
   return image;
