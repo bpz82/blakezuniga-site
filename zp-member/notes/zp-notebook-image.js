@@ -75,7 +75,7 @@ export function trimDarkBorders(image) {
   const upperY = [middleY[0], split], lowerY = [split, middleY[1]];
   const sideCap = Math.floor(width * 0.12);
   const bottom = scan(false, height - 1, -1, Math.floor(height * 0.18), middleX);
-  const top = scan(false, 0, 1, Math.floor(height * 0.14), middleX);
+  const top = 0; // Never cut the legal-pad binding edge: its shadow is not a removable border.
   const left = scan(true, 0, 1, sideCap, middleY), right = scan(true, width - 1, -1, sideCap, middleY);
   const leftTop = Math.max(left, scan(true, 0, 1, sideCap, upperY));
   const leftBottom = Math.max(left, scan(true, 0, 1, sideCap, lowerY));
