@@ -30,22 +30,22 @@ function cornerAngle(quad, i) {
 
 function matchingSides(a, b) {
   const ratio = a / Math.max(1e-6, b);
-  return ratio >= 0.85 && ratio <= 1.18;
+  return ratio >= 0.84 && ratio <= 1.19;
 }
 
-/** Conservative geometry gate: a near-rectangular page filling most of the guide and most of its own bright blob. */
+/** Conservative geometry gate: a near-rectangular page filling enough of the guide and most of its own bright blob. */
 export function isSafePageQuad(quad, blobArea, guideArea) {
   if (!isConvexQuad(quad) || !(blobArea > 0) || !(guideArea > 0)) return false;
   const area = quadArea(quad);
-  if (area < guideArea * 0.6) return false;
+  if (area < guideArea * 0.25) return false;
   const fill = blobArea / area;
-  if (fill < 0.88 || fill > 1.08) return false;
+  if (fill < 0.84 || fill > 1.08) return false;
   if (!quad.every((_, i) => { const angle = cornerAngle(quad, i); return angle >= 78 && angle <= 102; })) return false;
   return matchingSides(dist(quad[0], quad[1]), dist(quad[3], quad[2])) && matchingSides(dist(quad[0], quad[3]), dist(quad[1], quad[2]));
 }
 
-/** Add a 2% safety margin on every side, without ever leaving the source video/photo. */
-export function expandPageQuad(quad, width, height, margin = 0.02) {
+/** Add a 0.8% safety margin on every side, without ever leaving the source video/photo. */
+export function expandPageQuad(quad, width, height, margin = 0.008) {
   const center = quad.reduce((at, p) => ({ x: at.x + p.x / 4, y: at.y + p.y / 4 }), { x: 0, y: 0 });
   const scale = 1 + margin * 2;
   return quad.map((p) => ({
@@ -144,27 +144,30 @@ function sideSample(gray, width, height, x, y, nx, ny, band, direction) {
   return a === null || b === null ? null : (a + b) / 2;
 }
 
-/** Every edge must have bright paper on the inside and a clearly darker background on the outside. */
+/** At least three edges must have bright paper on the inside and a clearly darker background on the outside. */
 function hasClearPaperEdges(gray, width, height, quad) {
   const band = Math.max(2, Math.min(width, height) * 0.025);
+  let clearEdges = 0;
   for (let i = 0; i < 4; i++) {
     const p = quad[i], q = quad[(i + 1) % 4], dx = q.x - p.x, dy = q.y - p.y, length = Math.hypot(dx, dy);
     const nx = -dy / Math.max(1e-6, length), ny = dx / Math.max(1e-6, length), contrasts = [];
+    let clipped = false;
     for (let sample = 1; sample <= 9; sample++) {
       const t = sample / 10, x = p.x + dx * t, y = p.y + dy * t;
       const inside = sideSample(gray, width, height, x, y, nx, ny, band, 1);
       const outside = sideSample(gray, width, height, x, y, nx, ny, band, -1);
-      if (inside === null || outside === null) return false;
+      if (inside === null || outside === null) { clipped = true; break; }
       contrasts.push(inside - outside);
     }
+    if (clipped) continue;
     contrasts.sort((a, b) => a - b);
-    if (contrasts[4] < 45 || contrasts.filter((value) => value >= 32).length < 7) return false;
+    if (contrasts[4] >= 22 && contrasts.filter((value) => value >= 32).length >= 7) clearEdges++;
   }
-  return true;
+  return clearEdges >= 3;
 }
 
-/** Find a bright page only when geometry and all four paper/dark-background edges are unmistakable. */
-export function findPageQuad({ data, width, height }) {
+/** Otsu table/paper split, followed by the largest connected bright region. */
+function largestBrightBlob({ data, width, height }) {
   const count = width * height;
   const light = new Uint8Array(count), hist = new Uint32Array(256);
   for (let n = 0; n < count; n++) { light[n] = lum(data[n * 4], data[n * 4 + 1], data[n * 4 + 2]); hist[light[n]]++; }
@@ -189,8 +192,40 @@ export function findPageQuad({ data, width, height }) {
     }
     if (part.length > blob.length) blob = part;
   }
-  if (blob.length < count * 0.2) return null;
+  return !count || blob.length < count * 0.18 ? null : { light, blob };
+}
+
+/** Tight axis-aligned paper bounds, trimmed against sparse shadow/reflection edges in the bright blob. */
+export function findPaperBounds(image) {
+  const found = largestBrightBlob(image);
+  if (!found) return null;
+  const { blob } = found, { width, height } = image, count = width * height;
+  let minX = width, minY = height, maxX = -1, maxY = -1;
+  for (const n of blob) {
+    const x = n % width, y = (n / width) | 0;
+    minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+  }
+  const rows = new Uint32Array(maxY - minY + 1), columns = new Uint32Array(maxX - minX + 1);
+  for (const n of blob) { const x = n % width, y = (n / width) | 0; rows[y - minY]++; columns[x - minX]++; }
+  const rowPeak = rows.reduce((peak, value) => Math.max(peak, value), 0), columnPeak = columns.reduce((peak, value) => Math.max(peak, value), 0);
+  let firstRow = 0, lastRow = rows.length - 1, firstColumn = 0, lastColumn = columns.length - 1;
+  while (firstRow <= lastRow && rows[firstRow] < rowPeak * 0.3) firstRow++;
+  while (lastRow >= firstRow && rows[lastRow] < rowPeak * 0.3) lastRow--;
+  while (firstColumn <= lastColumn && columns[firstColumn] < columnPeak * 0.3) firstColumn++;
+  while (lastColumn >= firstColumn && columns[lastColumn] < columnPeak * 0.3) lastColumn--;
+  const left = minX + firstColumn, top = minY + firstRow, right = minX + lastColumn + 1, bottom = minY + lastRow + 1;
+  const padX = (right - left) * 0.008, padY = (bottom - top) * 0.008;
+  const x0 = clamp(left - padX, 0, width), y0 = clamp(top - padY, 0, height), x1 = clamp(right + padX, 0, width), y1 = clamp(bottom + padY, 0, height);
+  const bounds = { left: x0, top: y0, width: x1 - x0, height: y1 - y0 };
+  return bounds.width * bounds.height < count * 0.18 ? null : bounds;
+}
+
+/** Find a bright page only when geometry and at least three paper/dark-background edges are unmistakable. */
+export function findPageQuad(image) {
+  const found = largestBrightBlob(image);
+  if (!found) return null;
+  const { light, blob } = found, { width, height } = image;
   const far = (score) => { let top = -Infinity, at = null; for (const n of blob) { const x = n % width, y = (n / width) | 0, s = score(x, y); if (s > top) { top = s; at = { x: x + 0.5, y: y + 0.5 }; } } return at; };
   const quad = [far((x, y) => -x - y), far((x, y) => x - y), far((x, y) => x + y), far((x, y) => y - x)];
-  return isSafePageQuad(quad, blob.length, count) && hasClearPaperEdges(light, width, height, quad) ? quad : null;
+  return isSafePageQuad(quad, blob.length, width * height) && hasClearPaperEdges(light, width, height, quad) ? quad : null;
 }

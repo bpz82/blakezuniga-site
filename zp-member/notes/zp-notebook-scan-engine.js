@@ -4,8 +4,8 @@
 
 export const ANALYSIS = Object.freeze({ width: 96, height: 128, everyMs: 100 }); // 10 fps on a tiny portrait canvas
 export const GUIDE = Object.freeze({ widthShare: 0.86, aspect: 1.36, topShare: 0.11, bottomShare: 0.2 }); // tall portrait page guide between the floating bars
-const STEADY_MS = 320, MOTION_MAX = 11, FLIP_MOTION = 22;
-const CHANGE_MIN = 2, FLIP_CHANGE_MIN = 1.25, SIGNATURE = Object.freeze({ width: 32, height: 40 });
+const STEADY_MS = 320, MOTION_MAX = 11, FLIP_MOTION = 20, CAPTURE_COOLDOWN_MS = 700;
+const CHANGE_MIN = 0.55, FLIP_CHANGE_MIN = 0.36, SIGNATURE = Object.freeze({ width: 32, height: 40 });
 
 const lum = (r, g, b) => 0.299 * r + 0.587 * g + 0.114 * b;
 
@@ -90,34 +90,30 @@ export function pageSignature(gray, width, height) {
   return out;
 }
 
-function plainDistance(a, b) {
-  let sum = 0;
-  for (let n = 0; n < a.length; n++) sum += Math.abs(a[n] - b[n]);
-  return sum / a.length;
-}
-
-function alignedDistance(a, b, dx, dy) {
+function alignedCosine(a, b, dx, dy) {
   const { width: sw, height: sh } = SIGNATURE;
-  let sum = 0, count = 0;
+  let dot = 0, aEnergy = 0, bEnergy = 0;
   for (let y = 0; y < sh; y++) {
     const by = y + dy;
     if (by < 0 || by >= sh) continue;
     for (let x = 0; x < sw; x++) {
       const bx = x + dx;
       if (bx < 0 || bx >= sw) continue;
-      sum += Math.abs(a[y * sw + x] - b[by * sw + bx]); count++;
+      const av = a[y * sw + x], bv = b[by * sw + bx];
+      dot += av * bv; aEnergy += av * av; bEnergy += bv * bv;
     }
   }
-  return count ? sum / count : Infinity;
+  if (aEnergy < 1e-12 && bEnergy < 1e-12) return 1;
+  if (aEnergy < 1e-12 || bEnergy < 1e-12) return 0;
+  return dot / Math.sqrt(aEnergy * bEnergy);
 }
 
-/** Mean ink-layout distance, allowing one signature cell of hand tremor in any direction. */
+/** Exposure-invariant ink-layout distance, allowing two signature cells of hand tremor in any direction. */
 export function signatureDistance(a, b) {
-  if (!a || !b || a.length !== b.length) return Infinity;
-  if (a.length !== SIGNATURE.width * SIGNATURE.height) return plainDistance(a, b);
-  let best = Infinity;
-  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) best = Math.min(best, alignedDistance(a, b, dx, dy));
-  return best;
+  if (!a || !b || a.length !== b.length || a.length !== SIGNATURE.width * SIGNATURE.height) return Infinity;
+  let best = -Infinity;
+  for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) best = Math.max(best, alignedCosine(a, b, dx, dy));
+  return Math.max(0, Math.min(1, 1 - best));
 }
 
 /**
@@ -125,24 +121,27 @@ export function signatureDistance(a, b) {
  * moving -> steady for STEADY_MS -> capture -> TURN_PAGE -> a different ink layout -> steady -> capture.
  */
 export function createAutoCapture() {
-  let prev = null, steadyFrom = null, held = null, flipped = false;
+  let prev = null, steadyFrom = null, held = null, flipped = false, capturedAt = -Infinity;
   const answer = (status, phase, progress = 0, capture = false) => ({ capture, status, phase, progress });
   const turn = () => answer('Flip page', 'turn');
+  const forget = () => { held = null; steadyFrom = null; flipped = false; capturedAt = -Infinity; };
   return {
+    reset() { prev = null; forget(); },
     /** Forget the last captured page (after Undo), so the page in view can be scanned again. */
-    forget() { held = null; steadyFrom = null; flipped = false; },
+    forget,
     /** A manual shutter: remember this page so Auto does not scan it again right after. */
-    noteCaptured(gray, width, height) { prev = gray; held = pageSignature(gray, width, height); steadyFrom = null; flipped = false; },
+    noteCaptured(gray, width, height, now = -Infinity) { prev = gray; held = pageSignature(gray, width, height); steadyFrom = null; flipped = false; capturedAt = now; },
     tick(gray, width, height, now) {
       const motion = frameMotion(prev, gray);
       prev = gray;
-      if (held && motion >= FLIP_MOTION) flipped = true;
+      if (held !== null && motion >= FLIP_MOTION) flipped = true;
+      if (held !== null && now - capturedAt < CAPTURE_COOLDOWN_MS) return turn();
       if (!pagePresence(gray, width, height).present) {
         steadyFrom = null;
-        return held ? turn() : answer('Point the camera at a page…', 'seek');
+        return held !== null ? turn() : answer('Point the camera at a page…', 'seek');
       }
       const signature = pageSignature(gray, width, height);
-      if (held) {
+      if (held !== null) {
         if (motion > MOTION_MAX) { steadyFrom = null; return turn(); }
         const distance = signatureDistance(signature, held);
         const changed = distance >= CHANGE_MIN || (flipped && distance >= FLIP_CHANGE_MIN);
@@ -157,6 +156,7 @@ export function createAutoCapture() {
       const progress = Math.min(1, (now - steadyFrom) / STEADY_MS);
       if (progress < 1) return answer('Hold steady…', 'lock', progress);
       held = signature;
+      capturedAt = now;
       steadyFrom = null;
       flipped = false;
       return answer('Flip page', 'captured', 1, true);

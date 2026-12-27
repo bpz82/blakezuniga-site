@@ -6,7 +6,7 @@
 // Live captures are flattened, colour-scanned and uploaded in order by a background queue, so the camera never waits.
 // A failed save is kept and offered again; closing warns before losing it.
 import { NOTEBOOK_LIMITS, newNotebookId, pageCountLabel } from '../../shared/zp-notebooks.js';
-import { enhanceColorScan, expandPageQuad, findPageQuad, fullQuad, isConvexQuad, SCAN_MAX_EDGE, scanSize, warpPage } from './zp-notebook-image.js';
+import { enhanceColorScan, expandPageQuad, findPageQuad, findPaperBounds, fullQuad, isConvexQuad, SCAN_MAX_EDGE, scanSize, warpPage } from './zp-notebook-image.js';
 import { ANALYSIS, createAutoCapture, portraitGuide, quadFromCrop, rectQuad, toGray, viewRectToVideo } from './zp-notebook-scan-engine.js';
 
 const JPEG_QUALITY = 0.84;
@@ -415,8 +415,14 @@ export function openNotebookScanner({ notebooks, notebookId, post, onView, onClo
     if (shot.cancelled) { release(frame); return; }
     const small = makeCanvas(Math.round(ANALYSIS.width * 1.5), Math.round(ANALYSIS.height * 1.5));
     pen(small).drawImage(frame, crop.left, crop.top, crop.width, crop.height, 0, 0, small.width, small.height);
-    const found = findPageQuad(pen(small).getImageData(0, 0, small.width, small.height));
-    const pageQuad = found ? expandPageQuad(quadFromCrop(found, crop, small), frame.width, frame.height) : rectQuad(crop); // unsure: exactly the straight portrait guide
+    const smallData = pen(small).getImageData(0, 0, small.width, small.height);
+    const found = findPageQuad(smallData), bounds = found ? null : findPaperBounds(smallData);
+    const pageQuad = found ? expandPageQuad(quadFromCrop(found, crop, small), frame.width, frame.height, 0.008) : bounds ? rectQuad({
+      left: crop.left + bounds.left * crop.width / small.width,
+      top: crop.top + bounds.top * crop.height / small.height,
+      width: bounds.width * crop.width / small.width,
+      height: bounds.height * crop.height / small.height,
+    }) : rectQuad(crop);
     release(small);
     const page = makeScan(frame, pageQuad, shotMode, SCAN_MAX_EDGE);
     release(frame);
@@ -473,9 +479,15 @@ export function openNotebookScanner({ notebooks, notebookId, post, onView, onClo
     release(source);
     source = photo;
     const small = copyOf(photo, photo.width, photo.height, 200);
-    const found = findPageQuad(pen(small).getImageData(0, 0, small.width, small.height));
+    const smallData = pen(small).getImageData(0, 0, small.width, small.height);
+    const found = findPageQuad(smallData), bounds = found ? null : findPaperBounds(smallData);
     const kx = photo.width / small.width, ky = photo.height / small.height;
-    quad = found ? expandPageQuad(found.map((p) => ({ x: p.x * kx, y: p.y * ky })), photo.width, photo.height) : fullQuad(photo.width, photo.height);
+    quad = found ? expandPageQuad(found.map((p) => ({ x: p.x * kx, y: p.y * ky })), photo.width, photo.height) : bounds ? rectQuad({
+      left: bounds.left * kx,
+      top: bounds.top * ky,
+      width: bounds.width * kx,
+      height: bounds.height * ky,
+    }) : fullQuad(photo.width, photo.height);
     release(small);
     preview = false;
     $('[data-zns="retake"]').textContent = from === 'photos' ? 'Skip' : 'Retake';
@@ -571,7 +583,7 @@ export function openNotebookScanner({ notebooks, notebookId, post, onView, onClo
     close, done, undo,
     retry: () => { stuck = false; flush().then(() => { if (!stuck && finishing === false && $('.zns-camera').hidden === false) liveStatus('Saved'); }); },
     back: () => step('start'),
-    shoot: () => { if (!video.videoWidth || !guideCrop) return; auto.noteCaptured(readGuide(), ANALYSIS.width, ANALYSIS.height); capture(); },
+    shoot: () => { if (!video.videoWidth || !guideCrop) return; auto.noteCaptured(readGuide(), ANALYSIS.width, ANALYSIS.height, performance.now()); capture(); },
     auto: () => { autoOn = !autoOn; $('[data-zns="auto"]').setAttribute('aria-pressed', String(autoOn)); $('[data-zns="auto"]').textContent = autoOn ? 'Auto' : 'Manual'; liveStatus(autoOn ? 'Point the camera at a page…' : 'Tap the shutter to scan'); },
     'live-color': () => { liveMode = 'color'; paintLiveMode(); },
     'live-original': () => { liveMode = 'original'; paintLiveMode(); },
