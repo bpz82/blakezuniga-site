@@ -520,13 +520,26 @@ export function enhanceColorScan(image) {
 export function enhanceBWScan(image) {
   if (!image || !image.data || image.width < 1 || image.height < 1 || image.data.length < image.width * image.height * 4) return image;
   const { data, width, height } = image, count = width * height, gray = new Uint8ClampedArray(count);
-  for (let n = 0, i = 0; n < count; n++, i += 4) gray[n] = 0.22 * data[i] + 0.55 * data[i + 1] + 0.23 * data[i + 2];
+  const { mean: paperColor } = samplePaper(image); // Chroma reference only; the local background estimators stay unchanged.
+  const paperPeak = Math.max(1, ...paperColor);
+  const channels = [new Uint8ClampedArray(count), new Uint8ClampedArray(count), new Uint8ClampedArray(count)];
+  for (let n = 0, i = 0; n < count; n++, i += 4) {
+    gray[n] = 0.22 * data[i] + 0.55 * data[i + 1] + 0.23 * data[i + 2];
+    channels[0][n] = data[i]; channels[1][n] = data[i + 1]; channels[2][n] = data[i + 2];
+  }
   const small = downsampleGray(gray, width, height, 400), sw = small.width, sh = small.height;
   const scale = Math.min(sw / width, sh / height);
   const radius = Math.max(2, Math.round(width * 0.017 * scale));
+  const blurRadius = Math.max(1, Math.round(width * 0.003 * scale));
   const dilated = morphGray(small.data, sw, sh, radius, true);
   const closed = morphGray(dilated, sw, sh, radius, false);
-  const background = blurGray(closed, sw, sh, Math.max(1, Math.round(width * 0.003 * scale)));
+  const background = blurGray(closed, sw, sh, blurRadius);
+  const channelBackgrounds = channels.map((channel) => {
+    const smallChannel = downsampleGray(channel, width, height, 400);
+    const dilatedChannel = morphGray(smallChannel.data, sw, sh, radius, true);
+    const closedChannel = morphGray(dilatedChannel, sw, sh, radius, false);
+    return blurGray(closedChannel, sw, sh, blurRadius);
+  });
   const x0s = new Uint16Array(width), x1s = new Uint16Array(width), axs = new Float32Array(width);
   for (let x = 0; x < width; x++) {
     const bx = width === 1 ? 0 : x * (sw - 1) / (width - 1), x0 = Math.floor(bx);
@@ -540,7 +553,23 @@ export function enhanceBWScan(image) {
       const top = background[row0 + x0] * (1 - ax) + background[row0 + x1] * ax;
       const bottom = background[row1 + x0] * (1 - ax) + background[row1 + x1] * ax;
       const paper = top * (1 - ay) + bottom * ay;
-      const normalized = clamp(255 * gray[n] / Math.max(24, paper), 0, 255);
+      let normalized = clamp(255 * gray[n] / Math.max(24, paper), 0, 255);
+      if (data[i] !== data[i + 1] || data[i] !== data[i + 2]) {
+        const pixelPeak = Math.max(1, data[i], data[i + 1], data[i + 2]);
+        let chromaDistance = 0;
+        for (let c = 0; c < 3; c++) chromaDistance += Math.abs(data[i + c] / pixelPeak - paperColor[c] / paperPeak);
+        if (chromaDistance < 0.12) normalized = 255; // The paper's own hue, darkened only by shade.
+        else {
+          normalized = 255;
+          for (let c = 0; c < 3; c++) {
+            const channelBackground = channelBackgrounds[c];
+            const channelTop = channelBackground[row0 + x0] * (1 - ax) + channelBackground[row0 + x1] * ax;
+            const channelBottom = channelBackground[row1 + x0] * (1 - ax) + channelBackground[row1 + x1] * ax;
+            const channelPaper = channelTop * (1 - ay) + channelBottom * ay;
+            normalized = Math.min(normalized, clamp(255 * data[i + c] / Math.max(24, channelPaper), 0, 255));
+          }
+        }
+      }
       let value;
       if (normalized <= 160) value = 12 * normalized / 160;
       else if (normalized >= 218) value = 255;
