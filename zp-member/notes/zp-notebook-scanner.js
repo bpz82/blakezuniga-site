@@ -64,8 +64,8 @@ const CSS = `
 .zns-last-shot{display:block;width:52px;height:68px;margin:0;padding:0;overflow:hidden;border-radius:6px;border:2px solid rgba(255,250,240,.85);background:#2a221d;cursor:pointer;touch-action:manipulation}
 .zns-last-shot:focus-visible{outline:2px solid #7ee08f;outline-offset:3px}
 .zns-last img{display:block;width:100%;height:100%;object-fit:cover;background:#2a221d}
-.zns .zns-last .zns-pill,.zns .zns-mode .zns-pill{min-height:34px;padding:4px 10px;font-size:12px}
-.zns-mode{justify-self:end;display:grid;gap:6px}
+.zns .zns-last .zns-pill,.zns .zns-torch .zns-pill{min-height:34px;padding:4px 10px;font-size:12px}
+.zns-torch{justify-self:end}
 .zns-shutter{width:76px;height:76px;padding:0;border:5px solid rgba(21,17,14,.6);border-radius:50%;background:#fffaf0;box-shadow:0 0 0 4px #fffaf0;cursor:pointer;touch-action:manipulation}
 .zns-shutter:active{background:#d9cfbd}.zns-shutter:disabled{opacity:.35}
 .zns-crop{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
@@ -113,7 +113,7 @@ const SHELL = `
       <div class="zns-live-controls">
         <div class="zns-last"><button type="button" class="zns-last-shot" data-zns="last" aria-label="View last scan" hidden><img alt=""></button><button type="button" class="zns-pill" data-zns="undo" hidden>Undo</button></div>
         <button type="button" class="zns-shutter" data-zns="shoot" aria-label="Scan this page now"></button>
-        <div class="zns-mode" role="group" aria-label="Scan mode"><button type="button" class="zns-pill" data-zns="live-color" aria-pressed="true">Color</button><button type="button" class="zns-pill" data-zns="live-original" aria-pressed="false">Original</button></div>
+        <div class="zns-torch"><button type="button" class="zns-pill" data-zns="flash" aria-pressed="false">Flash</button></div>
       </div>
     </div>
   </div>
@@ -211,7 +211,7 @@ export function openNotebookScanner({ notebooks, notebookId, post, onView, onClo
   // live camera
   const auto = createAutoCapture();
   const analysis = makeCanvas(ANALYSIS.width, ANALYSIS.height), focus = makeCanvas(FOCUS_SAMPLE_WIDTH, Math.round(FOCUS_SAMPLE_WIDTH * ANALYSIS.height / ANALYSIS.width));
-  let autoOn = true, liveMode = 'color', cropMode = 'frame', liveQuad = null, loopTimer = 0, guideCrop = null, shots = [], processing = Promise.resolve(), finishing = false;
+  let autoOn = true, torchOn = false, cropMode = 'frame', liveQuad = null, loopTimer = 0, guideCrop = null, shots = [], processing = Promise.resolve(), finishing = false;
   let viewer = null;
 
   const style = document.createElement('style');
@@ -367,9 +367,39 @@ export function openNotebookScanner({ notebooks, notebookId, post, onView, onClo
       complain(error && error.name === 'NotAllowedError' ? 'The camera is blocked for this site. Allow it in your browser, or use the phone camera app below.' : 'The live camera is not available here. Use the phone camera app or choose photos.');
     }
   }
+  function paintTorch() {
+    $('[data-zns="flash"]').setAttribute('aria-pressed', String(torchOn));
+  }
+  async function applyTorch(track, on) {
+    try { await track.applyConstraints({ advanced: [{ torch: on }] }); }
+    catch { await track.applyConstraints({ torch: on }); }
+  }
+  function torchUnsupported() {
+    torchOn = false;
+    paintTorch();
+    liveStatus('Flash not supported in this browser');
+  }
+  async function toggleTorch() {
+    const track = stream && stream.getVideoTracks()[0];
+    if (!track || track.readyState !== 'live' || !track.getCapabilities?.().torch) {
+      torchUnsupported();
+      return;
+    }
+    const next = !torchOn;
+    try {
+      await applyTorch(track, next);
+      torchOn = next;
+      paintTorch();
+      liveStatus(next ? 'Flash on' : 'Flash off');
+    } catch { torchUnsupported(); }
+  }
   function stopCamera() {
     stopLoop();
     clearLiveQuad();
+    const track = stream && stream.getVideoTracks()[0];
+    if (track) applyTorch(track, false).catch(() => {});
+    torchOn = false;
+    paintTorch();
     if (stream) for (const track of stream.getTracks()) track.stop();
     stream = null;
     video.srcObject = null;
@@ -460,7 +490,7 @@ export function openNotebookScanner({ notebooks, notebookId, post, onView, onClo
     const frame = copyOf(video, video.videoWidth, video.videoHeight, LIVE_SOURCE_MAX_EDGE);
     const k = frame.width / video.videoWidth;
     const crop = { left: guideCrop.left * k, top: guideCrop.top * k, width: guideCrop.width * k, height: guideCrop.height * k };
-    const shotMode = liveMode, shotCropMode = cropMode;
+    const shotCropMode = cropMode;
     const lockedQuad = shotCropMode === 'auto' && liveQuad ? liveQuad.map((p) => ({ x: p.x * k, y: p.y * k })) : null;
     const flash = $('.zns-flash');
     flash.removeAttribute('data-on'); void flash.offsetWidth; flash.setAttribute('data-on', '');
@@ -473,7 +503,7 @@ export function openNotebookScanner({ notebooks, notebookId, post, onView, onClo
     liveStatus('Flip page');
     guide.dataset.phase = 'captured';
     paintStatus();
-    shot.processed = processing.then(() => processShot(shot, frame, crop, shotMode, lockedQuad, shotCropMode)).catch((error) => {
+    shot.processed = processing.then(() => processShot(shot, frame, crop, 'color', lockedQuad, shotCropMode)).catch((error) => {
       console.warn('[zp-notebook-scanner] scan failed', error);
       release(frame);
       revokePreview(shot);
@@ -696,8 +726,7 @@ export function openNotebookScanner({ notebooks, notebookId, post, onView, onClo
       paintCropMode();
       liveStatus(cropMode === 'auto' ? 'Green box shows the crop' : 'White frame is the crop');
     },
-    'live-color': () => { liveMode = 'color'; paintLiveMode(); },
-    'live-original': () => { liveMode = 'original'; paintLiveMode(); },
+    flash: toggleTorch,
     camera: () => { if (chooseTarget()) openCamera(); },
     phone: () => { if (chooseTarget()) $('[data-zns-file="phone"]').click(); },
     photos: () => { if (chooseTarget()) $('[data-zns-file="photos"]').click(); },
@@ -712,10 +741,6 @@ export function openNotebookScanner({ notebooks, notebookId, post, onView, onClo
     const control = $('[data-zns="crop-mode"]');
     control.setAttribute('aria-pressed', String(cropMode === 'auto'));
     control.textContent = cropMode === 'auto' ? 'Auto Crop' : 'Frame Crop';
-  }
-  function paintLiveMode() {
-    $('[data-zns="live-color"]').setAttribute('aria-pressed', String(liveMode === 'color'));
-    $('[data-zns="live-original"]').setAttribute('aria-pressed', String(liveMode === 'original'));
   }
   dialog.addEventListener('click', (event) => {
     const control = event.target.closest('[data-zns]');

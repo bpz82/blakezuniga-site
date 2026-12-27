@@ -48,7 +48,7 @@ export function trimDarkBorders(image) {
   const [pr, pg, pb] = channels.map(median), paperLum = lum(pr, pg, pb);
   if (paperLum < 70) return whole; // a dark centre is not a reliable paper sample
 
-  const darkCut = paperLum * 0.74, colorCut = Math.max(48, paperLum * 0.32);
+  const darkCut = paperLum * 0.52, colorCut = Math.max(48, paperLum * 0.32);
   const isPaper = (x, y) => {
     const i = (y * width + x) * 4, r = data[i], g = data[i + 1], b = data[i + 2], brightness = lum(r, g, b);
     if (brightness < darkCut) return false;
@@ -58,7 +58,7 @@ export function trimDarkBorders(image) {
   const spanIsPaper = (vertical, fixed, from, to) => {
     let paper = 0;
     for (let at = from; at < to; at++) if (vertical ? isPaper(fixed, at) : isPaper(at, fixed)) paper++;
-    return paper >= (to - from) * 0.82;
+    return paper >= (to - from) * 0.55;
   };
   const scan = (vertical, start, step, cap, [from, to]) => {
     let trimmed = 0;
@@ -83,7 +83,7 @@ export function trimDarkBorders(image) {
   const rightBottom = Math.max(right, scan(true, width - 1, -1, sideCap, lowerY));
   if (!top && !bottom && !leftTop && !leftBottom && !rightTop && !rightBottom) return whole;
 
-  const insetX = width * 0.005, insetY = height * 0.005;
+  const insetX = 0, insetY = 0;
   const quad = [
     { x: leftTop ? leftTop + insetX : 0, y: top ? top + insetY : 0 },
     { x: rightTop ? width - rightTop - insetX : width, y: top ? top + insetY : 0 },
