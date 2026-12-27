@@ -35,7 +35,7 @@ dialog.${DIALOG_CLASS}{position:fixed;inset:0;box-sizing:border-box;width:min(36
 dialog.${DIALOG_CLASS}::backdrop{background:var(--zp-backdrop);-webkit-backdrop-filter:var(--zp-backdrop-blur);backdrop-filter:var(--zp-backdrop-blur);}
 .${DIALOG_CLASS}-sheet{box-sizing:border-box;padding:24px;}
 .${DIALOG_CLASS} h2{margin:0 0 20px;text-align:center;font:400 22px/1.25 var(--zp-font-title);color:var(--zp-ink-strong);}
-.${DIALOG_CLASS}-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;}
+.${DIALOG_CLASS}-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;}
 .${DIALOG_CLASS}-actions button{min-height:44px;padding:10px 16px;border-radius:999px;font:16px/1.2 var(--zp-font-body);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;}
 .${DIALOG_CLASS}-no{border:1px solid var(--zp-rule);background:transparent;color:var(--zp-ink);}
 .${DIALOG_CLASS}-yes{border:1px solid var(--zp-submit-border);background:var(--zp-submit-bg);color:var(--zp-on-button);}

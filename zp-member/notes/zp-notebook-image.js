@@ -109,6 +109,254 @@ function matchingSides(a, b) {
   return ratio >= 0.84 && ratio <= 1.19;
 }
 
+const DOCUMENT_MAX_EDGE = 280;
+const DOCUMENT_ANGLE_LIMIT = 22;
+
+function downsampleGray(gray, width, height, maxEdge) {
+  const scale = Math.min(1, maxEdge / Math.max(width, height));
+  const w = Math.max(1, Math.round(width * scale)), h = Math.max(1, Math.round(height * scale));
+  const small = new Uint8ClampedArray(w * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const sx = Math.min(width - 1, Math.floor((x + 0.5) * width / w));
+    const sy = Math.min(height - 1, Math.floor((y + 0.5) * height / h));
+    small[y * w + x] = gray[sy * width + sx];
+  }
+  return { data: small, width: w, height: h };
+}
+
+function documentGray({ data, width, height }) {
+  const scale = Math.min(1, DOCUMENT_MAX_EDGE / Math.max(width, height));
+  const w = Math.max(1, Math.round(width * scale)), h = Math.max(1, Math.round(height * scale));
+  const gray = new Uint8ClampedArray(w * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const sx = Math.min(width - 1, Math.floor((x + 0.5) * width / w));
+    const sy = Math.min(height - 1, Math.floor((y + 0.5) * height / h));
+    const i = (sy * width + sx) * 4;
+    gray[y * w + x] = lum(data[i], data[i + 1], data[i + 2]);
+  }
+  return { data: gray, width: w, height: h };
+}
+
+/** Separable grayscale dilation / erosion. Closing first lifts dark ink and rules out of the paper. */
+function morphGray(source, width, height, radius, dilate) {
+  const temp = new Uint8ClampedArray(source.length), out = new Uint8ClampedArray(source.length);
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    let value = dilate ? 0 : 255;
+    for (let xx = Math.max(0, x - radius), end = Math.min(width - 1, x + radius); xx <= end; xx++) {
+      const at = source[y * width + xx];
+      value = dilate ? Math.max(value, at) : Math.min(value, at);
+    }
+    temp[y * width + x] = value;
+  }
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    let value = dilate ? 0 : 255;
+    for (let yy = Math.max(0, y - radius), end = Math.min(height - 1, y + radius); yy <= end; yy++) {
+      const at = temp[yy * width + x];
+      value = dilate ? Math.max(value, at) : Math.min(value, at);
+    }
+    out[y * width + x] = value;
+  }
+  return out;
+}
+
+/** One wide, separable box blur; the running sums avoid a per-pixel kernel walk. */
+function blurGray(source, width, height, radius) {
+  const temp = new Uint8ClampedArray(source.length), out = new Uint8ClampedArray(source.length);
+  for (let y = 0; y < height; y++) {
+    let sum = 0;
+    for (let x = 0; x <= Math.min(width - 1, radius); x++) sum += source[y * width + x];
+    for (let x = 0; x < width; x++) {
+      if (x) {
+        const add = x + radius, remove = x - radius - 1;
+        if (add < width) sum += source[y * width + add];
+        if (remove >= 0) sum -= source[y * width + remove];
+      }
+      const count = Math.min(width - 1, x + radius) - Math.max(0, x - radius) + 1;
+      temp[y * width + x] = sum / count;
+    }
+  }
+  for (let x = 0; x < width; x++) {
+    let sum = 0;
+    for (let y = 0; y <= Math.min(height - 1, radius); y++) sum += temp[y * width + x];
+    for (let y = 0; y < height; y++) {
+      if (y) {
+        const add = y + radius, remove = y - radius - 1;
+        if (add < height) sum += temp[add * width + x];
+        if (remove >= 0) sum -= temp[remove * width + x];
+      }
+      const count = Math.min(height - 1, y + radius) - Math.max(0, y - radius) + 1;
+      out[y * width + x] = sum / count;
+    }
+  }
+  return out;
+}
+
+/** Orientation-limited Hough transform, followed by greedy non-maximum suppression in rho / theta. */
+function documentHough(gx, gy, magnitude, width, height, cutoff, horizontal) {
+  const firstAngle = horizontal ? 90 - DOCUMENT_ANGLE_LIMIT : -DOCUMENT_ANGLE_LIMIT;
+  const bins = DOCUMENT_ANGLE_LIMIT * 2 + 1, diagonal = Math.ceil(Math.hypot(width, height));
+  const rhos = diagonal * 2 + 1, votes = new Float32Array(bins * rhos);
+  const cosines = new Float32Array(bins), sines = new Float32Array(bins);
+  for (let b = 0; b < bins; b++) {
+    const theta = (firstAngle + b) * Math.PI / 180;
+    cosines[b] = Math.cos(theta); sines[b] = Math.sin(theta);
+  }
+  for (let y = 1; y < height - 1; y++) for (let x = 1; x < width - 1; x++) {
+    const n = y * width + x;
+    if (magnitude[n] < cutoff) continue;
+    let theta = Math.atan2(gy[n], gx[n]) * 180 / Math.PI;
+    if (theta < 0) theta += 180;
+    if (!horizontal && theta > 90) theta -= 180;
+    if (Math.abs(theta - (horizontal ? 90 : 0)) > DOCUMENT_ANGLE_LIMIT) continue;
+    const b = Math.round(theta - firstAngle);
+    if (b < 0 || b >= bins) continue;
+    for (let bb = Math.max(0, b - 1); bb <= Math.min(bins - 1, b + 1); bb++) {
+      const rho = Math.round(x * cosines[bb] + y * sines[bb]) + diagonal;
+      votes[bb * rhos + rho] += bb === b ? 1 : 0.5;
+    }
+  }
+  let peak = 0;
+  for (const value of votes) peak = Math.max(peak, value);
+  if (peak < 12) return [];
+  const peaks = [], floor = Math.max(12, peak * 0.14);
+  for (let b = 0; b < bins; b++) for (let r = 0; r < rhos; r++) {
+    const value = votes[b * rhos + r];
+    if (value >= floor) peaks.push({ b, r, value });
+  }
+  peaks.sort((a, b) => b.value - a.value);
+  const lines = [];
+  for (const p of peaks) {
+    if (lines.some((line) => Math.abs(line.bin - p.b) <= 3 && Math.abs(line.r - p.r) <= 5)) continue;
+    const theta = (firstAngle + p.b) * Math.PI / 180;
+    lines.push({ bin: p.b, r: p.r, votes: p.value, a: Math.cos(theta), b: Math.sin(theta), c: diagonal - p.r });
+    if (lines.length === 12) break;
+  }
+  return lines;
+}
+
+function grayAt(gray, width, height, x, y) {
+  return gray[clamp(Math.round(y), 0, height - 1) * width + clamp(Math.round(x), 0, width - 1)];
+}
+
+function sideParallelism(a, b, c, d) {
+  const ax = b.x - a.x, ay = b.y - a.y, bx = d.x - c.x, by = d.y - c.y;
+  const cosine = Math.abs(ax * bx + ay * by) / Math.max(1e-6, Math.hypot(ax, ay) * Math.hypot(bx, by));
+  return Math.acos(clamp(cosine, -1, 1)) * 180 / Math.PI;
+}
+
+/** Reject tempting desk / text lines, then measure actual paper contrast on the four proposed sides. */
+function scoreDocumentQuad(raw, lines, gray, width, height) {
+  const margin = Math.max(width, height) * 0.04;
+  if (raw.some((p) => !p || !Number.isFinite(p.x) || !Number.isFinite(p.y) || p.x < -margin || p.x > width + margin || p.y < -margin || p.y > height + margin)) return null;
+  const quad = raw.map((p) => ({ x: clamp(p.x, 0, width), y: clamp(p.y, 0, height) }));
+  if (!isConvexQuad(quad)) return null;
+  const area = quadArea(quad) / (width * height);
+  if (area < 0.38) return null;
+  let worstAngle = 0;
+  for (let i = 0; i < 4; i++) {
+    const angle = cornerAngle(quad, i);
+    if (angle < 74 || angle > 106) return null;
+    worstAngle = Math.max(worstAngle, Math.abs(90 - angle));
+  }
+  const topLength = dist(quad[0], quad[1]), rightLength = dist(quad[1], quad[2]);
+  const bottomLength = dist(quad[3], quad[2]), leftLength = dist(quad[0], quad[3]);
+  const horizontalRatio = Math.max(topLength, bottomLength) / Math.max(1e-6, Math.min(topLength, bottomLength));
+  const verticalRatio = Math.max(leftLength, rightLength) / Math.max(1e-6, Math.min(leftLength, rightLength));
+  if (horizontalRatio > 1.45 || verticalRatio > 1.45) return null;
+  const horizontalTilt = sideParallelism(quad[0], quad[1], quad[3], quad[2]);
+  const verticalTilt = sideParallelism(quad[0], quad[3], quad[1], quad[2]);
+  if (horizontalTilt > 20 || verticalTilt > 20) return null;
+  const averageWidth = (topLength + bottomLength) / 2, averageHeight = (leftLength + rightLength) / 2;
+  const aspect = averageHeight / Math.max(1e-6, averageWidth);
+  if (aspect < 0.45 || aspect > 2.25) return null;
+
+  const center = quad.reduce((at, p) => ({ x: at.x + p.x / 4, y: at.y + p.y / 4 }), { x: 0, y: 0 });
+  const sideOrder = [0, 1, 2, 3], contrastScores = [], supports = [];
+  let outsideMean = 0;
+  for (let side = 0; side < 4; side++) {
+    const p = quad[side], q = quad[(side + 1) % 4], length = dist(p, q);
+    let nx = -(q.y - p.y) / Math.max(1e-6, length), ny = (q.x - p.x) / Math.max(1e-6, length);
+    const middle = { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 };
+    if ((center.x - middle.x) * nx + (center.y - middle.y) * ny < 0) { nx = -nx; ny = -ny; }
+    let contrast = 0, outside = 0;
+    const samples = 12;
+    for (let i = 0; i < samples; i++) {
+      const t = 0.1 + 0.8 * i / (samples - 1), x = p.x + (q.x - p.x) * t, y = p.y + (q.y - p.y) * t;
+      const inside = grayAt(gray, width, height, x + nx * 4, y + ny * 4);
+      const beyond = grayAt(gray, width, height, x - nx * 4, y - ny * 4);
+      contrast += inside - beyond; outside += beyond;
+    }
+    contrast /= samples; outsideMean += outside / samples / 4;
+    if (contrast < 5) return null;
+    contrastScores.push(clamp(contrast / 96, 0, 1));
+    const houghLine = lines[sideOrder[side]];
+    supports.push(clamp(houghLine.votes / Math.max(12, length * 0.28), 0, 1));
+  }
+  let insideMean = 0, interiorSamples = 0;
+  for (let iy = 0; iy < 8; iy++) for (let ix = 0; ix < 8; ix++) {
+    const u = 0.2 + 0.6 * ix / 7, v = 0.2 + 0.6 * iy / 7;
+    const tx = quad[0].x + (quad[1].x - quad[0].x) * u, ty = quad[0].y + (quad[1].y - quad[0].y) * u;
+    const bx = quad[3].x + (quad[2].x - quad[3].x) * u, by = quad[3].y + (quad[2].y - quad[3].y) * u;
+    insideMean += grayAt(gray, width, height, tx + (bx - tx) * v, ty + (by - ty) * v); interiorSamples++;
+  }
+  insideMean /= interiorSamples;
+  if (insideMean < 70 || insideMean - outsideMean < 12) return null;
+  const mean = (values) => values.reduce((sum, value) => sum + value, 0) / values.length;
+  const contrastScore = mean(contrastScores), supportScore = mean(supports);
+  if (contrastScore < 0.2 || supportScore < 0.18) return null;
+  const angleScore = clamp(1 - worstAngle / 16, 0, 1);
+  const parallelScore = clamp(1 - Math.max(horizontalTilt, verticalTilt) / 20, 0, 1);
+  const coverageScore = clamp((area - 0.38) / 0.3, 0, 1);
+  const brightnessScore = clamp((insideMean - 70) / 110, 0, 1);
+  const confidence = contrastScore * 0.28 + supportScore * 0.18 + angleScore * 0.16 + parallelScore * 0.1 + coverageScore * 0.1 + brightnessScore * 0.18;
+  return confidence >= 0.58 ? { quad, confidence } : null;
+}
+
+/**
+ * Bank-check-style four-edge detection: closed / blurred paper, oriented Sobel edges, two Hough spaces, then geometric and contrast gates.
+ * Returns source-image TL, TR, BR, BL coordinates only for a confident bright page; ambiguous scenes return null for the caller's safe fallback.
+ */
+export function detectDocumentQuad(image) {
+  if (!image || !image.data || image.width < 16 || image.height < 16 || image.data.length < image.width * image.height * 4) return null;
+  const small = documentGray(image), width = small.width, height = small.height;
+  const closed = morphGray(morphGray(small.data, width, height, 2, true), width, height, 2, false);
+  const gray = blurGray(closed, width, height, 2), count = width * height;
+  const gx = new Int16Array(count), gy = new Int16Array(count), magnitude = new Float32Array(count), hist = new Uint32Array(256);
+  let gradients = 0;
+  for (let y = 1; y < height - 1; y++) for (let x = 1; x < width - 1; x++) {
+    const n = y * width + x, tl = n - width - 1, tr = n - width + 1, bl = n + width - 1, br = n + width + 1;
+    const dx = -gray[tl] + gray[tr] - 2 * gray[n - 1] + 2 * gray[n + 1] - gray[bl] + gray[br];
+    const dy = -gray[tl] - 2 * gray[n - width] - gray[tr] + gray[bl] + 2 * gray[n + width] + gray[br];
+    const value = Math.sqrt(dx * dx + dy * dy) / 4;
+    gx[n] = dx; gy[n] = dy; magnitude[n] = value;
+    if (value >= 1) { hist[Math.min(255, value | 0)]++; gradients++; }
+  }
+  if (!gradients) return null;
+  let seen = 0, percentile = 12;
+  const wanted = gradients * 0.7;
+  for (; percentile < 255; percentile++) { seen += hist[percentile]; if (seen >= wanted) break; }
+  const cutoff = Math.max(12, percentile);
+  const horizontal = documentHough(gx, gy, magnitude, width, height, cutoff, true);
+  const vertical = documentHough(gx, gy, magnitude, width, height, cutoff, false);
+  if (!horizontal.length || !vertical.length) return null;
+  const cx = width / 2, cy = height / 2;
+  const yAt = (line) => (-line.c - line.a * cx) / line.b;
+  const xAt = (line) => (-line.c - line.b * cy) / line.a;
+  let best = null;
+  for (const top of horizontal) for (const bottom of horizontal) {
+    if (top === bottom || yAt(top) >= cy || yAt(bottom) <= cy || yAt(top) >= yAt(bottom)) continue;
+    for (const left of vertical) for (const right of vertical) {
+      if (left === right || xAt(left) >= cx || xAt(right) <= cx || xAt(left) >= xAt(right)) continue;
+      const raw = [intersectLines(top, left), intersectLines(top, right), intersectLines(bottom, right), intersectLines(bottom, left)];
+      const scored = scoreDocumentQuad(raw, [top, right, bottom, left], gray, width, height);
+      if (scored && (!best || scored.confidence > best.confidence)) best = scored;
+    }
+  }
+  if (!best) return null;
+  const kx = image.width / width, ky = image.height / height;
+  return { quad: best.quad.map((p) => ({ x: p.x * kx, y: p.y * ky })), confidence: best.confidence };
+}
+
 /** Conservative geometry gate: a near-rectangular page filling enough of the guide and most of its own bright blob. */
 export function isSafePageQuad(quad, blobArea, guideArea) {
   if (!isConvexQuad(quad) || !(blobArea > 0) || !(guideArea > 0)) return false;
@@ -205,6 +453,45 @@ export function enhanceColorScan(image) {
   const [rLut, gLut, bLut] = colorLuts(paper, mean);
   for (let i = 0; i < data.length; i += 4) {
     data[i] = rLut[data[i]]; data[i + 1] = gLut[data[i + 1]]; data[i + 2] = bLut[data[i + 2]];
+  }
+  return image;
+}
+
+/**
+ * Shadow-free monochrome scan in place. A small, widely dilated and blurred paper map divides away lamp falloff and yellow cast;
+ * the final smoothstep-like shoulder keeps antialiased ink instead of turning the page into a hard one-bit bitmap.
+ */
+export function enhanceBWScan(image) {
+  if (!image || !image.data || image.width < 1 || image.height < 1 || image.data.length < image.width * image.height * 4) return image;
+  const { data, width, height } = image, count = width * height, gray = new Uint8ClampedArray(count);
+  for (let n = 0, i = 0; n < count; n++, i += 4) gray[n] = 0.22 * data[i] + 0.55 * data[i + 1] + 0.23 * data[i + 2];
+  const small = downsampleGray(gray, width, height, 180), sw = small.width, sh = small.height;
+  const radius = Math.max(3, Math.round(Math.max(sw, sh) * 0.045));
+  const dilated = morphGray(small.data, sw, sh, radius, true);
+  const background = blurGray(dilated, sw, sh, Math.max(2, Math.round(Math.max(sw, sh) * 0.02)));
+  const x0s = new Uint16Array(width), x1s = new Uint16Array(width), axs = new Float32Array(width);
+  for (let x = 0; x < width; x++) {
+    const bx = width === 1 ? 0 : x * (sw - 1) / (width - 1), x0 = Math.floor(bx);
+    x0s[x] = x0; x1s[x] = Math.min(sw - 1, x0 + 1); axs[x] = bx - x0;
+  }
+  for (let y = 0, n = 0, i = 0; y < height; y++) {
+    const by = height === 1 ? 0 : y * (sh - 1) / (height - 1), y0 = Math.floor(by), y1 = Math.min(sh - 1, y0 + 1), ay = by - y0;
+    const row0 = y0 * sw, row1 = y1 * sw;
+    for (let x = 0; x < width; x++, n++, i += 4) {
+      const x0 = x0s[x], x1 = x1s[x], ax = axs[x];
+      const top = background[row0 + x0] * (1 - ax) + background[row0 + x1] * ax;
+      const bottom = background[row1 + x0] * (1 - ax) + background[row1 + x1] * ax;
+      const paper = top * (1 - ay) + bottom * ay;
+      const normalized = clamp(255 * gray[n] / Math.max(24, paper), 0, 255);
+      let value;
+      if (normalized <= 160) value = 12 * normalized / 160;
+      else if (normalized >= 218) value = 255;
+      else {
+        const t = (normalized - 160) / 58;
+        value = 12 + 243 * t * t * (3 - 2 * t);
+      }
+      data[i] = data[i + 1] = data[i + 2] = value; data[i + 3] = 255;
+    }
   }
   return image;
 }

@@ -6,12 +6,13 @@
 // Live captures are flattened, colour-scanned and uploaded in order by a background queue, so the camera never waits.
 // A failed save is kept and offered again; closing warns before losing it.
 import { NOTEBOOK_LIMITS, newNotebookId, pageCountLabel } from '../../shared/zp-notebooks.js';
-import { detectLivePageQuad, enhanceColorScan, findPageQuad, fullQuad, isConvexQuad, SCAN_MAX_EDGE, scanSize, trimDarkBorders, warpPage } from './zp-notebook-image.js';
+import { detectDocumentQuad, detectLivePageQuad, enhanceBWScan, findPageQuad, fullQuad, isConvexQuad, SCAN_MAX_EDGE, scanSize, trimDarkBorders, warpPage } from './zp-notebook-image.js';
 import { ANALYSIS, createAutoCapture, laplacianVariance, portraitGuide, quadFromCrop, rectQuad, toGray, viewRectToVideo } from './zp-notebook-scan-engine.js';
 import { openLightbox } from './zp-notebook-lightbox.js';
 
 const JPEG_QUALITY = 0.84;
 const FOCUS_SAMPLE_WIDTH = 320, PREVIEW_WAIT_MS = 1600;
+const QUAD_SAMPLE_MAX_EDGE = 280;
 const SOURCE_MAX_EDGE = 2400; // keeps a 12 MP photo inside iPhone canvas memory, still well above the 1500 px scan
 const LIVE_SOURCE_MAX_EDGE = 1800;
 const CSS = `
@@ -195,7 +196,7 @@ function makeScan(source, quad, mode, maxEdge) {
   if (straight) g.drawImage(source, straight.left, straight.top, straight.width, straight.height, 0, 0, size.width, size.height);
   if (straight && mode === 'original') return canvas;
   const page = straight ? g.getImageData(0, 0, size.width, size.height) : warpPage(pen(source).getImageData(0, 0, source.width, source.height), quad, g.createImageData(size.width, size.height));
-  if (mode === 'color') enhanceColorScan(page);
+  if (mode === 'color') enhanceBWScan(page);
   g.putImageData(page, 0, 0);
   return canvas;
 }
@@ -211,7 +212,9 @@ export function openNotebookScanner({ notebooks, notebookId, post, onView, onClo
   // live camera
   const auto = createAutoCapture();
   const analysis = makeCanvas(ANALYSIS.width, ANALYSIS.height), focus = makeCanvas(FOCUS_SAMPLE_WIDTH, Math.round(FOCUS_SAMPLE_WIDTH * ANALYSIS.height / ANALYSIS.width));
+  const quadAnalysis = makeCanvas(1, 1);
   let autoOn = true, torchOn = false, cropMode = 'frame', liveQuad = null, loopTimer = 0, guideCrop = null, shots = [], processing = Promise.resolve(), finishing = false;
+  let liveAnalysisTick = 0;
   let viewer = null;
 
   const style = document.createElement('style');
@@ -420,7 +423,7 @@ export function openNotebookScanner({ notebooks, notebookId, post, onView, onClo
   }
   function paintLiveQuad() {
     const polygon = $('.zns-live-overlay polygon'), box = $('.zns-camera').getBoundingClientRect();
-    if (cropMode !== 'auto' || !liveQuad || !box.width || !box.height || !video.videoWidth) {
+    if (!liveQuad || !box.width || !box.height || !video.videoWidth) {
       polygon.setAttribute('hidden', '');
       return;
     }
@@ -433,10 +436,17 @@ export function openNotebookScanner({ notebooks, notebookId, post, onView, onClo
     polygon.setAttribute('points', points.map((p) => p.x + ',' + p.y).join(' '));
     polygon.removeAttribute('hidden');
   }
-  function updateLiveQuad(pixels) {
-    const found = detectLivePageQuad(pixels);
-    if (!found || !guideCrop) { clearLiveQuad(); return; }
-    const detected = quadFromCrop(found, guideCrop, { width: ANALYSIS.width, height: ANALYSIS.height });
+  function updateLiveQuad() {
+    if (!guideCrop) { clearLiveQuad(); return; }
+    const scale = Math.min(1, QUAD_SAMPLE_MAX_EDGE / Math.max(guideCrop.width, guideCrop.height));
+    const width = Math.max(1, Math.round(guideCrop.width * scale)), height = Math.max(1, Math.round(guideCrop.height * scale));
+    if (quadAnalysis.width !== width) quadAnalysis.width = width;
+    if (quadAnalysis.height !== height) quadAnalysis.height = height;
+    const g = pen(quadAnalysis);
+    g.drawImage(video, guideCrop.left, guideCrop.top, guideCrop.width, guideCrop.height, 0, 0, width, height);
+    const found = detectDocumentQuad(g.getImageData(0, 0, width, height));
+    if (!found) { clearLiveQuad(); return; }
+    const detected = quadFromCrop(found.quad, guideCrop, quadAnalysis);
     const jump = liveQuad && detected.some((p, i) => Math.hypot(p.x - liveQuad[i].x, p.y - liveQuad[i].y) > Math.min(video.videoWidth, video.videoHeight) * 0.12);
     liveQuad = !liveQuad || jump ? detected : detected.map((p, i) => ({
       x: liveQuad[i].x * 0.65 + p.x * 0.35,
@@ -447,11 +457,12 @@ export function openNotebookScanner({ notebooks, notebookId, post, onView, onClo
   function startLoop() {
     stopLoop();
     clearLiveQuad();
+    liveAnalysisTick = 0;
     const tick = () => {
       loopTimer = 0;
       if (closed || $('.zns-camera').hidden || !video.videoWidth) return;
       if (!guideCrop) placeGuide();
-      if (guideCrop && (autoOn || cropMode === 'auto') && !finishing) analyse();
+      if (guideCrop && !finishing) analyse();
       loopTimer = setTimeout(tick, ANALYSIS.everyMs);
     };
     loopTimer = setTimeout(tick, ANALYSIS.everyMs);
@@ -474,7 +485,7 @@ export function openNotebookScanner({ notebooks, notebookId, post, onView, onClo
   }
   function analyse() {
     const pixels = readAnalysis();
-    if (cropMode === 'auto') updateLiveQuad(pixels);
+    if (liveAnalysisTick++ % 2 === 0) updateLiveQuad();
     if (!autoOn) return;
     const sharpness = laplacianVariance(readFocus());
     const answer = auto.tick(toGray(pixels), ANALYSIS.width, ANALYSIS.height, performance.now(), sharpness);
@@ -491,7 +502,7 @@ export function openNotebookScanner({ notebooks, notebookId, post, onView, onClo
     const k = frame.width / video.videoWidth;
     const crop = { left: guideCrop.left * k, top: guideCrop.top * k, width: guideCrop.width * k, height: guideCrop.height * k };
     const shotCropMode = cropMode;
-    const lockedQuad = shotCropMode === 'auto' && liveQuad ? liveQuad.map((p) => ({ x: p.x * k, y: p.y * k })) : null;
+    const lockedQuad = liveQuad ? liveQuad.map((p) => ({ x: p.x * k, y: p.y * k })) : null;
     const flash = $('.zns-flash');
     flash.removeAttribute('data-on'); void flash.offsetWidth; flash.setAttribute('data-on', '');
     navigator.vibrate?.(20);
@@ -514,16 +525,21 @@ export function openNotebookScanner({ notebooks, notebookId, post, onView, onClo
   async function processShot(shot, frame, crop, shotMode, lockedQuad, shotCropMode) {
     await pause(0);
     if (shot.cancelled) { release(frame); return null; }
-    let pageQuad = shotCropMode === 'frame' ? rectQuad(crop) : lockedQuad;
-    if (shotCropMode === 'frame') {
-      const scale = Math.min(1, 320 / Math.max(crop.width, crop.height));
+    let pageQuad = lockedQuad || (shotCropMode === 'frame' ? rectQuad(crop) : null);
+    if (!lockedQuad) {
+      const scale = Math.min(1, QUAD_SAMPLE_MAX_EDGE / Math.max(crop.width, crop.height));
       const small = makeCanvas(Math.max(1, Math.round(crop.width * scale)), Math.max(1, Math.round(crop.height * scale)));
       const g = pen(small);
       g.drawImage(frame, crop.left, crop.top, crop.width, crop.height, 0, 0, small.width, small.height);
-      const trimmed = trimDarkBorders(g.getImageData(0, 0, small.width, small.height));
-      const full = fullQuad(small.width, small.height);
-      const unchanged = trimmed.every((p, i) => p.x === full[i].x && p.y === full[i].y);
-      if (!unchanged) pageQuad = quadFromCrop(trimmed, crop, small);
+      const pixels = g.getImageData(0, 0, small.width, small.height);
+      const detected = detectDocumentQuad(pixels);
+      if (detected) pageQuad = quadFromCrop(detected.quad, crop, small);
+      if (!detected && shotCropMode === 'frame') {
+        const trimmed = trimDarkBorders(pixels);
+        const full = fullQuad(small.width, small.height);
+        const unchanged = trimmed.every((p, i) => p.x === full[i].x && p.y === full[i].y);
+        if (!unchanged) pageQuad = quadFromCrop(trimmed, crop, small);
+      }
       release(small);
     }
     if (!pageQuad) {
@@ -697,6 +713,7 @@ export function openNotebookScanner({ notebooks, notebookId, post, onView, onClo
     release(result);
     release(analysis);
     release(focus);
+    release(quadAnalysis);
     sizes.disconnect();
     window.removeEventListener('beforeunload', guardUnload);
     if (dialog.open) dialog.close();
