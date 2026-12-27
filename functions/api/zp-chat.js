@@ -29,6 +29,8 @@ import { CHAT_API, HTTP_STATUS, shapeResponse } from '../../shared/zp-chat-contr
 import { PERSONA, NOT_IN_NOTES, buildSelectionMessages, contactLine, groupByBook } from '../../shared/zp-chat-persona.js';
 import { hybridSearch, semanticFloor, anchorsBound, topicStems, HYBRID } from '../../shared/zp-chat-retrieval.js';
 import { publishedRetrieval } from '../../shared/zp-library-overlay.js';
+import { masterAccess } from '../../shared/zp-master.js';
+import { masterRetrieval } from '../../shared/zp-library-private.js';
 import { guardReason } from '../../shared/zp-chat-guard.js';
 import { EMBED, embedQuery, unpackVectors, bytesFromBase64 } from '../../shared/zp-chat-embed.js';
 import { clipMarkdown } from '../../shared/zp-chat-md.js';
@@ -138,9 +140,13 @@ export function createHandler({
         return respond('invalid', shapeResponse({ ok: false, kind: 'invalid', reply: PERSONA.copy.invalid }));
       }
 
+      // A chat-gate allowance is not an identity: only this independent session check may unlock private retrieval.
+      // It also selects question-log redaction so private wording pasted into a master question is not persisted.
+      const master = await masterAccess(request, env);
+
       // t779u: one call per validated question (never for denied / rate / invalid). Fire and forget; never throws; the module scrubs and shapes the record.
       const record = (kind, path = null, picksBefore = 0, picksAfter = 0) => {
-        const p = appendQuestion(env, { question: v.message, kind, path, picksBefore, picksAfter });
+        const p = appendQuestion(env, { question: master ? '[master question redacted]' : v.message, kind, path, picksBefore, picksAfter });
         if (typeof waitUntil === 'function') { try { waitUntil(p); } catch (_) { /* the log never breaks a reply */ } }
       };
       const debugOn = env && env.ZP_CHAT_DEBUG === '1';
@@ -177,7 +183,7 @@ export function createHandler({
         try { vecs = typeof vectors === 'function' ? vectors() : vectors; } catch (_) { vecs = null; }
       }
       try {
-        const active = await publishedRetrieval(index, vecs, env);
+        const active = master ? await masterRetrieval(index, vecs, env) : await publishedRetrieval(index, vecs, env);
         activeIndex = active.index;
         vecs = active.vectors;
       } catch (_) { activeIndex = index; }

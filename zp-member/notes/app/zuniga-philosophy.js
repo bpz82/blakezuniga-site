@@ -32,7 +32,7 @@
  */
 
 import { safeAmazon, safeCover } from '../../../shared/zp-book-links.js';
-import { sessionLabel, sessionLineId, sessionLineText } from '../../../shared/zp-session-lines.js';
+import { isSessionContinuation, sessionLabel, sessionLineId, sessionLineText } from '../../../shared/zp-session-lines.js';
 export { safeAmazon, safeCover, sessionLabel };
 
 export const BODY_FONT = "'Times New Roman', Times, serif";
@@ -65,6 +65,7 @@ export const CSS = `
 .zp-joinbtn{margin-left:auto;min-height:32px;padding:3px 12px;background:none;font-size:12px;letter-spacing:.1em;color:var(--zp-dim)}
 .zp-joinbtn[data-trial]{min-height:44px;padding:8px 18px;white-space:nowrap;border-radius:999px;background:var(--zp-oxblood);border-color:var(--zp-oxblood);color:var(--zp-on-oxblood)}
 .zp-joinbtn[data-trial]:hover{background:var(--zp-oxblood-deep);border-color:var(--zp-oxblood-deep)}
+@media (max-width:520px){.zp-brand{flex:1 1 100%;display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:8px}.zp-title{justify-self:center;text-align:center}.zp-joinbtn{justify-self:center;margin-left:0}.zp-nav{flex:1 1 100%;justify-content:center}}
 .zp-main{max-width:1180px;margin:0 auto;padding:18px 18px 64px}
 .zp-msg{margin:28px 0;font-family:${UI_FONT};color:var(--zp-dim);text-align:center}
 .zp-empty{margin:28px 0;font-family:${UI_FONT};color:var(--zp-dim);text-align:center;letter-spacing:.04em}
@@ -160,6 +161,16 @@ export const CSS = `
 .zp-thumb-rule{display:block;width:10px;height:1px;margin:2px 0;background:var(--zp-accent)}
 .zp-thumb-author{font-family:${UI_FONT};font-size:4px;letter-spacing:.06em;text-transform:uppercase;color:var(--zp-dim);overflow:hidden;max-height:10px}
 .zp-item--thumb::after{content:"";display:block;clear:both}
+@media (min-width:701px){
+  .zp-item--thumb{display:grid;grid-template-columns:42px minmax(0,1fr);column-gap:16px;align-content:start;padding-bottom:12px}
+  .zp-item--thumb .zp-feed-body,.zp-item--thumb .zp-feed-flow{display:contents}
+  .zp-item--thumb .zp-feed-push{display:none}
+  .zp-item--thumb .zp-feed-thumb{grid-column:1;grid-row:1 / span 5;align-self:start;justify-self:start;float:none;clear:none;margin:0}
+  .zp-item--thumb .zp-feed-flow>.zp-tag,.zp-item--thumb .zp-feed-flow>.zp-text,.zp-item--thumb>.zp-attr,.zp-item--thumb>.zp-aside,.zp-item--thumb>.zp-credit{grid-column:2}
+  .zp-item--thumb>.zp-credit{justify-self:start}
+  .zp-item--thumb>.zpe-inline-form{grid-column:1/-1}
+  .zp-item--thumb::after{display:none}
+}
 .zp-feed-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 16px}
 .zp-feed-more{display:flex;justify-content:center;margin:22px 0 0}
 `;
@@ -216,7 +227,7 @@ export function normalizeLibrary(json) {
       }));
     const full = Number.isFinite(b.full_note_count) && b.full_note_count >= notes.length ? b.full_note_count : notes.length;
     books.push({
-      id, title, author: str(b.author).trim(), blurb: str(b.blurb),
+      id, title, author: str(b.author).trim(), blurb: str(b.blurb), private: b.private === true,
       toc_page: Number.isFinite(b.toc_page) ? b.toc_page : 1e6 + i, order: i,
       notes, fullCount: full,
       cover: safeCover(b.cover), amazon: safeAmazon(b.amazon),
@@ -320,6 +331,8 @@ export function shuffle(arr, rng = Math.random) {
   return a;
 }
 
+const feedItemKey = ({ book, note }) => `${book.id}\u0000${note.id}`;
+
 /** Endless feed: every item once per pass (shuffled), then a new pass; a new pass never starts with the item that ended the last. */
 export function makeFeed(items, rng = Math.random) {
   let order = shuffle(items, rng), pos = 0, last = null;
@@ -336,6 +349,19 @@ export function makeFeed(items, rng = Math.random) {
         out.push(last);
       }
       return out;
+    },
+    // A master edit swaps in fresh book / note objects without losing the remaining shuffled order or the visible cards.
+    replaceItems(nextItems, visibleKeys = []) {
+      const byKey = new Map(nextItems.map((item) => [feedItemKey(item), item]));
+      const known = new Set(items.map(feedItemKey));
+      const visible = new Set(visibleKeys);
+      order = order.slice(pos).map((item) => byKey.get(feedItemKey(item))).filter(Boolean);
+      const queued = new Set(order.map(feedItemKey));
+      const additions = nextItems.filter((item) => !known.has(feedItemKey(item)) && !visible.has(feedItemKey(item)) && !queued.has(feedItemKey(item)));
+      order.push(...shuffle(additions, rng));
+      items = nextItems;
+      pos = 0;
+      if (order.length > 1 && last && feedItemKey(order[0]) === feedItemKey(last)) [order[0], order[1]] = [order[1], order[0]];
     },
   };
 }
@@ -403,7 +429,7 @@ export function renderCover(book, base) {
     `<span class="zp-cover-mark">Zuniga Philosophy</span></span>`;
 }
 
-/** Small book photo for a Feed card (t469u; placed bottom-right with wrap in t471u). Typographic cover always present underneath; the jacket <img> (if any) covers it. */
+/** Small book photo for a Feed card (t469u): bottom-right with wrap on phones, a left profile-style column on desktop. Typographic cover always present underneath; the jacket <img> (if any) covers it. */
 export function renderFeedThumb(book, base) {
   const img = book.cover
     ? `<img class="zp-feed-thumb-img" src="${esc(new URL(book.cover, base || DEFAULT_COVERS_BASE).href)}" alt="${esc(book.title + (book.author ? ' by ' + book.author : ''))}" loading="lazy" decoding="async">`
@@ -412,15 +438,15 @@ export function renderFeedThumb(book, base) {
     `<span><span class="zp-thumb-rule"></span><span class="zp-thumb-author">${esc(book.author || 'Notebook')}</span></span></span>`;
 }
 
-/** One passage. opts: { credit: show book credit, thumb: Feed-only book photo bottom-right with wrap (t469u, t471u) } */
+/** One passage. opts: { credit: show book credit, thumb: Feed-only book photo (phone bottom-right wrap; desktop left column) } */
 export function renderItem(book, note, opts = {}) {
   const isNote = note.kind === 'note';
   const cls = 'zp-item ' + (isNote ? 'zp-item--note' : 'zp-item--quote') + (note.starred ? ' zp-item--star' : '') + (opts.thumb ? ' zp-item--thumb' : '');
   if (note.role === 'blurb') return ''; // never a feed / search / saved card (t463u)
   let h = `<li class="${cls}" data-note-id="${esc(note.id)}">`;
   let flow = '';
-  if (isNote || note.starred) {
-    flow += `<span class="zp-tag">${note.starred ? '<span class="zp-starmark" aria-label="Starred">★</span>' : ''}${isNote ? 'Blake' : 'Starred'}</span>`;
+  if (isNote || note.starred || book.private) {
+    flow += `<span class="zp-tag">${note.starred ? '<span class="zp-starmark" aria-label="Starred">★</span>' : ''}${isNote ? 'Blake' : note.starred ? 'Starred' : ''}${book.private ? '<span class="zp-private-indicator">Private</span>' : ''}</span>`;
   }
   flow += `<p class="zp-text">${esc(note.text)}</p>`;
   if (opts.thumb) h += `<div class="zp-feed-body"><div class="zp-feed-flow"><span class="zp-feed-push" aria-hidden="true"></span>${renderFeedThumb(book)}${flow}</div></div>`;
@@ -442,13 +468,14 @@ export function trialLeftLabel(msLeft) {
   return `JOIN \u00B7 ${Math.min(59, Math.max(1, Math.ceil(msLeft / 60000)))} MIN LEFT`;   // never "60 MIN": 59.5 min shows 59
 }
 
-export function renderHeader(state, hasBack, hasJoin, trialLabel) {
-  const v = state.view === 'book' ? 'books' : state.view;
+export function renderHeader(state, hasBack, hasJoin, trialLabel, hasPrivate = false) {
+  const v = state.privateScope ? '' : state.view === 'book' ? 'books' : state.view;
   const nav = [['feed', 'Feed'], ['ask', 'Ask'], ['books', 'Books']]
     .map(([id, label]) => `<button type="button" data-act="view" data-view="${id}"${v === id ? ' aria-current="page"' : ''}>${label}</button>`).join('');
-  return `<header class="zp-head"><div class="zp-brand"><h1 class="zp-title">Zuniga Philosophy</h1>` +
+  return `<header class="zp-head${hasPrivate ? ' zp-head--master' : ''}"><div class="zp-brand"><h1 class="zp-title">Zuniga Philosophy</h1>` +
     `${hasJoin ? (trialLabel ? `<button type="button" class="zp-btn zp-joinbtn" data-act="join" data-trial>${trialLabel}</button>` : '<button type="button" class="zp-btn zp-joinbtn" data-act="join">Join</button>') : ''}</div>` +
     `<nav class="zp-nav" aria-label="Zuniga Philosophy">${nav}</nav>` +
+    `${hasPrivate ? `<button type="button" class="zp-btn zp-privatebtn" data-act="private" aria-pressed="${state.privateScope === true}">Private</button>` : ''}` +
     `${hasBack ? '<button type="button" class="zp-btn zp-close" data-act="close">Close</button>' : ''}</header>`;
 }
 
@@ -464,7 +491,7 @@ export function renderBooksGrid(lib, mode, layout, bq) {
     h += `<button type="button" class="zp-card" data-act="open" data-book="${esc(b.id)}"${hit ? '' : ' hidden'} aria-label="${esc(b.title)}${b.author ? ' by ' + esc(b.author) : ''}">` +
       renderCover(b) +
       `<span class="zp-cap"><span class="zp-cap-title">${esc(b.title)}</span><span class="zp-cap-author">${esc(b.author || '—')}</span>` +
-      `<span class="zp-cap-count">${countLabel(b.fullCount)}</span></span></button>`;
+      `<span class="zp-cap-count">${countLabel(b.fullCount)}${b.private ? ' · <span class="zp-private-indicator">Private</span>' : ''}</span></span></button>`;
   }
   if (!shown) h += `<p class="zp-empty" style="grid-column:1/-1">No books match “${esc(bq.trim())}”.</p>`;
   return h;
@@ -476,17 +503,17 @@ export function renderBooks(lib, state) {
     `<input id="zp-bq" class="zp-bq" type="search" placeholder="Search books or authors" autocomplete="off" value="${esc(state.bq)}">` +
     `<div class="zp-sort" role="group" aria-label="Sort">${sortBtn('toc', 'Notebook order')}${sortBtn('title', 'A–Z')}${sortBtn('author', 'By author')}` +
     `<button type="button" class="zp-btn" data-act="layout" aria-pressed="${state.layout === 'list'}">${state.layout === 'list' ? 'Grid' : 'List'}</button></div></div>` +
-    `<div class="zp-grid${state.layout === 'list' ? ' zp-grid--list' : ''}">${renderBooksGrid(lib, state.sort, state.layout, state.bq)}</div></section>`;
+    `<div class="zp-grid${state.layout === 'list' ? ' zp-grid--list' : ''}">${state.privateScope && !lib.books.length ? '<p class="zp-empty" style="grid-column:1/-1">No private books yet. Use Add Private Book.</p>' : renderBooksGrid(lib, state.sort, state.layout, state.bq)}</div></section>`;
 }
 
-export function renderBook(lib, book) {
-  if (!book) return `<p class="zp-empty">That book is not in the notebook.</p><p class="zp-msg"><button type="button" class="zp-btn" data-act="view" data-view="books">All books</button></p>`;
+export function renderBook(lib, book, opts = {}) {
+  if (!book) return `<p class="zp-empty">That book is not in the notebook.</p><p class="zp-msg"><button type="button" class="zp-btn" data-act="view" data-view="books"${opts.privateScope ? ' data-private="true"' : ''}>All books</button></p>`;
   const blurbNote = book.notes.find((n) => n.role === 'blurb');
   const notes = book.notes.filter((n) => n.role !== 'blurb');
-  let h = `<article class="zp-book"><button type="button" class="zp-btn zp-back" data-act="view" data-view="books">← Books</button>` +
+  let h = `<article class="zp-book"><button type="button" class="zp-btn zp-back" data-act="view" data-view="books"${opts.privateScope ? ' data-private="true"' : ''}>← Books</button>` +
     `<header class="zp-book-head">${renderCover(book)}<div><h2 class="zp-book-title">${esc(book.title)}</h2>` +
     `${book.author ? `<p class="zp-book-author">${esc(book.author)}</p>` : ''}` +
-    `<p class="zp-meta">${countLabel(book.fullCount)} · notebook page ${esc(book.toc_page < 1e6 ? book.toc_page : '—')}</p>` +
+    `<p class="zp-meta">${countLabel(book.fullCount)} · notebook page ${esc(book.toc_page < 1e6 ? book.toc_page : '—')}${book.private ? ' · <span class="zp-private-indicator">Private</span>' : ''}</p>` +
     `${book.amazon ? `<a class="zp-buy" href="${esc(book.amazon)}" target="_blank" rel="noopener">Buy on Amazon</a>` : ''}</div></header>`;
   const blurb = blurbNote ? blurbNote.text : book.blurb;
   if (blurb && blurb.trim()) {
@@ -494,13 +521,14 @@ export function renderBook(lib, book) {
       `<p class="zp-blurb-text">${esc(blurb)}</p></section>`;
   }
   h += '<ol class="zp-list zp-notes">';
-  let lastSession = null;
+  let lastSessionNote = null;
   for (const n of notes) {
     const original = sessionLabel(n.session);
     const overridden = typeof n.sessionLine === 'string';
     const s = sessionLineText(n);
-    if (s.trim() && (overridden || s !== lastSession) && !isHiddenSessionLabel(book.id, n.session && n.session.label, n.id)) h += renderItem(book, { id: sessionLineId(n.id), text: s });   // pt883u: his own line, the normal note card, before the note that carried it
-    if (original) lastSession = original;   // a suppressed override must not move the original header to the next note
+    const continued = lastSessionNote && isSessionContinuation(lastSessionNote, n);
+    if (s.trim() && (overridden || !continued) && !isHiddenSessionLabel(book.id, n.session && n.session.label, n.id)) h += renderItem(book, { id: sessionLineId(n.id), text: s });   // pt883u: his own line, the normal note card, before the note that carried it
+    if (original) lastSessionNote = n;   // a suppressed override must not move the original header to the next note
     h += renderItem(book, n);
   }
   h += '</ol>';
@@ -518,26 +546,41 @@ export function renderFeedCards(entries) {
   return entries.map(({ book, note }) => renderItem(book, note, { credit: true, thumb: true })).join('');
 }
 
-export function renderFeed(cardsHtml) {
-  return `<section class="zp-feed"><div class="zp-feed-bar"><h2 class="zp-sub" style="margin:0">Feed</h2>` +
-    `<button type="button" class="zp-btn" data-act="shuffle">Shuffle again</button></div>` +
+export function renderFeed(cardsHtml, title = 'Feed') {
+  return `<section class="zp-feed"><div class="zp-feed-bar"><h2 class="zp-sub" style="margin:0">${esc(title)}</h2>` +
+    `${cardsHtml ? '<button type="button" class="zp-btn" data-act="shuffle">Shuffle again</button>' : ''}</div>` +
     `<ol class="zp-list zp-feed-list">${cardsHtml}</ol>` +
-    `<div class="zp-feed-more"><button type="button" class="zp-btn zp-more" data-act="more">More</button></div></section>`;
+    `${cardsHtml ? '<div class="zp-feed-more"><button type="button" class="zp-btn zp-more" data-act="more">More</button></div>' : ''}</section>`;
+}
+
+export function renderPrivateTabs(state) {
+  return '<nav class="zp-private-tabs" aria-label="Private Books and Highlights">' +
+    `<button type="button" class="zp-btn" data-act="view" data-view="feed" data-private="true" aria-pressed="${state.view === 'feed'}">Highlights</button>` +
+    `<button type="button" class="zp-btn" data-act="view" data-view="books" data-private="true" aria-pressed="${state.view === 'books' || state.view === 'book'}">Books</button></nav>`;
 }
 
 // the two tabs of the old notebook that are gone (Search, Saved): an old link opens Feed (t807u: the default tab), never a book called "search"
 const RETIRED_VIEWS = ['search', 'saved'];
 
-/** '#zp/ask' -> {view:'ask'}; '#zp' / '#zp/feed' / '#zp/search' / '#zp/saved' -> {view:'feed'}; '#zp/meditations/meditations-n0001' -> {view:'book', bookId, noteId}. Anything else -> null. */
-export function parseRoute(hash) {
+/** '#zp/ask' -> {view:'ask'}; master-only '#zp/private[/books|/<bookId>]' -> the Private scope. Public routing is unchanged. */
+export function parseRoute(hash, allowPrivate = false) {
   const m = /^#zp(?:\/([^/?#]*))?(?:\/([^/?#]*))?/.exec(String(hash || ''));
   if (!m) return null;
   const a = m[1] ? safeDecode(m[1]) : '', b = m[2] ? safeDecode(m[2]) : '';
+  if (allowPrivate && a === 'private') {
+    if (!b || b === 'feed') return { view: 'feed', privateScope: true };
+    if (b === 'books') return { view: 'books', privateScope: true };
+    return { view: 'book', bookId: b, noteId: null, privateScope: true };
+  }
   if (!a || RETIRED_VIEWS.includes(a)) return { view: 'feed' };
   if (VIEWS.includes(a)) return { view: a };
   return { view: 'book', bookId: a, noteId: b || null };
 }
 export function routeHash(r) {
+  if (r.privateScope) {
+    if (r.view === 'book') return '#zp/private/' + encodeURIComponent(r.bookId);
+    return r.view === 'books' ? '#zp/private/books' : '#zp/private';
+  }
   if (r.view === 'book') return '#zp/' + encodeURIComponent(r.bookId) + (r.noteId ? '/' + encodeURIComponent(r.noteId) : '');
   return '#zp/' + r.view;
 }
@@ -576,14 +619,31 @@ export function mountZunigaPhilosophy(el, opts = {}) {
   const useHash = opts.hash === true && typeof window !== 'undefined' && typeof location !== 'undefined';
   const hasBack = typeof opts.onBack === 'function';
   const hasJoin = typeof opts.onJoin === 'function';
+  const hasMaster = typeof opts.mountEditor === 'function';
   const trialEnds = Number.isFinite(opts.trialEndsAt) ? opts.trialEndsAt : null;   // pt880u: the SERVER's trial expiry (ms), trial users only
   const trialLabel = () => (hasJoin && trialEnds !== null ? trialLeftLabel(trialEnds - Date.now()) : null);
-  const state = { view: 'feed', bookId: null, noteId: null, bq: '', sort: 'toc', layout: 'grid' };
-  if (useHash) { const r0 = parseRoute(location.hash); if (r0) { state.view = r0.view; state.bookId = r0.bookId || null; state.noteId = r0.noteId || null; } }
+  const state = { view: 'feed', bookId: null, noteId: null, bq: '', sort: 'toc', layout: 'grid', privateScope: false };
+  if (useHash) { const r0 = parseRoute(location.hash, hasMaster); if (r0) { state.view = r0.view; state.bookId = r0.bookId || null; state.noteId = r0.noteId || null; state.privateScope = hasMaster && r0.privateScope === true; } }
   let lib = null;
-  let feed = null, feedCount = 0;
+  let feed = null, feedCount = 0, feedKeys = [], feedUndoKeys = null;
   let askHost = null, askHandle = null;   // the Ask chat: mounted once into its own element, moved into each Ask view
   let editorHandle = null;                // optional master editor; absent for every ordinary member
+
+  function visibleLibrary() {
+    if (!lib || !state.privateScope) return lib;
+    const books = lib.books.filter((book) => book.private === true);
+    return {
+      ...lib, books,
+      noteCount: books.reduce((sum, book) => sum + book.notes.length, 0),
+      fullNoteCount: books.reduce((sum, book) => sum + book.fullCount, 0),
+    };
+  }
+  function feedHtml(entries) {
+    return (state.privateScope ? renderPrivateTabs(state) : '') + renderFeed(renderFeedCards(entries), state.privateScope ? 'Private Highlights' : 'Feed');
+  }
+  function booksHtml() {
+    return (state.privateScope ? renderPrivateTabs(state) + '<h2 class="zp-sub">Private Books</h2>' : '') + renderBooks(visibleLibrary(), state);
+  }
 
   const on = (t, ev, fn, o) => {
     if (!t || typeof t.addEventListener !== 'function') return;
@@ -608,7 +668,7 @@ export function mountZunigaPhilosophy(el, opts = {}) {
   }
 
   function editorContext(root) {
-    return { root, view: state.view, bookId: state.bookId, library: lib, refresh: refreshLibrary };
+    return { root, view: state.view, bookId: state.bookId, privateScope: state.privateScope, library: visibleLibrary(), refresh: refreshLibrary };
   }
 
   function updateEditor(root) {
@@ -619,17 +679,51 @@ export function mountZunigaPhilosophy(el, opts = {}) {
     } catch (err) { console.warn(LOG, 'editor failed', err); }
   }
 
-  async function refreshLibrary() {
+  async function refreshLibrary(action, result) {
+    const previousFeedKeys = feedKeys.slice();
     const res = await loadLibrary({ fullUrl: opts.fullUrl, metaUrl: opts.metaUrl, fetch: opts.fetch, signal: ctl ? ctl.signal : undefined });
     if (dead || res.aborted || res.error) return false;
     lib = res;
+    if (action && action.action === 'delete_book' && state.view === 'book' && state.bookId === action.bookId) {
+      feed = null;
+      feedKeys = [];
+      feedUndoKeys = null;
+      go({ view: 'books', privateScope: state.privateScope }, { replace: true });
+      return true;
+    }
+    if (state.view === 'feed' && feed) {
+      let targetKeys = action && action.action === 'undo' && feedUndoKeys ? feedUndoKeys.slice() : previousFeedKeys;
+      if (action && (action.action === 'combine' || action.action === 'combine_quotes') && result && result.noteId) {
+        const selectedKeys = new Set((action.noteIds || []).map((id) => action.bookId + '\u0000' + id));
+        let inserted = false;
+        targetKeys = targetKeys.flatMap((key) => {
+          if (!selectedKeys.has(key)) return [key];
+          if (inserted) return [];
+          inserted = true;
+          return [action.bookId + '\u0000' + result.noteId];
+        });
+      }
+      const items = allItems(visibleLibrary());
+      const byKey = new Map(items.map((item) => [feedItemKey(item), item]));
+      const entries = targetKeys.map((key) => byKey.get(key)).filter(Boolean);
+      feedKeys = entries.map(feedItemKey);
+      feedCount = entries.length;
+      feed.replaceItems(items, feedKeys);
+      feedUndoKeys = action && action.action === 'undo' ? null : previousFeedKeys;
+      frame(feedHtml(entries));
+      if (io) { try { io.disconnect(); } catch { /* ignore */ } io = null; }
+      watchFeed();
+      return true;
+    }
     feed = null;
+    feedKeys = [];
+    feedUndoKeys = null;
     render();
     return true;
   }
 
   function frame(inner) {
-    el.innerHTML = `<div class="zp">${renderHeader(state, hasBack, hasJoin, trialLabel())}<main class="zp-main">${inner}</main></div>`;
+    el.innerHTML = `<div class="zp">${renderHeader(state, hasBack, hasJoin, trialLabel(), hasMaster)}<main class="zp-main">${inner}</main></div>`;
     try {
       const root = q('.zp');
       const g = grainUrl.cached ?? (grainUrl.cached = grainUrl());
@@ -657,13 +751,15 @@ export function mountZunigaPhilosophy(el, opts = {}) {
     if (state.view === 'ask') { frame('<section class="zp-ask"></section>'); fillAsk(); return; }   // the chat does not wait for the library
     if (!lib) { frame('<p class="zp-msg">Opening the notebook…</p>'); return; }
     if (lib.error) { frame('<p class="zp-msg">The notebook could not be opened right now. Please try again later.</p>'); return; }
+    const visible = visibleLibrary();
     if (state.view === 'feed') {
-      if (!feed) { feed = makeFeed(allItems(lib)); feedCount = 0; }
+      if (!feed) { feed = makeFeed(allItems(visible)); feedCount = 0; feedKeys = []; feedUndoKeys = null; }
       const first = feed.next(FEED_BATCH); feedCount = first.length;
-      frame(renderFeed(renderFeedCards(first)));
+      feedKeys = first.map(feedItemKey);
+      frame(feedHtml(first));
       watchFeed();
-    } else if (state.view === 'books') frame(renderBooks(lib, state));
-    else frame(renderBook(lib, lib.books.find((b) => b.id === state.bookId)));
+    } else if (state.view === 'books') frame(booksHtml());
+    else frame((state.privateScope ? renderPrivateTabs(state) : '') + renderBook(visible, visible.books.find((b) => b.id === state.bookId), { privateScope: state.privateScope }));
   }
 
   function moreFeed() {
@@ -672,6 +768,7 @@ export function mountZunigaPhilosophy(el, opts = {}) {
     if (!list) return;
     const next = feed.next(FEED_BATCH);
     feedCount += next.length;
+    feedKeys.push(...next.map(feedItemKey));
     list.insertAdjacentHTML('beforeend', renderFeedCards(next));
     // Windowed: keep at most FEED_MAX_CARDS in the DOM; drop from the top and keep the reading position.
     const cards = list.children;
@@ -679,8 +776,10 @@ export function mountZunigaPhilosophy(el, opts = {}) {
       const drop = cards.length - FEED_MAX_CARDS;
       const h = cards[drop].offsetTop - cards[0].offsetTop;
       for (let i = 0; i < drop; i++) list.removeChild(list.firstElementChild);
+      feedKeys.splice(0, drop);
       try { const s = opts.scroller || window; s.scrollBy(0, -h); } catch { /* ignore */ }
     }
+    updateEditor(q('.zp'));
   }
 
   function watchFeed() {
@@ -693,10 +792,13 @@ export function mountZunigaPhilosophy(el, opts = {}) {
 
   function applyRoute(r) {
     if (!r) return;
+    const nextPrivate = hasMaster && r.privateScope === true;
+    const scopeChanged = nextPrivate !== state.privateScope;
     state.view = r.view;
     state.bookId = r.bookId || null;
     state.noteId = r.noteId || null;
-    if (r.view === 'feed') feed = null; // new shuffle every time the feed is opened
+    state.privateScope = nextPrivate;
+    if (r.view === 'feed' || scopeChanged) feed = null; // new shuffle on Feed entry or when crossing the private boundary
     render();
     if (r.view === 'book' && r.noteId) {
       const sel = `[data-note-id="${String(r.noteId).replace(/["\\]/g, '\\$&')}"]`;
@@ -707,10 +809,14 @@ export function mountZunigaPhilosophy(el, opts = {}) {
     } else scrollTop();
   }
 
-  function go(r) {
+  function go(r, { replace = false } = {}) {
     if (useHash) {
       const h = routeHash(r);
-      if (location.hash !== h) { location.hash = h; return; } // hashchange -> applyRoute
+      if (location.hash !== h) {
+        if (replace) location.replace(h);
+        else location.hash = h;
+        return; // hashchange -> applyRoute; replace keeps a deleted book out of Back / Forward
+      }
     }
     applyRoute(r);
   }
@@ -721,8 +827,9 @@ export function mountZunigaPhilosophy(el, opts = {}) {
     const d = t.dataset;
     if (d.act !== 'close' && d.act !== 'join' && d.act !== 'view' && (!lib || lib.error)) return;
     switch (d.act) {
-      case 'view': go({ view: d.view }); break;
-      case 'open': go({ view: 'book', bookId: d.book, noteId: d.note || null }); break;
+      case 'view': go({ view: d.view, privateScope: hasMaster && d.private === 'true' }); break;
+      case 'open': go({ view: 'book', bookId: d.book, noteId: d.note || null, privateScope: state.privateScope }); break;
+      case 'private': if (hasMaster) go({ view: 'feed', privateScope: !state.privateScope }); break;
       case 'sort': state.sort = d.sort; render(); break;
       case 'layout': state.layout = state.layout === 'list' ? 'grid' : 'list'; render(); break;
       case 'shuffle': feed = null; render(); scrollTop(); break;
@@ -739,7 +846,7 @@ export function mountZunigaPhilosophy(el, opts = {}) {
     if (t.classList.contains('zp-bq')) {
       state.bq = t.value;
       const grid = q('.zp-grid');
-      if (grid) grid.innerHTML = renderBooksGrid(lib, state.sort, state.layout, state.bq);
+      if (grid) grid.innerHTML = renderBooksGrid(visibleLibrary(), state.sort, state.layout, state.bq);
     }
   }
 
@@ -764,7 +871,7 @@ export function mountZunigaPhilosophy(el, opts = {}) {
         try { if (cov && cov.setAttribute) cov.setAttribute('aria-hidden', 'true'); im.remove(); } catch { /* ignore */ }
       }
     }, true);
-    if (useHash) on(window, 'hashchange', () => { const r = parseRoute(location.hash); if (r) applyRoute(r); });
+    if (useHash) on(window, 'hashchange', () => { const r = parseRoute(location.hash, hasMaster); if (r) applyRoute(r); });
     render();
   } catch (err) {
     console.warn(LOG, 'mount failed', err);
@@ -776,7 +883,7 @@ export function mountZunigaPhilosophy(el, opts = {}) {
       if (dead || res.aborted) return;
       lib = res;
       if (res.error) { render(); return; }
-      const r = useHash ? parseRoute(location.hash) : null;
+      const r = useHash ? parseRoute(location.hash, hasMaster) : null;
       if (r) applyRoute(r); else render();
     })
     .catch((err) => { console.warn(LOG, 'load failed', err); if (!dead) { lib = { books: [], error: String(err) }; render(); } });

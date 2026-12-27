@@ -14,7 +14,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.glb': 'model/gltf-binary' };
-const ROUTES = new Set(['zp-checkout', 'zp-webhook', 'zp-claim', 'zp-mock-pay', 'zp-notes', 'zp-session', 'zp-library', 'zp-library-edit', 'zp-signin', 'zp-signin-link', 'zp-password']);   // t792u: the sign-in functions
+const ROUTES = new Set(['zp-checkout', 'zp-webhook', 'zp-claim', 'zp-mock-pay', 'zp-notes', 'zp-session', 'zp-library', 'zp-library-edit', 'zp-library-private', 'zp-signin', 'zp-signin-link', 'zp-password']);   // t792u: the sign-in functions
 
 export async function start(port = 8788, opts = {}) {
   const siteRoot = opts.root ? path.resolve(opts.root) : ROOT;

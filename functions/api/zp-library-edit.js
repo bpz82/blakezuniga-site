@@ -2,7 +2,7 @@
 // Authentication is deliberately repeated at this boundary; hiding the client controls is not a security check.
 import LIBRARY from '../../zp-chat-data/notes-library.json' with { type: 'json' };
 import { masterAccess } from '../../shared/zp-master.js';
-import { LIBRARY_EDIT_LIMITS, publishEdit } from '../../shared/zp-library-overlay.js';
+import { LIBRARY_EDIT_LIMITS, editReceipt, publishEdit } from '../../shared/zp-library-overlay.js';
 import { fail, json, modeInvalid, readJson } from '../_lib/zp-pay-wire.js';
 
 export function createHandler({ library = LIBRARY } = {}) {
@@ -13,15 +13,7 @@ export function createHandler({ library = LIBRARY } = {}) {
     if (body.status) return fail(env, body.status);
     try {
       const { entry } = await publishEdit(env, library, body.value);
-      return json(env, 200, {
-        ok: true,
-        seq: entry.seq,
-        action: entry.action,
-        ...(entry.bookId ? { bookId: entry.bookId } : {}),
-        ...(entry.note ? { noteId: entry.note.id } : {}),
-        ...(entry.notes ? { noteIds: entry.notes.map((note) => note.id) } : {}),
-        ...(entry.target ? { target: entry.target } : {}),
-      }, { 'Cache-Control': 'private, no-store' });
+      return json(env, 200, editReceipt(entry), { 'Cache-Control': 'private, no-store' });
     } catch (error) {
       return fail(env, Number.isInteger(error && error.status) ? error.status : 503);
     }

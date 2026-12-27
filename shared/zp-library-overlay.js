@@ -5,7 +5,7 @@
 import { ENV_NAMES } from './zp-pay-config.js';
 import { BOOK_LINK_LIMITS, safeAmazon, safeCover } from './zp-book-links.js';
 import { EMBED, embedTexts, packVectors, base64FromBytes, bytesFromBase64, unpackVectors, idsHash } from './zp-chat-embed.js';
-import { sessionLabel, sessionLineCarrierId, sessionLineId, sessionLineText } from './zp-session-lines.js';
+import { SESSION_LABEL_SEPARATOR, sessionLabel, sessionLineCarrierId, sessionLineId, sessionLineText } from './zp-session-lines.js';
 import { joinQuoteLines } from './zp-quote-lines.js';
 
 export { joinQuoteLines };
@@ -32,10 +32,10 @@ const kvOf = (env) => {
 };
 const problem = (status, message) => Object.assign(new Error(message), { status });
 
-export async function readEditLog(env) {
+export async function readEditLog(env, key = LIBRARY_EDIT_KEY) {
   const kv = kvOf(env);
   if (!kv) return emptyLog();
-  const raw = await kv.get(LIBRARY_EDIT_KEY);
+  const raw = await kv.get(key);
   if (raw == null || raw === '') return emptyLog();
   let value;
   try { value = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch { throw problem(503, 'invalid edit log'); }
@@ -70,7 +70,7 @@ function combinedNote(notes, id, text) {
   const sessions = notes.map((note) => note.session).filter((session) => session && typeof session === 'object');
   if (sessions.length) {
     const labels = [...new Set(sessions.map((session) => clean(session.label)).filter(Boolean))];
-    note.session = { ...sessions[0], ...(labels.length ? { label: labels.join(' · ') } : {}) };
+    note.session = { ...sessions[0], ...(labels.length ? { label: labels.join(SESSION_LABEL_SEPARATOR) } : {}) };
   }
   return note;
 }
@@ -78,6 +78,17 @@ function combinedNote(notes, id, text) {
 function applyLibraryEntry(library, entry) {
   if (entry.action === 'add-book') {
     library.books.push(clone(entry.book));
+  } else if (entry.action === 'edit_book') {
+    const book = library.books.find((book) => book.id === entry.bookId);
+    if (!book) return;
+    book.title = entry.title;
+    book.author = entry.author;
+    for (const key of ['blurb', 'cover', 'amazon']) {
+      if (entry[key]) book[key] = entry[key];
+      else delete book[key];
+    }
+  } else if (entry.action === 'delete_book') {
+    library.books = library.books.filter((book) => book.id !== entry.bookId);
   } else if (entry.action === 'add-quote') {
     const book = library.books.find((book) => book.id === entry.bookId);
     if (book) book.notes.push(clone(entry.note));
@@ -89,6 +100,18 @@ function applyLibraryEntry(library, entry) {
     if (!book) return;
     const at = book.notes.findIndex((note) => note.id === entry.noteId);
     if (at >= 0) book.notes.splice(at, 1, clone(entry.note));
+  } else if (entry.action === 'edit_quote_aside') {
+    const note = library.books.find((book) => book.id === entry.bookId)?.notes.find((note) => note.id === entry.noteId);
+    if (note) {
+      if (entry.aside) note.aside = entry.aside;
+      else delete note.aside;
+    }
+  } else if (entry.action === 'edit_quote_starred') {
+    const note = library.books.find((book) => book.id === entry.bookId)?.notes.find((note) => note.id === entry.noteId);
+    if (note) {
+      if (entry.starred) note.starred = true;
+      else delete note.starred;
+    }
   } else if (entry.action === 'edit_session_line') {
     const book = library.books.find((book) => book.id === entry.bookId);
     const note = book && book.notes.find((note) => note.id === entry.noteId);
@@ -118,6 +141,12 @@ function applyIndexEntry(index, entry) {
   if (entry.action === 'add-book') {
     const { id, title, author } = entry.book;
     index.books.push({ id, title, author });
+  } else if (entry.action === 'edit_book') {
+    const book = index.books.find((book) => book.id === entry.bookId);
+    if (book) { book.title = entry.title; book.author = entry.author; }
+  } else if (entry.action === 'delete_book') {
+    index.books = index.books.filter((book) => book.id !== entry.bookId);
+    index.passages = index.passages.filter((passage) => passage.bookId !== entry.bookId);
   } else if (entry.action === 'add-quote') {
     index.passages.push({ id: entry.note.id, bookId: entry.bookId, text: entry.note.text });
   } else if (entry.action === 'add_quotes') {
@@ -267,22 +296,44 @@ async function embedEntry(env, entry) {
   } catch (_) { /* BM25 remains available; all bundled vectors stay usable. */ }
 }
 
+// The public and private endpoints share one receipt shape; raw log entries and vectors never leave the server.
+export function editReceipt(entry) {
+  return {
+    ok: true,
+    seq: entry.seq,
+    action: entry.action,
+    ...(entry.bookId ? { bookId: entry.bookId } : {}),
+    ...(entry.note ? { noteId: entry.note.id } : {}),
+    ...(entry.notes ? { noteIds: entry.notes.map((note) => note.id) } : {}),
+    ...(entry.target ? { target: entry.target } : {}),
+  };
+}
+
 /** Validate and append one publish record. Throws {status:400|404|409|503}; no partial record is returned on failure. */
-export async function publishEdit(env, baseLibrary, input) {
+export async function publishEdit(env, baseLibrary, input, options = {}) {
   const kv = kvOf(env);
   if (!kv) throw problem(503, 'durable KV required');
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw problem(400, 'invalid edit');
-  const log = await readEditLog(env);
+  const key = typeof options.key === 'string' && options.key ? options.key : LIBRARY_EDIT_KEY;
+  const privateScope = options.private === true;
+  const log = await readEditLog(env, key);
   const library = applyLibraryOverlay(baseLibrary, log);
   const seq = log.next;
+  const scopedBook = (id) => {
+    const book = bookFor(library, id);
+    if (privateScope ? book.private !== true : book.private === true) throw problem(404, 'book not found');
+    return book;
+  };
   let entry;
 
   if (input.action === 'add-book') {
     const title = limited(input, 'title', LIBRARY_EDIT_LIMITS.titleChars, true);
     const author = limited(input, 'author', LIBRARY_EDIT_LIMITS.authorChars, true);
-    const bookId = uniqueId(`${slug(title)}-master-${seq}`, new Set(library.books.map((book) => book.id)));
+    const bookId = privateScope
+      ? uniqueId(`${slug(title).slice(0, 40)}-p-${seq}`, new Set(library.books.map((book) => book.id)))
+      : uniqueId(`${slug(title)}-master-${seq}`, new Set(library.books.map((book) => book.id)));
     const tocPage = library.books.reduce((max, book) => Number.isFinite(book.toc_page) ? Math.max(max, book.toc_page) : max, 0) + 1;
-    const book = { id: bookId, title, author, toc_page: tocPage, notes: [] };
+    const book = { id: bookId, title, author, toc_page: tocPage, notes: [], ...(privateScope ? { private: true } : {}) };
     const blurb = limited(input, 'blurb', LIBRARY_EDIT_LIMITS.fieldChars);
     const cover = optionalUrl(input, 'cover', safeCover);
     const amazon = optionalUrl(input, 'amazon', safeAmazon);
@@ -290,11 +341,26 @@ export async function publishEdit(env, baseLibrary, input) {
     if (cover) book.cover = cover;
     if (amazon) book.amazon = amazon;
     entry = { seq, action: input.action, bookId, book };
+  } else if (privateScope && input.action === 'edit_book') {
+    const bookId = limited(input, 'bookId', LIBRARY_EDIT_LIMITS.idChars, true);
+    scopedBook(bookId);
+    entry = {
+      seq, action: input.action, bookId,
+      title: limited(input, 'title', LIBRARY_EDIT_LIMITS.titleChars, true),
+      author: limited(input, 'author', LIBRARY_EDIT_LIMITS.authorChars, true),
+      blurb: limited(input, 'blurb', LIBRARY_EDIT_LIMITS.fieldChars),
+      cover: optionalUrl(input, 'cover', safeCover),
+      amazon: optionalUrl(input, 'amazon', safeAmazon),
+    };
+  } else if (privateScope && input.action === 'delete_book') {
+    const bookId = limited(input, 'bookId', LIBRARY_EDIT_LIMITS.idChars, true);
+    scopedBook(bookId);
+    entry = { seq, action: input.action, bookId };
   } else if (input.action === 'add-quote') {
     const bookId = limited(input, 'bookId', LIBRARY_EDIT_LIMITS.idChars, true);
-    const book = bookFor(library, bookId);
+    const book = scopedBook(bookId);
     const note = {
-      id: uniqueId(`${bookId}-master-${seq}`, new Set(library.books.flatMap((item) => item.notes.map((note) => note.id)))),
+      id: uniqueId(privateScope ? `${bookId}-q-${seq}` : `${bookId}-master-${seq}`, new Set(library.books.flatMap((item) => item.notes.map((note) => note.id)))),
       text: limited(input, 'text', LIBRARY_EDIT_LIMITS.textChars, true),
     };
     const attribution = limited(input, 'attribution', LIBRARY_EDIT_LIMITS.fieldChars);
@@ -306,11 +372,11 @@ export async function publishEdit(env, baseLibrary, input) {
     entry = { seq, action: input.action, bookId, note };
   } else if (input.action === 'add_quotes') {
     const bookId = limited(input, 'bookId', LIBRARY_EDIT_LIMITS.idChars, true);
-    const book = bookFor(library, bookId);
+    const book = scopedBook(bookId);
     if (!Array.isArray(input.texts) || input.texts.length < 1 || input.texts.length > LIBRARY_EDIT_LIMITS.batchMax) throw problem(400, 'select 1 or more quotes');
     const used = new Set(library.books.flatMap((item) => item.notes.map((note) => note.id)));
     const notes = input.texts.map((text) => {
-      const id = uniqueId(`${bookId}-master-${seq}`, used);
+      const id = uniqueId(privateScope ? `${bookId}-q-${seq}` : `${bookId}-master-${seq}`, used);
       used.add(id);
       const note = { id, text: exactText({ text }) };
       if (input.starred === true) note.starred = true;
@@ -321,15 +387,30 @@ export async function publishEdit(env, baseLibrary, input) {
   } else if (input.action === 'edit_quote') {
     const bookId = limited(input, 'bookId', LIBRARY_EDIT_LIMITS.idChars, true);
     const noteId = limited(input, 'noteId', LIBRARY_EDIT_LIMITS.idChars, true);
-    const book = bookFor(library, bookId);
+    const book = scopedBook(bookId);
     const original = book.notes.find((note) => note.id === noteId);
     if (!original) throw problem(404, 'quote not found');
     const note = { ...clone(original), text: exactText(input) };
     entry = { seq, action: input.action, bookId, noteId, note };
+  } else if (input.action === 'edit_quote_aside') {
+    const bookId = limited(input, 'bookId', LIBRARY_EDIT_LIMITS.idChars, true);
+    const noteId = limited(input, 'noteId', LIBRARY_EDIT_LIMITS.idChars, true);
+    const book = scopedBook(bookId);
+    const original = book.notes.find((note) => note.id === noteId);
+    if (!original) throw problem(404, 'quote not found');
+    entry = { seq, action: input.action, bookId, noteId, aside: limited(input, 'aside', LIBRARY_EDIT_LIMITS.fieldChars) };
+  } else if (input.action === 'edit_quote_starred') {
+    const bookId = limited(input, 'bookId', LIBRARY_EDIT_LIMITS.idChars, true);
+    const noteId = limited(input, 'noteId', LIBRARY_EDIT_LIMITS.idChars, true);
+    if (typeof input.starred !== 'boolean') throw problem(400, 'starred must be boolean');
+    const book = scopedBook(bookId);
+    const original = book.notes.find((note) => note.id === noteId);
+    if (!original) throw problem(404, 'quote not found');
+    entry = { seq, action: input.action, bookId, noteId, starred: input.starred };
   } else if (input.action === 'edit_session_line') {
     const bookId = limited(input, 'bookId', LIBRARY_EDIT_LIMITS.idChars, true);
     const noteId = limited(input, 'noteId', LIBRARY_EDIT_LIMITS.idChars, true);
-    const book = bookFor(library, bookId);
+    const book = scopedBook(bookId);
     const original = book.notes.find((note) => note.id === noteId);
     if (!original || !sessionLabel(original.session)) throw problem(404, 'session line not found');
     entry = { seq, action: input.action, bookId, noteId, text: exactText(input, 'text', true) };
@@ -337,14 +418,14 @@ export async function publishEdit(env, baseLibrary, input) {
     const bookId = limited(input, 'bookId', LIBRARY_EDIT_LIMITS.idChars, true);
     const noteId = limited(input, 'noteId', LIBRARY_EDIT_LIMITS.idChars, true);
     if (input.sessionLine !== undefined && typeof input.sessionLine !== 'boolean') throw problem(400, 'invalid sessionLine');
-    const book = bookFor(library, bookId);
+    const book = scopedBook(bookId);
     const original = book.notes.find((note) => note.id === noteId);
     if (!original) throw problem(404, 'quote not found');
     if (input.sessionLine === true && (!sessionLabel(original.session) || !sessionLineText(original).trim())) throw problem(404, 'session line not found');
     entry = { seq, action: input.action, bookId, noteId, ...(input.sessionLine === true ? { sessionLine: true } : {}) };
   } else if (input.action === 'combine' || input.action === 'combine_quotes') {
     const bookId = limited(input, 'bookId', LIBRARY_EDIT_LIMITS.idChars, true);
-    const book = bookFor(library, bookId);
+    const book = scopedBook(bookId);
     const minimum = input.action === 'combine_quotes' ? 1 : 2;
     const noteIds = input.noteIds;
     const lineIds = input.sessionLineIds === undefined ? [] : input.sessionLineIds;
@@ -364,7 +445,7 @@ export async function publishEdit(env, baseLibrary, input) {
       if (selected.has(note.id)) items.push({ id: note.id, note, text: note.text, sessionLine: false });
     }
     if (items.filter((item) => !item.sessionLine).length !== noteIds.length || items.filter((item) => item.sessionLine).length !== lineIds.length) throw problem(404, 'quote not found');
-    const id = uniqueId(`${bookId}-combined-${seq}`, new Set(library.books.flatMap((item) => item.notes.map((note) => note.id))));
+    const id = uniqueId(privateScope ? `${bookId}-c-${seq}` : `${bookId}-combined-${seq}`, new Set(library.books.flatMap((item) => item.notes.map((note) => note.id))));
     const formattedText = input.action === 'combine_quotes' && Object.prototype.hasOwnProperty.call(input, 'text') ? exactText(input) : undefined;
     const sourceNotes = [...new Map(items.map((item) => [item.note.id, item.note])).values()];
     const joinedText = input.action === 'combine_quotes' ? joinQuoteLines(items.map((item) => item.text)) : joinQuoteTexts(items.map((item) => item.text));
@@ -384,6 +465,6 @@ export async function publishEdit(env, baseLibrary, input) {
   entry.at = Date.now();
   await embedEntry(env, entry);
   const next = { v: 1, next: seq + 1, entries: [...log.entries, entry] };
-  await kv.put(LIBRARY_EDIT_KEY, JSON.stringify(next));
+  await kv.put(key, JSON.stringify(next));
   return { entry, log: next };
 }

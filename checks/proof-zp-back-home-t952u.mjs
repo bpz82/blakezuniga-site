@@ -2,8 +2,8 @@
 /*
  * checks/proof-zp-back-home-t952u.mjs (t952u; Blake 7:57 PM ET Dec 9 2026: "put a small back button in the top left corner of ZP ... that way we can
  * get back to the home page"; NOT t640u; append-only).
- * Goal as behaviour: every Zuniga Philosophy VISITOR page (landing, success, notes incl. its password step, chat) shows ONE small chevron link in the
- * top-left corner that goes to the main site (a real <a>, same tab). It comes from the ONE module shared/zp-back-home.js (one mount line per page, no
+ * Goal as behaviour: every Zuniga Philosophy VISITOR page (landing, success, notes incl. its password step, chat) shows ONE small Home-icon link in the
+ * top-left corner that goes to the main site (a real <a>, same tab) after the shared exact-copy confirmation dialog. It comes from the ONE module shared/zp-back-home.js (one mount line per page, no
  * per-page markup or CSS), reads the main origin from its one owner (shared/zp-main-origin.js), never sits on ZP content or controls (phone 393x852 and
  * desktop 1280x800), and is absent from the mock checkout (stands in for Stripe) and from the emails.
  * Part A (Node, no browser): module, mount lines, owner, CSS, no copies, no new global, routing, viewport-fit, idempotent mount on a tiny fake DOM.
@@ -21,6 +21,10 @@
  * Usage: node checks/proof-zp-back-home-t952u.mjs [root]     (root defaults to this checkout)
  * RECORDED RUNS (t952u fix2): see the REGISTRY row (FAIL-BEFORE against /tmp/backbtn-fix2-before = cc03bc1; PASS-AFTER on the fix2 tree).
  *   Earlier build runs, superseded: 7e596af copy exit 1, 20/45; cc03bc1 exit 0, 105/105 (chevron then also on chat).
+ * MEASUREMENT CHANGE (items 6-7, Blake's follow-up UI request): the old chevron becomes a Home icon and exact-copy confirmation;
+ * A20 + notes-app browser rows assert that new behavior. A9 now skips .scratch archives/proofs, which are not deployed pages.
+ * Retarget FAIL-before on .scratch/five/before-628928d: .scratch/logs/six-nine-back-home-retarget-fail-before.txt.
+ * PASS-after: .scratch/logs/six-nine-back-home-after.txt. Full dialog dismissal / Yes / return-origin behavior is in verify-master-browser.mjs.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -77,7 +81,7 @@ ok('A8 the success and notes pages load the shared script (zp-member.js) and no 
 {
   // no copies: nothing outside the module (and this check) carries the class, the style id, the label, or builds the link
   const hits = [];
-  const walkAll = (dir) => { for (const e of fs.readdirSync(path.join(root, dir), { withFileTypes: true })) { if (['node_modules', '.git', 'retired', 'photos', 'assets', 'models', 'checks', 'tools', 'amp13', 'apps', 'photo-tv'].includes(e.name)) continue; const rel = dir ? dir + '/' + e.name : e.name; if (e.isDirectory()) walkAll(rel); else if (/\.(m?js|html|css)$/.test(e.name) && rel !== MOD && /zp-back-home-style|class="zp-back-home|Back to blakezuniga|\.zp-back-home\{/.test(rd(rel))) hits.push(rel); } };
+  const walkAll = (dir) => { for (const e of fs.readdirSync(path.join(root, dir), { withFileTypes: true })) { if (['node_modules', '.git', '.scratch', 'retired', 'photos', 'assets', 'models', 'checks', 'tools', 'amp13', 'apps', 'photo-tv'].includes(e.name)) continue; const rel = dir ? dir + '/' + e.name : e.name; if (e.isDirectory()) walkAll(rel); else if (/\.(m?js|html|css)$/.test(e.name) && rel !== MOD && /zp-back-home-style|class="zp-back-home|Back to blakezuniga|\.zp-back-home\{/.test(rd(rel))) hits.push(rel); } };
   walkAll('');
   ok('A9 no page copies the markup, the CSS or the label (outside shared/zp-back-home.js)', hits.length === 0, hits.join(', '));
 }
@@ -107,7 +111,11 @@ ok('A19 gate: the by-invitation page mounts the shared module through exactly on
     const links = d.body.children.filter((c) => c.tag === 'a'), styles = d.head.children.filter((c) => c.tag === 'style' && c.id === 'zp-back-home-style');
     ok('A17 mountBackHome renders one <a href=MAIN_ORIGIN/> with an accessible name, twice -> still one link and one style (idempotent)', links.length === 1 && styles.length === 1 && a1 === a2 && a1.getAttribute('href') === MAIN + '/' && a1.getAttribute('href') === 'https://blakezuniga.com/' && /^Back to blakezuniga\.com$/.test(a1.getAttribute('aria-label')) && !a1.getAttribute('target'));
     ok('A18 mountBackHome never throws: no document, a half document, and a throwing document all return null', M.mountBackHome(null) === null && M.mountBackHome({}) === null && M.mountBackHome({ head: {}, body: {}, createElement() { throw new Error('boom'); }, querySelector() { return null; }, getElementById() { return null; } }) === null);
-  } else { ok('A17 mountBackHome renders one <a href=MAIN_ORIGIN/> ... (idempotent)', false, 'module missing'); ok('A18 mountBackHome never throws', false, 'module missing'); }
+    const svg = a1.children.find((c) => c.tag === 'svg'), path = svg && svg.children.find((c) => c.tag === 'path');
+    ok('A20 Home icon + lazy confirmation: no chevron, dialog aria hook, real href, and no eager second body child', !!svg && svg.getAttribute('data-icon') === 'home' && !!path && path.getAttribute('d') !== 'M14.5 5.5 8 12l6.5 6.5'
+      && a1.getAttribute('aria-haspopup') === 'dialog' && a1.getAttribute('href') === MAIN + '/' && d.body.children.length === 1
+      && /Back to blakezuniga\.com\?/.test(modSrc) && /No, stay here/.test(modSrc) && /showModal/.test(modCode) && /preventDefault/.test(modCode));
+  } else { ok('A17 mountBackHome renders one <a href=MAIN_ORIGIN/> ... (idempotent)', false, 'module missing'); ok('A18 mountBackHome never throws', false, 'module missing'); ok('A20 Home icon + lazy confirmation', false, 'module missing'); }
 }
 console.log(`A done: ${pass} passed, ${fails.length} failed`);
 
@@ -246,6 +254,21 @@ for (const pg of PAGES) {
         return { linkCovered: !(topAtLink === link || link.contains(topAtLink)), closeReachable: !!x && (topAtX === x || x.contains(topAtX)), inter };
       }).catch((e) => ({ err: String(e && e.message) }));
       ok(`${tag}: with the sign-in dialog open the dialog is above the button (the button is not on top) and its close x is the topmost thing at its centre`, !d.err && d.linkCovered && d.closeReachable, JSON.stringify(d));
+    }
+    if (pg.id === 'notes-app') {
+      const before = page.url();
+      const home = page.locator('a.zp-back-home');
+      if (S.mobile) await home.tap(); else await home.click();
+      const dlg = page.locator('dialog.zp-back-home-dialog[open]');
+      const opened = await dlg.count() === 1;
+      const confirmation = opened ? await dlg.evaluate((dialog) => ({ question: dialog.querySelector('h2')?.textContent, buttons: [...dialog.querySelectorAll('button')].map((button) => button.textContent), focus: dialog.contains(document.activeElement) })) : null;
+      ok(`${tag}: Home activation stays and opens the exact confirmation with focus inside`, opened && page.url() === before && confirmation.question === 'Back to blakezuniga.com?'
+        && JSON.stringify(confirmation.buttons) === JSON.stringify(['No, stay here', 'Yes']) && confirmation.focus, JSON.stringify(confirmation));
+      if (opened) {
+        if (S.mobile) await dlg.getByRole('button', { name: 'No, stay here', exact: true }).tap(); else await dlg.getByRole('button', { name: 'No, stay here', exact: true }).click();
+        await dlg.waitFor({ state: 'hidden' });
+      }
+      ok(`${tag}: No, stay here closes without navigation and restores Home focus`, opened && page.url() === before && await home.evaluate((a) => document.activeElement === a));
     }
     await ctx.close();
   }

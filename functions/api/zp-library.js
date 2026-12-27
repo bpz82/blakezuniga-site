@@ -14,6 +14,8 @@ import LIBRARY from '../../zp-chat-data/notes-library.json' with { type: 'json' 
 import { acceptanceOf } from '../../shared/zp-accept-gate.js';
 import { checkAccess } from '../../shared/zp-membership.js';
 import { publishedLibrary } from '../../shared/zp-library-overlay.js';
+import { masterAccess } from '../../shared/zp-master.js';
+import { masterLibrary } from '../../shared/zp-library-private.js';
 import { fail, json, modeInvalid } from '../_lib/zp-pay-wire.js';
 
 const PRIVATE = { 'Cache-Control': 'private, no-store' };
@@ -29,7 +31,11 @@ export function createHandler({ library = LIBRARY } = {}) {
     }
     if (!allowed) return fail(env, 403);
     try {
-      return json(env, 200, await publishedLibrary(library, env), PRIVATE);
+      // Only the independently verified master session crosses into lib:private. The ordinary customer path below
+      // remains the original public-overlay read and never calls the private KV key.
+      const master = await masterAccess(request, env);
+      const result = master ? await masterLibrary(library, env) : await publishedLibrary(library, env);
+      return json(env, 200, result, PRIVATE);
     } catch (_) {
       return fail(env, 503);
     }

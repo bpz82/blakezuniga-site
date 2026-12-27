@@ -101,9 +101,26 @@ if (baseText && newText) {
     '.zp-bq:focus{border-color:var(--zp-accent)}',
     '.zp-nav button:focus-visible,.zp-btn:focus-visible,.zp-card:focus-visible,.zp-credit:focus-visible{outline:2px solid var(--zp-accent);outline-offset:2px}',
   ]);
-  t(`the CSS block changed only by removals for search / saved / sample (${removed.length} lines out) and ${added.length} replaced / added lines, every one on the allow list (the Join button rule, the .zp-bq lines, the focus ring line)`,
-    ch.length > 0 && removed.every((l) => REMOVABLE.test(l) || CONT.has(l) || RETIRED_RE.test(l) || FORMAT_RE.test(l)) && added.every((l) => ALLOWED_ADD.has(l) || OXB_ADD.has(l) || removed.map(REWRITE).includes(l)) && removed.filter((l) => RETIRED_RE.test(l)).length <= 3 && removed.filter((l) => FORMAT_RE.test(l)).length === 1,
-    `removed not allowed: ${removed.filter((l) => !(REMOVABLE.test(l) || CONT.has(l) || RETIRED_RE.test(l) || FORMAT_RE.test(l))).slice(0, 2).join(' | ')}; added not allowed: ${added.filter((l) => !(ALLOWED_ADD.has(l) || OXB_ADD.has(l) || removed.map(REWRITE).includes(l))).slice(0, 2).join(' | ')}`);
+  // MEASUREMENT CHANGE (Blake's items 6-9 follow-up): allow only the mobile-centered header and desktop left-cover grid.
+  // All old mobile float / 42px 2:3 / markup pins below remain active; real geometry is asserted by verify-master-browser.mjs.
+  // Old-pin rejection: .scratch/logs/six-nine-members-app-first.txt; pass-after: six-nine-members-app-after.txt.
+  const UI_6_9_ADD = new Set([
+    '@media (max-width:520px){.zp-brand{flex:1 1 100%;display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:8px}.zp-title{justify-self:center;text-align:center}.zp-joinbtn{justify-self:center;margin-left:0}.zp-nav{flex:1 1 100%;justify-content:center}}',
+    '@media (min-width:701px){',
+    '  .zp-item--thumb{display:grid;grid-template-columns:42px minmax(0,1fr);column-gap:16px;align-content:start;padding-bottom:12px}',
+    '  .zp-item--thumb .zp-feed-body,.zp-item--thumb .zp-feed-flow{display:contents}',
+    '  .zp-item--thumb .zp-feed-push{display:none}',
+    '  .zp-item--thumb .zp-feed-thumb{grid-column:1;grid-row:1 / span 5;align-self:start;justify-self:start;float:none;clear:none;margin:0}',
+    '  .zp-item--thumb .zp-feed-flow>.zp-tag,.zp-item--thumb .zp-feed-flow>.zp-text,.zp-item--thumb>.zp-attr,.zp-item--thumb>.zp-aside,.zp-item--thumb>.zp-credit{grid-column:2}',
+    '  .zp-item--thumb>.zp-credit{justify-self:start}',
+    '  .zp-item--thumb>.zpe-inline-form{grid-column:1/-1}',
+    '  .zp-item--thumb::after{display:none}',
+    '}',
+  ]);
+  const allowedCssAdd = (l) => ALLOWED_ADD.has(l) || OXB_ADD.has(l) || UI_6_9_ADD.has(l);
+  t(`the CSS block changed only by removals for search / saved / sample (${removed.length} lines out) and ${added.length} replaced / added lines, every one on the allow list (the Join button rule, the .zp-bq lines, the focus ring line, and the exact items 6-9 rules)`,
+    ch.length > 0 && removed.every((l) => REMOVABLE.test(l) || CONT.has(l) || RETIRED_RE.test(l) || FORMAT_RE.test(l)) && added.every((l) => allowedCssAdd(l) || removed.map(REWRITE).includes(l)) && removed.filter((l) => RETIRED_RE.test(l)).length <= 3 && removed.filter((l) => FORMAT_RE.test(l)).length === 1,
+    `removed not allowed: ${removed.filter((l) => !(REMOVABLE.test(l) || CONT.has(l) || RETIRED_RE.test(l) || FORMAT_RE.test(l))).slice(0, 2).join(' | ')}; added not allowed: ${added.filter((l) => !(allowedCssAdd(l) || removed.map(REWRITE).includes(l))).slice(0, 2).join(' | ')}`);
   t('colours, cards, cover thumbs, Books grid, book page, pager CSS lines are untouched (every CSS line that mentions them is identical; pt880u: except the two oxblood rewrites below; master UI v2: except .zp-text pre-line -> pre-wrap, each EXACTLY the old line with its one token swapped)', ['.zp-feed-thumb{', '.zp-item{', '.zp-cover{', '.zp-grid{', '.zp-blurb{', '.zp-pager{', '.zp-book-head', '.zp-text{', '.zp-attr{'].every((p) => baseText.split('\n').filter((l) => l.startsWith(p)).every((l) => newText.split('\n').includes(l) || (FORMAT_RE.test(l) && newText.split('\n').includes(REWRITE(l)))))
     && baseText.split('\n').filter((l) => l.startsWith('.zp{--zp-accent:#b83a28;--zp-bg:#f7f1e6') || l.startsWith('.zp-buy{')).length === 2 && baseText.split('\n').filter((l) => l.startsWith('.zp{--zp-accent:#b83a28;--zp-bg:#f7f1e6') || l.startsWith('.zp-buy{')).every((l) => newText.split('\n').includes(REWRITE(l)) && REWRITE(l) !== l));
 }
