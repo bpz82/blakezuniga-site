@@ -6,7 +6,7 @@
 // Live captures are flattened, colour-scanned and uploaded in order by a background queue, so the camera never waits.
 // A failed save is kept and offered again; closing warns before losing it.
 import { NOTEBOOK_LIMITS, newNotebookId, pageCountLabel } from '../../shared/zp-notebooks.js';
-import { detectLivePageQuad, enhanceColorScan, findPageQuad, fullQuad, isConvexQuad, SCAN_MAX_EDGE, scanSize, warpPage } from './zp-notebook-image.js';
+import { detectLivePageQuad, enhanceColorScan, findPageQuad, fullQuad, isConvexQuad, SCAN_MAX_EDGE, scanSize, trimDarkBorders, warpPage } from './zp-notebook-image.js';
 import { ANALYSIS, createAutoCapture, laplacianVariance, portraitGuide, quadFromCrop, rectQuad, toGray, viewRectToVideo } from './zp-notebook-scan-engine.js';
 import { openLightbox } from './zp-notebook-lightbox.js';
 
@@ -485,6 +485,17 @@ export function openNotebookScanner({ notebooks, notebookId, post, onView, onClo
     await pause(0);
     if (shot.cancelled) { release(frame); return null; }
     let pageQuad = shotCropMode === 'frame' ? rectQuad(crop) : lockedQuad;
+    if (shotCropMode === 'frame') {
+      const scale = Math.min(1, 320 / Math.max(crop.width, crop.height));
+      const small = makeCanvas(Math.max(1, Math.round(crop.width * scale)), Math.max(1, Math.round(crop.height * scale)));
+      const g = pen(small);
+      g.drawImage(frame, crop.left, crop.top, crop.width, crop.height, 0, 0, small.width, small.height);
+      const trimmed = trimDarkBorders(g.getImageData(0, 0, small.width, small.height));
+      const full = fullQuad(small.width, small.height);
+      const unchanged = trimmed.every((p, i) => p.x === full[i].x && p.y === full[i].y);
+      if (!unchanged) pageQuad = quadFromCrop(trimmed, crop, small);
+      release(small);
+    }
     if (!pageQuad) {
       const small = makeCanvas(Math.round(ANALYSIS.width * 1.5), Math.round(ANALYSIS.height * 1.5));
       pen(small).drawImage(frame, crop.left, crop.top, crop.width, crop.height, 0, 0, small.width, small.height);

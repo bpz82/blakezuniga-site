@@ -17,6 +17,82 @@ export function isConvexQuad(quad) {
   });
 }
 
+/** Trim dark lap/background at the guide edges, allowing the left and right sides to follow a slight page taper. */
+export function trimDarkBorders(image) {
+  const { data, width, height } = image, whole = fullQuad(width, height);
+  if (!data || width < 4 || height < 4 || data.length < width * height * 4) return whole;
+
+  // The inner half supplies a bright-paper percentile, then per-channel medians reject ink and colour outliers.
+  const sampleLeft = Math.floor(width * 0.25), sampleRight = Math.ceil(width * 0.75);
+  const sampleTop = Math.floor(height * 0.25), sampleBottom = Math.ceil(height * 0.75);
+  const hist = new Uint32Array(256), channels = [[], [], []];
+  let count = 0;
+  for (let y = sampleTop; y < sampleBottom; y++) for (let x = sampleLeft; x < sampleRight; x++) {
+    const i = (y * width + x) * 4;
+    hist[lum(data[i], data[i + 1], data[i + 2]) | 0]++;
+    count++;
+  }
+  let seen = 0, cut = 0;
+  for (; cut < 256; cut++) { seen += hist[cut]; if (seen >= count * 0.75) break; }
+  for (let y = sampleTop; y < sampleBottom; y++) for (let x = sampleLeft; x < sampleRight; x++) {
+    const i = (y * width + x) * 4, r = data[i], g = data[i + 1], b = data[i + 2];
+    if (lum(r, g, b) < cut) continue;
+    channels[0].push(r); channels[1].push(g); channels[2].push(b);
+  }
+  if (!channels[0].length) return whole;
+  const median = (values) => {
+    values.sort((a, b) => a - b);
+    const middle = Math.floor(values.length / 2);
+    return values.length % 2 ? values[middle] : (values[middle - 1] + values[middle]) / 2;
+  };
+  const [pr, pg, pb] = channels.map(median), paperLum = lum(pr, pg, pb);
+  if (paperLum < 70) return whole; // a dark centre is not a reliable paper sample
+
+  const darkCut = paperLum * 0.74, colorCut = Math.max(48, paperLum * 0.32);
+  const isPaper = (x, y) => {
+    const i = (y * width + x) * 4, r = data[i], g = data[i + 1], b = data[i + 2], brightness = lum(r, g, b);
+    if (brightness < darkCut) return false;
+    const colorDistance = Math.hypot(r - pr, g - pg, b - pb);
+    return colorDistance <= colorCut || brightness >= paperLum;
+  };
+  const spanIsPaper = (vertical, fixed, from, to) => {
+    let paper = 0;
+    for (let at = from; at < to; at++) if (vertical ? isPaper(fixed, at) : isPaper(at, fixed)) paper++;
+    return paper >= (to - from) * 0.82;
+  };
+  const scan = (vertical, start, step, cap, [from, to]) => {
+    let trimmed = 0;
+    for (let n = 0; n < cap; n++) {
+      if (spanIsPaper(vertical, start + step * n, from, to)) break;
+      trimmed = n + 1;
+    }
+    return trimmed;
+  };
+
+  const middleX = [Math.floor(width * 0.15), Math.ceil(width * 0.85)];
+  const middleY = [Math.floor(height * 0.15), Math.ceil(height * 0.85)];
+  const split = clamp(Math.round(height * 0.5), middleY[0] + 1, middleY[1] - 1);
+  const upperY = [middleY[0], split], lowerY = [split, middleY[1]];
+  const sideCap = Math.floor(width * 0.12);
+  const bottom = scan(false, height - 1, -1, Math.floor(height * 0.18), middleX);
+  const top = scan(false, 0, 1, Math.floor(height * 0.14), middleX);
+  const left = scan(true, 0, 1, sideCap, middleY), right = scan(true, width - 1, -1, sideCap, middleY);
+  const leftTop = Math.max(left, scan(true, 0, 1, sideCap, upperY));
+  const leftBottom = Math.max(left, scan(true, 0, 1, sideCap, lowerY));
+  const rightTop = Math.max(right, scan(true, width - 1, -1, sideCap, upperY));
+  const rightBottom = Math.max(right, scan(true, width - 1, -1, sideCap, lowerY));
+  if (!top && !bottom && !leftTop && !leftBottom && !rightTop && !rightBottom) return whole;
+
+  const insetX = width * 0.005, insetY = height * 0.005;
+  const quad = [
+    { x: leftTop ? leftTop + insetX : 0, y: top ? top + insetY : 0 },
+    { x: rightTop ? width - rightTop - insetX : width, y: top ? top + insetY : 0 },
+    { x: rightBottom ? width - rightBottom - insetX : width, y: bottom ? height - bottom - insetY : height },
+    { x: leftBottom ? leftBottom + insetX : 0, y: bottom ? height - bottom - insetY : height },
+  ];
+  return isConvexQuad(quad) ? quad : whole;
+}
+
 function quadArea(quad) {
   return Math.abs(quad.reduce((sum, p, i) => { const q = quad[(i + 1) % 4]; return sum + p.x * q.y - q.x * p.y; }, 0)) / 2;
 }

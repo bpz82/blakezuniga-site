@@ -3,7 +3,7 @@
 // Imported only by zp-notebook-scanner.js (master-only, loaded on tap), so customers never download it.
 
 export const ANALYSIS = Object.freeze({ width: 96, height: 128, everyMs: 100 }); // 10 fps on a tiny portrait canvas
-export const GUIDE = Object.freeze({ widthShare: 0.86, aspect: 1.36, topShare: 0.11, bottomShare: 0.2 }); // tall portrait page guide between the floating bars
+export const GUIDE = Object.freeze({ widthShare: 0.86, aspect: 1.29, topShare: 0.11, bottomShare: 0.2 }); // tall portrait page guide between the floating bars
 const STEADY_MS = 550, MOTION_MAX = 11, FLIP_MOTION = 20, CAPTURE_COOLDOWN_MS = 900;
 const SHARPNESS_MIN = 80, FLIP_CHANGE_MIN = 0.36, SIGNATURE = Object.freeze({ width: 32, height: 40 });
 
