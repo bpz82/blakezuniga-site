@@ -117,6 +117,10 @@ async function startNotebook() {
     hash: true,
     mountAsk: (host) => import('../../shared/zp-chat-ui.js').then(({ mount }) => mount(host, { header: false, layout: 'bar' })).catch(() => { /* the notebook still works without the chat */ }),
   };
+  try {
+    const { mountNotebooks } = await import('./zp-notebooks-view.js');
+    opts.mountNotebooks = (host, navigate) => mountNotebooks(host, { api: PATHS.notebooks, navigate });
+  } catch (_) { /* a notebooks failure hides only that tab */ }
   if (!paid) { opts.onJoin = openJoin; if (trialEndsAt !== null) opts.trialEndsAt = trialEndsAt; }
   if (master) {
     try { opts.mountEditor = (await import('./zp-master-editor.js')).mountMasterEditor; } catch (_) { /* an editor failure never blocks the notebook */ }

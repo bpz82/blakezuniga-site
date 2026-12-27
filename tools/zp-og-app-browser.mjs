@@ -181,7 +181,7 @@ if (OLD) {
   await page.waitForSelector('.zp-feed-list .zp-item', { timeout: 15000 }).catch(() => {});
   await settle(page, 600);
   const tabs = await page.$$eval('.zp-nav button', (els) => els.map((e) => ({ t: e.textContent.trim(), cur: e.getAttribute('aria-current') })));
-  row('three tabs in this order: Feed, Ask, Books', tabs.map((x) => x.t).join() === 'Feed,Ask,Books', tabs.map((x) => x.t).join());
+  row('four tabs in this order: Feed, Ask, Books, Notebooks (t1312u re-target: Blake added NOTEBOOKS)', tabs.map((x) => x.t).join() === 'Feed,Ask,Books,Notebooks', tabs.map((x) => x.t).join());
   row('Feed is the default view (no hash): it is the current tab and the feed is showing', tabs[0] && tabs[0].t === 'Feed' && tabs[0].cur === 'page' && (await page.$$('.zp-feed-list .zp-item')).length >= 12);
   await shotTo(page, 'ask-bar-390-feed-default.png');
   const body = await page.evaluate(() => document.body.innerText);

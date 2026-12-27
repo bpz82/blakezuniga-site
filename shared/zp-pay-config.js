@@ -94,6 +94,7 @@ export const PATHS = Object.freeze({
   library: '/api/zp-library',   // t803u: the gated notebook data the members page loads (functions/api/zp-library.js); the ONE owner of the path
   libraryEdit: '/api/zp-library-edit', // master publisher writes (functions/api/zp-library-edit.js)
   libraryPrivate: '/api/zp-library-private', // master-only private books/highlights reads + writes (t1303u)
+  notebooks: '/api/zp-notebooks', // scanned notebooks: member reads, master-only writes (functions/api/zp-notebooks.js, t1311u)
   payLink: '/api/zp-pay', // t775u: GET <this>?<PAY_LINK_PARAM>=<signed pay token> -> 302 to the checkout of the token's plan (functions/api/zp-pay.js)
   stripeCheckoutPrefix: 'https://checkout.stripe.com/', // the only off-site url a checkout may return (hosted Checkout)
 });

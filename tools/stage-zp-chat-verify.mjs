@@ -80,7 +80,9 @@ const needCombined = [
   'shared/zp-accept-gate.js', 'shared/zp-access-token.js', 'functions/zp-member/_middleware.js',
   'functions/api/zp-pay.js', // t775u: the signed pay-link endpoint (ASSERT only: staged, and the bundle check below covers every functions/ route)
   'functions/api/zp-library-edit.js', 'functions/api/zp-library-private.js', 'shared/zp-master.js', 'shared/zp-library-overlay.js', 'shared/zp-library-private.js', 'shared/zp-book-links.js',
-  'site/zp-member/notes/zp-master-editor.js', 'site/shared/zp-book-links.js', 'site/shared/zp-pay-config.js', // master publisher: endpoint + shared owners + gated client assets
+  'site/zp-member/notes/zp-master-editor.js', 'site/shared/zp-book-links.js', 'site/shared/zp-pay-config.js',
+  'functions/api/zp-notebooks.js', 'shared/zp-notebooks.js', 'site/shared/zp-notebooks.js', 'site/zp-member/notes/zp-notebooks-view.js', 'site/zp-member/notes/zp-notebook-scanner.js', 'site/zp-member/notes/zp-notebook-image.js', // scanned notebooks (t1311u)
+  // master publisher: endpoint + shared owners + gated client assets
   // Blake Dec 6 2026 (finish and launch ZP): the owner's Approve route, its modules, and the Email 2 render module ship (the Email 2 template is site/emails/zp-approved.html above)
   'functions/api/zp-approve.js', 'shared/zp-applications.js', 'shared/zp-approve-token.js', 'shared/zp-owner.js',
 ];

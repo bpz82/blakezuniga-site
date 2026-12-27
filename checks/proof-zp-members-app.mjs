@@ -114,6 +114,10 @@ if (baseText && newText) {
     '  .zp-item--thumb .zp-feed-flow>.zp-tag,.zp-item--thumb .zp-feed-flow>.zp-text,.zp-item--thumb>.zp-attr,.zp-item--thumb>.zp-aside,.zp-item--thumb>.zp-credit{grid-column:2}',
     '  .zp-item--thumb>.zp-credit{justify-self:start}',
     '  .zp-item--thumb>.zpe-inline-form{grid-column:1/-1}',
+    // t1312u (Blake: NOTEBOOKS as a fourth tab): the phone header rules that keep four tabs on one centred row, only when that tab is mounted.
+    '@media (max-width:520px){.zp-head--notebooks .zp-brand{min-height:46px;align-items:center}',
+    '  .zp-head--notebooks .zp-nav{flex:0 0 calc(100% + 104px);margin:0 -52px;flex-wrap:nowrap;gap:5px}.zp-head--notebooks .zp-nav button{padding:6px 10px;letter-spacing:.05em}}',
+    '@media (max-width:359px){.zp-head--notebooks .zp-nav{gap:3px}.zp-head--notebooks .zp-nav button{padding:6px 7px;font-size:12px;letter-spacing:.02em}}',
     '  .zp-item--thumb::after{display:none}',
     '}',
   ]);
@@ -533,7 +537,7 @@ section('9. t807u: Feed first, and the Ask bar (one central bar, a swipe row of 
   const payfixNames = Object.keys(PAYFIX);
   // MEASUREMENT CHANGE (Blake's master-publisher request): these named files intentionally carry the session flag,
   // overlay reads / writes, and their one API path. Do not replace this with a new hash pin; every other old path stays pinned.
-  const MASTER_EDITOR = new Set(['functions/api/zp-chat.js', 'functions/api/zp-library.js', 'functions/api/zp-library-edit.js', 'functions/api/zp-session.js', 'shared/zp-pay-config.js']);
+  const MASTER_EDITOR = new Set(['functions/api/zp-chat.js', 'functions/api/zp-library.js', 'functions/api/zp-library-edit.js', 'functions/api/zp-library-private.js', 'functions/api/zp-notebooks.js', 'functions/api/zp-session.js', 'shared/zp-pay-config.js']);
   dirty = dirty.filter((f) => !MASTER_EDITOR.has(f));
   const rebasedNames = Object.keys(REBASED).filter((f) => !MASTER_EDITOR.has(f));
   const shaOf = (f) => { try { return crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, f))).digest('hex'); } catch (_) { return 'missing'; } };

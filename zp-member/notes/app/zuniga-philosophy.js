@@ -21,6 +21,8 @@
  *   scroller  optional element that scrolls the app (default: window).
  *   mountEditor optional master-only module contract: mountEditor(context) -> {update(context), unmount()}. A frame passes
  *               {root, view, bookId, library, refresh()}; refresh re-fetches the same gated library and paints it. Without it, nothing changes.
+ *   mountNotebooks optional fourth tab, NOTEBOOKS (t1311u): function(host, navigate) -> {update(route), unmount()}. It owns #zp/notebooks and
+ *               #zp/notebook/{id} inside its one host element (kept between visits, like Ask). Without it there is no tab and no route.
  *
  * This app is its own failure domain. mountZunigaPhilosophy never throws: a bad fetch shows a short message in `el` and logs
  * console.warn('[zuniga-philosophy] ...'). unmount() aborts fetches, removes listeners and the injected <style>, empties `el`.
@@ -65,6 +67,9 @@ export const CSS = `
 .zp-joinbtn{margin-left:auto;min-height:32px;padding:3px 12px;background:none;font-size:12px;letter-spacing:.1em;color:var(--zp-dim)}
 .zp-joinbtn[data-trial]{min-height:44px;padding:8px 18px;white-space:nowrap;border-radius:999px;background:var(--zp-oxblood);border-color:var(--zp-oxblood);color:var(--zp-on-oxblood)}
 .zp-joinbtn[data-trial]:hover{background:var(--zp-oxblood-deep);border-color:var(--zp-oxblood-deep)}
+@media (max-width:520px){.zp-head--notebooks .zp-brand{min-height:46px;align-items:center}
+  .zp-head--notebooks .zp-nav{flex:0 0 calc(100% + 104px);margin:0 -52px;flex-wrap:nowrap;gap:5px}.zp-head--notebooks .zp-nav button{padding:6px 10px;letter-spacing:.05em}}
+@media (max-width:359px){.zp-head--notebooks .zp-nav{gap:3px}.zp-head--notebooks .zp-nav button{padding:6px 7px;font-size:12px;letter-spacing:.02em}}
 @media (max-width:520px){.zp-brand{flex:1 1 100%;display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:8px}.zp-title{justify-self:center;text-align:center}.zp-joinbtn{justify-self:center;margin-left:0}.zp-nav{flex:1 1 100%;justify-content:center}}
 .zp-main{max-width:1180px;margin:0 auto;padding:18px 18px 64px}
 .zp-msg{margin:28px 0;font-family:${UI_FONT};color:var(--zp-dim);text-align:center}
@@ -468,11 +473,12 @@ export function trialLeftLabel(msLeft) {
   return `JOIN \u00B7 ${Math.min(59, Math.max(1, Math.ceil(msLeft / 60000)))} MIN LEFT`;   // never "60 MIN": 59.5 min shows 59
 }
 
-export function renderHeader(state, hasBack, hasJoin, trialLabel, hasPrivate = false) {
-  const v = state.privateScope ? '' : state.view === 'book' ? 'books' : state.view;
+export function renderHeader(state, hasBack, hasJoin, trialLabel, hasPrivate = false, hasNotebooks = false) {
+  const v = state.privateScope ? '' : state.view === 'book' ? 'books' : state.view === 'notebook' ? 'notebooks' : state.view;
   const nav = [['feed', 'Feed'], ['ask', 'Ask'], ['books', 'Books']]
+    .concat(hasNotebooks ? [['notebooks', 'Notebooks']] : [])
     .map(([id, label]) => `<button type="button" data-act="view" data-view="${id}"${v === id ? ' aria-current="page"' : ''}>${label}</button>`).join('');
-  return `<header class="zp-head${hasPrivate ? ' zp-head--master' : ''}"><div class="zp-brand"><h1 class="zp-title">Zuniga Philosophy</h1>` +
+  return `<header class="zp-head${hasPrivate ? ' zp-head--master' : ''}${hasNotebooks ? ' zp-head--notebooks' : ''}"><div class="zp-brand"><h1 class="zp-title">Zuniga Philosophy</h1>` +
     `${hasJoin ? (trialLabel ? `<button type="button" class="zp-btn zp-joinbtn" data-act="join" data-trial>${trialLabel}</button>` : '<button type="button" class="zp-btn zp-joinbtn" data-act="join">Join</button>') : ''}</div>` +
     `<nav class="zp-nav" aria-label="Zuniga Philosophy">${nav}</nav>` +
     `${hasPrivate ? `<button type="button" class="zp-btn zp-privatebtn" data-act="private" aria-pressed="${state.privateScope === true}">Private</button>` : ''}` +
@@ -562,6 +568,12 @@ export function renderPrivateTabs(state) {
 // the two tabs of the old notebook that are gone (Search, Saved): an old link opens Feed (t807u: the default tab), never a book called "search"
 const RETIRED_VIEWS = ['search', 'saved'];
 
+/** '#zp/notebooks', '#zp/notebook/<id>' -> the optional NOTEBOOKS tab's route, else null. */
+export function parseNotebookRoute(hash) {
+  const m = /^#zp\/(?:(notebooks)|notebook\/([^/?#]+))/.exec(String(hash || ''));
+  return !m ? null : m[1] ? { view: 'notebooks' } : { view: 'notebook', notebookId: safeDecode(m[2]) };
+}
+
 /** '#zp/ask' -> {view:'ask'}; master-only '#zp/private[/books|/<bookId>]' -> the Private scope. Public routing is unchanged. */
 export function parseRoute(hash, allowPrivate = false) {
   const m = /^#zp(?:\/([^/?#]*))?(?:\/([^/?#]*))?/.exec(String(hash || ''));
@@ -581,6 +593,7 @@ export function routeHash(r) {
     if (r.view === 'book') return '#zp/private/' + encodeURIComponent(r.bookId);
     return r.view === 'books' ? '#zp/private/books' : '#zp/private';
   }
+  if (r.view === 'notebook') return '#zp/notebook/' + encodeURIComponent(r.notebookId);
   if (r.view === 'book') return '#zp/' + encodeURIComponent(r.bookId) + (r.noteId ? '/' + encodeURIComponent(r.noteId) : '');
   return '#zp/' + r.view;
 }
@@ -620,13 +633,16 @@ export function mountZunigaPhilosophy(el, opts = {}) {
   const hasBack = typeof opts.onBack === 'function';
   const hasJoin = typeof opts.onJoin === 'function';
   const hasMaster = typeof opts.mountEditor === 'function';
+  const hasNotebooks = typeof opts.mountNotebooks === 'function';
+  const readRoute = () => (hasNotebooks && parseNotebookRoute(location.hash)) || parseRoute(location.hash, hasMaster);
   const trialEnds = Number.isFinite(opts.trialEndsAt) ? opts.trialEndsAt : null;   // pt880u: the SERVER's trial expiry (ms), trial users only
   const trialLabel = () => (hasJoin && trialEnds !== null ? trialLeftLabel(trialEnds - Date.now()) : null);
   const state = { view: 'feed', bookId: null, noteId: null, bq: '', sort: 'toc', layout: 'grid', privateScope: false };
-  if (useHash) { const r0 = parseRoute(location.hash, hasMaster); if (r0) { state.view = r0.view; state.bookId = r0.bookId || null; state.noteId = r0.noteId || null; state.privateScope = hasMaster && r0.privateScope === true; } }
+  if (useHash) { const r0 = readRoute(); if (r0) { state.view = r0.view; state.bookId = r0.bookId || null; state.notebookId = r0.notebookId || null; state.noteId = r0.noteId || null; state.privateScope = hasMaster && r0.privateScope === true; } }
   let lib = null;
   let feed = null, feedCount = 0, feedKeys = [], feedUndoKeys = null;
   let askHost = null, askHandle = null;   // the Ask chat: mounted once into its own element, moved into each Ask view
+  let notebooksHost = null, notebooksHandle = null;   // the NOTEBOOKS tab: one element, moved into each of its frames
   let editorHandle = null;                // optional master editor; absent for every ordinary member
 
   function visibleLibrary() {
@@ -723,7 +739,7 @@ export function mountZunigaPhilosophy(el, opts = {}) {
   }
 
   function frame(inner) {
-    el.innerHTML = `<div class="zp">${renderHeader(state, hasBack, hasJoin, trialLabel(), hasMaster)}<main class="zp-main">${inner}</main></div>`;
+    el.innerHTML = `<div class="zp">${renderHeader(state, hasBack, hasJoin, trialLabel(), hasMaster, hasNotebooks)}<main class="zp-main">${inner}</main></div>`;
     try {
       const root = q('.zp');
       const g = grainUrl.cached ?? (grainUrl.cached = grainUrl());
@@ -744,11 +760,26 @@ export function mountZunigaPhilosophy(el, opts = {}) {
     if (askHost) slot.appendChild(askHost);
   }
 
+  function fillNotebooks() {
+    const slot = q('.zp-notebooks');
+    if (!slot) return;
+    try {
+      if (!notebooksHost) {
+        const host = document.createElement('div');
+        notebooksHandle = opts.mountNotebooks(host, go);
+        notebooksHost = host;
+      }
+      slot.appendChild(notebooksHost);
+      notebooksHandle.update({ view: state.view, notebookId: state.notebookId });
+    } catch (err) { console.warn(LOG, 'notebooks failed', err); slot.innerHTML = '<p class="zp-msg">The notebooks could not be opened right now.</p>'; }
+  }
+
   function render() {
     if (dead) return;
     if (io) { try { io.disconnect(); } catch { /* ignore */ } io = null; }
     if (lib && lib.forbidden) { frame('<p class="zp-msg">Members only. Apply for access.</p>'); return; }
     if (state.view === 'ask') { frame('<section class="zp-ask"></section>'); fillAsk(); return; }   // the chat does not wait for the library
+    if (state.view === 'notebooks' || state.view === 'notebook') { frame('<section class="zp-notebooks"></section>'); fillNotebooks(); return; }   // nor do the scans
     if (!lib) { frame('<p class="zp-msg">Opening the notebook…</p>'); return; }
     if (lib.error) { frame('<p class="zp-msg">The notebook could not be opened right now. Please try again later.</p>'); return; }
     const visible = visibleLibrary();
@@ -797,6 +828,7 @@ export function mountZunigaPhilosophy(el, opts = {}) {
     state.view = r.view;
     state.bookId = r.bookId || null;
     state.noteId = r.noteId || null;
+    state.notebookId = r.notebookId || null;
     state.privateScope = nextPrivate;
     if (r.view === 'feed' || scopeChanged) feed = null; // new shuffle on Feed entry or when crossing the private boundary
     render();
@@ -871,7 +903,7 @@ export function mountZunigaPhilosophy(el, opts = {}) {
         try { if (cov && cov.setAttribute) cov.setAttribute('aria-hidden', 'true'); im.remove(); } catch { /* ignore */ }
       }
     }, true);
-    if (useHash) on(window, 'hashchange', () => { const r = parseRoute(location.hash, hasMaster); if (r) applyRoute(r); });
+    if (useHash) on(window, 'hashchange', () => { const r = readRoute(); if (r) applyRoute(r); });
     render();
   } catch (err) {
     console.warn(LOG, 'mount failed', err);
@@ -883,7 +915,7 @@ export function mountZunigaPhilosophy(el, opts = {}) {
       if (dead || res.aborted) return;
       lib = res;
       if (res.error) { render(); return; }
-      const r = useHash ? parseRoute(location.hash, hasMaster) : null;
+      const r = useHash ? readRoute() : null;
       if (r) applyRoute(r); else render();
     })
     .catch((err) => { console.warn(LOG, 'load failed', err); if (!dead) { lib = { books: [], error: String(err) }; render(); } });
@@ -898,6 +930,7 @@ export function mountZunigaPhilosophy(el, opts = {}) {
       try { Promise.resolve(askHandle).then((h) => { if (h && typeof h.unmount === 'function') h.unmount(); }).catch(() => {}); } catch { /* ignore */ }
       try { if (editorHandle && typeof editorHandle.unmount === 'function') editorHandle.unmount(); } catch { /* ignore */ }
       editorHandle = null;
+      try { if (notebooksHandle && typeof notebooksHandle.unmount === 'function') notebooksHandle.unmount(); } catch { /* ignore */ }
       offs.splice(0).forEach((f) => f());
       try { if (styleEl && styleEl.parentNode) styleEl.parentNode.removeChild(styleEl); } catch { /* ignore */ }
       try { el.innerHTML = ''; } catch { /* ignore */ }
