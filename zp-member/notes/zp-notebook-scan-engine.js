@@ -4,8 +4,8 @@
 
 export const ANALYSIS = Object.freeze({ width: 96, height: 128, everyMs: 100 }); // 10 fps on a tiny portrait canvas
 export const GUIDE = Object.freeze({ widthShare: 0.86, aspect: 1.36, topShare: 0.11, bottomShare: 0.2 }); // tall portrait page guide between the floating bars
-const STEADY_MS = 320, MOTION_MAX = 11, FLIP_MOTION = 20, CAPTURE_COOLDOWN_MS = 700;
-const CHANGE_MIN = 0.55, FLIP_CHANGE_MIN = 0.36, SIGNATURE = Object.freeze({ width: 32, height: 40 });
+const STEADY_MS = 550, MOTION_MAX = 11, FLIP_MOTION = 20, CAPTURE_COOLDOWN_MS = 900;
+const SHARPNESS_MIN = 80, FLIP_CHANGE_MIN = 0.36, SIGNATURE = Object.freeze({ width: 32, height: 40 });
 
 const lum = (r, g, b) => 0.299 * r + 0.587 * g + 0.114 * b;
 
@@ -43,6 +43,22 @@ export function toGray({ data, width, height }) {
   const gray = new Uint8Array(width * height);
   for (let n = 0; n < gray.length; n++) gray[n] = lum(data[n * 4], data[n * 4 + 1], data[n * 4 + 2]);
   return gray;
+}
+
+/** Variance of the four-neighbour Laplacian; low values mean a soft or out-of-focus RGBA frame. */
+export function laplacianVariance({ data, width, height }) {
+  if (width < 3 || height < 3) return 0;
+  const gray = toGray({ data, width, height });
+  let sum = 0, squares = 0, count = 0;
+  for (let y = 1; y < height - 1; y++) for (let x = 1; x < width - 1; x++) {
+    const n = y * width + x;
+    const value = 4 * gray[n] - gray[n - 1] - gray[n + 1] - gray[n - width] - gray[n + width];
+    sum += value;
+    squares += value * value;
+    count++;
+  }
+  const mean = sum / count;
+  return Math.max(0, squares / count - mean * mean);
 }
 
 /** Mean absolute change per pixel between two analysis frames (0-255). */
@@ -121,21 +137,31 @@ export function signatureDistance(a, b) {
  * moving -> steady for STEADY_MS -> capture -> TURN_PAGE -> a different ink layout -> steady -> capture.
  */
 export function createAutoCapture() {
-  let prev = null, steadyFrom = null, held = null, flipped = false, capturedAt = -Infinity;
+  let prev = null, steadyFrom = null, held = null, flipped = false, flipFrames = 0, capturedAt = -Infinity;
   const answer = (status, phase, progress = 0, capture = false) => ({ capture, status, phase, progress });
   const turn = () => answer('Flip page', 'turn');
-  const forget = () => { held = null; steadyFrom = null; flipped = false; capturedAt = -Infinity; };
+  const forget = () => { held = null; steadyFrom = null; flipped = false; flipFrames = 0; capturedAt = -Infinity; };
+  const pause = () => { prev = null; steadyFrom = null; flipped = false; flipFrames = 0; };
   return {
     reset() { prev = null; forget(); },
+    /** Pause analysis without forgetting the captured-page lock or losing time while a viewer is open. */
+    pause,
     /** Forget the last captured page (after Undo), so the page in view can be scanned again. */
     forget,
     /** A manual shutter: remember this page so Auto does not scan it again right after. */
-    noteCaptured(gray, width, height, now = -Infinity) { prev = gray; held = pageSignature(gray, width, height); steadyFrom = null; flipped = false; capturedAt = now; },
-    tick(gray, width, height, now) {
+    noteCaptured(gray, width, height, now = -Infinity) { prev = gray; held = pageSignature(gray, width, height); steadyFrom = null; flipped = false; flipFrames = 0; capturedAt = now; },
+    tick(gray, width, height, now, sharpness = 0) {
       const motion = frameMotion(prev, gray);
       prev = gray;
-      if (held !== null && motion >= FLIP_MOTION) flipped = true;
+      if (held !== null) {
+        flipFrames = motion >= FLIP_MOTION ? flipFrames + 1 : 0;
+        if (flipFrames >= 3) flipped = true; // latched only by sustained motion, never one-frame jitter
+      }
       if (held !== null && now - capturedAt < CAPTURE_COOLDOWN_MS) return turn();
+      if (sharpness < SHARPNESS_MIN) {
+        steadyFrom = null;
+        return answer('Focusing…', 'focus');
+      }
       if (!pagePresence(gray, width, height).present) {
         steadyFrom = null;
         return held !== null ? turn() : answer('Point the camera at a page…', 'seek');
@@ -144,9 +170,9 @@ export function createAutoCapture() {
       if (held !== null) {
         if (motion > MOTION_MAX) { steadyFrom = null; return turn(); }
         const distance = signatureDistance(signature, held);
-        const changed = distance >= CHANGE_MIN || (flipped && distance >= FLIP_CHANGE_MIN);
+        const changed = flipped && distance >= FLIP_CHANGE_MIN;
         if (!changed) { steadyFrom = null; return turn(); }
-        held = null; steadyFrom = null; flipped = false;
+        held = null; steadyFrom = null; flipped = false; flipFrames = 0;
       }
       if (motion > MOTION_MAX) {
         steadyFrom = null;
@@ -159,6 +185,7 @@ export function createAutoCapture() {
       capturedAt = now;
       steadyFrom = null;
       flipped = false;
+      flipFrames = 0;
       return answer('Flip page', 'captured', 1, true);
     },
   };

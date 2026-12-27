@@ -41,13 +41,11 @@ const CSS = `
 .znb-reader{max-width:820px;margin:0 auto}
 .znb-title{margin:16px 0 0;font-weight:400;font-size:26px;line-height:1.2;letter-spacing:.06em;text-transform:uppercase;color:var(--zp-ink-hi);overflow-wrap:anywhere}
 .znb-sub{margin:5px 0 0;font-size:15px;color:var(--zp-dim);overflow-wrap:anywhere}
-.znb-turn{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:8px;margin:16px 0 12px;scroll-margin-top:140px}
+.znb-turn{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;margin:16px 0 12px;scroll-margin-top:140px}
 .znb-turn p{margin:0;text-align:center;font-size:13px;letter-spacing:.06em;color:var(--zp-dim);overflow-wrap:anywhere}
 .znb-stage{position:relative;overflow:hidden;background:var(--zp-paper);border:1px solid rgba(42,34,29,.18);border-radius:6px;box-shadow:0 8px 24px rgba(42,34,29,.16);cursor:zoom-in;
   touch-action:pan-y pinch-zoom;-webkit-tap-highlight-color:transparent}
 .znb-stage img{display:block;width:100%;height:auto}
-.znb-stage[data-zoom]{overflow:auto;max-height:calc(100vh - 150px);max-height:calc(100dvh - 150px);cursor:zoom-out;touch-action:pan-x pan-y;overscroll-behavior:contain}
-.znb-stage[data-zoom] img{width:200%;max-width:none}
 .znb-thumbs{display:flex;gap:9px;margin:16px 0 0;padding:4px 4px 12px;overflow-x:auto;-webkit-overflow-scrolling:touch}
 .znb-thumb{flex:0 0 58px;height:78px;margin:0;padding:0;overflow:hidden;background:var(--zp-paper);border:1px solid rgba(42,34,29,.2);border-radius:4px;cursor:pointer;touch-action:manipulation}
 .znb-thumb img{display:block;width:100%;height:100%;object-fit:cover;object-position:top center}
@@ -82,6 +80,7 @@ export function mountNotebooks(host, { api, navigate }) {
   let message = '';
   let swiped = false;
   let press = null;
+  let lightbox = null;
   let dead = false;
   const ctl = new AbortController();
 
@@ -160,7 +159,7 @@ export function mountNotebooks(host, { api, navigate }) {
     let html = `<section class="znb"><article class="znb-reader"><div class="znb-bar znb-reader-bar">${back}${actions}</div><h2 class="znb-title">${esc(notebook.title)}</h2>${notebook.subtitle ? `<p class="znb-sub">${esc(notebook.subtitle)}</p>` : ''}`;
     if (page) {
       html += '<div class="znb-turn">' + button('prev', '← Prev', ' aria-label="Previous page"' + off(at === 0)) +
-        `<p aria-live="polite">Page ${at + 1} of ${last + 1}${page.label ? ' · ' + esc(page.label) : ''}</p>` + button('zoom', 'Zoom', ' aria-pressed="false"') + button('next', 'Next →', ' aria-label="Next page"' + off(at === last)) + '</div>' +
+        `<p aria-live="polite">Page ${at + 1} of ${last + 1}${page.label ? ' · ' + esc(page.label) : ''}</p>` + button('next', 'Next →', ' aria-label="Next page"' + off(at === last)) + '</div>' +
         `<div class="znb-stage" tabindex="0" aria-label="Scanned page"><img src="${esc(imageUrl(notebook, page.id))}" alt="${esc(notebook.title)}, handwritten page ${at + 1}"${page.width && page.height ? ` width="${page.width}" height="${page.height}"` : ''} decoding="async"></div>`;
       if (last > 0) {
         html += '<nav class="znb-thumbs" aria-label="Pages">' + notebook.pages.map((item, i) =>
@@ -223,18 +222,20 @@ export function mountNotebooks(host, { api, navigate }) {
     if (page) show(page.id, options);
   }
 
-  function zoom(point) {
-    const stage = host.querySelector('.znb-stage');
-    if (!stage) return;
-    const on = !stage.hasAttribute('data-zoom');
-    const box = stage.getBoundingClientRect();
-    const fx = point ? (point.clientX - box.left) / box.width : 0.5, fy = point ? (point.clientY - box.top) / box.height : 0;
-    stage.toggleAttribute('data-zoom', on);
-    if (on) {
-      stage.scrollLeft = fx * stage.scrollWidth - stage.clientWidth / 2;
-      stage.scrollTop = fy * stage.scrollHeight - stage.clientHeight / 2;
+  async function openPages() {
+    const notebook = current();
+    if (!notebook || !notebook.pages.length || lightbox) return;
+    const at = pageIndex(notebook);
+    try {
+      const { openLightbox } = await import('./zp-notebook-lightbox.js');
+      if (dead || lightbox || current() !== notebook) return;
+      lightbox = openLightbox({
+        items: notebook.pages.map((page) => ({ src: imageUrl(notebook, page.id) })), index: at, mount: document.body,
+        onClose: () => { lightbox = null; },
+      });
+    } catch (error) {
+      console.warn('[zp-notebooks] lightbox failed', error);
     }
-    host.querySelector('[data-nb="zoom"]').setAttribute('aria-pressed', String(on));
   }
 
   async function edit(bodies) {
@@ -297,7 +298,7 @@ export function mountNotebooks(host, { api, navigate }) {
   async function onClick(event) {
     const target = event.target.closest('[data-nb]');
     if (!target) {
-      if (event.target.closest('.znb-stage') && !swiped) zoom(event);
+      if (event.target.closest('.znb-stage') && !swiped) openPages();
       return;
     }
     const act = target.dataset.nb, notebook = current();
@@ -307,7 +308,6 @@ export function mountNotebooks(host, { api, navigate }) {
     if (act === 'page') { show(target.dataset.id); return; }
     if (act === 'prev') { turn(-1, { focus: 'prev' }); return; }
     if (act === 'next') { turn(1, { focus: 'next' }); return; }
-    if (act === 'zoom') { zoom(); return; }
     if (!data || !data.isMaster || busy) return;
     if (act === 'scan') { confirmDelete = null; scan(); return; }
     if (act === 'cancel-delete') { confirmDelete = null; render(); return; }
@@ -337,30 +337,29 @@ export function mountNotebooks(host, { api, navigate }) {
     await edit(bodies);
   }
 
-  // Swipe turns the page at normal size; when zoomed, a mouse drag pans (a finger pans natively).
+  // A horizontal swipe on the inline page still turns it; a tap opens the full-screen viewer.
   function onPointerDown(event) {
     swiped = false;
     const stage = event.target.closest('.znb-stage');
-    press = stage && event.isPrimary && event.button === 0 ? { stage, x: event.clientX, y: event.clientY, left: stage.scrollLeft, top: stage.scrollTop } : null;
+    press = stage && event.isPrimary && event.button === 0 ? { x: event.clientX, y: event.clientY } : null;
   }
   function onPointerMove(event) {
     if (!press || !event.isPrimary) return;
     const across = event.clientX - press.x, down = event.clientY - press.y;
     if (Math.abs(across) + Math.abs(down) > 8) swiped = true;
-    if (press.stage.hasAttribute('data-zoom') && event.pointerType === 'mouse') { press.stage.scrollLeft = press.left - across; press.stage.scrollTop = press.top - down; }
   }
   function onPointerUp(event) {
     if (!press || !event.isPrimary) return;
-    const across = event.clientX - press.x, down = event.clientY - press.y, { stage } = press;
+    const across = event.clientX - press.x, down = event.clientY - press.y;
     press = null;
-    if (!stage.hasAttribute('data-zoom') && Math.abs(across) > 45 && Math.abs(across) > Math.abs(down) * 1.5) turn(across < 0 ? 1 : -1);
+    if (Math.abs(across) > 45 && Math.abs(across) > Math.abs(down) * 1.5) turn(across < 0 ? 1 : -1);
   }
   function onKey(event) {
     if (!host.isConnected || route.view !== 'notebook' || event.altKey || event.ctrlKey || event.metaKey || document.querySelector('dialog[open]')) return;
     if (/^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName) || event.target.isContentEditable) return;
     const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
     const stage = host.querySelector('.znb-stage');
-    if (!step || !stage || stage.hasAttribute('data-zoom')) return; // zoomed: the arrows scroll the page
+    if (!step || !stage) return;
     event.preventDefault();
     turn(step);
   }
@@ -378,6 +377,7 @@ export function mountNotebooks(host, { api, navigate }) {
   return {
     update(next) {
       const moved = next.view !== route.view || next.notebookId !== route.notebookId;
+      if (moved && lightbox) lightbox.close();
       route = { view: next.view, notebookId: isNotebookId(next.notebookId) ? next.notebookId : '' };
       if (moved) { editing = false; confirmDelete = null; message = ''; }
       if (route.notebookId && route.notebookId !== shownNotebook) { shownNotebook = route.notebookId; pageId = ''; }
@@ -386,6 +386,7 @@ export function mountNotebooks(host, { api, navigate }) {
     },
     unmount() {
       dead = true;
+      if (lightbox) lightbox.close();
       ctl.abort();
       style.remove();
       host.textContent = '';

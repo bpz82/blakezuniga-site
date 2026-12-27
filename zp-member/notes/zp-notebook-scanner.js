@@ -7,9 +7,11 @@
 // A failed save is kept and offered again; closing warns before losing it.
 import { NOTEBOOK_LIMITS, newNotebookId, pageCountLabel } from '../../shared/zp-notebooks.js';
 import { detectLivePageQuad, enhanceColorScan, findPageQuad, fullQuad, isConvexQuad, SCAN_MAX_EDGE, scanSize, warpPage } from './zp-notebook-image.js';
-import { ANALYSIS, createAutoCapture, portraitGuide, quadFromCrop, rectQuad, toGray, viewRectToVideo } from './zp-notebook-scan-engine.js';
+import { ANALYSIS, createAutoCapture, laplacianVariance, portraitGuide, quadFromCrop, rectQuad, toGray, viewRectToVideo } from './zp-notebook-scan-engine.js';
+import { openLightbox } from './zp-notebook-lightbox.js';
 
 const JPEG_QUALITY = 0.84;
+const FOCUS_SAMPLE_WIDTH = 320, PREVIEW_WAIT_MS = 1600;
 const SOURCE_MAX_EDGE = 2400; // keeps a 12 MP photo inside iPhone canvas memory, still well above the 1500 px scan
 const LIVE_SOURCE_MAX_EDGE = 1800;
 const CSS = `
@@ -59,7 +61,9 @@ const CSS = `
 .zns-live-status{margin:0;padding:7px 16px;border-radius:999px;background:rgba(20,16,13,.55);color:#fffaf0;font-size:14px;letter-spacing:.03em;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 .zns-live-controls{width:100%;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px}
 .zns-last{justify-self:start;display:grid;gap:6px;justify-items:center;min-width:64px}
-.zns-last img{display:block;width:52px;height:68px;object-fit:cover;border-radius:6px;border:2px solid rgba(255,250,240,.85);background:#2a221d}
+.zns-last-shot{display:block;width:52px;height:68px;margin:0;padding:0;overflow:hidden;border-radius:6px;border:2px solid rgba(255,250,240,.85);background:#2a221d;cursor:pointer;touch-action:manipulation}
+.zns-last-shot:focus-visible{outline:2px solid #7ee08f;outline-offset:3px}
+.zns-last img{display:block;width:100%;height:100%;object-fit:cover;background:#2a221d}
 .zns .zns-last .zns-pill,.zns .zns-mode .zns-pill{min-height:34px;padding:4px 10px;font-size:12px}
 .zns-mode{justify-self:end;display:grid;gap:6px}
 .zns-shutter{width:76px;height:76px;padding:0;border:5px solid rgba(21,17,14,.6);border-radius:50%;background:#fffaf0;box-shadow:0 0 0 4px #fffaf0;cursor:pointer;touch-action:manipulation}
@@ -100,14 +104,14 @@ const SHELL = `
     <div class="zns-live-top">
       <strong class="zns-live-title"></strong>
       <span class="zns-count" aria-label="Pages scanned">0</span>
-      <button type="button" class="zns-pill zns-crop-mode" data-zns="crop-mode" aria-pressed="true">Auto Crop</button>
+      <button type="button" class="zns-pill zns-crop-mode" data-zns="crop-mode" aria-pressed="false">Frame Crop</button>
       <button type="button" class="zns-pill" data-zns="auto" aria-pressed="true">Auto</button>
       <button type="button" class="zns-pill" data-zns="done">Done</button>
     </div>
     <div class="zns-live-bottom">
       <p class="zns-live-status" role="status">Point the camera at a page…</p>
       <div class="zns-live-controls">
-        <div class="zns-last"><img alt="Last scanned page" hidden><button type="button" class="zns-pill" data-zns="undo" hidden>Undo</button></div>
+        <div class="zns-last"><button type="button" class="zns-last-shot" data-zns="last" aria-label="View last scan" hidden><img alt=""></button><button type="button" class="zns-pill" data-zns="undo" hidden>Undo</button></div>
         <button type="button" class="zns-shutter" data-zns="shoot" aria-label="Scan this page now"></button>
         <div class="zns-mode" role="group" aria-label="Scan mode"><button type="button" class="zns-pill" data-zns="live-color" aria-pressed="true">Color</button><button type="button" class="zns-pill" data-zns="live-original" aria-pressed="false">Original</button></div>
       </div>
@@ -149,6 +153,17 @@ async function decodeFile(file) {
     await image.decode();
     return copyOf(image, image.naturalWidth, image.naturalHeight, SOURCE_MAX_EDGE);
   } finally { URL.revokeObjectURL(url); }
+}
+
+async function rearCameraStream() {
+  const request = (width, height) => navigator.mediaDevices.getUserMedia({
+    video: { facingMode: { ideal: 'environment' }, width: { ideal: width }, height: { ideal: height } }, audio: false,
+  });
+  try { return await request(3840, 2160); }
+  catch (error) {
+    if (error.name !== 'OverconstrainedError') throw error;
+    return request(1920, 1080);
+  }
 }
 
 const toJpeg = (canvas, quality) => new Promise((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('jpeg'))), 'image/jpeg', quality));
@@ -195,8 +210,9 @@ export function openNotebookScanner({ notebooks, notebookId, post, onView, onClo
   let sending = null, active = null, stuck = false;
   // live camera
   const auto = createAutoCapture();
-  const analysis = makeCanvas(ANALYSIS.width, ANALYSIS.height);
-  let autoOn = true, liveMode = 'color', cropMode = 'auto', liveQuad = null, loopTimer = 0, guideCrop = null, shots = [], processing = Promise.resolve(), finishing = false;
+  const analysis = makeCanvas(ANALYSIS.width, ANALYSIS.height), focus = makeCanvas(FOCUS_SAMPLE_WIDTH, Math.round(FOCUS_SAMPLE_WIDTH * ANALYSIS.height / ANALYSIS.width));
+  let autoOn = true, liveMode = 'color', cropMode = 'frame', liveQuad = null, loopTimer = 0, guideCrop = null, shots = [], processing = Promise.resolve(), finishing = false;
+  let viewer = null;
 
   const style = document.createElement('style');
   style.dataset.zpNotebookScanner = '';
@@ -225,9 +241,9 @@ export function openNotebookScanner({ notebooks, notebookId, post, onView, onClo
     $('.zns-live-title').textContent = target ? target.title : 'Scan Notebook';
     $('.zns-count').textContent = String(shots.length);
     const last = shots.at(-1);
-    const thumb = $('.zns-last img');
-    thumb.hidden = !last;
-    if (last && thumb.src !== last.thumb) thumb.src = last.thumb;
+    const thumbButton = $('[data-zns="last"]'), thumb = $('.zns-last img');
+    thumbButton.hidden = !last;
+    if (last && thumb.getAttribute('src') !== last.thumb) thumb.src = last.thumb;
     $('[data-zns="undo"]').hidden = !last;
   }
   function paintChoices() {
@@ -334,8 +350,8 @@ export function openNotebookScanner({ notebooks, notebookId, post, onView, onClo
     shutter.disabled = true;
     try {
       if (!stream || !stream.getVideoTracks().some((track) => track.readyState === 'live')) {
-        // No fixed landscape size: ask for the rear camera and let the phone hand over its natural (portrait, when held upright) frame.
-        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1920 } }, audio: false });
+        // Prefer a 4K rear-camera frame so focus and the saved page retain fine handwriting detail.
+        stream = await rearCameraStream();
         if (closed) { stopCamera(); return; }
         video.srcObject = stream;
       }
@@ -410,7 +426,7 @@ export function openNotebookScanner({ notebooks, notebookId, post, onView, onClo
     };
     loopTimer = setTimeout(tick, ANALYSIS.everyMs);
   }
-  function stopLoop() { if (loopTimer) clearTimeout(loopTimer); loopTimer = 0; }
+  function stopLoop() { if (loopTimer) clearTimeout(loopTimer); loopTimer = 0; auto.pause(); }
   function readAnalysis() {
     const g = pen(analysis);
     g.drawImage(video, guideCrop.left, guideCrop.top, guideCrop.width, guideCrop.height, 0, 0, ANALYSIS.width, ANALYSIS.height);
@@ -419,11 +435,19 @@ export function openNotebookScanner({ notebooks, notebookId, post, onView, onClo
   function readGuide() {
     return toGray(readAnalysis());
   }
+  function readFocus() {
+    const height = Math.max(1, Math.round(FOCUS_SAMPLE_WIDTH * guideCrop.height / guideCrop.width));
+    if (focus.height !== height) focus.height = height;
+    const g = pen(focus);
+    g.drawImage(video, guideCrop.left, guideCrop.top, guideCrop.width, guideCrop.height, 0, 0, focus.width, height);
+    return g.getImageData(0, 0, focus.width, height);
+  }
   function analyse() {
     const pixels = readAnalysis();
     if (cropMode === 'auto') updateLiveQuad(pixels);
     if (!autoOn) return;
-    const answer = auto.tick(toGray(pixels), ANALYSIS.width, ANALYSIS.height, performance.now());
+    const sharpness = laplacianVariance(readFocus());
+    const answer = auto.tick(toGray(pixels), ANALYSIS.width, ANALYSIS.height, performance.now(), sharpness);
     guide.dataset.phase = answer.phase;
     guide.style.setProperty('--lock', answer.progress.toFixed(2));
     if (!stuck) liveStatus(answer.status);
@@ -443,20 +467,23 @@ export function openNotebookScanner({ notebooks, notebookId, post, onView, onClo
     navigator.vibrate?.(20);
     const thumbCanvas = makeCanvas(104, 136);
     pen(thumbCanvas).drawImage(frame, crop.left, crop.top, crop.width, crop.height, 0, 0, 104, 136);
-    const shot = { thumb: thumbCanvas.toDataURL('image/jpeg', 0.7), job: null, cancelled: false };
+    const shot = { thumb: thumbCanvas.toDataURL('image/jpeg', 0.7), previewUrl: '', processed: null, job: null, cancelled: false };
     release(thumbCanvas);
     shots.push(shot);
     liveStatus('Flip page');
     guide.dataset.phase = 'captured';
     paintStatus();
-    processing = processing.then(() => processShot(shot, frame, crop, shotMode, lockedQuad, shotCropMode)).catch((error) => {
+    shot.processed = processing.then(() => processShot(shot, frame, crop, shotMode, lockedQuad, shotCropMode)).catch((error) => {
       console.warn('[zp-notebook-scanner] scan failed', error);
       release(frame);
+      revokePreview(shot);
+      return null;
     });
+    processing = shot.processed;
   }
   async function processShot(shot, frame, crop, shotMode, lockedQuad, shotCropMode) {
     await pause(0);
-    if (shot.cancelled) { release(frame); return; }
+    if (shot.cancelled) { release(frame); return null; }
     let pageQuad = shotCropMode === 'frame' ? rectQuad(crop) : lockedQuad;
     if (!pageQuad) {
       const small = makeCanvas(Math.round(ANALYSIS.width * 1.5), Math.round(ANALYSIS.height * 1.5));
@@ -471,15 +498,42 @@ export function openNotebookScanner({ notebooks, notebookId, post, onView, onClo
     const blob = await jpegOf(page);
     const { width, height } = page;
     release(page);
-    if (shot.cancelled) return;
+    if (shot.cancelled) return null;
+    shot.previewUrl = URL.createObjectURL(blob);
     shot.job = queuePage(target, newNotebookId(), blob, width, height);
     paintStatus();
+    return shot.previewUrl;
+  }
+
+  function revokePreview(shot) {
+    if (shot.previewUrl) URL.revokeObjectURL(shot.previewUrl);
+    shot.previewUrl = '';
+  }
+
+  async function lastShotSource(shot) {
+    if (!shot.previewUrl && shot.processed) await Promise.race([shot.processed.catch(() => null), pause(PREVIEW_WAIT_MS)]);
+    return shot.previewUrl || shot.thumb;
+  }
+
+  function viewLastShot() {
+    const shot = shots.at(-1);
+    if (!shot || viewer) return;
+    stopLoop();
+    viewer = openLightbox({
+      items: [{ src: () => lastShotSource(shot) }], index: 0, mount: dialog, closeLabel: 'Back to Camera',
+      actions: [{ label: 'Delete / Retake', onClick: () => { undo(); if (viewer) viewer.close(); } }],
+      onClose: () => {
+        viewer = null;
+        if (!closed && !$('.zns-camera').hidden) startLoop();
+      },
+    });
   }
 
   async function undo() {
     const shot = shots.pop();
     if (!shot) return;
     shot.cancelled = true;
+    revokePreview(shot);
     auto.forget();
     if (shot.job) {
       const job = shot.job;
@@ -595,10 +649,13 @@ export function openNotebookScanner({ notebooks, notebookId, post, onView, onClo
   function finish() {
     if (closed) return;
     closed = true;
+    if (viewer) viewer.close();
     stopCamera();
+    for (const shot of shots) revokePreview(shot);
     release(source);
     release(result);
     release(analysis);
+    release(focus);
     sizes.disconnect();
     window.removeEventListener('beforeunload', guardUnload);
     if (dialog.open) dialog.close();
@@ -617,7 +674,7 @@ export function openNotebookScanner({ notebooks, notebookId, post, onView, onClo
   }
 
   const ACTIONS = {
-    close, done, undo,
+    close, done, undo, last: viewLastShot,
     retry: () => { stuck = false; flush().then(() => { if (!stuck && finishing === false && $('.zns-camera').hidden === false) liveStatus('Saved'); }); },
     back: () => step('start'),
     shoot: () => { if (!video.videoWidth || !guideCrop) return; auto.noteCaptured(readGuide(), ANALYSIS.width, ANALYSIS.height, performance.now()); capture(); },
