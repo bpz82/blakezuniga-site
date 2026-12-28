@@ -13,7 +13,8 @@ export const ENGINES = Object.freeze([
     url: 'https://openrouter.ai/api/v1/chat/completions',
     keyName: 'ZP_OPENROUTER_API_KEY',
     timeoutMs: ENGINE_TIMEOUT_MS,
-    maxOutputTokens: 1200,
+    maxOutputTokens: 2500,
+    reasoningEffort: 'low',
     temperature: 0.4,
   }),
 ]);
@@ -61,6 +62,7 @@ const ADAPTERS = Object.freeze({
           model: engine.model,
           messages,
           max_tokens: engine.maxOutputTokens,
+          reasoning: { effort: engine.reasoningEffort },
           temperature: engine.temperature,
         }),
         signal,
@@ -116,6 +118,8 @@ function withTimeout(engine, start) {
   return Promise.race([start(controller.signal), timeout]).finally(() => clearTimeout(timer));
 }
 
+const RETRYABLE_REASONS = new Set(['malformed', 'server', 'capacity', 'network']);
+
 // Returns {ok:true, kind:'answered', text, engine, attempts} or {ok:false, kind:'unavailable', attempts}.
 // Attempts contain only engine ids and fixed reason codes, never credentials or response content.
 export async function runChat({ messages, env = {}, engines = ENGINES, fetchImpl = globalThis.fetch, forced = new Set() }) {
@@ -126,14 +130,17 @@ export async function runChat({ messages, env = {}, engines = ENGINES, fetchImpl
     if (!adapter) { attempts.push({ id: engine.id, outcome: 'skipped', reason: 'no-adapter' }); continue; }
     if (!adapter.hasCredentials(engine, env)) { attempts.push({ id: engine.id, outcome: 'skipped', reason: 'missing-credentials' }); continue; }
     if (forced.has(engine.id)) { attempts.push({ id: engine.id, outcome: 'failed', reason: 'capacity', status: 429, flagged: false, forced: true }); continue; }
-    try {
-      const text = await withTimeout(engine, (signal) => adapter.call(engine, env, messages, signal, fetchImpl));
-      if (typeof text !== 'string' || !text.trim()) throw failure('malformed');
-      attempts.push({ id: engine.id, outcome: 'ok' });
-      return { ok: true, kind: 'answered', text: text.trim(), engine: engine.id, attempts };
-    } catch (err) {
-      const c = classify(err);
-      attempts.push({ id: engine.id, outcome: 'failed', reason: c.reason, status: c.status, flagged: c.flagged, ...(c.keys ? { keys: c.keys } : {}) });
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      try {
+        const text = await withTimeout(engine, (signal) => adapter.call(engine, env, messages, signal, fetchImpl));
+        if (typeof text !== 'string' || !text.trim()) throw failure('malformed');
+        attempts.push({ id: engine.id, outcome: 'ok' });
+        return { ok: true, kind: 'answered', text: text.trim(), engine: engine.id, attempts };
+      } catch (err) {
+        const c = classify(err);
+        attempts.push({ id: engine.id, outcome: 'failed', reason: c.reason, status: c.status, flagged: c.flagged, ...(c.keys ? { keys: c.keys } : {}) });
+        if (!RETRYABLE_REASONS.has(c.reason) || attempt === 1) break;
+      }
     }
   }
   return { ok: false, kind: 'unavailable', attempts };
