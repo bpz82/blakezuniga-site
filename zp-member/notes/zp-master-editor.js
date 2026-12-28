@@ -86,6 +86,9 @@ export function mountMasterEditor(initialContext) {
   let locationKey = '';
   let clickSequenceId = '';
   let clickSequenceSelected = false;
+  let lastTapId = '';
+  let lastTapAt = 0;
+  let pendingNavTimer = 0;
   let dead = false;
   const style = node('style');
   style.dataset.zpMasterEditor = '';
@@ -94,6 +97,10 @@ export function mountMasterEditor(initialContext) {
 
   const closeModal = () => { if (modal) modal.remove(); modal = null; };
   const closePopup = () => { if (popup) popup.remove(); popup = null; popupCard = null; };
+  function clearPendingNav() {
+    clearTimeout(pendingNavTimer);
+    pendingNavTimer = 0;
+  }
   const quoteById = (id) => root && [...root.querySelectorAll('li.zp-item[data-zpe-quote]')].find((card) => card.dataset.zpeQuote === id);
   const bookForCard = (card) => {
     if (!card || !context.library) return null;
@@ -587,6 +594,12 @@ export function mountMasterEditor(initialContext) {
   }
 
   const onClick = (event) => {
+    const quote = event.target.closest && event.target.closest('[data-zpe-quote]');
+    if (!quote) {
+      clearPendingNav();
+      lastTapId = '';
+      lastTapAt = 0;
+    }
     const button = event.target.closest && event.target.closest('[data-zpe-act]');
     if (button && !busy) {
       event.preventDefault();
@@ -645,12 +658,38 @@ export function mountMasterEditor(initialContext) {
       else if (action === 'cancel') closeModal();
       return;
     }
-    const quote = event.target.closest && event.target.closest('[data-zpe-quote]');
     if (quote) {
       const ownControl = event.target.closest && event.target.closest('a,button,input,textarea,select,[data-act]');
       if (ownControl && ownControl !== quote) return; // existing links / controls keep their own action
       event.preventDefault();
-      activateQuote(quote, event);
+      if (highlighting) {
+        activateQuote(quote, event);
+        return;
+      }
+      if (busy || inlineId) return;
+      const id = quote.dataset.zpeQuote;
+      const now = Date.now();
+      const isDouble = lastTapId === id && (now - lastTapAt <= 320 || (Number(event.detail) || 0) >= 2);
+      if (isDouble) {
+        clearPendingNav();
+        lastTapId = '';
+        lastTapAt = 0;
+        activateQuote(quote, event);
+      } else {
+        clearPendingNav();
+        closePopup();
+        lastTapId = id;
+        lastTapAt = now;
+        if (quote.querySelector('.zp-credit[data-act="open"]')) {
+          pendingNavTimer = setTimeout(() => {
+            pendingNavTimer = 0;
+            lastTapId = '';
+            lastTapAt = 0;
+            const credit = quote.querySelector('.zp-credit[data-act="open"]');
+            if (credit && credit.isConnected) credit.click();
+          }, 280);
+        }
+      }
       return;
     }
     if (modal && event.target === modal) { closeModal(); return; }
@@ -666,6 +705,9 @@ export function mountMasterEditor(initialContext) {
       activateQuote(quote, event);
     }
     if (event.key !== 'Escape') return;
+    clearPendingNav();
+    lastTapId = '';
+    lastTapAt = 0;
     if (popup) closePopup();
     else if (modal) closeModal();
     else if (inlineId) closeInline();
@@ -685,6 +727,9 @@ export function mountMasterEditor(initialContext) {
 
   function update(next) {
     if (dead) return;
+    clearPendingNav();
+    lastTapId = '';
+    lastTapAt = 0;
     const nextKey = `${next.privateScope === true ? 'private' : 'public'}/${next.view}/${next.bookId || ''}`;
     if (nextKey !== locationKey) { highlighting = false; highlightBookId = ''; selected.clear(); message = ''; locationKey = nextKey; }
     cleanRoot();
@@ -718,6 +763,9 @@ export function mountMasterEditor(initialContext) {
     update,
     unmount() {
       if (dead) return;
+      clearPendingNav();
+      lastTapId = '';
+      lastTapAt = 0;
       dead = true;
       cleanRoot();
       closePopup();

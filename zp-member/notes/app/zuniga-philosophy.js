@@ -152,29 +152,26 @@ export const CSS = `
 .zp-pager{display:flex;justify-content:space-between;gap:10px;margin:30px 0 0}
 .zp-pager .zp-btn{max-width:48%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .zp-back{margin:0 0 4px}
-/* t471u bottom-right wrap: .zp-feed-body (grid) > .zp-feed-flow (stretched grid item) > [.zp-feed-push, .zp-feed-thumb, tag, .zp-text].
-   The zero-width push floats right at full flow height minus the thumb (63px = 42px x 2:3), so the clear:right thumb drops to the bottom-right;
-   quote words wrap to its left. Credit / attribution / aside come after the flow. The card's right padding (52px) keeps the thumb clear of the star. */
-.zp-feed-body{display:grid;grid-template-columns:minmax(0,1fr)}
-.zp-feed-flow{display:block;min-width:0}
-.zp-feed-push{float:right;width:0;height:calc(100% - 63px);margin:0;padding:0}
-.zp-feed-thumb{position:relative;float:right;clear:right;display:flex;flex-direction:column;justify-content:space-between;box-sizing:border-box;width:42px;aspect-ratio:2/3;margin:0 0 0 14px;padding:4px 3px;overflow:hidden;
+/* t471u Feed thumb: mobile uses a deterministic two-column grid with text at the start of column 1 and the thumb at the bottom of column 2.
+   Credit / attribution / aside follow the body. Desktop display:contents places the thumb in the left card column and text in the right.
+   The card's right padding (52px) keeps the thumb clear of the star. */
+.zp-feed-body{display:grid;grid-template-columns:minmax(0,1fr) 42px;column-gap:14px;align-items:end}
+.zp-feed-flow{display:block;min-width:0;grid-column:1;align-self:start}
+.zp-feed-thumb{position:relative;display:flex;flex-direction:column;justify-content:space-between;box-sizing:border-box;width:42px;aspect-ratio:2/3;grid-column:2;align-self:end;margin:0;padding:4px 3px;overflow:hidden;
   isolation:isolate;border-radius:2px 4px 4px 2px;border:1px solid rgba(42,34,29,.18);
   background:linear-gradient(160deg,hsl(var(--zp-h,8) 42% 90%),hsl(var(--zp-h,8) 34% 82%) 70%,hsl(var(--zp-h,8) 30% 76%));box-shadow:inset 2px 0 3px rgba(42,34,29,.14),0 2px 5px rgba(42,34,29,.18)}
 .zp-feed-thumb-img{position:absolute;inset:0;z-index:1;width:100%;height:100%;object-fit:cover;display:block;background:var(--zp-paper)}
 .zp-thumb-title{font-family:${UI_FONT};font-size:5.5px;line-height:1.15;letter-spacing:.04em;text-transform:uppercase;color:var(--zp-ink-hi);overflow:hidden;overflow-wrap:break-word;max-height:30px}
 .zp-thumb-rule{display:block;width:10px;height:1px;margin:2px 0;background:var(--zp-accent)}
 .zp-thumb-author{font-family:${UI_FONT};font-size:4px;letter-spacing:.06em;text-transform:uppercase;color:var(--zp-dim);overflow:hidden;max-height:10px}
-.zp-item--thumb::after{content:"";display:block;clear:both}
+.zp-item--thumb{cursor:pointer}
 @media (min-width:701px){
   .zp-item--thumb{display:grid;grid-template-columns:42px minmax(0,1fr);column-gap:16px;align-content:start;padding-bottom:12px}
   .zp-item--thumb .zp-feed-body,.zp-item--thumb .zp-feed-flow{display:contents}
-  .zp-item--thumb .zp-feed-push{display:none}
-  .zp-item--thumb .zp-feed-thumb{grid-column:1;grid-row:1 / span 5;align-self:start;justify-self:start;float:none;clear:none;margin:0}
+  .zp-item--thumb .zp-feed-thumb{grid-column:1;grid-row:1 / span 5;align-self:start;justify-self:start;margin:0}
   .zp-item--thumb .zp-feed-flow>.zp-tag,.zp-item--thumb .zp-feed-flow>.zp-text,.zp-item--thumb>.zp-attr,.zp-item--thumb>.zp-aside,.zp-item--thumb>.zp-credit{grid-column:2}
   .zp-item--thumb>.zp-credit{justify-self:start}
   .zp-item--thumb>.zpe-inline-form{grid-column:1/-1}
-  .zp-item--thumb::after{display:none}
 }
 .zp-feed-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 16px}
 .zp-feed-more{display:flex;justify-content:center;margin:22px 0 0}
@@ -454,7 +451,7 @@ export function renderItem(book, note, opts = {}) {
     flow += `<span class="zp-tag">${note.starred ? '<span class="zp-starmark" aria-label="Starred">★</span>' : ''}${isNote ? 'Blake' : note.starred ? 'Starred' : ''}${book.private ? '<span class="zp-private-indicator">Private</span>' : ''}</span>`;
   }
   flow += `<p class="zp-text">${esc(note.text)}</p>`;
-  if (opts.thumb) h += `<div class="zp-feed-body"><div class="zp-feed-flow"><span class="zp-feed-push" aria-hidden="true"></span>${renderFeedThumb(book)}${flow}</div></div>`;
+  if (opts.thumb) h += `<div class="zp-feed-body"><div class="zp-feed-flow">${flow}</div>${renderFeedThumb(book)}</div>`;
   else h += flow;
   if (note.attribution) h += `<p class="zp-attr">— ${esc(note.attribution)}</p>`;
   if (note.aside) h += `<p class="zp-aside"><span class="zp-tag">Blake</span><span class="zp-aside-text">${esc(note.aside)}</span></p>`;
@@ -855,6 +852,16 @@ export function mountZunigaPhilosophy(el, opts = {}) {
 
   function onClick(e) {
     const t = e.target && typeof e.target.closest === 'function' ? e.target.closest('[data-act]') : null;
+    if (!t && !e.defaultPrevented) {
+      const control = e.target && e.target.closest && e.target.closest('a,button,input,textarea,select');
+      if (control) return;
+      const card = e.target && e.target.closest && e.target.closest('li.zp-item--thumb');
+      const credit = card && card.querySelector('.zp-credit[data-act="open"]');
+      if (credit && credit.dataset.book) {
+        go({ view: 'book', bookId: credit.dataset.book, noteId: credit.dataset.note || null, privateScope: state.privateScope });
+        return;
+      }
+    }
     if (!t) return;
     const d = t.dataset;
     if (d.act !== 'close' && d.act !== 'join' && d.act !== 'view' && (!lib || lib.error)) return;
