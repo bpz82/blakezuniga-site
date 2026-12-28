@@ -20,7 +20,7 @@
       "status": "approved Decision 6 (WEBSITE, Blake t667u 1:17 PM ET Dec 1; Claude PASS review-step3-out.md)"
     },
     {
-      "file": "index.html",
+      "file": "guitar.js",
       "pattern": "P\\.yaw -=\\s*dx \\* s;",
       "count": 1,
       "reason": "guitar walker look (walk mode, lookBy): different surface from the orbit; constants already shared. Permanent; yearly review.",
