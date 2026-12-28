@@ -25,6 +25,7 @@ export const LIBRARY_EDIT_LIMITS = Object.freeze({
 
 const clone = (value) => JSON.parse(JSON.stringify(value));
 const clean = (value) => String(value ?? '').replace(/\s+/g, ' ').trim();
+const cleanAside = (value) => String(value ?? '').replace(/\r\n?/g, '\n').trim();
 const emptyLog = () => ({ v: 1, next: 1, entries: [] });
 const kvOf = (env) => {
   const kv = env && env[ENV_NAMES.membersKv];
@@ -63,7 +64,7 @@ const uniqueText = (values, separator) => [...new Set(values.map(clean).filter(B
 function combinedNote(notes, id, text) {
   const note = { id, text };
   if (notes.some((note) => note.starred === true)) note.starred = true;
-  const aside = uniqueText(notes.map((note) => note.aside), ' ');
+  const aside = [...new Set(notes.map((note) => cleanAside(note.aside)).filter(Boolean))].join('\n');
   const attribution = uniqueText(notes.map((note) => note.attribution), '; ');
   if (aside) note.aside = aside;
   if (attribution) note.attribution = attribution;
@@ -251,6 +252,12 @@ function limited(input, key, max, required = false) {
   return value;
 }
 
+function limitedAside(input) {
+  const value = cleanAside(input && input.aside);
+  if (value.length > LIBRARY_EDIT_LIMITS.fieldChars) throw problem(400, 'aside too long');
+  return value;
+}
+
 // v2 editing/formatting is deliberately lossless. Validation uses trim() only to reject an empty quote;
 // session lines may intentionally be blank to suppress the generated card. Stored strings keep every space, tab and line break exactly.
 function exactText(input, key = 'text', allowBlank = false) {
@@ -364,7 +371,7 @@ export async function publishEdit(env, baseLibrary, input, options = {}) {
       text: limited(input, 'text', LIBRARY_EDIT_LIMITS.textChars, true),
     };
     const attribution = limited(input, 'attribution', LIBRARY_EDIT_LIMITS.fieldChars);
-    const aside = limited(input, 'aside', LIBRARY_EDIT_LIMITS.fieldChars);
+    const aside = limitedAside(input);
     if (attribution) note.attribution = attribution;
     if (aside) note.aside = aside;
     if (input.starred === true) note.starred = true;
@@ -398,7 +405,7 @@ export async function publishEdit(env, baseLibrary, input, options = {}) {
     const book = scopedBook(bookId);
     const original = book.notes.find((note) => note.id === noteId);
     if (!original) throw problem(404, 'quote not found');
-    entry = { seq, action: input.action, bookId, noteId, aside: limited(input, 'aside', LIBRARY_EDIT_LIMITS.fieldChars) };
+    entry = { seq, action: input.action, bookId, noteId, aside: limitedAside(input) };
   } else if (input.action === 'edit_quote_starred') {
     const bookId = limited(input, 'bookId', LIBRARY_EDIT_LIMITS.idChars, true);
     const noteId = limited(input, 'noteId', LIBRARY_EDIT_LIMITS.idChars, true);

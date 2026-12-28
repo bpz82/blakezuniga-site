@@ -216,6 +216,7 @@ export function mountNotebooks(host, { api, navigate }) {
       const cover = Math.max(0, latest.pages.findIndex((page) => page.id === latest.coverPageId));
       lightbox = openLightbox({
         items: lightboxItems(latest), index: cover, mount: document.body,
+        explorer: { title: latest.title },
         masterMenu: latest && data.isMaster ? { holdMs: HOLD_MS, moveTolerance: HOLD_MOVE_PX, actions: pageActions(latest.id) } : null,
         onClose: () => {
           lightbox = null;

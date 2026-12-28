@@ -94,7 +94,7 @@ export const CSS = `
 .zp-attr{margin:8px 0 0;font-family:${BODY_FONT};font-size:16px;font-style:italic;letter-spacing:0;color:var(--zp-dim)}
 .zp-aside{margin:10px 0 0;padding:8px 12px;border-radius:8px;background:rgba(42,34,29,.05)}
 .zp-aside .zp-tag{margin:0 8px 0 0}
-.zp-aside-text{font-family:${BODY_FONT};font-size:16px;font-style:italic;letter-spacing:0;color:var(--zp-ink)}
+.zp-aside-text{font-family:${BODY_FONT};font-size:16px;font-style:italic;letter-spacing:0;color:var(--zp-ink);white-space:pre-wrap;overflow-wrap:break-word}
 .zp-credit{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;margin:12px 0 0;padding:0;background:none;border:0;text-align:left;cursor:pointer;
   font-family:${UI_FONT}}
 .zp-credit-title{font-family:${UI_FONT};font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--zp-ink-hi)}

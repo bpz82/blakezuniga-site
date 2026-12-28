@@ -1,6 +1,6 @@
 // zp-member/notes/zp-notebook-lightbox.js — full-screen, gesture-driven scanned-page viewer.
 // The caller owns item URLs; lazy src functions may return a URL or a Promise for one.
-// Optional masterMenu = { holdMs, moveTolerance, actions({ item, items, index }) }; the returned handle also has replaceItems(items, index).
+// Optional masterMenu = { holdMs, moveTolerance, actions({ item, items, index }) }, explorer = { title }; the returned handle also has replaceItems(items, index).
 
 const CSS = `
 .znl{position:fixed;inset:0;z-index:9999;overflow:hidden;background:#000;color:#fff;touch-action:none;overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
@@ -10,13 +10,16 @@ const CSS = `
 .znl-image{position:absolute;left:50%;top:50%;display:block;max-width:none;opacity:0;transform-origin:center center;will-change:transform;pointer-events:none;-webkit-user-drag:none;transition:opacity .15s ease}
 .znl-image[data-ready]{opacity:1}
 .znl-image[data-animate]{transition:transform .22s ease,opacity .15s ease}
-.znl-close,.znl-menu{position:absolute;z-index:2;top:max(10px,env(safe-area-inset-top));width:48px;height:48px;padding:0;border:0;border-radius:50%;background:rgba(28,28,30,.72);color:#fff;font:32px/1 sans-serif;cursor:pointer;touch-action:manipulation;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.znl-close,.znl-menu,.znl-explore{position:absolute;z-index:2;top:max(10px,env(safe-area-inset-top));width:48px;height:48px;padding:0;border:0;border-radius:50%;background:rgba(28,28,30,.72);color:#fff;font:32px/1 sans-serif;cursor:pointer;touch-action:manipulation;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 .znl-close{right:12px}
 .znl-menu{left:12px;font-size:27px;line-height:20px}
+.znl-explore{left:12px;display:grid;place-items:center}
+.znl-explore svg{display:block;pointer-events:none}
+.znl[data-explorer] .znl-menu{left:auto;right:68px}
 .znl-count{position:absolute;z-index:1;top:max(24px,calc(env(safe-area-inset-top) + 14px));left:50%;transform:translateX(-50%);padding:5px 10px;border-radius:999px;background:rgba(28,28,30,.55);color:#fff;font:13px/1.2 sans-serif;pointer-events:none}
 .znl-actions{position:absolute;z-index:2;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:10px;padding:18px 16px max(18px,env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(0,0,0,.72))}
 .znl-action{min-height:46px;padding:9px 18px;border:1px solid rgba(255,255,255,.5);border-radius:999px;background:rgba(28,28,30,.82);color:#fff;font:15px/1.2 sans-serif;cursor:pointer;touch-action:manipulation}
-.znl-close:focus-visible,.znl-menu:focus-visible,.znl-action:focus-visible,.znl-sheet button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.znl-close:focus-visible,.znl-menu:focus-visible,.znl-explore:focus-visible,.znl-action:focus-visible,.znl-sheet button:focus-visible,.znl-explorer button:focus-visible,.znl-explorer input:focus-visible{outline:2px solid #fff;outline-offset:3px}
 .znl-error{position:absolute;left:20px;right:20px;top:50%;transform:translateY(-50%);margin:0;text-align:center;color:#fff;font:15px/1.4 sans-serif;pointer-events:none}
 .znl-sheet-layer{position:absolute;inset:0;z-index:4;display:flex;align-items:flex-end}
 .znl-sheet-backdrop{position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;background:rgba(0,0,0,.48);cursor:default}
@@ -31,14 +34,32 @@ const CSS = `
 .znl-sheet-cancel{width:100%;margin-top:10px;background:rgba(255,255,255,.12);font-weight:600}
 .znl-sheet-status{min-height:1.3em;margin:8px 8px 0;text-align:center;color:#ffb4ae;font:13px/1.35 sans-serif}
 .znl-sheet-status:empty{display:none}
-@media (prefers-reduced-motion:reduce){.znl-image,.znl-image[data-animate]{transition:none}}
+.znl-explorer-layer{position:absolute;inset:0;z-index:5;display:flex;align-items:flex-end;justify-content:center}
+.znl-explorer-backdrop{position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;background:rgba(0,0,0,.58);opacity:0;cursor:default;transition:opacity .25s ease}
+.znl-explorer{position:relative;display:flex;flex-direction:column;box-sizing:border-box;width:100%;max-width:640px;max-height:72vh;max-height:72dvh;padding:0 12px max(12px,env(safe-area-inset-bottom));overflow:hidden;border-radius:18px 18px 0 0;background:rgba(28,28,30,.94);box-shadow:0 -8px 30px rgba(0,0,0,.3);color:#fff;transform:translateY(100%);transition:transform .25s ease;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+.znl-explorer-layer[data-open] .znl-explorer-backdrop{opacity:1}
+.znl-explorer-layer[data-open] .znl-explorer{transform:translateY(0)}
+.znl-explorer-header{position:relative;flex:none;padding:9px 48px 12px;text-align:center;touch-action:none;cursor:grab}
+.znl-explorer-header:active{cursor:grabbing}
+.znl-explorer-handle{width:36px;height:4px;margin:0 auto 12px;border-radius:999px;background:rgba(255,255,255,.38)}
+.znl-explorer-title{margin:0;overflow-wrap:anywhere;font:600 16px/1.35 sans-serif}
+.znl-explorer-close{position:absolute;right:0;bottom:4px;width:40px;height:40px;padding:0;border:0;border-radius:999px;background:rgba(255,255,255,.1);color:#fff;font:26px/1 sans-serif;cursor:pointer;touch-action:manipulation}
+.znl-explorer-grid{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));flex:1 1 auto;gap:12px;min-height:0;padding:3px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+.znl-explorer-item{display:flex;flex-direction:column;gap:6px;min-width:0;padding:4px;border:2px solid transparent;border-radius:10px;background:transparent;color:#fff;font:12px/1.3 sans-serif;cursor:pointer;touch-action:manipulation}
+.znl-explorer-item[aria-current=page]{border-color:#0a84ff;background:rgba(10,132,255,.12)}
+.znl-explorer-thumb{display:block;width:100%;aspect-ratio:3/4;overflow:hidden;border-radius:6px;background:rgba(255,255,255,.08)}
+.znl-explorer-thumb img{display:block;width:100%;height:100%;object-fit:cover;object-position:top center}
+.znl-explorer-scrubber{flex:none;display:grid;gap:7px;padding:12px 4px 2px;color:#fff;font:13px/1.3 sans-serif;touch-action:pan-x}
+.znl-explorer-scrubber input{display:block;width:100%;margin:0;accent-color:#0a84ff;cursor:pointer;touch-action:pan-x}
+@media (min-width:600px){.znl-explorer-grid{grid-template-columns:repeat(auto-fill,minmax(112px,1fr))}}
+@media (prefers-reduced-motion:reduce){.znl-image,.znl-image[data-animate],.znl-explorer,.znl-explorer-backdrop{transition:none}}
 `;
 
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 const middle = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
 const spread = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
-export function openLightbox({ items, index = 0, actions = [], onClose, mount = document.body, closeLabel = 'Close', masterMenu = null }) {
+export function openLightbox({ items, index = 0, actions = [], onClose, mount = document.body, closeLabel = 'Close', masterMenu = null, explorer = null }) {
   if (!items.length) throw new Error('The lightbox needs at least one item.');
   const previousFocus = document.activeElement;
   const root = document.createElement('div');
@@ -46,17 +67,18 @@ export function openLightbox({ items, index = 0, actions = [], onClose, mount = 
   root.setAttribute('role', 'dialog');
   root.setAttribute('aria-modal', 'true');
   root.setAttribute('aria-label', 'Image viewer');
-  root.innerHTML = `<style>${CSS}</style><div class="znl-stage"><img class="znl-image" alt=""></div>${masterMenu ? '<button type="button" class="znl-menu" aria-label="Page actions">⋯</button>' : ''}<span class="znl-count" aria-live="polite"></span><button type="button" class="znl-close">×</button><p class="znl-error" role="status" hidden>This page could not be opened.</p><div class="znl-actions" hidden></div>`;
+  if (explorer) root.setAttribute('data-explorer', '');
+  root.innerHTML = `<style>${CSS}</style><div class="znl-stage"><img class="znl-image" alt=""></div>${explorer ? '<button type="button" class="znl-explore" aria-label="Explore notebook" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false"><rect x="3" y="4" width="7" height="6" rx="1"></rect><rect x="14" y="4" width="7" height="6" rx="1"></rect><rect x="3" y="14" width="7" height="6" rx="1"></rect><rect x="14" y="14" width="7" height="6" rx="1"></rect></svg></button>' : ''}${masterMenu ? '<button type="button" class="znl-menu" aria-label="Page actions">⋯</button>' : ''}<span class="znl-count" aria-live="polite"></span><button type="button" class="znl-close">×</button><p class="znl-error" role="status" hidden>This page could not be opened.</p><div class="znl-actions" hidden></div>`;
   mount.appendChild(root);
 
   const stage = root.querySelector('.znl-stage'), image = root.querySelector('.znl-image');
   const count = root.querySelector('.znl-count'), error = root.querySelector('.znl-error');
-  const closeButton = root.querySelector('.znl-close'), menuButton = root.querySelector('.znl-menu'), actionRow = root.querySelector('.znl-actions');
+  const closeButton = root.querySelector('.znl-close'), menuButton = root.querySelector('.znl-menu'), exploreButton = root.querySelector('.znl-explore'), actionRow = root.querySelector('.znl-actions');
   closeButton.setAttribute('aria-label', closeLabel);
   const ctl = new AbortController();
   const pointers = new Map();
   let current = clamp(index, 0, items.length - 1), scale = 1, x = 0, y = 0, baseWidth = 0, baseHeight = 0;
-  let gesture = null, lastTap = null, version = 0, closed = false, holdTimer = 0, menu = null;
+  let gesture = null, lastTap = null, version = 0, closed = false, holdTimer = 0, menu = null, explorerView = null;
 
   const listen = (target, type, fn, options = {}) => target.addEventListener(type, fn, { ...options, signal: ctl.signal });
   const centrePoint = (point) => {
@@ -167,7 +189,7 @@ export function openLightbox({ items, index = 0, actions = [], onClose, mount = 
     }
   }
   function openMenu() {
-    if (!masterMenu || menu || closed) return;
+    if (!masterMenu || menu || explorerView || closed) return;
     cancelHold();
     pointers.clear();
     gesture = null;
@@ -206,6 +228,164 @@ export function openLightbox({ items, index = 0, actions = [], onClose, mount = 
     paintMenu();
     const first = sheet.querySelector('button:not(:disabled)');
     if (first) first.focus({ preventScroll: true });
+  }
+  function highlightExplorer(at, scroll = false) {
+    const view = explorerView;
+    if (!view) return;
+    for (const button of view.grid.children) {
+      if (Number(button.dataset.znlPage) === at) button.setAttribute('aria-current', 'page');
+      else button.removeAttribute('aria-current');
+    }
+    view.range.value = String(at + 1);
+    view.rangeLabel.textContent = `Page ${at + 1} of ${items.length}`;
+    if (scroll) {
+      const selected = view.grid.querySelector(`[data-znl-page="${at}"]`);
+      if (selected) selected.scrollIntoView({ block: 'center' });
+    }
+  }
+  function finishExplorer(view, restoreFocus) {
+    if (view.finished) return;
+    view.finished = true;
+    if (view.closeTimer) clearTimeout(view.closeTimer);
+    view.layer.remove();
+    if (explorerView === view) explorerView = null;
+    if (exploreButton) exploreButton.setAttribute('aria-expanded', 'false');
+    if (restoreFocus && !closed && exploreButton) exploreButton.focus({ preventScroll: true });
+  }
+  function closeExplorer(restoreFocus = true, immediate = false) {
+    const view = explorerView;
+    if (!view) return;
+    if (view.closing) {
+      if (immediate) finishExplorer(view, restoreFocus);
+      return;
+    }
+    view.closing = true;
+    view.layer.removeAttribute('data-open');
+    view.sheet.style.transform = 'translateY(100%)';
+    view.backdrop.style.opacity = '0';
+    const reduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (immediate || reduced) { finishExplorer(view, restoreFocus); return; }
+    view.layer.addEventListener('transitionend', (event) => {
+      if (event.target === view.sheet && event.propertyName === 'transform') finishExplorer(view, restoreFocus);
+    });
+    view.closeTimer = setTimeout(() => finishExplorer(view, restoreFocus), 280);
+  }
+  function openExplorer() {
+    if (!explorer || explorerView || menu || closed) return;
+    cancelHold();
+    pointers.clear();
+    gesture = null;
+    lastTap = null;
+    if (scale === 1) { x = 0; y = 0; render(true); }
+    const layer = document.createElement('div'), backdrop = document.createElement('button'), sheet = document.createElement('section');
+    const header = document.createElement('header'), handle = document.createElement('div'), title = document.createElement('h2'), dismiss = document.createElement('button');
+    const grid = document.createElement('div'), scrubber = document.createElement('label'), rangeLabel = document.createElement('span'), range = document.createElement('input');
+    layer.className = 'znl-explorer-layer';
+    backdrop.type = 'button';
+    backdrop.className = 'znl-explorer-backdrop';
+    backdrop.setAttribute('aria-label', 'Close notebook explorer');
+    sheet.className = 'znl-explorer';
+    sheet.setAttribute('role', 'dialog');
+    sheet.setAttribute('aria-modal', 'true');
+    sheet.setAttribute('aria-label', 'Notebook page explorer');
+    header.className = 'znl-explorer-header';
+    handle.className = 'znl-explorer-handle';
+    handle.setAttribute('aria-hidden', 'true');
+    title.className = 'znl-explorer-title';
+    title.textContent = `${explorer.title} · ${items.length} ${items.length === 1 ? 'page' : 'pages'}`;
+    dismiss.type = 'button';
+    dismiss.className = 'znl-explorer-close';
+    dismiss.setAttribute('aria-label', 'Close explorer');
+    dismiss.textContent = '×';
+    grid.className = 'znl-explorer-grid';
+    scrubber.className = 'znl-explorer-scrubber';
+    scrubber.hidden = items.length < 2;
+    range.type = 'range';
+    range.min = '1';
+    range.max = String(items.length);
+    range.step = '1';
+    range.value = String(current + 1);
+    header.append(handle, title, dismiss);
+    scrubber.append(rangeLabel, range);
+    sheet.append(header, grid, scrubber);
+    layer.append(backdrop, sheet);
+    root.appendChild(layer);
+    const view = { layer, backdrop, sheet, grid, scrubber, rangeLabel, range, drag: null, closing: false, finished: false, closeTimer: 0 };
+    explorerView = view;
+    exploreButton.setAttribute('aria-expanded', 'true');
+    items.forEach((item, at) => {
+      const button = document.createElement('button'), frame = document.createElement('span'), thumb = document.createElement('img'), number = document.createElement('span');
+      button.type = 'button';
+      button.className = 'znl-explorer-item';
+      button.dataset.znlPage = String(at);
+      button.setAttribute('aria-label', `Go to page ${at + 1}`);
+      frame.className = 'znl-explorer-thumb';
+      thumb.alt = '';
+      thumb.setAttribute('loading', 'lazy');
+      thumb.setAttribute('decoding', 'async');
+      const source = item.src;
+      if (typeof source === 'function') {
+        Promise.resolve().then(() => source()).then((src) => {
+          if (src && !closed && explorerView === view) thumb.src = src;
+        }).catch(() => {});
+      } else if (source) thumb.src = source;
+      number.textContent = `Page ${at + 1}`;
+      frame.appendChild(thumb);
+      button.append(frame, number);
+      grid.appendChild(button);
+    });
+    highlightExplorer(current);
+    layer.addEventListener('click', (event) => {
+      const control = event.target.closest('button');
+      if (!control || !layer.contains(control) || explorerView !== view || view.closing) return;
+      event.stopPropagation();
+      if (control === backdrop || control === dismiss) { closeExplorer(); return; }
+      if (control.dataset.znlPage !== undefined) {
+        show(Number(control.dataset.znlPage));
+        closeExplorer();
+      }
+    });
+    range.addEventListener('input', () => {
+      if (explorerView !== view || view.closing) return;
+      highlightExplorer(Number(range.value) - 1, true);
+    });
+    range.addEventListener('change', () => {
+      if (explorerView !== view || view.closing) return;
+      show(clamp(Number(range.value) - 1, 0, items.length - 1));
+      closeExplorer();
+    });
+    grid.addEventListener('touchmove', (event) => event.stopPropagation(), { passive: true });
+    scrubber.addEventListener('touchmove', (event) => event.stopPropagation(), { passive: true });
+    header.addEventListener('pointerdown', (event) => {
+      if (explorerView !== view || view.closing || event.target.closest('button') || (event.pointerType === 'mouse' && event.button !== 0)) return;
+      event.preventDefault();
+      header.setPointerCapture(event.pointerId);
+      view.drag = { id: event.pointerId, y: event.clientY, offset: 0 };
+    });
+    header.addEventListener('pointermove', (event) => {
+      if (!view.drag || view.drag.id !== event.pointerId) return;
+      event.preventDefault();
+      view.drag.offset = Math.max(0, event.clientY - view.drag.y);
+      view.sheet.style.transform = `translateY(${view.drag.offset}px)`;
+    });
+    header.addEventListener('pointerup', (event) => {
+      if (!view.drag || view.drag.id !== event.pointerId) return;
+      const offset = Math.max(view.drag.offset, event.clientY - view.drag.y);
+      view.drag = null;
+      if (offset > 70) closeExplorer();
+      else view.sheet.style.transform = '';
+    });
+    header.addEventListener('pointercancel', () => {
+      view.drag = null;
+      if (!view.closing) view.sheet.style.transform = '';
+    });
+    requestAnimationFrame(() => {
+      if (closed || explorerView !== view || view.closing) return;
+      layer.setAttribute('data-open', '');
+      highlightExplorer(current, true);
+      const selected = grid.querySelector(`[data-znl-page="${current}"]`);
+      if (selected) selected.focus({ preventScroll: true });
+    });
   }
   function beginSingle(allowTap = true) {
     const [id, point] = [...pointers.entries()][0];
@@ -250,6 +430,7 @@ export function openLightbox({ items, index = 0, actions = [], onClose, mount = 
     error.hidden = true;
     count.hidden = items.length < 2;
     count.textContent = `${current + 1} / ${items.length}`;
+    highlightExplorer(current);
     render();
     try {
       const source = items[current].src;
@@ -270,6 +451,7 @@ export function openLightbox({ items, index = 0, actions = [], onClose, mount = 
     if (!nextItems.length) { close(); return; }
     items = nextItems;
     closeMenu(false);
+    closeExplorer(false, true);
     show(nextIndex);
   }
   function close() {
@@ -277,6 +459,7 @@ export function openLightbox({ items, index = 0, actions = [], onClose, mount = 
     closed = true;
     version++;
     cancelHold();
+    if (explorerView) finishExplorer(explorerView, false);
     menu = null;
     pointers.clear();
     sizes.disconnect();
@@ -298,6 +481,7 @@ export function openLightbox({ items, index = 0, actions = [], onClose, mount = 
   actionRow.hidden = !actions.length;
   listen(closeButton, 'click', (event) => { event.stopPropagation(); close(); });
   if (menuButton) listen(menuButton, 'click', (event) => { event.stopPropagation(); openMenu(); });
+  if (exploreButton) listen(exploreButton, 'click', (event) => { event.stopPropagation(); openExplorer(); });
   listen(root, 'click', (event) => event.stopPropagation());
   listen(root, 'dblclick', (event) => event.preventDefault());
   for (const type of ['gesturestart', 'gesturechange', 'gestureend']) listen(root, type, (event) => event.preventDefault());
@@ -306,17 +490,21 @@ export function openLightbox({ items, index = 0, actions = [], onClose, mount = 
     if (event.key === 'Escape') {
       event.preventDefault();
       event.stopPropagation();
-      if (menu) closeMenu(); else close();
+      if (explorerView) closeExplorer(); else if (menu) closeMenu(); else close();
       return;
     }
-    if (!menu && items.length > 1 && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
+    if (explorerView && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
+      event.stopPropagation();
+      return;
+    }
+    if (!menu && !explorerView && items.length > 1 && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
       event.preventDefault();
       event.stopPropagation();
       show(current + (event.key === 'ArrowRight' ? 1 : -1));
     }
   });
   listen(stage, 'pointerdown', (event) => {
-    if (menu || (event.pointerType === 'mouse' && event.button !== 0)) return;
+    if (menu || explorerView || (event.pointerType === 'mouse' && event.button !== 0)) return;
     event.preventDefault();
     stage.setPointerCapture(event.pointerId);
     pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
