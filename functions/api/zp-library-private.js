@@ -5,16 +5,15 @@ import LIBRARY from '../../zp-chat-data/notes-library.json' with { type: 'json' 
 import { masterAccess } from '../../shared/zp-master.js';
 import { LIBRARY_EDIT_LIMITS, editReceipt } from '../../shared/zp-library-overlay.js';
 import { masterLibrary, publishPrivateEdit } from '../../shared/zp-library-private.js';
-import { fail, json, modeInvalid, readJson } from '../_lib/zp-pay-wire.js';
+import { fail, json, modeInvalid, readJson , PRIVATE_NO_STORE } from '../_lib/zp-pay-wire.js';
 
-const PRIVATE = { 'Cache-Control': 'private, no-store' };
 
 export function createHandler({ library = LIBRARY } = {}) {
   return async function handle(request, env) {
     if (modeInvalid(env)) return fail(env, 403);
     if (!(await masterAccess(request, env))) return fail(env, 403);
     if (request.method === 'GET') {
-      try { return json(env, 200, await masterLibrary(library, env), PRIVATE); }
+      try { return json(env, 200, await masterLibrary(library, env), PRIVATE_NO_STORE); }
       catch (_) { return fail(env, 503); }
     }
     if (request.method !== 'POST') return fail(env, 405);
@@ -22,7 +21,7 @@ export function createHandler({ library = LIBRARY } = {}) {
     if (body.status) return fail(env, body.status);
     try {
       const { entry } = await publishPrivateEdit(env, library, body.value);
-      return json(env, 200, editReceipt(entry), PRIVATE);
+      return json(env, 200, editReceipt(entry), PRIVATE_NO_STORE);
     } catch (error) {
       return fail(env, Number.isInteger(error && error.status) ? error.status : 503);
     }

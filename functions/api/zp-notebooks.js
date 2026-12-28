@@ -11,9 +11,8 @@ import { ENV_NAMES } from '../../shared/zp-pay-config.js';
 import {
   NOTEBOOK_INDEX_KEY, NOTEBOOK_LIMITS, NOTEBOOK_MIMES, editNotebookIndex, normalizeNotebookIndex, notebookError, notebookPageKey, notebookPagesPrefix, sniffNotebookImage,
 } from '../../shared/zp-notebooks.js';
-import { fail, json, modeInvalid, readJson } from '../_lib/zp-pay-wire.js';
+import { fail, json, modeInvalid, readJson , PRIVATE_NO_STORE } from '../_lib/zp-pay-wire.js';
 
-const PRIVATE = { 'Cache-Control': 'private, no-store' };
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function store(env) {
@@ -98,14 +97,14 @@ async function handle(request, env) {
       const body = await readJson(request, NOTEBOOK_LIMITS.bodyBytes);
       if (body.status) return fail(env, body.status);
       const edit = await publish(store(env), body.value);
-      return json(env, 200, { ok: true, version: edit.index.version, notebooks: edit.index.notebooks, isMaster: true, notebookId: edit.notebookId, pageId: edit.pageId }, PRIVATE);
+      return json(env, 200, { ok: true, version: edit.index.version, notebooks: edit.index.notebooks, isMaster: true, notebookId: edit.notebookId, pageId: edit.pageId }, PRIVATE_NO_STORE);
     }
     const access = await checkAccess(request, env);
     if (!access.ok && !(await acceptanceOf(request, env)).ok) return fail(env, access.status === 503 ? 503 : 403);
     const params = new URL(request.url).searchParams;
     if (params.has('page') || params.has('nb')) return await pageImage(store(env), env, params);
     const index = await readIndex(store(env));
-    return json(env, 200, { ok: true, version: index.version, notebooks: index.notebooks, isMaster: isMasterAccess(access) }, PRIVATE);
+    return json(env, 200, { ok: true, version: index.version, notebooks: index.notebooks, isMaster: isMasterAccess(access) }, PRIVATE_NO_STORE);
   } catch (error) {
     return fail(env, error && Number.isInteger(error.status) ? error.status : 503);
   }

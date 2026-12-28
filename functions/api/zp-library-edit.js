@@ -3,7 +3,7 @@
 import LIBRARY from '../../zp-chat-data/notes-library.json' with { type: 'json' };
 import { masterAccess } from '../../shared/zp-master.js';
 import { LIBRARY_EDIT_LIMITS, editReceipt, publishEdit } from '../../shared/zp-library-overlay.js';
-import { fail, json, modeInvalid, readJson } from '../_lib/zp-pay-wire.js';
+import { fail, json, modeInvalid, readJson , PRIVATE_NO_STORE } from '../_lib/zp-pay-wire.js';
 
 export function createHandler({ library = LIBRARY } = {}) {
   return async function handle(request, env) {
@@ -13,7 +13,7 @@ export function createHandler({ library = LIBRARY } = {}) {
     if (body.status) return fail(env, body.status);
     try {
       const { entry } = await publishEdit(env, library, body.value);
-      return json(env, 200, editReceipt(entry), { 'Cache-Control': 'private, no-store' });
+      return json(env, 200, editReceipt(entry), PRIVATE_NO_STORE);
     } catch (error) {
       return fail(env, Number.isInteger(error && error.status) ? error.status : 503);
     }

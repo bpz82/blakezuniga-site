@@ -14,6 +14,7 @@ import * as mock from '../../shared/zp-pay-provider-mock.js';
 export const providerFor = (env) => (resolveMode(env) === 'stripe' ? stripe : mock);
 export const modeInvalid = (env) => resolveMode(env) === 'invalid';
 export const hostOf = (request) => new URL(request.url).hostname;
+export const PRIVATE_NO_STORE = Object.freeze({ 'Cache-Control': 'private, no-store' });
 
 const MESSAGES = { 400: 'bad request', 402: 'not paid', 403: 'forbidden', 404: 'not found', 409: 'already a member', 410: 'expired', 413: 'too large', 415: 'unsupported media type', 500: 'error', 502: 'payment provider error', 503: 'unavailable' };
 

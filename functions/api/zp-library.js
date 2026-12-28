@@ -16,9 +16,8 @@ import { checkAccess } from '../../shared/zp-membership.js';
 import { publishedLibrary } from '../../shared/zp-library-overlay.js';
 import { masterAccess } from '../../shared/zp-master.js';
 import { masterLibrary } from '../../shared/zp-library-private.js';
-import { fail, json, modeInvalid } from '../_lib/zp-pay-wire.js';
+import { fail, json, modeInvalid , PRIVATE_NO_STORE } from '../_lib/zp-pay-wire.js';
 
-const PRIVATE = { 'Cache-Control': 'private, no-store' };
 
 export function createHandler({ library = LIBRARY } = {}) {
   return async function handle(request, env) {
@@ -35,7 +34,7 @@ export function createHandler({ library = LIBRARY } = {}) {
       // remains the original public-overlay read and never calls the private KV key.
       const master = await masterAccess(request, env);
       const result = master ? await masterLibrary(library, env) : await publishedLibrary(library, env);
-      return json(env, 200, result, PRIVATE);
+      return json(env, 200, result, PRIVATE_NO_STORE);
     } catch (_) {
       return fail(env, 503);
     }
