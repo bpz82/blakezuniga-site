@@ -23,13 +23,13 @@ export function labelFromQuestion(q) {
       .replace(/\s+/g, ' ')
       .trim();
     s = s.replace(/^Core idea\s*:\s*/i, '').replace(/[\s?.!]+$/g, '').trim();
-    if (!s) return 'New chat';
+    if (!s) return 'Conversation';
     const words = s.split(' ');
     const cut = words.length > 8;
     s = words.slice(0, 8).join(' ') + (cut ? '…' : '');
-    return s ? s.charAt(0).toUpperCase() + s.slice(1) : 'New chat';
+    return s ? s.charAt(0).toUpperCase() + s.slice(1) : 'Conversation';
   } catch (_) {
-    return 'New chat';
+    return 'Conversation';
   }
 }
 
@@ -70,9 +70,10 @@ function cleanThread(raw) {
   if (updatedAt < createdAt) updatedAt = createdAt;
   const turns = (Array.isArray(raw.turns) ? raw.turns : []).map(cleanTurn).filter(Boolean).slice(-LIMITS_H.maxTurnsPerThread);
   if (!turns.length) return null;
+  const title = typeof raw.title === 'string' ? raw.title.trim().slice(0, 200) : '';
   return {
     id: raw.id.trim(),
-    title: typeof raw.title === 'string' && raw.title.trim() ? raw.title.trim().slice(0, 200) : labelFromQuestion(turns[0].q),
+    title: title && title !== 'New chat' ? title : labelFromQuestion(turns[0].q),
     createdAt,
     updatedAt,
     turns,

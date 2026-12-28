@@ -2,7 +2,7 @@
 // wb108-zp-chat-history: saved ZP Ask threads, restored through the real librarian() DOM path, plus the member KV route.
 // $0, Node only: no network, model or browser. The DOM and localStorage stubs exist only in this process.
 // Fail-before: the unchanged 0db8bd5 tree fails "history modules present" (both new modules are absent).
-// Pass-after: implemented tree, `node checks/wb108-zp-chat-history.mjs` -> 24 passed, 0 failed.
+// Run: node checks/wb108-zp-chat-history.mjs. Restyle assertions were updated without running suites in this task.
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -65,7 +65,15 @@ class El {
   blur() { if (this.ownerDocument.activeElement === this) this.ownerDocument.activeElement = null; }
   querySelector(selector) { return all(this).find((n) => n !== this && selector.startsWith('.') && n.className.split(/\s+/).includes(selector.slice(1))) || null; }
 }
-const makeDoc = () => { const doc = { activeElement: null }; doc.createElement = (t) => new El(t, doc); doc.createTextNode = (t) => new Text(t); return doc; };
+const makeDoc = () => {
+  const doc = { activeElement: null, listeners: {} };
+  doc.createElement = (t) => new El(t, doc);
+  doc.createTextNode = (t) => new Text(t);
+  doc.addEventListener = (t, f) => { (doc.listeners[t] ||= []).push(f); };
+  doc.removeEventListener = (t, f) => { const a = doc.listeners[t] || []; const i = a.indexOf(f); if (i >= 0) a.splice(i, 1); };
+  doc.fire = (t, ev = {}) => { for (const f of [...(doc.listeners[t] || [])]) f({ preventDefault() { this.prevented = true; }, ...ev }); };
+  return doc;
+};
 const all = (n) => (n.nodeType === 1 ? [n, ...n.childNodes.flatMap(all)] : []);
 const byClass = (root, c) => all(root).filter((n) => n.className.split(/\s+/).includes(c));
 const one = (root, c) => byClass(root, c)[0];
@@ -93,7 +101,7 @@ async function main() {
   expect('label: eight words at a word boundary, ellipsis only when cut',
     H.labelFromQuestion('What is the nature of true courage and resilience?') === 'What is the nature of true courage and…'
     && H.labelFromQuestion('one two three four five six seven eight') === 'One two three four five six seven eight');
-  expect('label: empty and punctuation-only questions fall back to New chat', H.labelFromQuestion(' *** ??? ') === 'New chat' && H.labelFromQuestion(null) === 'New chat');
+  expect('label: empty and punctuation-only questions fall back to Conversation', H.labelFromQuestion(' *** ??? ') === 'Conversation' && H.labelFromQuestion(null) === 'Conversation');
 
   const thread = (updatedAt, reply = 'old') => ({ id: 't1', title: 'Thread', createdAt: 1, updatedAt, turns: [{ q: 'Q', a: { kind: 'notes', reply, sourcesLine: '', cards: [], contact: null, failed: false } }] });
   const deleted = H.mergeStores({ v: 1, threads: [thread(10)], deleted: [] }, { v: 1, threads: [], deleted: [{ id: 't1', deletedAt: 20 }] });
@@ -101,6 +109,8 @@ async function main() {
   expect('mergeStores: a newer tombstone deletes; a newer thread survives it', deleted.threads.length === 0 && revived.threads.length === 1 && revived.threads[0].turns[0].a.reply === 'new');
   const normalized = H.normalizeStore({ v: 1, threads: [{ ...thread(1), turns: Array.from({ length: 70 }, (_, i) => ({ q: `q${i}`, a: thread(1).turns[0].a })) }], deleted: [] });
   expect('normalizeStore: valid shape, newest-first ordering and the per-thread turn cap', normalized.v === 1 && normalized.threads[0].turns.length === H.LIMITS_H.maxTurnsPerThread && normalized.threads[0].turns[0].q === 'q10');
+  const legacyTitle = H.normalizeStore({ v: 1, threads: [{ ...thread(1), title: 'New chat', turns: [{ q: '???', a: thread(1).turns[0].a }] }], deleted: [] });
+  expect('normalizeStore: the retired fallback title is migrated to Conversation', legacyTitle.threads[0].title === 'Conversation');
 
   // Mounted bar UI with local storage and an entirely stubbed fetch.
   const storage = new MemoryStorage();
@@ -120,25 +130,39 @@ async function main() {
   const mounted = UI.mount(el, { header: false, layout: 'bar', fetch: fetchImpl });
   await tick();
   expect('mount: local render precedes one same-origin remote history GET', historyCalls.length === 1 && historyCalls[0].method === 'GET' && historyCalls[0].init.credentials === 'same-origin' && !!one(el, 'zpc-history-sidebar'));
+  const suggestionRows = byClass(el, 'zpc-chips');
+  expect('fresh Ask: Mission heading, Conversations and exactly two visible suggestion rows', one(el, 'zpc-start-title')?.textContent === 'Ask the librarian to look for you'
+    && one(el, 'zpc-start-title').hidden === false && one(el, 'zpc-history-heading')?.textContent === 'Conversations'
+    && suggestionRows.length === 2 && suggestionRows.every((row) => row.hidden === false));
+  expect('fresh Ask: the old add-chat control and its label are absent; send keeps accessible name Ask', !one(el, 'zpc-history-new')
+    && !el.textContent.includes('New chat') && one(el, 'zpc-send').getAttribute('aria-label') === 'Ask');
 
   const firstQ = 'What does Marcus say about fear?';
-  await mounted.ask(firstQ);
+  one(el, 'zpc-input').value = firstQ;
+  one(el, 'zpc-form').fire('submit');
+  await tick();
   let local = stored(storage);
-  expect('answer saves a thread and raw markdown answer view model locally', local.threads.length === 1 && local.threads[0].turns.length === 1
-    && local.threads[0].turns[0].q === firstQ && local.threads[0].turns[0].a.reply === answer.reply && local.threads[0].turns[0].a.cards.length === 1);
+  expect('submitting the fresh ask bar starts and saves a thread with the raw markdown answer view model locally', local.threads.length === 1 && local.threads[0].turns.length === 1
+    && local.threads[0].turns[0].q === firstQ && local.threads[0].turns[0].a.reply === answer.reply && local.threads[0].turns[0].a.cards.length === 1
+    && byClass(el, 'zpc-msg--user').length === 1 && one(el, 'zpc-input').value === '');
+  expect('an active conversation hides the start heading and both suggestion rows', one(el, 'zpc-start-title').hidden === true
+    && suggestionRows.every((row) => row.hidden === true));
   expect('first question creates the automatic sidebar label', openButtons(el).length === 1 && openButtons(el)[0].textContent === 'What does Marcus say about fear' && openButtons(el)[0].getAttribute('aria-current') === 'true');
   await tick();
   expect('a completed answer also pushes history remotely', historyCalls.some((c) => c.method === 'PUT'));
 
   const firstId = local.threads[0].id;
-  one(el, 'zpc-history-new').fire('click');
-  expect('New chat returns to the opening bar with chips and no user turns', one(el, 'zpc-panel--bar').getAttribute('data-bar') === 'open'
-    && one(el, 'zpc-chips').hidden === false && byClass(el, 'zpc-msg--user').length === 0);
+  doc.fire('click', { target: { closest: (selector) => selector === '[data-view="ask"]' ? { tagName: 'BUTTON' } : null } });
+  expect('clicking the mounted header Ask tab returns to fresh centered content with both rows and no user turns', one(el, 'zpc-panel--bar').getAttribute('data-bar') === 'open'
+    && one(el, 'zpc-start-title').hidden === false && suggestionRows.every((row) => row.hidden === false) && byClass(el, 'zpc-msg--user').length === 0);
   const secondQ = 'How do I build good habits?';
   await mounted.ask(secondQ);
   local = stored(storage);
   expect('a second chat is created and listed newest first', local.threads.length === 2 && local.threads[0].id !== firstId
     && openButtons(el).length === 2 && openButtons(el)[0].textContent === 'How do I build good habits' && openButtons(el)[1].textContent === 'What does Marcus say about fear');
+  one(el, 'zpc-history-heading').fire('click');
+  expect('Conversations returns to the fresh Ask view without deleting saved chats', one(el, 'zpc-start-title').hidden === false
+    && suggestionRows.every((row) => row.hidden === false) && byClass(el, 'zpc-msg--user').length === 0 && openButtons(el).length === 2);
 
   openButtons(el).find((b) => b.textContent === 'What does Marcus say about fear').fire('click');
   expect('switching threads redraws exactly its stored question and answer', byClass(el, 'zpc-msg--user').length === 1
@@ -163,7 +187,8 @@ async function main() {
   local = stored(storage);
   expect('deleting a thread removes it from the list, localStorage and adds a tombstone', !local.threads.some((t) => t.id === firstId)
     && local.deleted.some((d) => d.id === firstId) && openButtons(el).length === 1 && !openButtons(el).some((b) => b.textContent === 'What does Marcus say about fear'));
-  expect('deleting the active chat behaves like New chat', one(el, 'zpc-panel--bar').getAttribute('data-bar') === 'open' && byClass(el, 'zpc-msg--user').length === 0);
+  expect('deleting the active chat returns to the fresh Ask view', one(el, 'zpc-panel--bar').getAttribute('data-bar') === 'open' && byClass(el, 'zpc-msg--user').length === 0
+    && one(el, 'zpc-start-title').hidden === false && suggestionRows.every((row) => row.hidden === false));
   mounted.unmount();
 
   // No localStorage means no history requests at all (the existing chat tests count every fetch).

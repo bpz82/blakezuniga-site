@@ -13,7 +13,7 @@
  *   max message length, history turns, reply clip ... shared/zp-chat-limits.js LIMITS
  *   theme (tokens, light paper, theme-color) .. shared/zp-theme.js installTheme(doc, { surface: 'chat' }), called in mount()
  * Look: shared/zp-chat-ui.css (var(--zp-*) only: no colour or font literal there). Typography (Blake t727u, hard rule): only the
- * page title (the h1) is the title face; everything else, librarian replies and sources included, is the body face.
+ * page title (the h1) and the bar layout's requested fresh-start heading use the title face; replies, sources and controls use the body face.
  *
  * Model output is untrusted: every reply, source and contact is set with textContent / setAttribute, never as HTML.
  *
@@ -21,12 +21,13 @@
  *   opts.header (default true): the title "Zuniga Philosophy", the Back link and the tab bar. false = the panel only (for a
  *            host page that already shows its own title, e.g. the ZP landing later).
  *   opts.fetch: fetch implementation (tests); default globalThis.fetch. opts.config: a ZP_CHAT_UI-shaped object (tests).
- *   opts.layout (t807u, default 'default'): 'bar' = the members notes page Ask: ONE central ask bar (no greeting); tapping it pops it open and shows ONE
- *            swipeable row of curated suggestion chips (the questions of shared/zp-ask-suggestions.js, none typed here; the SUGGEST_API fetch is NOT made);
- *            a tapped chip goes through the same ask() path as typing (same request, limits, history). After the first question the bar stays at the TOP of
- *            the conversation (not sticky) and the chips go away; the page scrolls with the document. Any other value = the unchanged panel.
- *            t808u: the open chip row scrolls by itself, slowly, as a seamless loop (createMarquee; ZP_CHAT_UI.marqueePxPerS / marqueeResumeMs),
- *            paused by touch / drag / hover / focus, off under prefers-reduced-motion, stopped when hidden or unmounted.
+ *   opts.layout (t807u, default 'default'): 'bar' = the members notes page Ask: a fresh centered composer with its Mission-face heading and TWO
+ *            looping rows of curated suggestion chips (shared/zp-ask-suggestions.js, none typed here; the SUGGEST_API fetch is NOT made), plus the
+ *            saved-conversation column. A tapped chip goes through the same ask() path as typing (same request, limits, history). After the first
+ *            question the start content goes away and the bar pins to the BOTTOM, centered in the conversation area to the right of the column.
+ *            Any other value = the unchanged panel. t808u: each row scrolls by itself, slowly, as a seamless loop (createMarquee per row;
+ *            ZP_CHAT_UI.marqueePxPerS / marqueeResumeMs), paused by touch / drag / hover / focus, off under prefers-reduced-motion, stopped when hidden
+ *            or unmounted.
  *   unmount() aborts the request in flight, clears timers, removes every listener it added and empties el.
  *
  * POP IN / OUT
@@ -63,6 +64,8 @@ export const ZP_CHAT_UI = Object.freeze({
   sendLabel: 'Ask',
   typing: 'The librarian is looking through the notes',
   suggestLabel: 'Examples',
+  startTitle: 'Ask the librarian to look for you',
+  conversationsLabel: 'Conversations',
   contactLabel: 'Contact Blake',                   // the mailto line reads: Contact Blake: <PERSONA.contactEmail>
   sourcesPrefix: 'From: ',
   retryIn: 'You can ask again in {s} seconds.',    // {s} = the Retry-After seconds (when <= maxRetryWaitS)
@@ -526,8 +529,9 @@ function askPanel(doc, ctx) {
   input.setAttribute('enterkeyhint', 'send');
   input.setAttribute('maxlength', String(LIMITS.maxMessageChars));
   input.setAttribute('placeholder', cfg.placeholder);
-  const send = make(doc, 'button', 'zpc-send', cfg.sendLabel);
+  const send = make(doc, 'button', 'zpc-send', barMode ? '↑' : cfg.sendLabel);
   send.setAttribute('type', 'submit');
+  if (barMode) send.setAttribute('aria-label', cfg.sendLabel);
   form.appendChild(label);
   form.appendChild(input);
   form.appendChild(send);
@@ -694,36 +698,59 @@ function askPanel(doc, ctx) {
   const status = (text, extra = '') => add(make(doc, 'p', 'zpc-status' + extra, text));
 
   // opening line; then this visit's suggestions, fetched (never typed). Shown only if they arrive before the first question.
-  // t807u bar layout: no greeting, no fetch; the chips are the curated owner list (shared/zp-ask-suggestions.js), shown when the bar is opened.
+  // t807u bar layout: no greeting, no fetch; two curated rows sit under the centered Ask bar and loop independently.
   let suggest = null;
   const suggestButtons = [];
-  let chips = null;
+  const chipRows = [];
+  let startTitle = null;
+  let suggestionRows = null;
+  let setStartVisible = () => {};
   const sctrl = new AbortController();
   state.suggestCtrl = sctrl;
   if (barMode) {
-    chips = make(doc, 'div', 'zpc-chips');
-    chips.setAttribute('role', 'group');
-    chips.setAttribute('aria-label', cfg.suggestLabel);
-    chips.hidden = true;
-    const asks = ZP_ASK.questions.filter((q) => typeof q === 'string' && q.trim() && q.length <= LIMITS.maxMessageChars).slice(0, ZP_ASK.max);
-    // the set twice: the second pass is the loop's seamless wrap (t808u); a clone is hidden from assistive tech and the tab order, a tap sends its question
-    for (const dup of [false, true]) {
-      asks.forEach((q, i) => {
-        const b = make(doc, 'button', 'zpc-suggestion zpc-chip' + (dup ? ' zpc-chip--dup' : ''), q);   // textContent only
-        b.setAttribute('type', 'button');
-        if (dup) { b.setAttribute('aria-hidden', 'true'); b.setAttribute('tabindex', '-1'); }
-        b.style.setProperty('--i', String(i));
-        on(b, 'click', () => ask(q, false));
-        chips.appendChild(b);
-        suggestButtons.push(b);
-      });
-    }
-    state.marquee = createMarquee(chips, doc, cfg, on);
+    startTitle = make(doc, 'h2', 'zpc-start-title', cfg.startTitle);
+    suggestionRows = make(doc, 'div', 'zpc-suggestion-rows');
+    suggestionRows.hidden = true;
+    const marquees = [];
+    const buildRow = (questions, rowNumber) => {
+      const row = make(doc, 'div', 'zpc-chips');
+      row.setAttribute('role', 'group');
+      row.setAttribute('aria-label', `${cfg.suggestLabel} ${rowNumber}`);
+      row.setAttribute('data-row', String(rowNumber));
+      row.hidden = true;
+      const asks = (Array.isArray(questions) ? questions : []).filter((q) => typeof q === 'string' && q.trim() && q.length <= LIMITS.maxMessageChars).slice(0, ZP_ASK.max);
+      // the set twice: the second pass is the loop's seamless wrap (t808u); a clone is hidden from assistive tech and the tab order, a tap sends its question
+      for (const dup of [false, true]) {
+        asks.forEach((q, i) => {
+          const b = make(doc, 'button', 'zpc-suggestion zpc-chip' + (dup ? ' zpc-chip--dup' : ''), q);   // textContent only
+          b.setAttribute('type', 'button');
+          if (dup) { b.setAttribute('aria-hidden', 'true'); b.setAttribute('tabindex', '-1'); }
+          b.style.setProperty('--i', String(i));
+          on(b, 'click', () => ask(q, false));
+          row.appendChild(b);
+          suggestButtons.push(b);
+        });
+      }
+      chipRows.push(row);
+      suggestionRows.appendChild(row);
+      marquees.push(createMarquee(row, doc, cfg, on));
+    };
+    buildRow(ZP_ASK.questions, 1);
+    buildRow(ZP_ASK.questionsRow2, 2);
+    state.marquee = {
+      setWanted(value) { for (const marquee of marquees) marquee.setWanted(value); },
+      destroy() { for (const marquee of marquees) marquee.destroy(); },
+    };
+    setStartVisible = (visible) => {
+      startTitle.hidden = !visible;
+      suggestionRows.hidden = !visible;
+      for (const row of chipRows) row.hidden = !visible;
+      state.marquee.setWanted(visible);
+    };
     const openBar = () => {
       if (panel.getAttribute('data-bar') !== 'idle') return;
       setBar('open');
-      chips.hidden = false;
-      state.marquee.setWanted(true);
+      setStartVisible(true);
     };
     on(form, 'focusin', openBar);
     on(form, 'click', (e) => { openBar(); if (e && e.target === form && typeof input.focus === 'function') input.focus(); });
@@ -765,7 +792,7 @@ function askPanel(doc, ctx) {
     setBusy(true);
     if (suggest) { list.removeChild(suggest); suggest = null; }
     const followUp = barMode && panel.getAttribute('data-bar') === 'talk';
-    if (barMode) { setBar('talk'); chips.hidden = true; state.marquee.setWanted(false); }
+    if (barMode) { setBar('talk'); setStartVisible(false); }
     if (fromInput) input.value = '';
     // t770u retry: the answer being retried leaves the history, so the model is not shown its own earlier reply to the same question
     if (isRetry) {
@@ -805,7 +832,7 @@ function askPanel(doc, ctx) {
   on(form, 'submit', (e) => { if (e && typeof e.preventDefault === 'function') e.preventDefault(); ask(input.value, true); });
   on(input, 'keydown', (e) => { if (e && e.key === 'Escape' && typeof input.blur === 'function') input.blur(); });
 
-  if (barMode) { panel.appendChild(form); panel.appendChild(chips); panel.appendChild(list); }   // the bar first: it stays at the top of the conversation
+  if (barMode) { panel.appendChild(startTitle); panel.appendChild(form); panel.appendChild(suggestionRows); panel.appendChild(list); }
   else { panel.appendChild(list); panel.appendChild(form); }
   panel.appendChild(make(doc, 'p', 'zpc-privacy', cfg.privacyLine));
   ctx.api.ask = (q) => ask(q, false);
@@ -831,11 +858,13 @@ function askPanel(doc, ctx) {
   historyShell.setAttribute('data-bar', panel.getAttribute('data-bar') || 'open');
   const sidebar = make(doc, 'aside', 'zpc-history-sidebar');
   sidebar.setAttribute('aria-label', 'Chat history');
-  const newChatButton = make(doc, 'button', 'zpc-history-new', '+ New chat');
-  newChatButton.setAttribute('type', 'button');
+  const historyTitle = make(doc, 'h2', 'zpc-history-title');
+  const historyHeading = make(doc, 'button', 'zpc-history-heading', cfg.conversationsLabel);
+  historyHeading.setAttribute('type', 'button');
+  historyTitle.appendChild(historyHeading);
   const historyList = make(doc, 'div', 'zpc-history-list');
   historyList.setAttribute('aria-label', 'Saved chats');
-  sidebar.appendChild(newChatButton);
+  sidebar.appendChild(historyTitle);
   sidebar.appendChild(historyList);
   const main = make(doc, 'div', 'zpc-history-main');
   const toggle = make(doc, 'button', 'zpc-history-toggle', '☰');
@@ -854,6 +883,15 @@ function askPanel(doc, ctx) {
 
   const win = doc.defaultView || globalThis;
   const media = typeof win.matchMedia === 'function' ? win.matchMedia('(max-width: 899px)') : null;
+  const updateHeaderOffset = () => {
+    const head = typeof doc.querySelector === 'function' ? doc.querySelector('.zp-head') : null;
+    let top = 96;
+    if (head && typeof head.getBoundingClientRect === 'function') {
+      const rect = head.getBoundingClientRect();
+      if (rect && Number.isFinite(rect.bottom) && rect.bottom > 0) top = Math.ceil(rect.bottom);
+    }
+    historyShell.style.setProperty('--zpc-history-top', `${top}px`);
+  };
   const applyChrome = () => {
     const narrow = !!(media && media.matches);
     historyShell.setAttribute('data-sidebar', sidebarHidden ? 'hidden' : 'shown');
@@ -862,6 +900,7 @@ function askPanel(doc, ctx) {
     sidebar.setAttribute('aria-hidden', narrow ? (drawerOpen ? 'false' : 'true') : (sidebarHidden ? 'true' : 'false'));
     toggle.setAttribute('aria-expanded', narrow ? (drawerOpen ? 'true' : 'false') : (sidebarHidden ? 'false' : 'true'));
     toggle.setAttribute('aria-label', narrow ? (drawerOpen ? 'Close chat history' : 'Open chat history') : (sidebarHidden ? 'Show chat history' : 'Hide chat history'));
+    toggle.textContent = narrow ? (drawerOpen ? '×' : '☰') : (sidebarHidden ? '☰' : '‹');
   };
   const setDrawer = (open) => { drawerOpen = !!open; applyChrome(); };
   on(toggle, 'click', () => {
@@ -874,6 +913,18 @@ function askPanel(doc, ctx) {
   });
   on(backdrop, 'click', () => setDrawer(false));
   if (media && typeof media.addEventListener === 'function') on(media, 'change', () => { drawerOpen = false; applyChrome(); });
+  updateHeaderOffset();
+  if (typeof win.addEventListener === 'function') {
+    on(win, 'scroll', updateHeaderOffset);
+    on(win, 'resize', updateHeaderOffset);
+  }
+  // Capture runs before the notebook replaces its header: reset only when Ask was already mounted, not when returning from another tab.
+  if (typeof doc.addEventListener === 'function') on(doc, 'click', (e) => {
+    if (historyShell.isConnected === false) return;
+    const target = e && e.target;
+    const askTab = target && typeof target.closest === 'function' ? target.closest('[data-view="ask"]') : null;
+    if (askTab) startFresh();
+  }, true);
 
   const nextStamp = () => {
     let latest = 0;
@@ -889,14 +940,13 @@ function askPanel(doc, ctx) {
     retryButtons.length = 0;
     while (list.firstChild) list.removeChild(list.firstChild);
     setBar('open');
-    chips.hidden = false;
-    state.marquee.setWanted(true);
+    setStartVisible(true);
   };
   const renderHistory = () => {
     while (historyList.firstChild) historyList.removeChild(historyList.firstChild);
     historyControls.length = 0;
-    historyControls.push(newChatButton);
-    newChatButton.disabled = state.busy;
+    historyControls.push(historyHeading);
+    historyHeading.disabled = state.busy;
     for (const thread of historyStore.threads) {
       const item = make(doc, 'div', 'zpc-history-item' + (thread.id === activeThreadId ? ' zpc-history-item--active' : ''));
       const open = make(doc, 'button', 'zpc-history-open', thread.title);
@@ -928,7 +978,7 @@ function askPanel(doc, ctx) {
     if (!storage) return;
     pushRemote(ctx.fetchImpl, historyStore).then(applyRemote).catch(() => {});
   };
-  function newChat() {
+  function startFresh() {
     if (state.busy || state.gone) return;
     resetConversation();
     renderHistory();
@@ -950,8 +1000,7 @@ function askPanel(doc, ctx) {
     state.history = history;
     state.asked = history.length > 0;
     setBar('talk');
-    chips.hidden = true;
-    state.marquee.setWanted(false);
+    setStartVisible(false);
     renderHistory();
     setDrawer(false);
   }
@@ -983,7 +1032,7 @@ function askPanel(doc, ctx) {
     historyStore = normalizeStore({ v: 1, threads: [thread, ...historyStore.threads.filter((t) => t.id !== thread.id)], deleted: historyStore.deleted });
     persist();
   };
-  on(newChatButton, 'click', newChat);
+  on(historyHeading, 'click', startFresh);
   applyChrome();
   renderHistory();                           // localStorage is painted immediately; the remote merge follows
   if (storage) fetchRemote(ctx.fetchImpl).then(applyRemote).catch(() => {});
@@ -1004,7 +1053,7 @@ export function mount(el, opts = {}) {
     doc.head.appendChild(tk);
   }   // light tokens, reuses the page's first-paint node
   const listeners = [];
-  const on = (t, type, fn) => { t.addEventListener(type, fn); listeners.push([t, type, fn]); };
+  const on = (t, type, fn, options) => { t.addEventListener(type, fn, options); listeners.push([t, type, fn, options]); };
   const state = { busy: false, gone: false, asked: false, history: [], ctrl: null, suggestCtrl: null, marquee: null, timers: [] };
   const api = {};
   const ctx = { cfg, on, state, api, fetchImpl: opts.fetch || globalThis.fetch, uid: ++SEQ, layout: opts.layout === 'bar' ? 'bar' : 'default' };
@@ -1067,7 +1116,7 @@ export function mount(el, opts = {}) {
       if (state.suggestCtrl) state.suggestCtrl.abort();
       if (state.marquee) state.marquee.destroy();
       for (const t of state.timers) clearTimeout(t);
-      for (const [t, type, fn] of listeners) t.removeEventListener(type, fn);
+      for (const [t, type, fn, options] of listeners) t.removeEventListener(type, fn, options);
       listeners.length = 0;
       while (el.firstChild) el.removeChild(el.firstChild);
       return true;

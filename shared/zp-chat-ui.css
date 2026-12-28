@@ -2,7 +2,7 @@
    NO colour literal and NO font stack literal here. Every colour is var(--zp-*) and every font is var(--zp-font-title) / var(--zp-font-body):
    the ONE theme, shared/zp-theme.js. zp-chat/index.html carries its tokens in <style id="zp-theme-tokens"> (tools/zp-theme-css.mjs), and
    shared/zp-chat-ui.js calls installTheme(document, { surface: 'chat' }) (light paper, ink text, theme-color).
-   Typography (Blake, hard rule): ONLY the page title (the h1) uses the title face. Everything else is the body face (Times New Roman):
+   Typography: the page title and the bar layout's fresh-start heading use the title face; everything else is the body face (Times New Roman):
    messages, the composer and its placeholder, buttons and chips, citations and source lines, status and error text, disclaimers, nav.
    Look: paper background, dark ink, a very faint paper grain, no vignette, no dark overlay. Gold: fills and rules use gold-fill; gold TEXT
    uses gold-ink (>= 4.5:1 on paper).
@@ -592,9 +592,8 @@ body.zpc-page > main {
 
 /* t807u: layout 'bar' (shared/zp-chat-ui.js opts.layout, the members notes page Ask). Structure + motion only; every colour is a var(--zpc-*) token and
    the page (zp-member/notes/app/zp-app.css) sets the tokens. Default layout: none of these selectors match, nothing above changes.
-   idle: ONE centred ask bar (the chip row's height is reserved below it so opening does not move the bar) -> open: the bar pops (transform) and the chips
-   pop in, staggered (opacity + transform) -> talk: the bar sits at the top of the conversation and the page scrolls with the document.
-   The chip row scrolls sideways on its own (overflow-x:auto, no scrollbar, contained: it never widens the page). No overflow hidden, no vh lock, no inner scroll. */
+   The fresh view centres its Mission-face heading, a tall rounded composer and TWO independent, edge-faded marquee rows. A question hides that start
+   content and pins the same composer to the bottom, centred in the conversation area to the right of the saved-chat column. */
 .zpc--bar {
   overflow: visible;
 }
@@ -612,22 +611,44 @@ body.zpc-page > main {
 }
 .zpc--bar .zpc-panel--bar[data-bar='idle'],
 .zpc--bar .zpc-panel--bar[data-bar='open'] {
-  min-height: 74vh;
-  min-height: 74svh;
+  min-height: calc(100vh - var(--zpc-history-top, 96px) - 36px);
+  min-height: calc(100svh - var(--zpc-history-top, 96px) - 36px);
   justify-content: center;
 }
-.zpc--bar .zpc-panel--bar[data-bar='idle'] {
-  padding-bottom: 66px;       /* the reserved height of the chip row (one 44px chip + its margins): opening the bar does not move it */
+.zpc-start-title {
+  flex: none;
+  margin: 0 0 24px;
+  padding: 0 12px;
+  font-family: var(--zp-font-title);
+  font-weight: 400;
+  font-size: clamp(30px, 4vw, 52px);
+  line-height: 1.08;
+  letter-spacing: 0.02em;
+  text-align: center;
+  color: var(--zpc-text);
+}
+.zpc-start-title[hidden],
+.zpc-suggestion-rows[hidden] {
+  display: none;
+}
+.zpc-suggestion-rows {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin-top: 16px;
 }
 .zpc-panel--bar[data-bar='talk'] {
   padding-top: 14px;
 }
 .zpc--bar .zpc-form {
   align-items: center;
-  gap: 6px;
-  padding: 6px 6px 6px 20px;
+  gap: 10px;
+  min-height: 76px;
+  padding: 10px 10px 10px 24px;
   border: 1px solid var(--zpc-line);
-  border-radius: 999px;
+  border-radius: 24px;
   background: var(--zpc-card);
   transform-origin: 50% 50%;
   transition: transform 260ms cubic-bezier(0.2, 0.9, 0.3, 1.15), border-color 200ms ease;
@@ -640,27 +661,26 @@ body.zpc-page > main {
   transform: scale(1);
 }
 /* pt868u (Blake Dec 7): after the first question the bar is pinned to the BOTTOM of the viewport so it stays reachable while the reader scrolls down
-   through the answers. Same pill, centred in the page column (the 760px column minus the page gutter). The privacy line and the Beta mark stay in the
-   flow under the answers; the Beta mark (the last thing in the page) carries the room for the bar so nothing is hidden behind it. */
+   through the answers. The fixed left inset is the shared column width on desktop; auto margins centre the capped bar in the remaining area. */
 .zpc-panel--bar[data-bar='talk'] .zpc-form {
   position: fixed;
-  left: 0;
-  right: 0;
+  left: 18px;
+  right: 18px;
   bottom: env(safe-area-inset-bottom, 0px);
   z-index: 20;
   box-sizing: border-box;
-  width: calc(100% - 36px);
+  width: auto;
   max-width: 724px;
   margin: 0 auto;
 }
 .zpc-history-shell[data-bar='talk'] ~ .zpc-beta {
-  margin-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  margin-bottom: calc(112px + env(safe-area-inset-bottom, 0px));
 }
 .zpc--bar .zpc-form:focus-within {
   border-color: var(--zpc-gold);
 }
 .zpc--bar .zpc-input {
-  min-height: 48px;
+  min-height: 52px;
   padding: 0;
   font-size: 18px;
   background: transparent;
@@ -670,8 +690,20 @@ body.zpc-page > main {
 .zpc--bar .zpc-input:focus-visible {
   outline: none;
 }
-.zpc--bar .zpc-send {
-  min-height: 44px;
+/* Higher specificity than the member page's legacy Ask-button rule; zp-app.css itself stays unchanged. */
+.zpc--bar .zpc-panel--bar .zpc-form .zpc-send {
+  flex: none;
+  width: 52px;
+  min-width: 52px;
+  min-height: 52px;
+  padding: 0;
+  border-radius: 50%;
+  font: 400 28px/1 var(--zp-font-body);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--zp-on-oxblood);
+  background: var(--zp-oxblood);
+  border-color: var(--zp-oxblood);
 }
 .zpc-chips {
   display: flex;
@@ -680,7 +712,7 @@ body.zpc-page > main {
   width: 100%;
   min-width: 0;
   max-width: 100%;
-  margin: 14px 0 8px;
+  margin: 0;
   padding: 2px 2px 6px;
   overflow-x: auto;
   overflow-y: hidden;
@@ -689,6 +721,8 @@ body.zpc-page > main {
   scrollbar-width: none;
   -ms-overflow-style: none;
   -webkit-overflow-scrolling: touch;
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, black 10%, black 90%, transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0%, black 10%, black 90%, transparent 100%);
 }
 .zpc-chips::-webkit-scrollbar {
   display: none;
@@ -739,8 +773,9 @@ body.zpc-page > main {
   }
 }
 
-/* Saved chats: a quiet paper sidebar on wide screens, a slide-over drawer on narrow ones. */
+/* Saved chats: the Sage-style oxblood column is flush left and fills every pixel below the sticky ZP header. */
 .zpc-history-shell {
+  --zpc-history-width: 260px;
   position: relative;
   min-width: 0;
 }
@@ -750,72 +785,109 @@ body.zpc-page > main {
 }
 .zpc-history-main {
   position: relative;
+  width: 100%;
   min-width: 0;
+}
+.zpc-history-main .zpc-panel--bar {
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
 }
 .zpc-history-toggle {
   -webkit-appearance: none;
   appearance: none;
-  position: absolute;
-  top: 14px;
-  left: 0;
-  z-index: 22;
+  position: fixed;
+  top: calc(var(--zpc-history-top, 96px) + 12px);
+  left: 12px;
+  z-index: 42;
   width: 44px;
   min-height: 44px;
   padding: 0;
-  color: var(--zpc-dim);
-  background: none;
-  border: 0;
+  color: var(--zp-oxblood);
+  background: var(--zpc-card);
+  border: 1px solid var(--zpc-line);
+  border-radius: 50%;
   font-family: var(--zpc-ui);
-  font-size: 20px;
+  font-size: 22px;
   line-height: 1;
   cursor: pointer;
   touch-action: manipulation;
 }
 .zpc-history-toggle:hover {
-  color: var(--zpc-text);
+  color: var(--zp-oxblood-deep);
 }
 .zpc-history-sidebar {
+  position: fixed;
+  top: var(--zpc-history-top, 96px);
+  bottom: 0;
+  left: 0;
+  z-index: 40;
+  width: var(--zpc-history-width);
   min-width: 0;
   display: flex;
   flex-direction: column;
-  padding: 12px;
-  color: var(--zpc-text);
-  background: var(--zp-paper);
-  border: 1px solid var(--zpc-line);
+  padding: 14px 12px 20px;
+  color: var(--zp-on-oxblood);
+  background: var(--zp-oxblood);
+  border: 0;
   font-family: var(--zpc-ui);
+  box-shadow: var(--zp-sheet-shadow);
+  transition: transform 220ms ease, visibility 220ms ease;
 }
-.zpc-history-new {
+.zpc-history-title {
+  flex: none;
+  margin: 0;
+  padding: 0 48px 0 8px;
+  font-family: var(--zpc-ui);
+  font-weight: 400;
+}
+.zpc-history-heading {
   -webkit-appearance: none;
   appearance: none;
-  flex: none;
-  width: 100%;
   min-height: 44px;
-  padding: 8px 12px;
-  color: var(--zpc-text);
-  background: var(--zpc-card);
-  border: 1px solid var(--zpc-line);
-  border-radius: 999px;
+  padding: 0;
+  color: var(--zp-on-oxblood);
+  background: none;
+  border: 0;
   font-family: var(--zpc-ui);
-  font-size: 16px;
+  font-size: 14px;
+  letter-spacing: 0.12em;
+  line-height: 1.2;
   text-align: left;
+  text-transform: uppercase;
   cursor: pointer;
   touch-action: manipulation;
 }
-.zpc-history-new:hover:not(:disabled) {
-  border-color: var(--zpc-gold);
-}
 .zpc-history-list {
+  position: relative;
+  flex: 1 1 auto;
   min-height: 0;
-  margin-top: 10px;
+  margin-top: 14px;
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
 }
 .zpc-history-item {
+  position: relative;
   display: flex;
   align-items: stretch;
   min-width: 0;
-  border-bottom: 1px solid var(--zpc-line);
+  margin: 2px 0;
+}
+.zpc-history-item::before {
+  content: '';
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  left: 0;
+  width: 1px;
+  background: var(--zp-on-oxblood);
+  opacity: 0.35;
+  pointer-events: none;
+}
+.zpc-history-item--active::before {
+  width: 2px;
+  opacity: 1;
 }
 .zpc-history-open {
   -webkit-appearance: none;
@@ -823,26 +895,25 @@ body.zpc-page > main {
   flex: 1 1 auto;
   min-width: 0;
   min-height: 44px;
-  padding: 10px 8px 10px 10px;
-  color: var(--zpc-dim);
+  padding: 10px 6px 10px 14px;
+  color: var(--zp-on-oxblood);
   background: none;
   border: 0;
-  border-left: 2px solid transparent;
+  border-radius: 0 8px 8px 0;
   font-family: var(--zpc-ui);
   font-size: 16px;
   line-height: 1.3;
   text-align: left;
   overflow-wrap: anywhere;
+  opacity: 0.74;
   cursor: pointer;
   touch-action: manipulation;
 }
 .zpc-history-open:hover:not(:disabled),
 .zpc-history-open[aria-current='true'] {
-  color: var(--zpc-text);
-  background: var(--zp-chip-bg);
-}
-.zpc-history-open[aria-current='true'] {
-  border-left-color: var(--zpc-gold);
+  color: var(--zp-on-oxblood);
+  background: var(--zp-oxblood-deep);
+  opacity: 1;
 }
 .zpc-history-delete {
   -webkit-appearance: none;
@@ -852,7 +923,7 @@ body.zpc-page > main {
   width: 36px;
   min-height: 44px;
   padding: 0;
-  color: var(--zpc-dim);
+  color: var(--zp-on-oxblood);
   background: none;
   border: 0;
   font-family: var(--zpc-ui);
@@ -863,19 +934,25 @@ body.zpc-page > main {
   touch-action: manipulation;
 }
 .zpc-history-item:hover .zpc-history-delete,
+.zpc-history-item:focus-within .zpc-history-delete,
 .zpc-history-delete:focus-visible {
-  opacity: 0.75;
+  opacity: 0.78;
 }
-.zpc-history-new:disabled,
+.zpc-history-heading:disabled,
 .zpc-history-open:disabled,
 .zpc-history-delete:disabled {
   cursor: default;
+}
+.zpc-history-sidebar button:focus-visible,
+.zpc-history-shell[data-sidebar='shown'] .zpc-history-toggle:focus-visible,
+.zpc-history-shell[data-drawer='open'] .zpc-history-toggle:focus-visible {
+  outline-color: var(--zp-on-oxblood);
 }
 .zpc-history-backdrop {
   -webkit-appearance: none;
   appearance: none;
   position: fixed;
-  inset: 0;
+  inset: var(--zpc-history-top, 96px) 0 0 0;
   z-index: 39;
   padding: 0;
   background: var(--zp-backdrop);
@@ -883,64 +960,52 @@ body.zpc-page > main {
 }
 @media (pointer: coarse) {
   .zpc-history-delete {
-    opacity: 0.4;
+    opacity: 0.42;
   }
 }
 @media (max-width: 899px) {
   .zpc-history-sidebar {
-    position: fixed;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    z-index: 40;
     width: min(84vw, 300px);
-    border-top: 0;
-    border-bottom: 0;
-    border-left: 0;
-    box-shadow: var(--zp-sheet-shadow);
     transform: translateX(0);
     visibility: visible;
-    transition: transform 220ms ease, visibility 220ms ease;
   }
   .zpc-history-shell[data-drawer='closed'] .zpc-history-sidebar {
     transform: translateX(-105%);
     visibility: hidden;
     pointer-events: none;
   }
+  .zpc-history-shell[data-drawer='open'] .zpc-history-toggle {
+    left: calc(min(84vw, 300px) - 56px);
+    color: var(--zp-on-oxblood);
+    background: transparent;
+    border-color: transparent;
+  }
 }
 @media (min-width: 900px) {
-  .zpc--bar:has(.zpc-history-shell[data-sidebar='shown']) {
-    width: min(1060px, calc(100vw - 32px));
-    max-width: none;
-    margin-left: calc((100% - min(1060px, calc(100vw - 32px))) / 2);
+  .zpc-history-shell[data-sidebar='shown'] {
+    width: calc(100vw - var(--zpc-history-width));
+    margin-left: calc(var(--zpc-history-width) + 380px - 50vw);
   }
-  .zpc-history-shell {
-    display: grid;
-    grid-template-columns: 250px minmax(0, 1fr);
-    gap: 24px;
-  }
-  .zpc-history-shell[data-sidebar='hidden'] {
-    display: block;
+  .zpc-history-shell[data-sidebar='shown'] .zpc-history-main {
+    padding: 0 18px;
   }
   .zpc-history-shell[data-sidebar='hidden'] .zpc-history-sidebar {
     display: none;
   }
-  .zpc-history-shell[data-sidebar='hidden'] .zpc-history-main {
-    width: 100%;
-    max-width: 760px;
-    margin: 0 auto;
+  .zpc-history-shell[data-sidebar='shown'] .zpc-history-toggle {
+    left: calc(var(--zpc-history-width) - 56px);
+    color: var(--zp-on-oxblood);
+    background: transparent;
+    border-color: transparent;
   }
-  .zpc-history-sidebar {
-    align-self: start;
-    max-height: 32rem;
-    margin-top: 14px;
+  .zpc-history-shell[data-sidebar='shown'] .zpc-history-toggle:hover {
+    background: var(--zp-oxblood-deep);
   }
   .zpc-history-backdrop {
     display: none;
   }
   .zpc-history-shell[data-sidebar='shown'] .zpc-panel--bar[data-bar='talk'] .zpc-form {
-    left: 274px;
-    width: calc(100% - 310px);
+    left: calc(var(--zpc-history-width) + 18px);
   }
 }
 @media (prefers-reduced-motion: reduce) {
