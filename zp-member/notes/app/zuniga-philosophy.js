@@ -556,12 +556,6 @@ export function renderFeed(cardsHtml, title = 'Feed') {
     `${cardsHtml ? '<div class="zp-feed-more"><button type="button" class="zp-btn zp-more" data-act="more">More</button></div>' : ''}</section>`;
 }
 
-export function renderPrivateTabs(state) {
-  return '<nav class="zp-private-tabs" aria-label="Private Books and Highlights">' +
-    `<button type="button" class="zp-btn" data-act="view" data-view="feed" data-private="true" aria-pressed="${state.view === 'feed'}">Highlights</button>` +
-    `<button type="button" class="zp-btn" data-act="view" data-view="books" data-private="true" aria-pressed="${state.view === 'books' || state.view === 'book'}">Books</button></nav>`;
-}
-
 // the two tabs of the old notebook that are gone (Search, Saved): an old link opens Feed (t807u: the default tab), never a book called "search"
 const RETIRED_VIEWS = ['search', 'saved'];
 
@@ -571,14 +565,13 @@ export function parseNotebookRoute(hash) {
   return !m ? null : m[1] ? { view: 'notebooks' } : { view: 'notebook', notebookId: safeDecode(m[2]) };
 }
 
-/** '#zp/ask' -> {view:'ask'}; master-only '#zp/private[/books|/<bookId>]' -> the Private scope. Public routing is unchanged. */
+/** '#zp/ask' -> {view:'ask'}; master-only '#zp/private[/books|/feed]' -> Private Books; '#zp/private/<bookId>' -> that private book. */
 export function parseRoute(hash, allowPrivate = false) {
   const m = /^#zp(?:\/([^/?#]*))?(?:\/([^/?#]*))?/.exec(String(hash || ''));
   if (!m) return null;
   const a = m[1] ? safeDecode(m[1]) : '', b = m[2] ? safeDecode(m[2]) : '';
   if (allowPrivate && a === 'private') {
-    if (!b || b === 'feed') return { view: 'feed', privateScope: true };
-    if (b === 'books') return { view: 'books', privateScope: true };
+    if (!b || b === 'feed' || b === 'books') return { view: 'books', privateScope: true };
     return { view: 'book', bookId: b, noteId: null, privateScope: true };
   }
   if (!a || RETIRED_VIEWS.includes(a)) return { view: 'feed' };
@@ -588,7 +581,7 @@ export function parseRoute(hash, allowPrivate = false) {
 export function routeHash(r) {
   if (r.privateScope) {
     if (r.view === 'book') return '#zp/private/' + encodeURIComponent(r.bookId);
-    return r.view === 'books' ? '#zp/private/books' : '#zp/private';
+    return '#zp/private/books';
   }
   if (r.view === 'notebook') return '#zp/notebook/' + encodeURIComponent(r.notebookId);
   if (r.view === 'book') return '#zp/' + encodeURIComponent(r.bookId) + (r.noteId ? '/' + encodeURIComponent(r.noteId) : '');
@@ -652,10 +645,10 @@ export function mountZunigaPhilosophy(el, opts = {}) {
     };
   }
   function feedHtml(entries) {
-    return (state.privateScope ? renderPrivateTabs(state) : '') + renderFeed(renderFeedCards(entries), state.privateScope ? 'Private Highlights' : 'Feed');
+    return renderFeed(renderFeedCards(entries));
   }
   function booksHtml() {
-    return (state.privateScope ? renderPrivateTabs(state) + '<h2 class="zp-sub">Private Books</h2>' : '') + renderBooks(visibleLibrary(), state);
+    return (state.privateScope ? '<h2 class="zp-sub">Private Books</h2>' : '') + renderBooks(visibleLibrary(), state);
   }
 
   const on = (t, ev, fn, o) => {
@@ -774,6 +767,7 @@ export function mountZunigaPhilosophy(el, opts = {}) {
   function render() {
     if (dead) return;
     if (io) { try { io.disconnect(); } catch { /* ignore */ } io = null; }
+    if (state.privateScope && state.view === 'feed') state.view = 'books';
     if (lib && lib.forbidden) { frame('<p class="zp-msg">Members only. Apply for access.</p>'); return; }
     if (state.view === 'ask') { frame('<section class="zp-ask"></section>'); fillAsk(); return; }   // the chat does not wait for the library
     if (state.view === 'notebooks' || state.view === 'notebook') { frame('<section class="zp-notebooks"></section>'); fillNotebooks(); return; }   // nor do the scans
@@ -787,7 +781,7 @@ export function mountZunigaPhilosophy(el, opts = {}) {
       frame(feedHtml(first));
       watchFeed();
     } else if (state.view === 'books') frame(booksHtml());
-    else frame((state.privateScope ? renderPrivateTabs(state) : '') + renderBook(visible, visible.books.find((b) => b.id === state.bookId), { privateScope: state.privateScope }));
+    else frame(renderBook(visible, visible.books.find((b) => b.id === state.bookId), { privateScope: state.privateScope }));
   }
 
   function moreFeed() {
@@ -850,6 +844,11 @@ export function mountZunigaPhilosophy(el, opts = {}) {
     applyRoute(r);
   }
 
+  function openBook(bookId, noteId = null) {
+    const book = lib && lib.books.find((b) => b.id === bookId);
+    go({ view: 'book', bookId, noteId, privateScope: state.privateScope || (hasMaster && !!book && book.private === true) });
+  }
+
   function onClick(e) {
     const t = e.target && typeof e.target.closest === 'function' ? e.target.closest('[data-act]') : null;
     if (!t && !e.defaultPrevented) {
@@ -858,7 +857,7 @@ export function mountZunigaPhilosophy(el, opts = {}) {
       const card = e.target && e.target.closest && e.target.closest('li.zp-item--thumb');
       const credit = card && card.querySelector('.zp-credit[data-act="open"]');
       if (credit && credit.dataset.book) {
-        go({ view: 'book', bookId: credit.dataset.book, noteId: credit.dataset.note || null, privateScope: state.privateScope });
+        openBook(credit.dataset.book, credit.dataset.note || null);
         return;
       }
     }
@@ -867,8 +866,8 @@ export function mountZunigaPhilosophy(el, opts = {}) {
     if (d.act !== 'close' && d.act !== 'join' && d.act !== 'view' && (!lib || lib.error)) return;
     switch (d.act) {
       case 'view': go({ view: d.view, privateScope: hasMaster && d.private === 'true' }); break;
-      case 'open': go({ view: 'book', bookId: d.book, noteId: d.note || null, privateScope: state.privateScope }); break;
-      case 'private': if (hasMaster) go({ view: 'feed', privateScope: !state.privateScope }); break;
+      case 'open': openBook(d.book, d.note || null); break;
+      case 'private': if (hasMaster) go({ view: 'books', privateScope: true }); break;
       case 'sort': state.sort = d.sort; render(); break;
       case 'layout': state.layout = state.layout === 'list' ? 'grid' : 'list'; render(); break;
       case 'shuffle': feed = null; render(); scrollTop(); break;
