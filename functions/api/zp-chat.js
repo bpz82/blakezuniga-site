@@ -16,7 +16,7 @@
 //   set answer or invalid input); any embed failure silently falls back to BM25. The embed call is not an engine and
 //   never counts as an engine failure. Committed test fixtures live in checks/fixtures/ (invented text, fake vectors).
 //
-// Secrets: GROQ_API_KEY is read from env at request time, inside shared/zp-chat-engines.js, only.
+// Secrets: ZP_OPENROUTER_API_KEY is read from env at request time, inside shared/zp-chat-engines.js, only.
 // Env switches (set in the Pages dashboard for a preview only, never in code): ZP_CHAT_PREVIEW_OPEN='1' opens the
 // gate; ZP_CHAT_DEBUG='1' enables the X-ZP-Engine and X-ZP-Engine-Trail headers and the x-zp-force-429 test hook.
 // Logging: counts and ids only. Never the question text, never a key, never a stack trace.
@@ -26,15 +26,15 @@ import NOTES_VECTORS_B64 from '../../zp-chat-data/notes-vectors.js';
 import CALIBRATION from '../../zp-chat-data/calibration.json' with { type: 'json' };
 import ANCHOR_VECTORS_B64 from '../../zp-chat-data/anchor-vectors.js';
 import { CHAT_API, HTTP_STATUS, shapeResponse } from '../../shared/zp-chat-contract.js';
-import { PERSONA, NOT_IN_NOTES, buildSelectionMessages, contactLine, groupByBook } from '../../shared/zp-chat-persona.js';
-import { hybridSearch, semanticFloor, anchorsBound, topicStems, HYBRID } from '../../shared/zp-chat-retrieval.js';
+import { PERSONA, NOT_IN_NOTES, buildAskMessages, contactLine, groupByBook } from '../../shared/zp-chat-persona.js';
+import { hybridSearch, semanticFloor, anchorsBound, HYBRID, RETRIEVAL } from '../../shared/zp-chat-retrieval.js';
 import { publishedRetrieval } from '../../shared/zp-library-overlay.js';
 import { masterAccess } from '../../shared/zp-master.js';
 import { masterRetrieval } from '../../shared/zp-library-private.js';
 import { guardReason } from '../../shared/zp-chat-guard.js';
-import { EMBED, embedQuery, unpackVectors, bytesFromBase64 } from '../../shared/zp-chat-embed.js';
+import { EMBED, embedQuery, unpackVectors, bytesFromBase64, cosineAll, topK } from '../../shared/zp-chat-embed.js';
 import { clipMarkdown } from '../../shared/zp-chat-md.js';
-import { EXTRACT, isQuotable, parseSelection, resolvePicks, completePicks, fallbackPicks, absentAuthor, assembleAnswer } from '../../shared/zp-chat-sources.js';
+import { isQuotable, resolveNoteCitations } from '../../shared/zp-chat-sources.js';
 import { matchSetAnswer } from '../../shared/zp-chat-setanswers.js';
 import { ENGINES, runChat, forcedEngineIds, engineTrail } from '../../shared/zp-chat-engines.js';
 import { LIMITS, createLimiter, validateInput, contentLengthTooBig } from '../../shared/zp-chat-limits.js';
@@ -191,45 +191,59 @@ export function createHandler({
       // Meaning: embed the question only when everything semantic is on and present; any failure -> null -> BM25.
       if (vecs) queryVec = await embedQuery(env, v.message, { embedImpl });
       const found = hybridSearch(activeIndex, v.message, { queryVec, vectors: vecs, minCosine, anchors: ready ? anc : null });
-      if (!found.covered) {
-        logCounts({ kind: 'none' });
-        record('none');
-        return respond('none', shapeResponse({
-          ok: true,
-          kind: 'none',
-          reply: `${PERSONA.copy.notCovered} ${contactLine()}`,
-          contact: PERSONA.contactEmail,
-        }));
-      }
 
-      // t780u EXTRACTIVE: only notes that can be quoted are offered (long enough, not an excluded book, a clean sentence-bounded quote).
-      // They are numbered in book-grouped order; the model returns pick numbers only; the server writes every word of the answer.
-      const ranked = found.hits.filter(isQuotable);
-      const ordered = groupByBook(ranked);
+      // Coverage is not a refusal wall. If hybrid ranking offered nothing quotable, use the closest semantic passages instead.
+      let ranked = found.hits.filter(isQuotable);
+      let retrievalPath = 'hybrid';
+      if (!ranked.length && queryVec && vecs) {
+        const books = new Map((activeIndex.books || []).map((b) => [String(b.id), b]));
+        const nearest = topK(cosineAll(queryVec, vecs), RETRIEVAL.topK, 0.25);
+        ranked = nearest.map(({ i, score }) => {
+          const p = activeIndex.passages[i];
+          if (!p) return null;
+          const book = books.get(String(p.bookId)) || {};
+          return {
+            id: p.id,
+            bookId: p.bookId,
+            title: book.title || p.bookId || '',
+            author: book.author || '',
+            text: String(p.text ?? ''),
+            score,
+          };
+        }).filter(Boolean).filter(isQuotable);
+        retrievalPath = 'cosine-fallback';
+      }
+      // The single ordered list gets index-verbatim text with only a 600-character budget clip; cards later read the unmodified index.
+      const indexPassages = new Map((activeIndex.passages || []).map((p) => [String(p.id), p]));
+      const ordered = groupByBook(ranked).map((hit) => ({
+        ...hit,
+        text: String(indexPassages.get(String(hit.id))?.text ?? hit.text ?? '').slice(0, 600),
+      }));
       if (!ordered.length) {
-        logCounts({ kind: 'none', reason: 'no-quotable' });
+        logCounts({ kind: 'none', reason: 'no-quotable', path: retrievalPath });
         record('none');
         return respond('none', shapeResponse({ ok: true, kind: 'none', reply: `${PERSONA.copy.notCovered} ${contactLine()}`, contact: PERSONA.contactEmail }));
       }
-      const messages = buildSelectionMessages({ question: v.message, passages: ordered, maxPicks: EXTRACT.maxPicks });
+
+      const messages = buildAskMessages({ question: v.message, passages: ordered, history: v.history });
       const forced = forcedEngineIds(request.headers.get('x-zp-force-429'), env);
-      // Round 3: a reply that LOOKS like JSON but does not parse (truncated by the token budget) fails over to the next engine; only when ALL engines fail to give valid JSON
-      // (rejected) does the lexical fallback answer; when no engine answered at all it stays 'unavailable'.
-      const out = await runChat({ messages, env, engines, fetchImpl, forced, accept: (t) => !/^(\{|```)/.test(t) || parseSelection(t).ok });
+      const out = await runChat({ messages, env, engines, fetchImpl, forced });
       const engineHeader = debugOn ? { ...(out.ok ? { 'x-zp-engine': out.engine } : {}), 'x-zp-engine-trail': engineTrail(out.attempts) } : {};
-      if (!out.ok && !out.rejected) {
+      if (!out.ok) {
         logCounts({ kind: 'unavailable', attempts: out.attempts.map((a) => `${a.id}:${a.outcome}:${a.reason || ''}`) });
         record('unavailable');
         return unavailable(engineHeader);
       }
+
+      const replyText = out.text.trim();
       // A key-shaped string in the model's output is never shown: treat the engine as failed.
-      if (out.ok && /gsk_[A-Za-z0-9]/.test(out.text)) {
+      if (/sk-or-[A-Za-z0-9_-]+|gsk_[A-Za-z0-9]+/.test(replyText)) {
         logCounts({ kind: 'unavailable', reason: 'key-shaped-output' });
         record('unavailable');
         return unavailable(engineHeader);
       }
 
-      if (out.ok && out.text === NOT_IN_NOTES) {
+      if (replyText === NOT_IN_NOTES) {
         logCounts({ kind: 'none', engine: out.engine });
         record('none', 'model');
         return respond('none', shapeResponse({
@@ -240,37 +254,16 @@ export function createHandler({
         }), engineHeader);
       }
 
-      // t780u: the model's text is never shown. Strict JSON parse -> validated picks (unknown / repeated / short / excluded / unquotable
-      // numbers are dropped). Not the JSON shape -> the top retrieved notes (fallback, never prose). No valid pick -> not in the notes.
-      // Round 2: the picks are SENTENCE numbers; the server applies the relevance gate (the question's topic stems, retrieval owner), the referent
-      // rule and the length cap (shared/zp-chat-sources.js resolvePicks). A pick that fails a gate is dropped, never shown.
-      const topic = topicStems(activeIndex, v.message);
-      const parsed = out.ok ? parseSelection(out.text) : { ok: false, reason: 'all-engines-invalid' };
-      const via = parsed.ok ? 'model' : 'fallback';
-      const engineId = out.ok ? out.engine : 'none';
-      const rawPicks = parsed.ok ? parsed.picks : fallbackPicks(ranked, ordered, v.message, topic);
-      const first = resolvePicks(rawPicks, ordered, { topic });
-      // Round 4: a thin answer (fewer than EXTRACT.minAnswerQuotes quotes) is topped up by the deterministic fill (shared/zp-chat-sources.js completePicks):
-      // other offered notes with a sentence holding a topic stem, same gates, no model words. 0 survivors + under 2 fill quotes stays the none path.
-      const done = completePicks(first.picks, ordered, { topic });
-      const resolved = { picks: done.picks, dropped: first.dropped };
-      if (!resolved.picks.length) {
-        record('none', 'none', rawPicks.length, 0);
-        logCounts({ kind: 'none', engine: engineId, via, path: 'none', picksBefore: rawPicks.length, picksAfter: 0, reason: parsed.ok ? 'no-valid-pick' : parsed.reason, gates: resolved.dropped });
-        return respond('none', shapeResponse({ ok: true, kind: 'none', reply: `${PERSONA.copy.notCovered} ${contactLine()}`, contact: PERSONA.contactEmail }), engineHeader);
-      }
-      const ans = assembleAnswer(resolved.picks, absentAuthor(v.message, activeIndex));
-      const dropped = Object.values(resolved.dropped).reduce((a, b) => a + b, 0);
-      logCounts({ kind: 'notes', engine: engineId, via, path: via, picksBefore: rawPicks.length, picksAfter: resolved.picks.length, filled: done.filled, picks: resolved.picks.length, books: ans.books, words: ans.words, dropped, gates: resolved.dropped, meaning: queryVec !== null, ...(parsed.ok ? {} : { parse: parsed.reason }) });
-      record('notes', via, rawPicks.length, resolved.picks.length);
-      const pickHeader = debugOn ? { 'x-zp-picks': `${via}:${resolved.picks.length}` } : {};
+      const resolved = resolveNoteCitations(replyText, ordered, activeIndex);
+      logCounts({ kind: 'notes', engine: out.engine, path: retrievalPath, cited: resolved.citedCount, books: resolved.cards.length, meaning: queryVec !== null });
+      record('notes', 'model', ordered.length, resolved.citedCount);
       return respond('notes', shapeResponse({
         ok: true,
         kind: 'notes',
-        reply: clipMarkdown(ans.reply, limits.maxReplyChars),
-        sources: ans.cited.map((h) => ({ id: h.id, book: h.title, author: h.author })),
-        cards: ans.cards,   // one card per picked book, holding only the picked notes' text (nothing of an unpicked note leaves the server)
-      }), { ...engineHeader, ...pickHeader });
+        reply: clipMarkdown(resolved.reply, limits.maxReplyChars),
+        sources: resolved.sources,
+        cards: resolved.cards,
+      }), engineHeader);
     } catch (_) {
       // Fail closed: a calm message and the contact. The error object is deliberately not inspected or shown.
       logCounts({ kind: 'error' });
