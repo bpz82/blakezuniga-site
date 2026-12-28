@@ -44,6 +44,7 @@ import { installTheme } from './zp-theme.js';
 import { parseMarkdown, blocksToPlain } from './zp-chat-md.js';
 import { chatTokensCss, CHAT_TOKENS_STYLE_ID } from './zp-chat-tokens.js';
 import { ZP_ASK } from './zp-ask-suggestions.js';
+import { STORE_KEY, LIMITS_H, labelFromQuestion, normalizeStore, mergeStores, loadLocal, saveLocal, fetchRemote, pushRemote } from './zp-chat-history.js';
 
 export const ZP_CHAT_UI = Object.freeze({
   enabled: true,                                   // THE flag: false = mount() adds nothing
@@ -502,6 +503,8 @@ function askPanel(doc, ctx) {
   const { cfg, on, state } = ctx;
   const barMode = ctx.layout === 'bar';   // t807u: the central ask bar layout (see mount opts.layout)
   const panel = make(doc, 'div', 'zpc-panel' + (barMode ? ' zpc-panel--bar' : ''));
+  let historyShell = null;
+  const setBar = (value) => { panel.setAttribute('data-bar', value); if (historyShell) historyShell.setAttribute('data-bar', value); };
   if (barMode) panel.setAttribute('data-bar', 'idle');   // idle -> open (bar tapped) -> talk (a question was asked)
   const list = make(doc, 'div', 'zpc-list');
   list.setAttribute('role', 'log');
@@ -534,6 +537,8 @@ function askPanel(doc, ctx) {
 
   // ---- t770u markdown view: DOM APIs only (createElement / createTextNode / textContent), never innerHTML of model text ----
   const retryButtons = [];
+  const historyControls = [];
+  let saveTurn = () => {};
   let msgSeq = 0;
   const trimRuns = (runs) => runs.map((r, i) => ({ ...r, t: i === 0 ? r.t.replace(/^\s+/, '') : i === runs.length - 1 ? r.t.replace(/\s+$/, '') : r.t }));
   const renderRuns = (runs, parent, refs) => {
@@ -716,7 +721,7 @@ function askPanel(doc, ctx) {
     state.marquee = createMarquee(chips, doc, cfg, on);
     const openBar = () => {
       if (panel.getAttribute('data-bar') !== 'idle') return;
-      panel.setAttribute('data-bar', 'open');
+      setBar('open');
       chips.hidden = false;
       state.marquee.setWanted(true);
     };
@@ -748,6 +753,7 @@ function askPanel(doc, ctx) {
     send.disabled = busy;
     for (const b of suggestButtons) b.disabled = busy;
     for (const b of retryButtons) b.disabled = busy;
+    for (const b of historyControls) b.disabled = busy;
     panel.setAttribute('aria-busy', busy ? 'true' : 'false');
   };
 
@@ -759,7 +765,7 @@ function askPanel(doc, ctx) {
     setBusy(true);
     if (suggest) { list.removeChild(suggest); suggest = null; }
     const followUp = barMode && panel.getAttribute('data-bar') === 'talk';
-    if (barMode) { panel.setAttribute('data-bar', 'talk'); chips.hidden = true; state.marquee.setWanted(false); }
+    if (barMode) { setBar('talk'); chips.hidden = true; state.marquee.setWanted(false); }
     if (fromInput) input.value = '';
     // t770u retry: the answer being retried leaves the history, so the model is not shown its own earlier reply to the same question
     if (isRetry) {
@@ -779,6 +785,7 @@ function askPanel(doc, ctx) {
     librarian(vm, text);
     if (vm.keep) {
       state.history = trimHistory([...state.history, { role: 'user', content: text }, { role: 'assistant', content: isRichReply(vm.reply) ? answerPlain(vm.reply) : vm.reply }]);
+      if (barMode) saveTurn(text, vm);
     }
     const done = () => {
       state.busy = false;
@@ -802,7 +809,185 @@ function askPanel(doc, ctx) {
   else { panel.appendChild(list); panel.appendChild(form); }
   panel.appendChild(make(doc, 'p', 'zpc-privacy', cfg.privacyLine));
   ctx.api.ask = (q) => ask(q, false);
-  return panel;
+  if (!barMode) return panel;
+
+  // Saved chats belong to the members' bar layout only. Storage and sync failures are deliberately silent.
+  const SIDEBAR_KEY = 'zp_chat_history_sidebar_v1';
+  let storage = null;
+  try {
+    const candidate = globalThis.localStorage;
+    if (candidate && typeof candidate.getItem === 'function' && typeof candidate.setItem === 'function') {
+      candidate.getItem(STORE_KEY);             // a SecurityError here means: no storage and no history network calls
+      storage = candidate;
+    }
+  } catch (_) { storage = null; }
+  let historyStore = storage ? loadLocal(storage) : normalizeStore(null);
+  let activeThreadId = null;
+  let drawerOpen = false;
+  let sidebarHidden = false;
+  try { sidebarHidden = storage && storage.getItem(SIDEBAR_KEY) === 'hidden'; } catch (_) { sidebarHidden = false; }
+
+  historyShell = make(doc, 'div', 'zpc-history-shell');
+  historyShell.setAttribute('data-bar', panel.getAttribute('data-bar') || 'open');
+  const sidebar = make(doc, 'aside', 'zpc-history-sidebar');
+  sidebar.setAttribute('aria-label', 'Chat history');
+  const newChatButton = make(doc, 'button', 'zpc-history-new', '+ New chat');
+  newChatButton.setAttribute('type', 'button');
+  const historyList = make(doc, 'div', 'zpc-history-list');
+  historyList.setAttribute('aria-label', 'Saved chats');
+  sidebar.appendChild(newChatButton);
+  sidebar.appendChild(historyList);
+  const main = make(doc, 'div', 'zpc-history-main');
+  const toggle = make(doc, 'button', 'zpc-history-toggle', '☰');
+  toggle.setAttribute('type', 'button');
+  toggle.setAttribute('aria-controls', `zpc-history-${ctx.uid}`);
+  sidebar.setAttribute('id', `zpc-history-${ctx.uid}`);
+  const backdrop = make(doc, 'button', 'zpc-history-backdrop');
+  backdrop.setAttribute('type', 'button');
+  backdrop.setAttribute('aria-label', 'Close chat history');
+  backdrop.hidden = true;
+  main.appendChild(toggle);
+  main.appendChild(panel);
+  historyShell.appendChild(sidebar);
+  historyShell.appendChild(main);
+  historyShell.appendChild(backdrop);
+
+  const win = doc.defaultView || globalThis;
+  const media = typeof win.matchMedia === 'function' ? win.matchMedia('(max-width: 899px)') : null;
+  const applyChrome = () => {
+    const narrow = !!(media && media.matches);
+    historyShell.setAttribute('data-sidebar', sidebarHidden ? 'hidden' : 'shown');
+    historyShell.setAttribute('data-drawer', drawerOpen ? 'open' : 'closed');
+    backdrop.hidden = !narrow || !drawerOpen;
+    sidebar.setAttribute('aria-hidden', narrow ? (drawerOpen ? 'false' : 'true') : (sidebarHidden ? 'true' : 'false'));
+    toggle.setAttribute('aria-expanded', narrow ? (drawerOpen ? 'true' : 'false') : (sidebarHidden ? 'false' : 'true'));
+    toggle.setAttribute('aria-label', narrow ? (drawerOpen ? 'Close chat history' : 'Open chat history') : (sidebarHidden ? 'Show chat history' : 'Hide chat history'));
+  };
+  const setDrawer = (open) => { drawerOpen = !!open; applyChrome(); };
+  on(toggle, 'click', () => {
+    if (media && media.matches) setDrawer(!drawerOpen);
+    else {
+      sidebarHidden = !sidebarHidden;
+      try { if (storage) storage.setItem(SIDEBAR_KEY, sidebarHidden ? 'hidden' : 'shown'); } catch (_) { /* a visual preference only */ }
+      applyChrome();
+    }
+  });
+  on(backdrop, 'click', () => setDrawer(false));
+  if (media && typeof media.addEventListener === 'function') on(media, 'change', () => { drawerOpen = false; applyChrome(); });
+
+  const nextStamp = () => {
+    let latest = 0;
+    for (const t of historyStore.threads) latest = Math.max(latest, t.updatedAt);
+    for (const d of historyStore.deleted) latest = Math.max(latest, d.deletedAt);
+    return Math.max(Date.now(), latest + 1);
+  };
+  const resetConversation = () => {
+    activeThreadId = null;
+    state.history = [];
+    state.asked = false;
+    input.value = '';
+    retryButtons.length = 0;
+    while (list.firstChild) list.removeChild(list.firstChild);
+    setBar('open');
+    chips.hidden = false;
+    state.marquee.setWanted(true);
+  };
+  const renderHistory = () => {
+    while (historyList.firstChild) historyList.removeChild(historyList.firstChild);
+    historyControls.length = 0;
+    historyControls.push(newChatButton);
+    newChatButton.disabled = state.busy;
+    for (const thread of historyStore.threads) {
+      const item = make(doc, 'div', 'zpc-history-item' + (thread.id === activeThreadId ? ' zpc-history-item--active' : ''));
+      const open = make(doc, 'button', 'zpc-history-open', thread.title);
+      open.setAttribute('type', 'button');
+      open.setAttribute('aria-current', thread.id === activeThreadId ? 'true' : 'false');
+      open.disabled = state.busy;
+      const del = make(doc, 'button', 'zpc-history-delete', '×');
+      del.setAttribute('type', 'button');
+      del.setAttribute('aria-label', 'Delete chat');
+      del.disabled = state.busy;
+      on(open, 'click', () => openThread(thread.id));
+      on(del, 'click', () => deleteThread(thread.id));
+      item.appendChild(open);
+      item.appendChild(del);
+      historyList.appendChild(item);
+      historyControls.push(open, del);
+    }
+  };
+  const applyRemote = (remote) => {
+    if (!remote || state.gone) return;
+    historyStore = mergeStores(historyStore, remote);
+    saveLocal(storage, historyStore);
+    renderHistory();                         // list only: an answer in progress is never cleared or redrawn
+  };
+  const persist = () => {
+    historyStore = normalizeStore(historyStore);
+    saveLocal(storage, historyStore);
+    renderHistory();
+    if (!storage) return;
+    pushRemote(ctx.fetchImpl, historyStore).then(applyRemote).catch(() => {});
+  };
+  function newChat() {
+    if (state.busy || state.gone) return;
+    resetConversation();
+    renderHistory();
+    setDrawer(false);
+  }
+  function openThread(id) {
+    if (state.busy || state.gone) return;
+    const thread = historyStore.threads.find((t) => t.id === id);
+    if (!thread) return;
+    resetConversation();
+    activeThreadId = id;
+    const history = [];
+    for (const turn of thread.turns) {
+      const vm = { kind: turn.a.kind, reply: turn.a.reply, sourcesLine: turn.a.sourcesLine, cards: shapeCards(turn.a.cards), contact: turn.a.contact, failed: turn.a.failed };
+      user(turn.q);
+      librarian(vm, turn.q);                 // exactly the live answer path: markdown, cards and citation clicks included
+      history.push({ role: 'user', content: turn.q }, { role: 'assistant', content: isRichReply(vm.reply) ? answerPlain(vm.reply) : vm.reply });
+    }
+    state.history = history;
+    state.asked = history.length > 0;
+    setBar('talk');
+    chips.hidden = true;
+    state.marquee.setWanted(false);
+    renderHistory();
+    setDrawer(false);
+  }
+  function deleteThread(id) {
+    if (state.busy || state.gone) return;
+    if (!historyStore.threads.some((t) => t.id === id)) return;
+    const deletedAt = nextStamp();
+    historyStore = normalizeStore({
+      v: 1,
+      threads: historyStore.threads.filter((t) => t.id !== id),
+      deleted: [...historyStore.deleted.filter((d) => d.id !== id), { id, deletedAt }],
+    });
+    if (activeThreadId === id) resetConversation();
+    persist();
+  }
+  saveTurn = (question, vm) => {
+    if (state.gone) return;
+    const stamp = nextStamp();
+    let thread = historyStore.threads.find((t) => t.id === activeThreadId);
+    if (!thread) {
+      thread = { id: `zpc-${stamp.toString(36)}-${(++msgSeq).toString(36)}-${Math.random().toString(36).slice(2, 9)}`, title: labelFromQuestion(question), createdAt: stamp, updatedAt: stamp, turns: [] };
+      activeThreadId = thread.id;
+    }
+    thread.updatedAt = stamp;
+    thread.turns = [...thread.turns, {
+      q: question,
+      a: { kind: vm.kind, reply: vm.reply, sourcesLine: vm.sourcesLine, cards: vm.cards || [], contact: vm.contact, failed: vm.failed === true },
+    }].slice(-LIMITS_H.maxTurnsPerThread);
+    historyStore = normalizeStore({ v: 1, threads: [thread, ...historyStore.threads.filter((t) => t.id !== thread.id)], deleted: historyStore.deleted });
+    persist();
+  };
+  on(newChatButton, 'click', newChat);
+  applyChrome();
+  renderHistory();                           // localStorage is painted immediately; the remote merge follows
+  if (storage) fetchRemote(ctx.fetchImpl).then(applyRemote).catch(() => {});
+  return historyShell;
 }
 
 export function mount(el, opts = {}) {

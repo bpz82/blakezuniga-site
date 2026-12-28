@@ -653,7 +653,7 @@ body.zpc-page > main {
   max-width: 724px;
   margin: 0 auto;
 }
-.zpc-panel--bar[data-bar='talk'] ~ .zpc-beta {
+.zpc-history-shell[data-bar='talk'] ~ .zpc-beta {
   margin-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
 }
 .zpc--bar .zpc-form:focus-within {
@@ -736,5 +736,215 @@ body.zpc-page > main {
   }
   .zpc-chips .zpc-chip--dup {
     display: none;            /* t808u: no auto-scroll, so no loop copy: a plain swipeable row */
+  }
+}
+
+/* Saved chats: a quiet paper sidebar on wide screens, a slide-over drawer on narrow ones. */
+.zpc-history-shell {
+  position: relative;
+  min-width: 0;
+}
+.zpc-history-shell[hidden],
+.zpc-history-backdrop[hidden] {
+  display: none;
+}
+.zpc-history-main {
+  position: relative;
+  min-width: 0;
+}
+.zpc-history-toggle {
+  -webkit-appearance: none;
+  appearance: none;
+  position: absolute;
+  top: 14px;
+  left: 0;
+  z-index: 22;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  color: var(--zpc-dim);
+  background: none;
+  border: 0;
+  font-family: var(--zpc-ui);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.zpc-history-toggle:hover {
+  color: var(--zpc-text);
+}
+.zpc-history-sidebar {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+  color: var(--zpc-text);
+  background: var(--zp-paper);
+  border: 1px solid var(--zpc-line);
+  font-family: var(--zpc-ui);
+}
+.zpc-history-new {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: none;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  color: var(--zpc-text);
+  background: var(--zpc-card);
+  border: 1px solid var(--zpc-line);
+  border-radius: 999px;
+  font-family: var(--zpc-ui);
+  font-size: 16px;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.zpc-history-new:hover:not(:disabled) {
+  border-color: var(--zpc-gold);
+}
+.zpc-history-list {
+  min-height: 0;
+  margin-top: 10px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.zpc-history-item {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+  border-bottom: 1px solid var(--zpc-line);
+}
+.zpc-history-open {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 8px 10px 10px;
+  color: var(--zpc-dim);
+  background: none;
+  border: 0;
+  border-left: 2px solid transparent;
+  font-family: var(--zpc-ui);
+  font-size: 16px;
+  line-height: 1.3;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.zpc-history-open:hover:not(:disabled),
+.zpc-history-open[aria-current='true'] {
+  color: var(--zpc-text);
+  background: var(--zp-chip-bg);
+}
+.zpc-history-open[aria-current='true'] {
+  border-left-color: var(--zpc-gold);
+}
+.zpc-history-delete {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: none;
+  align-self: center;
+  width: 36px;
+  min-height: 44px;
+  padding: 0;
+  color: var(--zpc-dim);
+  background: none;
+  border: 0;
+  font-family: var(--zpc-ui);
+  font-size: 20px;
+  line-height: 1;
+  opacity: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.zpc-history-item:hover .zpc-history-delete,
+.zpc-history-delete:focus-visible {
+  opacity: 0.75;
+}
+.zpc-history-new:disabled,
+.zpc-history-open:disabled,
+.zpc-history-delete:disabled {
+  cursor: default;
+}
+.zpc-history-backdrop {
+  -webkit-appearance: none;
+  appearance: none;
+  position: fixed;
+  inset: 0;
+  z-index: 39;
+  padding: 0;
+  background: var(--zp-backdrop);
+  border: 0;
+}
+@media (pointer: coarse) {
+  .zpc-history-delete {
+    opacity: 0.4;
+  }
+}
+@media (max-width: 899px) {
+  .zpc-history-sidebar {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 40;
+    width: min(84vw, 300px);
+    border-top: 0;
+    border-bottom: 0;
+    border-left: 0;
+    box-shadow: var(--zp-sheet-shadow);
+    transform: translateX(0);
+    visibility: visible;
+    transition: transform 220ms ease, visibility 220ms ease;
+  }
+  .zpc-history-shell[data-drawer='closed'] .zpc-history-sidebar {
+    transform: translateX(-105%);
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+@media (min-width: 900px) {
+  .zpc--bar:has(.zpc-history-shell[data-sidebar='shown']) {
+    width: min(1060px, calc(100vw - 32px));
+    max-width: none;
+    margin-left: calc((100% - min(1060px, calc(100vw - 32px))) / 2);
+  }
+  .zpc-history-shell {
+    display: grid;
+    grid-template-columns: 250px minmax(0, 1fr);
+    gap: 24px;
+  }
+  .zpc-history-shell[data-sidebar='hidden'] {
+    display: block;
+  }
+  .zpc-history-shell[data-sidebar='hidden'] .zpc-history-sidebar {
+    display: none;
+  }
+  .zpc-history-shell[data-sidebar='hidden'] .zpc-history-main {
+    width: 100%;
+    max-width: 760px;
+    margin: 0 auto;
+  }
+  .zpc-history-sidebar {
+    align-self: start;
+    max-height: 32rem;
+    margin-top: 14px;
+  }
+  .zpc-history-backdrop {
+    display: none;
+  }
+  .zpc-history-shell[data-sidebar='shown'] .zpc-panel--bar[data-bar='talk'] .zpc-form {
+    left: 274px;
+    width: calc(100% - 310px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .zpc-history-sidebar {
+    transition: none;
   }
 }
