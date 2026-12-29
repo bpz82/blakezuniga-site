@@ -979,10 +979,11 @@ function askPanel(doc, ctx) {
     pushRemote(ctx.fetchImpl, historyStore).then(applyRemote).catch(() => {});
   };
   function startFresh() {
-    if (state.busy || state.gone) return;
+    if (state.busy || state.gone) return false;
     resetConversation();
     renderHistory();
     setDrawer(false);
+    return true;
   }
   function openThread(id) {
     if (state.busy || state.gone) return;
@@ -1033,6 +1034,7 @@ function askPanel(doc, ctx) {
     persist();
   };
   on(historyHeading, 'click', startFresh);
+  ctx.api.startFresh = startFresh;
   applyChrome();
   renderHistory();                           // localStorage is painted immediately; the remote merge follows
   if (storage) fetchRemote(ctx.fetchImpl).then(applyRemote).catch(() => {});
@@ -1108,6 +1110,7 @@ export function mount(el, opts = {}) {
   return {
     mounted: true,
     ask: (q) => (api.ask ? api.ask(q) : undefined),   // tests / host pages: same path as a tapped suggestion
+    startFresh: () => (api.startFresh ? api.startFresh() : false),   // the same reset as the Conversations heading; false while busy
     suggestionsReady: api.suggestionsReady || Promise.resolve(),   // settles when this visit's suggestions are drawn (or not)
     unmount() {
       if (state.gone) return false;

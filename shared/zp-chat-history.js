@@ -1,6 +1,7 @@
 // shared/zp-chat-history.js — saved ZP Ask threads. Pure ESM: no DOM, globals or environment reads.
 // The browser and functions/api/zp-chat-history.js share these exact validation, merge and byte-cap rules.
 import { RESPONSE_KINDS } from './zp-chat-contract.js';
+import { cleanText, LIMITS } from './zp-chat-limits.js';
 
 export const HISTORY_API = Object.freeze({ path: '/api/zp-chat-history' });
 export const STORE_KEY = 'zp_chat_threads_v1';
@@ -11,10 +12,38 @@ const EMPTY = () => ({ v: 1, threads: [], deleted: [] });
 const validTime = (n) => typeof n === 'number' && Number.isFinite(n) && n >= 0;
 const validId = (id) => typeof id === 'string' && !!id.trim() && id.trim().length <= 128 && !/[\u0000-\u001f\u007f]/.test(id);
 
+export const QUOTE_ANALYSIS_STEM = 'What does this quote mean, and how does it connect to a few other quotes in these notes?';
+
+// Feed quote -> one bounded Ask question. cleanText is the server's own normalization, so its 500-character decision is the same one.
+export function buildQuoteAnalysisQuestion({ quote, book, author } = {}) {
+  const text = cleanText(quote ?? '');
+  const source = [cleanText(book ?? ''), cleanText(author ?? '')].filter(Boolean).join(', ');
+  const suffix = source ? ` — ${source}` : '';
+  const compose = (q) => cleanText(`${QUOTE_ANALYSIS_STEM} "${q}"${suffix}`);
+  const full = compose(text);
+  if (full.length <= LIMITS.maxMessageChars) return full;
+  const room = LIMITS.maxMessageChars - compose('').length - 1; // one character for the ellipsis
+  if (room < 1) return buildQuoteAnalysisQuestion({ quote: text }); // a pathological source may not crowd out the whole quote
+  const head = text.slice(0, room + 1);
+  const boundary = head.lastIndexOf(' ');
+  const clipped = (boundary > 0 ? head.slice(0, boundary) : '').trimEnd();
+  return compose(`${clipped}…`);
+}
+
+function quoteAnalysisLabelSource(raw) {
+  const prefix = QUOTE_ANALYSIS_STEM + ' "';
+  if (!raw.startsWith(prefix)) return null;
+  const rest = raw.slice(prefix.length);
+  const close = rest.lastIndexOf('"');
+  if (close < 0) return null;
+  return rest.slice(0, close).trim() || rest.slice(close + 1).replace(/^\s*—\s*/, '').trim() || null;
+}
+
 // A short, readable title; never markup and never an empty label.
 export function labelFromQuestion(q) {
   try {
-    let s = String(q ?? '')
+    const raw = String(q ?? '').trim();
+    let s = (quoteAnalysisLabelSource(raw) || raw)
       .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
       .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
       .replace(/<[^>]*>/g, ' ')

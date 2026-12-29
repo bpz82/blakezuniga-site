@@ -34,6 +34,7 @@
  */
 
 import { safeAmazon, safeCover } from '../../../shared/zp-book-links.js';
+import { buildQuoteAnalysisQuestion } from '../../../shared/zp-chat-history.js';
 import { isSessionContinuation, sessionLabel, sessionLineId, sessionLineText } from '../../../shared/zp-session-lines.js';
 export { safeAmazon, safeCover, sessionLabel };
 
@@ -456,8 +457,11 @@ export function renderItem(book, note, opts = {}) {
   if (note.attribution) h += `<p class="zp-attr">— ${esc(note.attribution)}</p>`;
   if (note.aside) h += `<p class="zp-aside"><span class="zp-tag">Blake</span><span class="zp-aside-text">${esc(note.aside)}</span></p>`;
   if (opts.credit) {
+    const askQuote = opts.thumb === true && !isNote;
+    if (askQuote) h += '<div class="zp-credit-row">';
     h += `<button type="button" class="zp-credit" data-act="open" data-book="${esc(book.id)}" data-note="${esc(note.id)}">` +
       `<span class="zp-credit-title">${esc(book.title)}</span>${book.author ? `<span class="zp-credit-author">${esc(book.author)}</span>` : ''}</button>`;
+    if (askQuote) h += `<button type="button" class="zp-quote-ask" data-act="ask-quote" data-book="${esc(book.id)}" data-note="${esc(note.id)}" aria-label="Ask what this quote means">Ask</button></div>`;
   }
   return h + '</li>';
 }
@@ -632,6 +636,7 @@ export function mountZunigaPhilosophy(el, opts = {}) {
   let lib = null;
   let feed = null, feedCount = 0, feedKeys = [], feedUndoKeys = null;
   let askHost = null, askHandle = null;   // the Ask chat: mounted once into its own element, moved into each Ask view
+  let quoteAskPending = null;             // a Feed quote waiting for the lazy Ask mount / hash route
   let notebooksHost = null, notebooksHandle = null;   // the NOTEBOOKS tab: one element, moved into each of its frames
   let editorHandle = null;                // optional master editor; absent for every ordinary member
 
@@ -738,6 +743,29 @@ export function mountZunigaPhilosophy(el, opts = {}) {
     } catch { /* cosmetic / optional editor */ }
   }
 
+  function askFeedQuote(bookId, noteId) {
+    const visible = visibleLibrary();
+    const book = visible && visible.books.find((b) => b.id === bookId);
+    const note = book && book.notes.find((n) => n.id === noteId);
+    if (!book || !note || note.kind === 'note') return;
+    const pending = { question: buildQuoteAnalysisQuestion({ quote: note.text, book: book.title, author: book.author }) };
+    quoteAskPending = pending;
+    go({ view: 'ask' });
+  }
+
+  async function submitQuoteAsk(pending) {
+    let h = null;
+    try { h = await Promise.resolve(askHandle); } catch { /* the notebook still works without the chat */ }
+    if (dead || quoteAskPending !== pending) return;
+    if (state.view !== 'ask') { quoteAskPending = null; return; }
+    quoteAskPending = null;
+    if (!h || typeof h.startFresh !== 'function' || typeof h.ask !== 'function') return;
+    try {
+      if (h.startFresh() === false) return;   // an answer in flight is left alone; this tap skips safely
+      await h.ask(pending.question);
+    } catch (err) { console.warn(LOG, 'quote ask failed', err); }
+  }
+
   // The Ask view: the chat lives in ONE host element (created and mounted on the first visit), moved into each Ask frame so a tab switch keeps the conversation.
   function fillAsk() {
     const slot = q('.zp-ask');
@@ -748,6 +776,7 @@ export function mountZunigaPhilosophy(el, opts = {}) {
       try { askHandle = opts.mountAsk(askHost); } catch (err) { console.warn(LOG, 'ask failed', err); }
     }
     if (askHost) slot.appendChild(askHost);
+    if (quoteAskPending) void submitQuoteAsk(quoteAskPending);
   }
 
   function fillNotebooks() {
@@ -866,6 +895,7 @@ export function mountZunigaPhilosophy(el, opts = {}) {
     if (d.act !== 'close' && d.act !== 'join' && d.act !== 'view' && (!lib || lib.error)) return;
     switch (d.act) {
       case 'view': go({ view: d.view, privateScope: hasMaster && d.private === 'true' }); break;
+      case 'ask-quote': askFeedQuote(d.book, d.note); break;
       case 'open': openBook(d.book, d.note || null); break;
       case 'private': if (hasMaster) go({ view: 'books', privateScope: true }); break;
       case 'sort': state.sort = d.sort; render(); break;
@@ -931,6 +961,7 @@ export function mountZunigaPhilosophy(el, opts = {}) {
     unmount() {
       if (dead) return;
       dead = true;
+      quoteAskPending = null;
       try { if (ctl) ctl.abort(); } catch { /* ignore */ }
       if (io) { try { io.disconnect(); } catch { /* ignore */ } io = null; }
       try { Promise.resolve(askHandle).then((h) => { if (h && typeof h.unmount === 'function') h.unmount(); }).catch(() => {}); } catch { /* ignore */ }
