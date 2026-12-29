@@ -773,43 +773,44 @@ body.zpc-page > main {
   }
 }
 
-/* Feed quote -> Ask: one quiet control beside the existing book credit. The notebook supplies the Mission face and oxblood tokens. */
-.zp-credit-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 4px;
-  min-width: 0;
-  grid-column: 2;       /* used by the notebook's desktop Feed grid; ignored in its phone flow */
-  justify-self: start;
-}
+/* Feed quote -> Ask: a compact control on its own line below the existing book credit. */
 .zp .zp-quote-ask {
   -webkit-appearance: none;
   appearance: none;
-  display: inline-flex;
+  display: flex;
   align-items: center;
   justify-content: center;
-  flex: none;
-  min-width: 44px;
-  min-height: 44px;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 40px;
   margin: 12px 0 0;
-  padding: 0 8px;
-  color: var(--zp-dim);
-  background: none;
-  border: 0;
+  padding: 6px 16px;
+  color: var(--zp-ink);
+  background: rgba(42,34,29,.05);
+  border: 1px solid rgba(42,34,29,.28);
+  border-radius: 999px;
   font-family: inherit;
   font-size: 13px;
-  letter-spacing: 0.04em;
+  letter-spacing: .04em;
+  text-transform: none;
   white-space: nowrap;
   cursor: pointer;
   touch-action: manipulation;
 }
 .zp .zp-quote-ask:hover {
   color: var(--zp-accent);
+  background: rgba(42,34,29,.11);
+  border-color: var(--zp-accent);
 }
 .zp .zp-quote-ask:focus-visible {
   outline: 2px solid var(--zp-accent);
   outline-offset: 2px;
+}
+@media (min-width: 701px) {
+  .zp .zp-item--thumb>.zp-quote-ask {
+    grid-column: 2;
+    justify-self: start;
+  }
 }
 
 /* Saved chats: the Sage-style oxblood column is flush left and fills every pixel below the sticky ZP header. */

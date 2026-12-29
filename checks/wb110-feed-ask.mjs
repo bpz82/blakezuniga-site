@@ -62,16 +62,22 @@ const feedQuoteHtml = M.renderItem(book, quote, { credit: true, thumb: true });
 const feedNoteHtml = M.renderItem(book, ownNote, { credit: true, thumb: true });
 const bookQuoteHtml = M.renderItem(book, quote);
 const bookPageHtml = M.renderBook(library, book);
-expect('markup: a Feed quote has exactly one quiet Ask button with its own action and accessible name', (feedQuoteHtml.match(/data-act="ask-quote"/g) || []).length === 1
-  && feedQuoteHtml.includes('class="zp-quote-ask"') && feedQuoteHtml.includes('aria-label="Ask what this quote means"') && feedQuoteHtml.includes('>Ask</button>'));
-expect('markup: Ask is inside the Feed quote rectangle beside the existing credit', feedQuoteHtml.indexOf('data-act="open"') >= 0
-  && feedQuoteHtml.indexOf('data-act="open"') < feedQuoteHtml.indexOf('data-act="ask-quote"') && feedQuoteHtml.indexOf('data-act="ask-quote"') < feedQuoteHtml.lastIndexOf('</li>'));
+const askQuoteHtml = '<button type="button" class="zp-btn zp-quote-ask" data-act="ask-quote" data-book="meditations" data-note="q1">What does this mean?</button>';
+const creditHtml = '<button type="button" class="zp-credit" data-act="open" data-book="meditations" data-note="q1"><span class="zp-credit-title">Meditations</span><span class="zp-credit-author">Marcus Aurelius</span></button>';
+const expectedWithoutAsk = `<li class="zp-item zp-item--quote zp-item--thumb" data-note-id="q1"><div class="zp-feed-body"><div class="zp-feed-flow"><p class="zp-text">The obstacle becomes the way.</p></div>${M.renderFeedThumb(book)}</div>${creditHtml}</li>`;
+expect('markup: a Feed quote has exactly one Ask button with the exact visible label as its accessible name', (feedQuoteHtml.match(/data-act="ask-quote"/g) || []).length === 1
+  && feedQuoteHtml.includes(askQuoteHtml) && !feedQuoteHtml.includes('aria-label="Ask what this quote means"'));
+expect('markup: body, direct-child credit and direct-child Ask button are the complete Feed card structure', feedQuoteHtml.replace(askQuoteHtml, '') === expectedWithoutAsk
+  && feedQuoteHtml === expectedWithoutAsk.replace('</li>', `${askQuoteHtml}</li>`) && !feedQuoteHtml.includes('zp-credit-row'));
 expect('markup: Blake’s Feed note, book-page items and session-line-style items have no Ask button', !feedNoteHtml.includes('data-act="ask-quote"')
   && !bookQuoteHtml.includes('data-act="ask-quote"') && !bookPageHtml.includes('data-act="ask-quote"'));
 const chatCss = fs.readFileSync(path.join(ROOT, 'shared/zp-chat-ui.css'), 'utf8');
-expect('style: the quiet Ask control has a 44px target and oxblood hover/focus without editing zp-app.css', /\.zp-quote-ask\s*\{[^}]*min-width:\s*44px[^}]*min-height:\s*44px/s.test(chatCss)
-  && /\.zp-quote-ask:hover[^}]*color:\s*var\(--zp-accent\)/s.test(chatCss) && /\.zp-quote-ask:focus-visible/s.test(chatCss),
-  [/\.zp-quote-ask\s*\{[^}]*min-width:\s*44px[^}]*min-height:\s*44px/s.test(chatCss), /\.zp-quote-ask:hover[^}]*color:\s*var\(--zp-accent\)/s.test(chatCss), /\.zp-quote-ask:focus-visible/s.test(chatCss)].join(','));
+const quoteAskCss = (chatCss.match(/\.zp \.zp-quote-ask\s*\{([^}]*)\}/s) || [])[1] || '';
+expect('style: the compact Ask button has its own row, pill styling and desktop grid placement without zp-credit-row', !chatCss.includes('zp-credit-row')
+  && /display:\s*flex/.test(quoteAskCss) && /width:\s*fit-content/.test(quoteAskCss) && /min-height:\s*40px/.test(quoteAskCss)
+  && /padding:\s*6px 16px/.test(quoteAskCss) && /border:\s*1px solid rgba\(42,34,29,\.28\)/.test(quoteAskCss) && /border-radius:\s*999px/.test(quoteAskCss)
+  && /@media\s*\(min-width:\s*701px\)\s*\{\s*\.zp \.zp-item--thumb\s*>\s*\.zp-quote-ask\s*\{[^}]*grid-column:\s*2;[^}]*justify-self:\s*start;/s.test(chatCss)
+  && /\.zp-quote-ask:hover[^}]*background:\s*rgba\(42,34,29,\.11\)[^}]*border-color:\s*var\(--zp-accent\)/s.test(chatCss) && /\.zp-quote-ask:focus-visible/s.test(chatCss));
 
 // ---------------------------------------------------------------- minimal real-DOM behavior stub -------------------------------
 class TextNode {

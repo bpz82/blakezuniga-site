@@ -458,10 +458,9 @@ export function renderItem(book, note, opts = {}) {
   if (note.aside) h += `<p class="zp-aside"><span class="zp-tag">Blake</span><span class="zp-aside-text">${esc(note.aside)}</span></p>`;
   if (opts.credit) {
     const askQuote = opts.thumb === true && !isNote;
-    if (askQuote) h += '<div class="zp-credit-row">';
     h += `<button type="button" class="zp-credit" data-act="open" data-book="${esc(book.id)}" data-note="${esc(note.id)}">` +
       `<span class="zp-credit-title">${esc(book.title)}</span>${book.author ? `<span class="zp-credit-author">${esc(book.author)}</span>` : ''}</button>`;
-    if (askQuote) h += `<button type="button" class="zp-quote-ask" data-act="ask-quote" data-book="${esc(book.id)}" data-note="${esc(note.id)}" aria-label="Ask what this quote means">Ask</button></div>`;
+    if (askQuote) h += `<button type="button" class="zp-btn zp-quote-ask" data-act="ask-quote" data-book="${esc(book.id)}" data-note="${esc(note.id)}">What does this mean?</button>`;
   }
   return h + '</li>';
 }
