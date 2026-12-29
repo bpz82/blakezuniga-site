@@ -44,7 +44,7 @@ const msrc = read('shared/intro-seen.js').replace(/\/\*[\s\S]*?\*\//g, '').repla
 t('A11. the module has no side effect at import: no window/document/globalThis/self use, no top-level call', !!msrc && !/\b(window|document|globalThis|self)\b/.test(msrc) && !/^[A-Za-z_$][\w$.]*\(/m.test(msrc));
 
 // ---- (B) index.html wiring
-const html = read('index.html');
+const html = read('guitar.js');
 t('B1. index.html imports shared/intro-seen.js', /^import \w+ from '\.\/shared\/intro-seen\.js';/m.test(html));
 const skm = /if \([^\n]*I\.seen\(window\)[^\n]*\) zgW\.skip\(\);/.exec(html);   // any condition: the rows below judge the behaviour, B2 pins the form
 const sk = skm ? skm.index : -1;
@@ -96,7 +96,7 @@ t('B12. only pagehide -> releaseAll (input reset); no pageshow / unload / before
 let base = [];
 try { base = JSON.parse(read('checks/t640u-window-globals.json')).names || []; } catch (_) {}
 const assigned = new Set();
-for (const f of ['index.html', 'shared/intro-seen.js', 'shared/zp-home.js', 'widgets.js']) {
+for (const f of ['index.html', 'guitar.js', 'amp-loader.js', 'shared/intro-seen.js', 'shared/zp-home.js', 'widgets.js']) {
   const s = read(f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
   for (const m of s.matchAll(/\bwindow\.(__\w+)\s*=[^=]/g)) assigned.add(m[1]);
   for (const m of s.matchAll(/\bwindow\[['"](\w+)['"]\]\s*=[^=]/g)) assigned.add(m[1]);

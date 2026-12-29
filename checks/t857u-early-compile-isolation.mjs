@@ -5,7 +5,7 @@
 // (404/offline/parse error) still reaches the next boot statement (BOOT.ready path), and BW.warmEntries sits inside bootFinish's try/catch.
 import fs from 'node:fs'; import path from 'node:path'; import { pathToFileURL } from 'node:url';
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
-const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const html = fs.readFileSync(path.join(root, 'guitar.js'), 'utf8');
 const BW = await import(pathToFileURL(path.join(root, 'boot-warm.js')).href);
 const mutate = process.argv.includes('--mutate-catch');   // negative control only: remove the catch, the check must go red
 let bad = 0; const t = (name, ok, extra = '') => { console.log((ok ? 'ok   ' : 'FAIL ') + name + (extra ? '  ' + extra : '')); if (!ok) bad++; };

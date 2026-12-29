@@ -20,7 +20,7 @@
       "status": "approved Decision 6 (WEBSITE, Blake t667u 1:17 PM ET Dec 1; Claude PASS review-step3-out.md)"
     },
     {
-      "file": "index.html",
+      "file": "guitar.js",
       "pattern": "P\\.yaw -=\\s*dx \\* s;",
       "count": 1,
       "reason": "guitar walker look (walk mode, lookBy): its own look state (P.yaw) and the touch/mouse sensitivity and damping constants are defined locally in index.html (walk mode, :2857/:2941), NOT shared with the orbit or the amp walker. Sharing them means merging the two walkers' feel, which is a look/feel decision for Blake. Permanent until then; yearly review.",
@@ -47,7 +47,7 @@
       "status": "allowlisted t965u: permanent, behaviour-tested by t857u a3"
     },
     {
-      "file": "index.html",
+      "file": "guitar.js",
       "pattern": "function setupStage",
       "count": 1,
       "reason": "PINNED LIVE CODE: needs a behaviour change the ZP line made on its own copy (not a copy of a shared rule that can be pointed at the owner with identical behaviour); moving it tonight would change the guitar's look or feel. index.html setupStage vs shared/stage.js (ZP step 9): stage.js moves the options into Q and adds post/deps parameters; adopting it is the stage batch (own Claude batch + 393 px diff).",
@@ -56,7 +56,7 @@
       "status": "allowlisted t965u: needs its own batch + Blake feel check"
     },
     {
-      "file": "index.html",
+      "file": "guitar.js",
       "pattern": "new THREE\\.TextureLoader",
       "count": 1,
       "reason": "PINNED LIVE CODE: needs a behaviour change the ZP line made on its own copy (not a copy of a shared rule that can be pointed at the owner with identical behaviour); moving it tonight would change the guitar's look or feel. the guitar's file table loads through its own loader with the t857u/t861u boot chain (TX[k] returned at once, no wait); ZP's loadSkin awaits and adds a fallback swap; adoption is its own batch.",
@@ -65,7 +65,7 @@
       "status": "allowlisted t965u: needs its own batch + Blake feel check"
     },
     {
-      "file": "index.html",
+      "file": "guitar.js",
       "pattern": "showYaw -= dx",
       "count": 1,
       "reason": "PINNED LIVE CODE: moving it changes the live guitar orbit feel; Blake must OK. Guitar show-mode orbit (index.html: drag with the 1.2 factor, idle spin, damp 12) is inline here. This line has no shared/orbit.js (the ZP line's orbit module is not brought over; its t689u 0.6x sensitivity is ported separately as shared/look-sens.js, t967u, which index.html lookBy and amp13/amp-walk.js read). createOrbit(cfg) takes sensitivity per cfg (sensMouse / sensTouch, dragK); adopting it would mean rewriting the live drag / idle-spin / damping loop onto it, a behaviour-risk change to the walker/orbit feel that needs its own batch, a behaviour check and Blake's feel decision.",

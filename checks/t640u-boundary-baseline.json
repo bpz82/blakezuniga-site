@@ -17,13 +17,13 @@
     },
     "orbit-drag": {
       "amp13/amp-walk.js": 1,
-      "index.html": 2
+      "guitar.js": 2
     },
     "setup-stage": {
-      "index.html": 1
+      "guitar.js": 1
     },
     "texture-loader": {
-      "index.html": 1
+      "guitar.js": 1
     },
     "touch-detect": {
       "amp-chrome.js": 2,
@@ -31,12 +31,13 @@
     },
     "window-globals": {
       "amp-chrome.js": 1,
+      "amp-loader.js": 48,
       "amp13/amp-chrome.js": 1,
       "amp13/amp-hook.js": 8,
       "amp13/amp.js": 2,
       "amp13/index.html": 5,
+      "guitar.js": 33,
       "harness.js": 4,
-      "index.html": 81,
       "layout/camera.js": 5,
       "layout/doc.js": 6,
       "layout/index.js": 7,

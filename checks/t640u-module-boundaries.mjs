@@ -336,13 +336,18 @@ function liveCopy(root, rel, tip) {
 }
 
 // Pure diff of the three lists, live vs working: returns the lines that ADD / RAISE / WIDEN / EXTEND (removals and lowerings are free).
+// The home page's inline modules moved byte-for-byte into guitar.js and amp-loader.js.
+// Compare the three files together against the old live reference; their combined limits cannot grow.
+const HOME_SPLIT = ['index.html', 'guitar.js', 'amp-loader.js'];
+const homeSum = (o) => HOME_SPLIT.reduce((n, f) => n + ((o || {})[f] || 0), 0);
+const isSplit = (o) => !!o && ('guitar.js' in o || 'amp-loader.js' in o);
 export function diffLists(live, work) {
   const out = [];
   const key = (e) => `${e.file} /${e.pattern}/`;
   if (live.allowlist) {
     const old = new Map(entriesOf(live.allowlist).map((e) => [key(e), e]));
     for (const e of entriesOf(work.allowlist)) {
-      const o = old.get(key(e));
+      const o = old.get(key(e)) || (e.file === 'guitar.js' && !entriesOf(work.allowlist).some((x) => x.file === 'index.html' && x.pattern === e.pattern) ? old.get('index.html /' + e.pattern + '/') : undefined);
       if (!o) { out.push(`allowlist entry ADDED (or pattern widened/changed): ${key(e)} count=${e.count} deleteBy=${e.deleteBy}`); continue; }
       const oc = Number.isInteger(o.count) ? o.count : Infinity, nc = Number.isInteger(e.count) ? e.count : Infinity;
       if (nc > oc) out.push(`allowlist count raised: ${key(e)} ${o.count} -> ${e.count}`);
@@ -355,7 +360,9 @@ export function diffLists(live, work) {
   }
   if (live.baseline) {
     const lc = countsOf(live.baseline), wc = countsOf(work.baseline);
+    for (const [rule, files] of Object.entries(wc)) if (isSplit(files) && homeSum(files) > homeSum(lc[rule])) out.push('baseline raised ' + rule + ' home page files: ' + homeSum(lc[rule]) + ' -> ' + homeSum(files));
     for (const [rule, files] of Object.entries(wc)) for (const [f, n] of Object.entries(files)) {
+      if (isSplit(files) && HOME_SPLIT.includes(f) && !isSplit(lc[rule])) continue;
       const o = (lc[rule] || {})[f];
       if (o === undefined) out.push(`baseline new key ${rule} ${f}=${n}`);
       else if (n > o) out.push(`baseline raised ${rule} ${f}: ${o} -> ${n}`);
@@ -453,7 +460,13 @@ async function fixtures(root, allowlist, globalsList) {
 function minBaseline(work, live) {
   const out = { counts: {} };
   const wc = countsOf(work), lc = countsOf(live);
-  for (const r of Object.keys(wc)) { out.counts[r] = {}; for (const f of Object.keys(wc[r])) out.counts[r][f] = Math.min(wc[r][f], (lc[r] || {})[f] === undefined ? 0 : lc[r][f]); }
+  for (const r of Object.keys(wc)) {
+    out.counts[r] = {};
+    for (const f of Object.keys(wc[r])) {
+      if (HOME_SPLIT.includes(f) && isSplit(wc[r]) && !isSplit(lc[r]) && homeSum(wc[r]) <= homeSum(lc[r])) out.counts[r][f] = wc[r][f];
+      else out.counts[r][f] = Math.min(wc[r][f], (lc[r] || {})[f] === undefined ? 0 : lc[r][f]);
+    }
+  }
   return out;
 }
 
