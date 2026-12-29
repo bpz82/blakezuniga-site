@@ -283,6 +283,24 @@ function buildPanelFrame() {
   ring('frame-warm-rim', -0.0025, 0, 0xff9a4a, { additive: true, alpha: 0.2 }); // faint warm glow where glass meets brass
   return grp;
 }
+// Desktop rear cover: the frame's outer rounded rectangle, using its exact wood grain. BackSide + renderOrder (not z thickness)
+// keeps the front untouched and paints over every panel part when viewed from behind.
+function buildPanelBack(grain) {
+  const grp = new THREE.Group(); grp.name = 'photo-panel-back'; grp.position.z = -0.002;
+  const hw = SCR_W / 2 + 0.023, hh = SCR_H / 2 + 0.023, r = SCR_R + 0.023;
+  const add = (name, geometry, color, map, renderOrder) => {
+    const m = new THREE.MeshBasicMaterial({ color, map, toneMapped: false, depthTest: false, depthWrite: false, side: THREE.BackSide, transparent: false });
+    m.userData.op0 = m.opacity;
+    const mesh = new THREE.Mesh(geometry, m); mesh.name = name; mesh.renderOrder = renderOrder; mesh.raycast = () => {}; grp.add(mesh); return mesh;
+  };
+  const boardG = new THREE.ShapeGeometry(rrShape(hw, hh, r), 10), p = boardG.attributes.position, uv = new Float32Array(p.count * 2);
+  for (let i = 0; i < p.count; i++) { uv[i * 2] = p.getX(i) / 0.35; uv[i * 2 + 1] = p.getY(i) / 0.05; }
+  boardG.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  add('panel-back-board', boardG, 0x6b4427, grain, -0.2);
+  const rimShape = rrShape(hw, hh, r); rimShape.holes.push(rrPath(new THREE.Path(), hw - 0.003, hh - 0.003, r - 0.003));
+  add('panel-back-rim', new THREE.ShapeGeometry(rimShape, 10), 0x8a5c33, null, -0.1);
+  return grp;
+}
 function buildTV(tex) {
   const root = new THREE.Group(); root.name = 'photo-tv';
   const fade = [];     // { m, c0, env0, op0, kind }
@@ -562,7 +580,7 @@ export async function mountPhotoTV(opts) {
   // camera-locked far behind the scene, drawn right after the floor and before the guitar / amp / title.
   const PANEL = qs.get('panel') !== '0';
   S.mode = PANEL ? 'panel' : 'tv';
-  let panel = null, panelGlowM = null, panelFrameMats = [];
+  let panel = null, panelGlowM = null, panelBack = null, panelFrameMats = [];
   if (PANEL) {
     await sliceAfter();
     tv.root.traverse(o => { if ((o.isMesh || o.isSprite) && o !== tv.screen) o.visible = false; });
@@ -576,6 +594,11 @@ export async function mountPhotoTV(opts) {
     glow.scale.set(1.07, 1.07, 1);   // border job: the halo now starts at the frame's outer edge
     await sliceAfter();
     const panelFrame = buildPanelFrame(); panel.add(panelFrame); panelFrameMats = []; panelFrame.traverse(o => { if (o.isMesh) panelFrameMats.push(o.material); });
+    const ph0 = viewportOf(innerWidth, innerHeight) === 'phone';
+    if (!ph0) {
+      panelBack = buildPanelBack(panelFrame.getObjectByName('frame-wood').material.map); panel.add(panelBack);
+      panelBack.traverse(o => { if (o.isMesh) panelFrameMats.push(o.material); });
+    }
     const fw = new THREE.Vector3(), up = new THREE.Vector3(), rt = new THREE.Vector3();
     const offE = new THREE.Euler(), offQ = new THREE.Quaternion();
     const DESK_TILT = 12 * Math.PI / 180, tiltQ = new THREE.Quaternion(), yAx = new THREE.Vector3(0, 1, 0), gW = new THREE.Vector3();
@@ -614,6 +637,7 @@ export async function mountPhotoTV(opts) {
       const c = refCam();
       const L = window.__homeLayout || {}, P = L.panel || {}, N = L.neon;
       const D = P.depth || 600, th = Math.tan(c.fov * Math.PI / 360), Hv = 2 * D * th, Wv = Hv * c.aspect, ph = viewportOf(innerWidth, innerHeight) === 'phone';
+      if (panelBack) panelBack.visible = !ph;
       let w = P.w != null ? Wv * P.w : Wv * (ph ? 0.96 : 0.5), h = P.h != null ? Hv * P.h : w * SCR_H / SCR_W;
       if (P.w == null || P.h == null) { const hm = Hv * (ph ? 0.4 : 0.56); if (h > hm) { h = hm; w = h * SCR_W / SCR_H; } }
       fw.set(0, 0, -1).applyQuaternion(c.quaternion); up.set(0, 1, 0).applyQuaternion(c.quaternion); rt.set(1, 0, 0).applyQuaternion(c.quaternion);
@@ -638,6 +662,10 @@ export async function mountPhotoTV(opts) {
         S.neon.inset = fit;
       }
       lock.quaternion.copy(c.quaternion);
+      if (!ph) {
+        fw.set(0, 0, 1).applyQuaternion(c.quaternion);
+        lock.quaternion.setFromAxisAngle(yAx, Math.atan2(fw.x, fw.z));
+      }
       // round 2 (Blake t418u "on the desktop, the panel needs to tilt inward towards the guitar a little bit"). The saved Turn (ry,
       // below) sits under the lock's non-uniform w/h scale (~500x in x/y, 1x in z), which squashes its depth ~500 times: the
       // saved -17.8 deg showed as ~0.04 deg, i.e. flat. Desktop only: a RIGID turn of DESK_TILT toward the guitar on the lock
