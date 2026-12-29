@@ -5,10 +5,10 @@ import { masterAccess } from '../../shared/zp-master.js';
 import { LIBRARY_EDIT_LIMITS, editReceipt, publishEdit } from '../../shared/zp-library-overlay.js';
 import { fail, json, modeInvalid, readJson , PRIVATE_NO_STORE } from '../_lib/zp-pay-wire.js';
 
-export function createHandler({ library = LIBRARY } = {}) {
+export function createHandler({ library = LIBRARY, access = masterAccess } = {}) {
   return async function handle(request, env) {
     if (modeInvalid(env)) return fail(env, 403);
-    if (!(await masterAccess(request, env))) return fail(env, 403);
+    if (!(await access(request, env))) return fail(env, 403);
     const body = await readJson(request, LIBRARY_EDIT_LIMITS.bodyBytes);
     if (body.status) return fail(env, body.status);
     try {

@@ -1,5 +1,5 @@
 // functions/api/zp-chat-history.js — one bounded saved-chat store per member.
-// GET -> {ok:true, store}; PUT {store} -> merge with the member's one KV value, save and return the merged store.
+// GET -> {ok:true, store, owner}; PUT {store} -> merge with the member's one KV value, save and return the merged store and owner.
 // No key listing, no shared/global history key, no-store on every response.
 import { acceptanceOf } from '../../shared/zp-accept-gate.js';
 import { emailHash } from '../../shared/zp-access-token.js';
@@ -42,7 +42,7 @@ export function createHandler({ membership = checkAccess, acceptance = acceptanc
 
       if (request.method === 'GET') {
         const store = await readStore(kv, key);
-        return json(env, 200, { ok: true, store }, PRIVATE_NO_STORE);
+        return json(env, 200, { ok: true, store, owner }, PRIVATE_NO_STORE);
       }
       const body = await readJson(request, BODY_BYTES);
       if (body.status) return fail(env, body.status);
@@ -50,7 +50,7 @@ export function createHandler({ membership = checkAccess, acceptance = acceptanc
       const current = await readStore(kv, key);
       const store = mergeStores(current, body.value.store);
       await kv.put(key, JSON.stringify(store));
-      return json(env, 200, { ok: true, store }, PRIVATE_NO_STORE);
+      return json(env, 200, { ok: true, store, owner }, PRIVATE_NO_STORE);
     } catch (_) {
       return fail(env, 503);
     }

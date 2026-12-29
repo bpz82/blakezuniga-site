@@ -87,6 +87,7 @@ function applyLibraryEntry(library, entry) {
     for (const key of ['blurb', 'cover', 'amazon']) {
       if (entry[key]) book[key] = entry[key];
       else delete book[key];
+      if (key !== 'blurb') book[`${key}Edited`] = true;
     }
   } else if (entry.action === 'delete_book') {
     library.books = library.books.filter((book) => book.id !== entry.bookId);
@@ -348,7 +349,7 @@ export async function publishEdit(env, baseLibrary, input, options = {}) {
     if (cover) book.cover = cover;
     if (amazon) book.amazon = amazon;
     entry = { seq, action: input.action, bookId, book };
-  } else if (privateScope && input.action === 'edit_book') {
+  } else if (input.action === 'edit_book') {
     const bookId = limited(input, 'bookId', LIBRARY_EDIT_LIMITS.idChars, true);
     scopedBook(bookId);
     entry = {

@@ -1,7 +1,7 @@
 // shared/zp-chat-contract.js (t721u) — SINGLE OWNER of the wire format and the path of the ZP notes chat.
 // Imported by functions/api/zp-chat.js AND by the chat UI job. Change the wire here only.
 // Request JSON:  { message: string, history?: [{role:'user'|'assistant', content: string}] }
-// Response JSON (always): { ok, kind, reply, sources: [{id, book, author}], cards: [{id, book, author, cited, highlights: [{id, text}]}], contact: null | email }
+// Response JSON (always): { ok, kind, reply, title?: string, sources: [{id, book, author}], cards: [{id, book, author, cited, highlights: [{id, text}]}], contact: null | email }
 // t780u EXTRACTIVE ANSWERS: reply is the SAFE MARKDOWN SUBSET (shared/zp-chat-md.js) written ENTIRELY by the server: an opening template, then per
 //   picked note "From “Book”, by Author: [one verbatim quote](#n:<note id>)". No model text reaches it. The only links are those citations.
 //   cards = ONE PER PICKED BOOK (the "Referenced highlights" the UI shows): id is the book id, highlights are the picked notes of that book,
@@ -42,12 +42,49 @@ export function shapeSuggestions(list) {
   return { ok: true, suggestions: out };
 }
 
-export function shapeResponse({ ok, kind, reply, sources = [], cards = [], contact = null }) {
+export const TITLE_MAX_WORDS = 5;
+
+// Model titles are metadata, not Markdown. Anything beyond five words is not a title.
+export function cleanResponseTitle(value) {
+  try {
+    const title = String(value ?? '')
+      .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
+      .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+      .replace(/<[^>]*>/g, ' ')
+      .replace(/[\[\]`*_~>#]/g, ' ')
+      .replace(/["'“”‘’«»„‟]/g, '')
+      .replace(/\s+/g, ' ')
+      .replace(/[\s?.!…]+$/g, '')
+      .trim();
+    if (!title) return '';
+    const words = title.split(' ');
+    return words.length <= TITLE_MAX_WORDS ? title : '';
+  } catch (_) {
+    return '';
+  }
+}
+
+// Only a well-formed marker on its own line supplies a title. Every malformed TITLE marker is hidden too.
+export function extractResponseTitle(value) {
+  let title = '';
+  const lines = String(value ?? '').split(/\r?\n/).map((line) => {
+    const match = /^[ \t]*\[\[\s*TITLE\s*:\s*([^\]\r\n]*?)\s*\]\][ \t]*$/i.exec(line);
+    if (match) {
+      title = cleanResponseTitle(match[1]) || title;
+      return '';
+    }
+    return line.replace(/\[\[\s*TITLE\b[^\r\n]*?(?:\]\]|$)/gi, '').trimEnd();
+  });
+  return { reply: lines.join('\n').trim(), title };
+}
+
+export function shapeResponse({ ok, kind, reply, title, sources = [], cards = [], contact = null }) {
   if (!RESPONSE_KINDS.includes(kind)) throw new Error('unknown response kind');
-  return {
+  const extracted = extractResponseTitle(reply);
+  const out = {
     ok: ok === true,
     kind,
-    reply: String(reply ?? ''),
+    reply: extracted.reply,
     sources: sources.map((s) => ({ id: String(s.id), book: String(s.book), author: String(s.author || '') })),
     cards: cards.map((c) => ({
       id: String(c.id),
@@ -58,4 +95,7 @@ export function shapeResponse({ ok, kind, reply, sources = [], cards = [], conta
     })),
     contact: contact ? String(contact) : null,
   };
+  const cleanTitle = kind === 'notes' ? cleanResponseTitle(title || extracted.title) : '';
+  if (cleanTitle) out.title = cleanTitle;
+  return out;
 }

@@ -1,6 +1,6 @@
 // shared/zp-chat-history.js — saved ZP Ask threads. Pure ESM: no DOM, globals or environment reads.
 // The browser and functions/api/zp-chat-history.js share these exact validation, merge and byte-cap rules.
-import { RESPONSE_KINDS } from './zp-chat-contract.js';
+import { RESPONSE_KINDS, TITLE_MAX_WORDS, cleanResponseTitle } from './zp-chat-contract.js';
 import { cleanText, LIMITS } from './zp-chat-limits.js';
 
 export const HISTORY_API = Object.freeze({ path: '/api/zp-chat-history' });
@@ -8,6 +8,7 @@ export const STORE_KEY = 'zp_chat_threads_v1';
 export const LIMITS_H = Object.freeze({ maxThreads: 50, maxBytes: 900000, maxTurnsPerThread: 60 });
 
 const MAX_TOMBSTONES = LIMITS_H.maxThreads;
+const OWNER_RE = /^[0-9a-f]{16}$/;
 const EMPTY = () => ({ v: 1, threads: [], deleted: [] });
 const validTime = (n) => typeof n === 'number' && Number.isFinite(n) && n >= 0;
 const validId = (id) => typeof id === 'string' && !!id.trim() && id.trim().length <= 128 && !/[\u0000-\u001f\u007f]/.test(id);
@@ -39,8 +40,8 @@ function quoteAnalysisLabelSource(raw) {
   return rest.slice(0, close).trim() || rest.slice(close + 1).replace(/^\s*—\s*/, '').trim() || null;
 }
 
-// A short, readable title; never markup and never an empty label.
-export function labelFromQuestion(q) {
+// A short, readable title; never markup, never an empty label, never more than five words.
+function formatQuestionLabel(q, maxWords, withEllipsis) {
   try {
     const raw = String(q ?? '').trim();
     let s = (quoteAnalysisLabelSource(raw) || raw)
@@ -51,16 +52,19 @@ export function labelFromQuestion(q) {
       .replace(/["'“”‘’«»„‟]/g, '')
       .replace(/\s+/g, ' ')
       .trim();
-    s = s.replace(/^Core idea\s*:\s*/i, '').replace(/[\s?.!]+$/g, '').trim();
+    s = s.replace(/^Core idea\s*:\s*/i, '').replace(/[\s?.!…]+$/g, '').trim();
     if (!s) return 'Conversation';
     const words = s.split(' ');
-    const cut = words.length > 8;
-    s = words.slice(0, 8).join(' ') + (cut ? '…' : '');
+    const cut = words.length > maxWords;
+    s = words.slice(0, maxWords).join(' ') + (cut && withEllipsis ? '…' : '');
     return s ? s.charAt(0).toUpperCase() + s.slice(1) : 'Conversation';
   } catch (_) {
     return 'Conversation';
   }
 }
+
+const legacyLabelFromQuestion = (q) => formatQuestionLabel(q, 8, true);
+export function labelFromQuestion(q) { return formatQuestionLabel(q, TITLE_MAX_WORDS, false); }
 
 // Cards remain JSON data here. zp-chat-ui.js runs its existing shapeCards() again before rendering them.
 function cloneCards(value) {
@@ -100,9 +104,13 @@ function cleanThread(raw) {
   const turns = (Array.isArray(raw.turns) ? raw.turns : []).map(cleanTurn).filter(Boolean).slice(-LIMITS_H.maxTurnsPerThread);
   if (!turns.length) return null;
   const title = typeof raw.title === 'string' ? raw.title.trim().slice(0, 200) : '';
+  const firstQuestion = turns[0].q;
+  const modelTitle = title && title !== 'New chat' && title !== legacyLabelFromQuestion(firstQuestion) && title.split(/\s+/).length <= TITLE_MAX_WORDS
+    ? cleanResponseTitle(title)
+    : '';
   return {
     id: raw.id.trim(),
-    title: title && title !== 'New chat' ? title : labelFromQuestion(turns[0].q),
+    title: modelTitle || labelFromQuestion(firstQuestion),
     createdAt,
     updatedAt,
     turns,
@@ -169,20 +177,35 @@ export function mergeStores(a, b) {
   return normalizeStore({ v: 1, threads: [...threads.values()], deleted: [...deleted.values()] });
 }
 
-export function loadLocal(storage) {
+const scopedKey = (owner) => OWNER_RE.test(owner || '') ? STORE_KEY + ':' + owner : '';
+
+// One-way cleanup: the legacy value is never read, parsed, merged or returned.
+export function removeLegacyLocal(storage) {
   try {
-    if (!storage || typeof storage.getItem !== 'function') return EMPTY();
-    const raw = storage.getItem(STORE_KEY);
+    if (!storage || typeof storage.removeItem !== 'function') return false;
+    storage.removeItem(STORE_KEY);
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+export function loadLocal(storage, owner) {
+  try {
+    const key = scopedKey(owner);
+    if (!key || !storage || typeof storage.getItem !== 'function') return EMPTY();
+    const raw = storage.getItem(key);
     return raw ? normalizeStore(JSON.parse(raw)) : EMPTY();
   } catch (_) {
     return EMPTY();
   }
 }
 
-export function saveLocal(storage, store) {
+export function saveLocal(storage, store, owner) {
   try {
-    if (!storage || typeof storage.setItem !== 'function') return false;
-    storage.setItem(STORE_KEY, JSON.stringify(normalizeStore(store)));
+    const key = scopedKey(owner);
+    if (!key || !storage || typeof storage.setItem !== 'function') return false;
+    storage.setItem(key, JSON.stringify(normalizeStore(store)));
     return true;
   } catch (_) {
     return false;
@@ -192,8 +215,8 @@ export function saveLocal(storage, store) {
 async function readRemote(response) {
   if (!response || response.status !== 200) return null;
   const body = JSON.parse(await response.text());
-  return body && body.ok === true && body.store && typeof body.store === 'object' && !Array.isArray(body.store)
-    ? normalizeStore(body.store)
+  return body && body.ok === true && OWNER_RE.test(body.owner || '') && body.store && typeof body.store === 'object' && !Array.isArray(body.store)
+    ? { store: normalizeStore(body.store), owner: body.owner }
     : null;
 }
 

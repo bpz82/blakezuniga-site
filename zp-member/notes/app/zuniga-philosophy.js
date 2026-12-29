@@ -198,8 +198,8 @@ export function mergeMeta(lib, meta) {
     const r = byId.get(b.id);
     if (!r) continue;
     const c = safeCover(r.cover), a = safeAmazon(r.amazon);
-    if (c) b.cover = c;
-    if (a) b.amazon = a;
+    if (c && b.coverEdited !== true) b.cover = c;
+    if (a && b.amazonEdited !== true) b.amazon = a;
   }
   return lib;
 }
@@ -234,6 +234,8 @@ export function normalizeLibrary(json) {
       toc_page: Number.isFinite(b.toc_page) ? b.toc_page : 1e6 + i, order: i,
       notes, fullCount: full,
       cover: safeCover(b.cover), amazon: safeAmazon(b.amazon),
+      ...(b.coverEdited === true ? { coverEdited: true } : {}),
+      ...(b.amazonEdited === true ? { amazonEdited: true } : {}),
     });
   });
   books.sort((a, b) => a.toc_page - b.toc_page || a.order - b.order);

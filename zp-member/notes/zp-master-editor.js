@@ -89,6 +89,7 @@ export function mountMasterEditor(initialContext) {
   let lastTapId = '';
   let lastTapAt = 0;
   let pendingNavTimer = 0;
+  let allowBookNav = null;
   let dead = false;
   const style = node('style');
   style.dataset.zpMasterEditor = '';
@@ -370,19 +371,20 @@ export function mountMasterEditor(initialContext) {
     form.append(error, actions);
   }
 
-  function openForm(kind) {
+  function openForm(kind, bookId = context.bookId) {
     closePopup();
     closeModal();
-    const editingBook = kind === 'edit-book' ? context.library && context.library.books.find((book) => book.id === context.bookId && book.private === true) : null;
+    const editingBook = kind === 'edit-book' ? context.library && context.library.books.find((book) => book.id === bookId) : null;
     if (kind === 'edit-book' && !editingBook) return;
+    const editBookLabel = editingBook && editingBook.private === true ? 'Edit Private Book' : 'Edit Book';
     modal = node('div', 'zpe-modal');
     modal.setAttribute('role', 'dialog');
     modal.setAttribute('aria-modal', 'true');
-    modal.setAttribute('aria-label', kind === 'book' ? (context.privateScope ? 'Add Private Book' : 'Add Book') : kind === 'edit-book' ? 'Edit Private Book' : 'Add Quotes');
+    modal.setAttribute('aria-label', kind === 'book' ? (context.privateScope ? 'Add Private Book' : 'Add Book') : kind === 'edit-book' ? editBookLabel : 'Add Quotes');
     const form = node('form', 'zpe-form');
     form.dataset.zpeForm = kind;
     if (editingBook) form.dataset.bookId = editingBook.id;
-    form.appendChild(node('h2', '', kind === 'book' ? (context.privateScope ? 'Add Private Book' : 'Add Book') : kind === 'edit-book' ? 'Edit Private Book' : 'Add Quotes'));
+    form.appendChild(node('h2', '', kind === 'book' ? (context.privateScope ? 'Add Private Book' : 'Add Book') : kind === 'edit-book' ? editBookLabel : 'Add Quotes'));
     if (kind === 'book' || kind === 'edit-book') {
       const title = field(form, 'Title', 'title', { required: true });
       const author = field(form, 'Author', 'author', { required: true });
@@ -545,7 +547,7 @@ export function mountMasterEditor(initialContext) {
                   : action.action === 'edit_quote_starred' ? `Quote ${action.starred ? 'starred' : 'unstarred'}. Undo is available.`
                     : action.action === 'edit_session_line' ? 'Session line updated. Undo is available.'
                     : action.action === 'delete_quote' ? `${action.sessionLine === true ? 'Session line' : 'Quote'} deleted. Undo is available.`
-                      : action.action === 'edit_book' ? 'Private book updated. Undo is available.'
+                      : action.action === 'edit_book' ? `${privateTarget ? 'Private book' : 'Book'} updated. Undo is available.`
                         : action.action === 'delete_book' ? 'Private book deleted. Undo is available.'
                           : 'Quotes combined and published. Undo is available.';
       const refreshed = await context.refresh(action, result);
@@ -592,6 +594,40 @@ export function mountMasterEditor(initialContext) {
       else await save(combineAction(items, text('text')), form);
     }
   }
+
+  const onBookClick = (event) => {
+    if (context.view !== 'books' || busy || modal) return;
+    const card = event.target.closest && event.target.closest('.zp-card[data-book]');
+    if (!card) return;
+    if (allowBookNav === card) { allowBookNav = null; return; }
+    const book = context.library && context.library.books.find((item) => item.id === card.dataset.book);
+    if (!book) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const now = Date.now();
+    const isDouble = lastTapId === book.id && (now - lastTapAt <= 320 || (Number(event.detail) || 0) >= 2);
+    if (isDouble) {
+      clearPendingNav();
+      lastTapId = '';
+      lastTapAt = 0;
+      allowBookNav = null;
+      openForm('edit-book', book.id);
+      return;
+    }
+    clearPendingNav();
+    closePopup();
+    lastTapId = book.id;
+    lastTapAt = now;
+    pendingNavTimer = setTimeout(() => {
+      pendingNavTimer = 0;
+      lastTapId = '';
+      lastTapAt = 0;
+      if (card.isConnected) {
+        allowBookNav = card;
+        card.click();
+      }
+    }, 280);
+  };
 
   const onClick = (event) => {
     const quote = event.target.closest && event.target.closest('[data-zpe-quote]');
@@ -706,6 +742,7 @@ export function mountMasterEditor(initialContext) {
     }
     if (event.key !== 'Escape') return;
     clearPendingNav();
+    allowBookNav = null;
     lastTapId = '';
     lastTapAt = 0;
     if (popup) closePopup();
@@ -728,6 +765,7 @@ export function mountMasterEditor(initialContext) {
   function update(next) {
     if (dead) return;
     clearPendingNav();
+    allowBookNav = null;
     lastTapId = '';
     lastTapAt = 0;
     const nextKey = `${next.privateScope === true ? 'private' : 'public'}/${next.view}/${next.bookId || ''}`;
@@ -738,11 +776,13 @@ export function mountMasterEditor(initialContext) {
     closeInline();
     context = next;
     root = next.root;
+    root.addEventListener('click', onBookClick, true);
     root.addEventListener('click', onClick);
     root.addEventListener('keydown', onKeydown);
     root.addEventListener('input', onInput);
     root.addEventListener('submit', onSubmit);
     cleanRoot = () => {
+      root && root.removeEventListener('click', onBookClick, true);
       root && root.removeEventListener('click', onClick);
       root && root.removeEventListener('keydown', onKeydown);
       root && root.removeEventListener('input', onInput);
@@ -764,6 +804,7 @@ export function mountMasterEditor(initialContext) {
     unmount() {
       if (dead) return;
       clearPendingNav();
+      allowBookNav = null;
       lastTapId = '';
       lastTapAt = 0;
       dead = true;

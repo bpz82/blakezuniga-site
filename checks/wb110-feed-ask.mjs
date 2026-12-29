@@ -2,6 +2,7 @@
 // wb110-feed-ask: Feed quote -> a fresh Ask thread about that quote. $0, Node only; no network, model or browser.
 // Run: node checks/wb110-feed-ask.mjs. The DOM, library and chat responses are local stubs.
 // Fail-before on unchanged 585b470: 3 passed / 12 failed (missing helper, button, style and click flow). Pass-after: 21 / 0.
+// WB-113 MEASUREMENT CHANGE: five-word labels + hidden response titles. Fail-before: .scratch/wb113/wb110-before.log; pass-after: .scratch/wb113/wb110-after.log.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -45,8 +46,24 @@ const lastQuotedWord = (/(\w+)…" — Meditations, Marcus Aurelius$/.exec(long)
 expect('question: a long quote is truncated at a complete word with an ellipsis before the closing quote', !!lastQuotedWord && longWords.includes(lastQuotedWord) && !long.includes('word179'), `${long.length} chars, tail ${JSON.stringify(long.slice(-90))}`);
 expect('question: normalized result is within LIMITS.maxMessageChars', !!long && long.length <= L.LIMITS.maxMessageChars && L.cleanText(long) === long, `${long.length}/${L.LIMITS.maxMessageChars}`);
 const labelled = build({ quote: 'one two three four five six seven eight nine ten', book: 'Meditations', author: 'Marcus Aurelius' });
-expect('label: quote-analysis chats use the first eight quote words, not the generic stem', H.labelFromQuestion(labelled) === 'One two three four five six seven eight…', H.labelFromQuestion(labelled));
-expect('label: ordinary questions keep the existing labeling rule', H.labelFromQuestion('What is the nature of true courage and resilience?') === 'What is the nature of true courage and…');
+expect('label: quote-analysis chats use the first five quote words, not the generic stem or an ellipsis', H.labelFromQuestion(labelled) === 'One two three four five', H.labelFromQuestion(labelled));
+expect('label: ordinary questions use the same five-word rule without an ellipsis', H.labelFromQuestion('What is the nature of true courage and resilience?') === 'What is the nature of');
+
+// WB-113(c)/(d): the same model response carries hidden metadata, never visible marker text.
+const extractTitle = typeof C.extractResponseTitle === 'function' ? C.extractResponseTitle : (reply) => ({ reply, title: '' });
+const markedReply = 'A connected reading.\n[[TITLE: Obstacle Into Way]]';
+const extractedTitle = extractTitle(markedReply);
+const shapedTitle = C.shapeResponse({ ok: true, kind: 'notes', reply: markedReply });
+expect('WB-113(d): a final marker yields its clean title and is absent from the reply', extractedTitle.title === 'Obstacle Into Way'
+  && extractedTitle.reply === 'A connected reading.' && shapedTitle.title === 'Obstacle Into Way'
+  && shapedTitle.reply === 'A connected reading.' && !shapedTitle.reply.includes('[[TITLE'));
+const malformedTitle = C.shapeResponse({ ok: true, kind: 'notes', reply: 'Before [[TITLE: broken\nAfter' });
+const longTitle = C.shapeResponse({ ok: true, kind: 'notes', reply: 'Answer\n[[TITLE: one two three four five six]]' });
+const noTitle = C.shapeResponse({ ok: true, kind: 'notes', reply: 'Plain answer' });
+const setTitle = C.shapeResponse({ ok: true, kind: 'set', reply: 'Set answer\n[[TITLE: Should Not Surface]]' });
+expect('WB-113(c): malformed/long markers are stripped, only clean 1-5 word notes titles survive', !malformedTitle.reply.includes('[[TITLE')
+  && malformedTitle.reply.includes('After') && !Object.hasOwn(longTitle, 'title') && !longTitle.reply.includes('[[TITLE')
+  && !Object.hasOwn(noTitle, 'title') && !Object.hasOwn(setTitle, 'title') && !setTitle.reply.includes('[[TITLE'));
 
 // ---------------------------------------------------------------- feed-only markup --------------------------------------------
 const rawLibrary = { books: [{ id: 'meditations', title: 'Meditations', author: 'Marcus Aurelius', toc_page: 1, notes: [

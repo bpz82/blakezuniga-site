@@ -25,7 +25,7 @@ import NOTES_INDEX from '../../zp-chat-data/notes-index.json' with { type: 'json
 import NOTES_VECTORS_B64 from '../../zp-chat-data/notes-vectors.js';
 import CALIBRATION from '../../zp-chat-data/calibration.json' with { type: 'json' };
 import ANCHOR_VECTORS_B64 from '../../zp-chat-data/anchor-vectors.js';
-import { CHAT_API, HTTP_STATUS, shapeResponse } from '../../shared/zp-chat-contract.js';
+import { CHAT_API, HTTP_STATUS, extractResponseTitle, shapeResponse } from '../../shared/zp-chat-contract.js';
 import { PERSONA, NOT_IN_NOTES, buildAskMessages, contactLine, groupByBook } from '../../shared/zp-chat-persona.js';
 import { hybridSearch, semanticFloor, anchorsBound, HYBRID, RETRIEVAL } from '../../shared/zp-chat-retrieval.js';
 import { publishedRetrieval } from '../../shared/zp-library-overlay.js';
@@ -235,14 +235,16 @@ export function createHandler({
         return unavailable(engineHeader);
       }
 
-      const replyText = out.text.trim();
+      const modelText = out.text.trim();
       // A key-shaped string in the model's output is never shown: treat the engine as failed.
-      if (/sk-or-[A-Za-z0-9_-]+|gsk_[A-Za-z0-9]+/.test(replyText)) {
+      if (/sk-or-[A-Za-z0-9_-]+|gsk_[A-Za-z0-9]+/.test(modelText)) {
         logCounts({ kind: 'unavailable', reason: 'key-shaped-output' });
         record('unavailable');
         return unavailable(engineHeader);
       }
 
+      // Remove metadata before sentinel handling, citation resolution and clipping; only notes answers return a title.
+      const { reply: replyText, title } = extractResponseTitle(modelText);
       if (replyText === NOT_IN_NOTES) {
         logCounts({ kind: 'none', engine: out.engine });
         record('none', 'model');
@@ -261,6 +263,7 @@ export function createHandler({
         ok: true,
         kind: 'notes',
         reply: clipMarkdown(resolved.reply, limits.maxReplyChars),
+        title,
         sources: resolved.sources,
         cards: resolved.cards,
       }), engineHeader);

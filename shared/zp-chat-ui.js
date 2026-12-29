@@ -38,14 +38,14 @@
  * ENTRY HOOK (the page is reachable at /zp-chat/ only): to link from the landing, add one anchor in
  * zuniga-philosophy/index.html (owned by the landing job). Nothing is registered in widget-ids.js.
  */
-import { CHAT_API, RESPONSE_KINDS, SUGGEST_API } from './zp-chat-contract.js';
+import { CHAT_API, RESPONSE_KINDS, SUGGEST_API, cleanResponseTitle } from './zp-chat-contract.js';
 import { PERSONA } from './zp-chat-persona.js';
 import { LIMITS } from './zp-chat-limits.js';
 import { installTheme } from './zp-theme.js';
 import { parseMarkdown, blocksToPlain } from './zp-chat-md.js';
 import { chatTokensCss, CHAT_TOKENS_STYLE_ID } from './zp-chat-tokens.js';
 import { ZP_ASK } from './zp-ask-suggestions.js';
-import { STORE_KEY, LIMITS_H, labelFromQuestion, normalizeStore, mergeStores, loadLocal, saveLocal, fetchRemote, pushRemote } from './zp-chat-history.js';
+import { LIMITS_H, labelFromQuestion, normalizeStore, mergeStores, removeLegacyLocal, loadLocal, saveLocal, fetchRemote, pushRemote } from './zp-chat-history.js';
 
 export const ZP_CHAT_UI = Object.freeze({
   enabled: true,                                   // THE flag: false = mount() adds nothing
@@ -291,7 +291,7 @@ export function reportHref(question, reply, sources, cfg = ZP_CHAT_UI) {
  * Anything that is not a well-formed contract response is 'unavailable': the calm line + the contact. Raw errors never show.
  */
 export function toViewModel(outcome, cfg = ZP_CHAT_UI, nowMs = Date.now()) {
-  const fail = () => ({ kind: 'unavailable', reply: PERSONA.copy.unavailable, sourcesLine: '', cards: [], contact: PERSONA.contactEmail, retryAfterS: 0, keep: false, failed: true });
+  const fail = () => ({ kind: 'unavailable', reply: PERSONA.copy.unavailable, sourcesLine: '', cards: [], contact: PERSONA.contactEmail, retryAfterS: 0, keep: false, failed: true, title: '' });
   if (!outcome || outcome.error || !outcome.body || typeof outcome.body !== 'object') return fail();
   const b = outcome.body;
   if (!RESPONSE_KINDS.includes(b.kind)) return fail();
@@ -314,6 +314,7 @@ export function toViewModel(outcome, cfg = ZP_CHAT_UI, nowMs = Date.now()) {
     retryAfterS,
     keep: HISTORY_KINDS.has(kind),
     failed: kind === 'unavailable',
+    title: kind === 'notes' ? cleanResponseTitle(b.title) : '',
   };
 }
 
@@ -843,12 +844,12 @@ function askPanel(doc, ctx) {
   let storage = null;
   try {
     const candidate = globalThis.localStorage;
-    if (candidate && typeof candidate.getItem === 'function' && typeof candidate.setItem === 'function') {
-      candidate.getItem(STORE_KEY);             // a SecurityError here means: no storage and no history network calls
-      storage = candidate;
+    if (candidate && typeof candidate.getItem === 'function' && typeof candidate.setItem === 'function' && typeof candidate.removeItem === 'function') {
+      if (removeLegacyLocal(candidate)) storage = candidate; // a SecurityError here means: no storage and no history network calls
     }
   } catch (_) { storage = null; }
-  let historyStore = storage ? loadLocal(storage) : normalizeStore(null);
+  let historyStore = normalizeStore(null);
+  let historyOwner = null;
   let activeThreadId = null;
   let drawerOpen = false;
   let sidebarHidden = false;
@@ -966,16 +967,19 @@ function askPanel(doc, ctx) {
     }
   };
   const applyRemote = (remote) => {
-    if (!remote || state.gone) return;
-    historyStore = mergeStores(historyStore, remote);
-    saveLocal(storage, historyStore);
+    if (!remote || state.gone || !storage) return;
+    if (historyOwner && remote.owner !== historyOwner) return; // never merge two accounts if a session changes mid-request
+    const memory = historyStore;
+    historyOwner = remote.owner;
+    historyStore = mergeStores(mergeStores(loadLocal(storage, historyOwner), remote.store), memory);
+    saveLocal(storage, historyStore, historyOwner);
     renderHistory();                         // list only: an answer in progress is never cleared or redrawn
   };
   const persist = () => {
     historyStore = normalizeStore(historyStore);
-    saveLocal(storage, historyStore);
     renderHistory();
-    if (!storage) return;
+    if (!storage || !historyOwner) return;  // before ownership, or after a failed lookup, this turn is memory only
+    saveLocal(storage, historyStore, historyOwner);
     pushRemote(ctx.fetchImpl, historyStore).then(applyRemote).catch(() => {});
   };
   function startFresh() {
@@ -1025,6 +1029,8 @@ function askPanel(doc, ctx) {
       thread = { id: `zpc-${stamp.toString(36)}-${(++msgSeq).toString(36)}-${Math.random().toString(36).slice(2, 9)}`, title: labelFromQuestion(question), createdAt: stamp, updatedAt: stamp, turns: [] };
       activeThreadId = thread.id;
     }
+    const fallbackTitle = labelFromQuestion(thread.turns[0]?.q || question);
+    if (vm.title && (!thread.title || thread.title === fallbackTitle)) thread.title = vm.title; // the first model title wins
     thread.updatedAt = stamp;
     thread.turns = [...thread.turns, {
       q: question,
@@ -1036,7 +1042,7 @@ function askPanel(doc, ctx) {
   on(historyHeading, 'click', startFresh);
   ctx.api.startFresh = startFresh;
   applyChrome();
-  renderHistory();                           // localStorage is painted immediately; the remote merge follows
+  renderHistory();                           // empty until a validated owner allows the scoped cache and remote stores to merge
   if (storage) fetchRemote(ctx.fetchImpl).then(applyRemote).catch(() => {});
   return historyShell;
 }
