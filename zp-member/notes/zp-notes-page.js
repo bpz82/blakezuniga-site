@@ -126,6 +126,12 @@ async function startNotebook() {
     try { opts.mountEditor = (await import('./zp-master-editor.js')).mountMasterEditor; } catch (_) { /* an editor failure never blocks the notebook */ }
   }
   try {
+    const r = await fetch(new URL('./app/data/notebook-anchors.json', import.meta.url), { credentials: 'same-origin' });
+    const j = r.ok ? await r.json() : null;
+    if (j && j.anchors && typeof j.anchors === 'object' && !Array.isArray(j.anchors)) opts.notebookAnchors = j.anchors;
+  } catch (_) { /* no anchors: the notebook still works */ }
+  opts.onOpenNotebookAnchor = (anchor) => import('./zp-notebooks-view.js').then(({ openNotebookAnchor }) => openNotebookAnchor(anchor, { api: PATHS.notebooks })).catch(() => {});
+  try {
     const { mountZunigaPhilosophy } = await import('./app/zuniga-philosophy.js');
     mountZunigaPhilosophy(app, opts);
   } catch (_) {

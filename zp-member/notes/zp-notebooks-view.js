@@ -55,6 +55,43 @@ const CSS = `
 `;
 
 const NETWORK = 'That did not save. Check your connection and try again.';
+const imageUrl = (api, notebook, id) => api + '?nb=' + encodeURIComponent(notebook.id) + '&page=' + encodeURIComponent(id);
+const lightboxItems = (api, notebook) => notebook.pages.map((page) => ({ src: imageUrl(api, notebook, page.id), pageId: page.id }));
+const notebookIndexCache = new Map();
+
+function cachedNotebookIndex(api) {
+  if (!notebookIndexCache.has(api)) {
+    const request = (async () => {
+      const response = await fetch(api, { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      return response.json();
+    })();
+    notebookIndexCache.set(api, request);
+    request.catch(() => {
+      if (notebookIndexCache.get(api) === request) notebookIndexCache.delete(api);
+    });
+  }
+  return notebookIndexCache.get(api);
+}
+
+export async function openNotebookAnchor(anchor, { api } = {}) {
+  try {
+    if (!anchor || !api) return null;
+    const data = await cachedNotebookIndex(api);
+    const notebook = data && Array.isArray(data.notebooks) ? data.notebooks.find((item) => item.id === anchor.notebookId) : null;
+    const pageIndex = notebook && Array.isArray(notebook.pages) ? notebook.pages.findIndex((page) => page.id === anchor.pageId) : -1;
+    if (!notebook || pageIndex < 0) return null;
+    const { openLightbox } = await import('./zp-notebook-lightbox.js');
+    return openLightbox({
+      items: lightboxItems(api, notebook), index: pageIndex, mount: document.body,
+      explorer: { title: notebook.title },
+      highlight: { box: anchor.box, durationMs: 3000 },
+    });
+  } catch (error) {
+    console.warn('[zp-notebooks] anchor failed', error);
+    return null;
+  }
+}
 
 export function mountNotebooks(host, { api, navigate }) {
   let route = { view: 'notebooks' };
@@ -78,11 +115,9 @@ export function mountNotebooks(host, { api, navigate }) {
   style.textContent = CSS;
   document.head.appendChild(style);
 
-  const imageUrl = (notebook, id) => api + '?nb=' + encodeURIComponent(notebook.id) + '&page=' + encodeURIComponent(id);
   const notebookById = (id) => data ? data.notebooks.find((item) => item.id === id) : null;
   const current = () => notebookById(route.notebookId);
   const routeKey = () => route.view === 'notebook' ? 'notebook:' + route.notebookId : '';
-  const lightboxItems = (notebook) => notebook.pages.map((page) => ({ src: imageUrl(notebook, page.id), pageId: page.id }));
 
   function accept(reply) {
     if (!data || reply.version >= data.version) data = { version: reply.version, notebooks: reply.notebooks, isMaster: reply.isMaster === true };
@@ -104,7 +139,7 @@ export function mountNotebooks(host, { api, navigate }) {
     if (lightbox) {
       const notebook = current();
       if (!notebook || !notebook.pages.length) lightbox.close();
-      else lightbox.replaceItems(lightboxItems(notebook));
+      else lightbox.replaceItems(lightboxItems(api, notebook));
     }
     maybeOpenLightbox();
   }
@@ -145,7 +180,7 @@ export function mountNotebooks(host, { api, navigate }) {
       '<div class="znb-empty"><p>' + (data.isMaster ? 'No notebooks yet. Scan your first page and it appears here for your readers.' : 'The handwritten notebooks will open here soon.') + '</p></div>' :
       '<div class="znb-shelf">' + data.notebooks.map((notebook) =>
         `<div class="znb-item"><button type="button" class="znb-card" data-nb="open" data-id="${esc(notebook.id)}"${data.isMaster ? ' aria-haspopup="dialog"' : ''}><span class="znb-cover">` +
-        (notebook.coverPageId ? `<img src="${esc(imageUrl(notebook, notebook.coverPageId))}" alt="" loading="lazy" decoding="async">` : '<span class="znb-cover-empty">No pages yet</span>') +
+        (notebook.coverPageId ? `<img src="${esc(imageUrl(api, notebook, notebook.coverPageId))}" alt="" loading="lazy" decoding="async">` : '<span class="znb-cover-empty">No pages yet</span>') +
         `</span><span class="znb-name">${esc(notebook.title)}</span>${notebook.subtitle ? `<span class="znb-note">${esc(notebook.subtitle)}</span>` : ''}` +
         `<span class="znb-count">${pageCountLabel(notebook.pages.length)}</span></button></div>`).join('') + '</div>';
     const routeMessage = route.view === 'notebook' && !current() ? 'That notebook is not here.' : '';
@@ -215,7 +250,7 @@ export function mountNotebooks(host, { api, navigate }) {
       if (dead || lightbox || openingLightbox !== key || routeKey() !== key || dismissedRoute === key || !latest || !latest.pages.length) return;
       const cover = Math.max(0, latest.pages.findIndex((page) => page.id === latest.coverPageId));
       lightbox = openLightbox({
-        items: lightboxItems(latest), index: cover, mount: document.body,
+        items: lightboxItems(api, latest), index: cover, mount: document.body,
         explorer: { title: latest.title },
         masterMenu: latest && data.isMaster ? { holdMs: HOLD_MS, moveTolerance: HOLD_MOVE_PX, actions: pageActions(latest.id) } : null,
         onClose: () => {
@@ -240,7 +275,7 @@ export function mountNotebooks(host, { api, navigate }) {
     if (!await save({ action: 'reorder-page', notebookId, pageId, direction })) throw new Error(message || NETWORK);
     const notebook = notebookById(notebookId);
     if (!notebook || !lightbox) return;
-    lightbox.replaceItems(lightboxItems(notebook), Math.max(0, notebook.pages.findIndex((page) => page.id === pageId)));
+    lightbox.replaceItems(lightboxItems(api, notebook), Math.max(0, notebook.pages.findIndex((page) => page.id === pageId)));
   }
 
   async function setCover(notebookId, coverPageId) {
@@ -253,7 +288,7 @@ export function mountNotebooks(host, { api, navigate }) {
     if (!await save({ action: 'delete-page', notebookId, pageId })) throw new Error(message || NETWORK);
     const notebook = notebookById(notebookId);
     if (!notebook || !notebook.pages.length) { if (lightbox) lightbox.close(); return; }
-    if (lightbox) lightbox.replaceItems(lightboxItems(notebook), Math.min(at, notebook.pages.length - 1));
+    if (lightbox) lightbox.replaceItems(lightboxItems(api, notebook), Math.min(at, notebook.pages.length - 1));
   }
 
   async function scan(notebookId = '') {

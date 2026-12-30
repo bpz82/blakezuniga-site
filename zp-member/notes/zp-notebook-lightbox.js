@@ -10,6 +10,8 @@ const CSS = `
 .znl-image{position:absolute;left:50%;top:50%;display:block;max-width:none;opacity:0;transform-origin:center center;will-change:transform;pointer-events:none;-webkit-user-drag:none;transition:opacity .15s ease}
 .znl-image[data-ready]{opacity:1}
 .znl-image[data-animate]{transition:transform .22s ease,opacity .15s ease}
+.znl-highlight{position:absolute;left:50%;top:50%;box-sizing:border-box;background:rgba(255, 224, 60, 0.38);border:1.5px solid rgba(255, 200, 0, 0.78);box-shadow:0 0 18px rgba(255, 214, 10, 0.55);border-radius:6px;pointer-events:none;transform-origin:center center;will-change:transform;opacity:1;transition:opacity 0.6s ease}
+.znl-highlight[data-animate]{transition:transform .22s ease,opacity 0.6s ease}
 .znl-close,.znl-menu,.znl-explore{position:absolute;z-index:2;top:max(10px,env(safe-area-inset-top));width:48px;height:48px;padding:0;border:0;border-radius:50%;background:rgba(28,28,30,.72);color:#fff;font:32px/1 sans-serif;cursor:pointer;touch-action:manipulation;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 .znl-close{right:12px}
 .znl-menu{left:12px;font-size:27px;line-height:20px}
@@ -52,14 +54,14 @@ const CSS = `
 .znl-explorer-scrubber{flex:none;display:grid;gap:7px;padding:12px 4px 2px;color:#fff;font:13px/1.3 sans-serif;touch-action:pan-x}
 .znl-explorer-scrubber input{display:block;width:100%;margin:0;accent-color:#0a84ff;cursor:pointer;touch-action:pan-x}
 @media (min-width:600px){.znl-explorer-grid{grid-template-columns:repeat(auto-fill,minmax(112px,1fr))}}
-@media (prefers-reduced-motion:reduce){.znl-image,.znl-image[data-animate],.znl-explorer,.znl-explorer-backdrop{transition:none}}
+@media (prefers-reduced-motion:reduce){.znl-image,.znl-image[data-animate],.znl-highlight,.znl-highlight[data-animate],.znl-explorer,.znl-explorer-backdrop{transition:none}}
 `;
 
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 const middle = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
 const spread = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
-export function openLightbox({ items, index = 0, actions = [], onClose, mount = document.body, closeLabel = 'Close', masterMenu = null, explorer = null }) {
+export function openLightbox({ items, index = 0, actions = [], onClose, mount = document.body, closeLabel = 'Close', masterMenu = null, explorer = null, highlight = null }) {
   if (!items.length) throw new Error('The lightbox needs at least one item.');
   const previousFocus = document.activeElement;
   const root = document.createElement('div');
@@ -79,6 +81,7 @@ export function openLightbox({ items, index = 0, actions = [], onClose, mount = 
   const pointers = new Map();
   let current = clamp(index, 0, items.length - 1), scale = 1, x = 0, y = 0, baseWidth = 0, baseHeight = 0;
   let gesture = null, lastTap = null, version = 0, closed = false, holdTimer = 0, menu = null, explorerView = null;
+  let initialHighlight = highlight, highlightBox = null, highlightEl = null, highlightTimer = 0, highlightRemoveTimer = 0;
 
   const listen = (target, type, fn, options = {}) => target.addEventListener(type, fn, { ...options, signal: ctl.signal });
   const centrePoint = (point) => {
@@ -91,9 +94,60 @@ export function openLightbox({ items, index = 0, actions = [], onClose, mount = 
     x = clamp(x, -maxX, maxX);
     y = clamp(y, -maxY, maxY);
   }
+  function clearHighlight() {
+    if (highlightTimer) clearTimeout(highlightTimer);
+    if (highlightRemoveTimer) clearTimeout(highlightRemoveTimer);
+    highlightTimer = highlightRemoveTimer = 0;
+    highlightBox = null;
+    if (highlightEl) highlightEl.remove();
+    highlightEl = null;
+  }
+  function validHighlightBox(box) {
+    return !!box && ['x', 'y', 'w', 'h'].every((key) => Number.isFinite(box[key])) &&
+      box.x >= 0 && box.y >= 0 && box.w > 0 && box.h > 0 &&
+      box.x + box.w <= 1 && box.y + box.h <= 1;
+  }
+  function fadeHighlight() {
+    if (!highlightEl) return;
+    const el = highlightEl;
+    highlightTimer = 0;
+    el.style.opacity = '0';
+    el.addEventListener('transitionend', (event) => {
+      if (event.target === el && event.propertyName === 'opacity' && highlightEl === el) clearHighlight();
+    });
+    highlightRemoveTimer = setTimeout(() => { if (highlightEl === el) clearHighlight(); }, 650);
+  }
+  function showHighlight(config) {
+    if (!config || !validHighlightBox(config.box) || !baseWidth || !baseHeight) return;
+    const box = config.box, vw = stage.clientWidth, vh = stage.clientHeight;
+    if (!vw || !vh) return;
+    clearHighlight();
+    highlightBox = { x: box.x, y: box.y, w: box.w, h: box.h };
+    highlightEl = document.createElement('div');
+    highlightEl.className = 'znl-highlight';
+    highlightEl.setAttribute('aria-hidden', 'true');
+    stage.appendChild(highlightEl);
+    render();
+    scale = clamp(Math.min(vw * 0.82 / (box.w * baseWidth), vh * 0.52 / (box.h * baseHeight)), 1.35, 3.2);
+    x = (0.5 - box.x - box.w / 2) * baseWidth * scale;
+    y = (0.5 - box.y - box.h / 2) * baseHeight * scale;
+    clampPan();
+    render(true);
+    const duration = Number.isFinite(config.durationMs) ? Math.max(0, config.durationMs) : 3000;
+    highlightTimer = setTimeout(fadeHighlight, duration);
+  }
   function render(animate = false) {
     image.toggleAttribute('data-animate', animate);
     image.style.transform = `translate(-50%,-50%) translate3d(${x}px,${y}px,0) scale(${scale})`;
+    if (highlightEl && highlightBox) {
+      const box = highlightBox;
+      highlightEl.toggleAttribute('data-animate', animate);
+      highlightEl.style.width = `${box.w * baseWidth}px`;
+      highlightEl.style.height = `${box.h * baseHeight}px`;
+      const offsetX = (box.x + box.w / 2 - 0.5) * baseWidth * scale;
+      const offsetY = (box.y + box.h / 2 - 0.5) * baseHeight * scale;
+      highlightEl.style.transform = `translate(-50%,-50%) translate3d(${x + offsetX}px,${y + offsetY}px,0) scale(${scale})`;
+    }
   }
   function fitImage() {
     if (!image.naturalWidth || !stage.clientWidth || !stage.clientHeight) return;
@@ -418,6 +472,9 @@ export function openLightbox({ items, index = 0, actions = [], onClose, mount = 
   }
   async function show(next) {
     cancelHold();
+    const pageHighlight = initialHighlight;
+    initialHighlight = null;
+    clearHighlight();
     current = clamp(next, 0, items.length - 1);
     const mine = ++version;
     pointers.clear();
@@ -442,6 +499,7 @@ export function openLightbox({ items, index = 0, actions = [], onClose, mount = 
       if (closed || mine !== version) return;
       fitImage();
       image.setAttribute('data-ready', '');
+      showHighlight(pageHighlight);
     } catch {
       if (!closed && mine === version) { image.removeAttribute('data-ready'); error.hidden = false; }
     }
@@ -459,6 +517,7 @@ export function openLightbox({ items, index = 0, actions = [], onClose, mount = 
     closed = true;
     version++;
     cancelHold();
+    clearHighlight();
     if (explorerView) finishExplorer(explorerView, false);
     menu = null;
     pointers.clear();

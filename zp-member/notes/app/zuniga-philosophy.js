@@ -463,6 +463,7 @@ export function renderItem(book, note, opts = {}) {
     h += `<button type="button" class="zp-credit" data-act="open" data-book="${esc(book.id)}" data-note="${esc(note.id)}">` +
       `<span class="zp-credit-title">${esc(book.title)}</span>${book.author ? `<span class="zp-credit-author">${esc(book.author)}</span>` : ''}</button>`;
     if (askQuote) h += `<button type="button" class="zp-btn zp-quote-ask" data-act="ask-quote" data-book="${esc(book.id)}" data-note="${esc(note.id)}">What does this mean?</button>`;
+    if (opts.thumb === true && !isNote && opts.anchors && opts.anchors[note.id]) h += `<button type="button" class="zp-btn zp-quote-handwritten" data-act="open-notebook-anchor" data-note="${esc(note.id)}">See handwritten</button>`;
   }
   return h + '</li>';
 }
@@ -550,8 +551,8 @@ export function renderBook(lib, book, opts = {}) {
   return h;
 }
 
-export function renderFeedCards(entries) {
-  return entries.map(({ book, note }) => renderItem(book, note, { credit: true, thumb: true })).join('');
+export function renderFeedCards(entries, notebookAnchors) {
+  return entries.map(({ book, note }) => renderItem(book, note, { credit: true, thumb: true, anchors: notebookAnchors })).join('');
 }
 
 export function renderFeed(cardsHtml, title = 'Feed') {
@@ -629,6 +630,7 @@ export function mountZunigaPhilosophy(el, opts = {}) {
   const hasJoin = typeof opts.onJoin === 'function';
   const hasMaster = typeof opts.mountEditor === 'function';
   const hasNotebooks = typeof opts.mountNotebooks === 'function';
+  const notebookAnchors = opts.notebookAnchors;
   const readRoute = () => (hasNotebooks && parseNotebookRoute(location.hash)) || parseRoute(location.hash, hasMaster);
   const trialEnds = Number.isFinite(opts.trialEndsAt) ? opts.trialEndsAt : null;   // pt880u: the SERVER's trial expiry (ms), trial users only
   const trialLabel = () => (hasJoin && trialEnds !== null ? trialLeftLabel(trialEnds - Date.now()) : null);
@@ -651,7 +653,7 @@ export function mountZunigaPhilosophy(el, opts = {}) {
     };
   }
   function feedHtml(entries) {
-    return renderFeed(renderFeedCards(entries));
+    return renderFeed(renderFeedCards(entries, notebookAnchors));
   }
   function booksHtml() {
     return (state.privateScope ? '<h2 class="zp-sub">Private Books</h2>' : '') + renderBooks(visibleLibrary(), state);
@@ -821,7 +823,7 @@ export function mountZunigaPhilosophy(el, opts = {}) {
     const next = feed.next(FEED_BATCH);
     feedCount += next.length;
     feedKeys.push(...next.map(feedItemKey));
-    list.insertAdjacentHTML('beforeend', renderFeedCards(next));
+    list.insertAdjacentHTML('beforeend', renderFeedCards(next, notebookAnchors));
     // Windowed: keep at most FEED_MAX_CARDS in the DOM; drop from the top and keep the reading position.
     const cards = list.children;
     if (cards.length > FEED_MAX_CARDS) {
@@ -897,6 +899,7 @@ export function mountZunigaPhilosophy(el, opts = {}) {
     switch (d.act) {
       case 'view': go({ view: d.view, privateScope: hasMaster && d.private === 'true' }); break;
       case 'ask-quote': askFeedQuote(d.book, d.note); break;
+      case 'open-notebook-anchor': if (typeof opts.onOpenNotebookAnchor === 'function' && notebookAnchors && notebookAnchors[d.note]) opts.onOpenNotebookAnchor(notebookAnchors[d.note]); break;
       case 'open': openBook(d.book, d.note || null); break;
       case 'private': if (hasMaster) go({ view: 'books', privateScope: true }); break;
       case 'sort': state.sort = d.sort; render(); break;
