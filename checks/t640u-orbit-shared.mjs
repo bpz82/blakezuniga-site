@@ -368,7 +368,7 @@ function shiftX(pngA, pngB, maxDx = 250) {
   return { dx: best.dx, sign: Math.sign(best.dx), reliable, maxDx, errAtBest: +best.err.toFixed(2), errAtZero: +err0.toFixed(2), meanPixelDiff: +(diff / A.px.length).toFixed(3) };
 }
 const loadPlaywright = () => {
-  for (const base of ['/workspace/website/node-checks/', root + '/', process.cwd() + '/']) {
+  for (const base of ['/workspace/website/shared-tools/node-checks/', root + '/', process.cwd() + '/']) {
     const req = createRequire(base + 'x.js');
     for (const n of ['playwright', 'playwright-core']) { try { return req(n); } catch (_) { } }
   }

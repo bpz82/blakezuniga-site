@@ -15,7 +15,7 @@
 //   (g) the same (a)-(f) with the cabinet tilt set to 0 (parity).
 // Runs the REAL amp13/amp.js (AMP_TILT_DEG, ampWalkBox) and the REAL amp13/amp-walk.js in Node with a stub handle (root scale 3,
 // yaw 30 deg, tilted cabinet child) and no browser. 'three' is resolved via THREE_MODULE or
-// /workspace/website/check-deps/node_modules/three/build/three.module.js (missing -> "ENV three not found", exit 2).
+// /workspace/website/shared-tools/check-deps/node_modules/three/build/three.module.js (missing -> "ENV three not found", exit 2).
 // Exits nonzero on fail. < 5 s.
 // Evidence (FAIL before the fix on the tilt assertions a, b, d, e / PASS after):
 //   before: checks/logs/t641u-amp-walk-tilt-before.log -> FAIL (exit 1)
@@ -26,7 +26,7 @@ import { register } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const THREE_PATH = process.env.THREE_MODULE || '/workspace/website/check-deps/node_modules/three/build/three.module.js';
+const THREE_PATH = process.env.THREE_MODULE || '/workspace/website/shared-tools/check-deps/node_modules/three/build/three.module.js';
 if (!fs.existsSync(THREE_PATH)) { console.log('ENV three not found: ' + THREE_PATH); process.exit(2); }
 const threeUrl = pathToFileURL(THREE_PATH).href;
 const addons = pathToFileURL(path.resolve(path.dirname(THREE_PATH), '../../examples/jsm') + '/').href;

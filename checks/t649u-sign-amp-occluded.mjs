@@ -88,7 +88,7 @@ const overlay = (REV || PLANT) ? new Map([['/photo-tv/photo-tv.js', src]]) : new
 
 // ---------- (B) browser ----------
 const loadPlaywright = () => {
-  for (const base of ['/workspace/website/node-checks/', root + '/', HERE + '/', process.cwd() + '/']) {
+  for (const base of ['/workspace/website/shared-tools/node-checks/', root + '/', HERE + '/', process.cwd() + '/']) {
     const req = createRequire(base + 'x.js');
     for (const n of ['playwright', 'playwright-core']) { try { return req(n); } catch (_) { } }
   }

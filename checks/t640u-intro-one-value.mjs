@@ -155,7 +155,7 @@ report(/const IN_MS = 700,/.test(title), '(A) title.js IN_MS 700 unchanged');
 
 // ---------- (B) browser: the word stops within one frame of 'done' ----------
 const loadPlaywright = () => {
-  for (const base of ['/workspace/website/node-checks/', root + '/', HERE + '/', process.cwd() + '/']) {
+  for (const base of ['/workspace/website/shared-tools/node-checks/', root + '/', HERE + '/', process.cwd() + '/']) {
     const req = createRequire(base + 'x.js');
     for (const n of ['playwright', 'playwright-core']) { try { return req(n); } catch (_) { } }
   }

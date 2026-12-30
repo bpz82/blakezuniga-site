@@ -342,7 +342,7 @@ if (staged.status === 0) {
 
 // ------------------------------------------------------------------------------------------------ (f) UI in a real browser
 const loadPlaywright = () => {
-  for (const base of ['/workspace/website/node-checks/', ROOT + '/', process.cwd() + '/']) {
+  for (const base of ['/workspace/website/shared-tools/node-checks/', ROOT + '/', process.cwd() + '/']) {
     const req = createRequire(base + 'x.js');
     for (const n of ['playwright', 'playwright-core']) { try { return req(n); } catch (_) { /* next */ } }
   }

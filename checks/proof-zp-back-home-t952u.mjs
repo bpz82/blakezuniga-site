@@ -122,7 +122,7 @@ console.log(`A done: ${pass} passed, ${fails.length} failed`);
 // ------------------------------------------------------------------ B. browser
 console.log('B. browser: placement and overlap (Playwright)');
 const loadPlaywright = () => {
-  for (const base of ['/workspace/website/node-checks/', root + '/', process.cwd() + '/']) {
+  for (const base of ['/workspace/website/shared-tools/node-checks/', root + '/', process.cwd() + '/']) {
     const req = createRequire(base + 'x.js');
     for (const n of ['playwright', 'playwright-core']) { try { return req(n); } catch (_) { /* next */ } }
   }
