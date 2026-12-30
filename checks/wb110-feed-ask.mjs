@@ -86,8 +86,11 @@ expect('markup: a Feed quote has exactly one Ask button with the exact visible l
   && feedQuoteHtml.includes(askQuoteHtml) && !feedQuoteHtml.includes('aria-label="Ask what this quote means"'));
 expect('markup: body, direct-child credit and direct-child Ask button are the complete Feed card structure', feedQuoteHtml.replace(askQuoteHtml, '') === expectedWithoutAsk
   && feedQuoteHtml === expectedWithoutAsk.replace('</li>', `${askQuoteHtml}</li>`) && !feedQuoteHtml.includes('zp-credit-row'));
-expect('markup: Blake’s Feed note, book-page items and session-line-style items have no Ask button', !feedNoteHtml.includes('data-act="ask-quote"')
-  && !bookQuoteHtml.includes('data-act="ask-quote"') && !bookPageHtml.includes('data-act="ask-quote"'));
+expect('markup: Blake’s own notes and session-line-style items have no Ask button; book-page quotes have exactly one', !feedNoteHtml.includes('data-act="ask-quote"')
+  && !M.renderItem(book, ownNote).includes('data-act="ask-quote"')
+  && !M.renderItem(book, { id: 'q1-line', text: 'Session line.' }).includes('data-act="ask-quote"')
+  && (bookQuoteHtml.match(/data-act="ask-quote"/g) || []).length === 1
+  && (bookPageHtml.match(/data-act="ask-quote"/g) || []).length === 1);
 const chatCss = fs.readFileSync(path.join(ROOT, 'shared/zp-chat-ui.css'), 'utf8');
 const quoteAskCss = (chatCss.match(/\.zp \.zp-quote-ask\s*\{([^}]*)\}/s) || [])[1] || '';
 expect('style: the compact Ask button has its own row, pill styling and desktop grid placement without zp-credit-row', !chatCss.includes('zp-credit-row')
