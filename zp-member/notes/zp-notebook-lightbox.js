@@ -12,6 +12,14 @@ const CSS = `
 .znl-image[data-animate]{transition:transform .22s ease,opacity .15s ease}
 .znl-highlight{position:absolute;left:50%;top:50%;box-sizing:border-box;background:rgba(255, 224, 60, 0.38);border:1.5px solid rgba(255, 200, 0, 0.78);box-shadow:0 0 18px rgba(255, 214, 10, 0.55);border-radius:6px;pointer-events:none;transform-origin:center center;will-change:transform;opacity:1;transition:opacity 0.6s ease}
 .znl-highlight[data-animate]{transition:transform .22s ease,opacity 0.6s ease}
+.znl-thumbs{position:absolute;z-index:2;display:flex;gap:8px;box-sizing:border-box;padding:8px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.35) transparent;-webkit-overflow-scrolling:touch}
+.znl-thumb{flex:none;box-sizing:border-box;width:64px;padding:3px;border:2px solid transparent;border-radius:9px;background:rgba(28,28,30,.82);color:#fff;cursor:pointer;touch-action:manipulation}
+.znl-thumb[aria-current=page]{outline:2px solid #0a84ff;outline-offset:2px}
+.znl-thumb img{display:block;width:100%;aspect-ratio:3/4;border-radius:5px;background:rgba(255,255,255,.08);object-fit:cover;object-position:top center;pointer-events:none}
+.znl-arrow{display:none;position:absolute;z-index:2;top:50%;width:48px;height:64px;margin-top:-32px;padding:0 0 4px;border:1px solid rgba(255,255,255,.25);border-radius:12px;background:rgba(28,28,30,.72);color:#fff;font:40px/1 sans-serif;cursor:pointer;touch-action:manipulation;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.znl-prev{left:108px}
+.znl-next{right:16px}
+.znl-arrow:disabled{opacity:.3;cursor:default}
 .znl-close,.znl-menu,.znl-explore{position:absolute;z-index:2;top:max(10px,env(safe-area-inset-top));width:48px;height:48px;padding:0;border:0;border-radius:50%;background:rgba(28,28,30,.72);color:#fff;font:32px/1 sans-serif;cursor:pointer;touch-action:manipulation;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 .znl-close{right:12px}
 .znl-menu{left:12px;font-size:27px;line-height:20px}
@@ -21,7 +29,7 @@ const CSS = `
 .znl-count{position:absolute;z-index:1;top:max(24px,calc(env(safe-area-inset-top) + 14px));left:50%;transform:translateX(-50%);padding:5px 10px;border-radius:999px;background:rgba(28,28,30,.55);color:#fff;font:13px/1.2 sans-serif;pointer-events:none}
 .znl-actions{position:absolute;z-index:2;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:10px;padding:18px 16px max(18px,env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(0,0,0,.72))}
 .znl-action{min-height:46px;padding:9px 18px;border:1px solid rgba(255,255,255,.5);border-radius:999px;background:rgba(28,28,30,.82);color:#fff;font:15px/1.2 sans-serif;cursor:pointer;touch-action:manipulation}
-.znl-close:focus-visible,.znl-menu:focus-visible,.znl-explore:focus-visible,.znl-action:focus-visible,.znl-sheet button:focus-visible,.znl-explorer button:focus-visible,.znl-explorer input:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.znl-close:focus-visible,.znl-menu:focus-visible,.znl-explore:focus-visible,.znl-action:focus-visible,.znl-thumb:focus-visible,.znl-arrow:focus-visible,.znl-sheet button:focus-visible,.znl-explorer button:focus-visible,.znl-explorer input:focus-visible{outline:2px solid #fff;outline-offset:3px}
 .znl-error{position:absolute;left:20px;right:20px;top:50%;transform:translateY(-50%);margin:0;text-align:center;color:#fff;font:15px/1.4 sans-serif;pointer-events:none}
 .znl-sheet-layer{position:absolute;inset:0;z-index:4;display:flex;align-items:flex-end}
 .znl-sheet-backdrop{position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;background:rgba(0,0,0,.48);cursor:default}
@@ -54,6 +62,8 @@ const CSS = `
 .znl-explorer-scrubber{flex:none;display:grid;gap:7px;padding:12px 4px 2px;color:#fff;font:13px/1.3 sans-serif;touch-action:pan-x}
 .znl-explorer-scrubber input{display:block;width:100%;margin:0;accent-color:#0a84ff;cursor:pointer;touch-action:pan-x}
 @media (min-width:600px){.znl-explorer-grid{grid-template-columns:repeat(auto-fill,minmax(112px,1fr))}}
+@media (min-width:701px){.znl-thumbs{top:76px;bottom:16px;left:12px;width:88px;flex-direction:column;overflow-x:hidden;overflow-y:auto;touch-action:pan-y}.znl-arrow{display:block}}
+@media (max-width:700px){.znl-thumbs{left:0;right:0;bottom:0;height:calc(100px + env(safe-area-inset-bottom));padding:8px 12px max(8px,env(safe-area-inset-bottom));flex-direction:row;overflow-x:auto;overflow-y:hidden;touch-action:pan-x}.znl[data-zoomed] .znl-thumbs{display:none}}
 @media (prefers-reduced-motion:reduce){.znl-image,.znl-image[data-animate],.znl-highlight,.znl-highlight[data-animate],.znl-explorer,.znl-explorer-backdrop{transition:none}}
 `;
 
@@ -70,17 +80,18 @@ export function openLightbox({ items, index = 0, actions = [], onClose, mount = 
   root.setAttribute('aria-modal', 'true');
   root.setAttribute('aria-label', 'Image viewer');
   if (explorer) root.setAttribute('data-explorer', '');
-  root.innerHTML = `<style>${CSS}</style><div class="znl-stage"><img class="znl-image" alt=""></div>${explorer ? '<button type="button" class="znl-explore" aria-label="Explore notebook" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false"><rect x="3" y="4" width="7" height="6" rx="1"></rect><rect x="14" y="4" width="7" height="6" rx="1"></rect><rect x="3" y="14" width="7" height="6" rx="1"></rect><rect x="14" y="14" width="7" height="6" rx="1"></rect></svg></button>' : ''}${masterMenu ? '<button type="button" class="znl-menu" aria-label="Page actions">⋯</button>' : ''}<span class="znl-count" aria-live="polite"></span><button type="button" class="znl-close">×</button><p class="znl-error" role="status" hidden>This page could not be opened.</p><div class="znl-actions" hidden></div>`;
+  root.innerHTML = `<style>${CSS}</style><div class="znl-stage"><img class="znl-image" alt=""></div><nav class="znl-thumbs" aria-label="Notebook pages"></nav><button type="button" class="znl-arrow znl-prev" aria-label="Previous page">‹</button><button type="button" class="znl-arrow znl-next" aria-label="Next page">›</button>${explorer ? '<button type="button" class="znl-explore" aria-label="Explore notebook" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false"><rect x="3" y="4" width="7" height="6" rx="1"></rect><rect x="14" y="4" width="7" height="6" rx="1"></rect><rect x="3" y="14" width="7" height="6" rx="1"></rect><rect x="14" y="14" width="7" height="6" rx="1"></rect></svg></button>' : ''}${masterMenu ? '<button type="button" class="znl-menu" aria-label="Page actions">⋯</button>' : ''}<span class="znl-count" aria-live="polite"></span><button type="button" class="znl-close">×</button><p class="znl-error" role="status" hidden>This page could not be opened.</p><div class="znl-actions" hidden></div>`;
   mount.appendChild(root);
 
   const stage = root.querySelector('.znl-stage'), image = root.querySelector('.znl-image');
   const count = root.querySelector('.znl-count'), error = root.querySelector('.znl-error');
   const closeButton = root.querySelector('.znl-close'), menuButton = root.querySelector('.znl-menu'), exploreButton = root.querySelector('.znl-explore'), actionRow = root.querySelector('.znl-actions');
+  const thumbnailStrip = root.querySelector('.znl-thumbs'), previousButton = root.querySelector('.znl-prev'), nextButton = root.querySelector('.znl-next');
   closeButton.setAttribute('aria-label', closeLabel);
   const ctl = new AbortController();
   const pointers = new Map();
   let current = clamp(index, 0, items.length - 1), scale = 1, x = 0, y = 0, baseWidth = 0, baseHeight = 0;
-  let gesture = null, lastTap = null, version = 0, closed = false, holdTimer = 0, menu = null, explorerView = null;
+  let gesture = null, lastTap = null, version = 0, closed = false, holdTimer = 0, menu = null, explorerView = null, thumbnailVersion = 0;
   let initialHighlight = highlight, highlightBox = null, highlightEl = null, highlightTimer = 0, highlightRemoveTimer = 0;
 
   const listen = (target, type, fn, options = {}) => target.addEventListener(type, fn, { ...options, signal: ctl.signal });
@@ -128,15 +139,12 @@ export function openLightbox({ items, index = 0, actions = [], onClose, mount = 
     highlightEl.setAttribute('aria-hidden', 'true');
     stage.appendChild(highlightEl);
     render();
-    scale = clamp(Math.min(vw * 0.82 / (box.w * baseWidth), vh * 0.52 / (box.h * baseHeight)), 1.35, 3.2);
-    x = (0.5 - box.x - box.w / 2) * baseWidth * scale;
-    y = (0.5 - box.y - box.h / 2) * baseHeight * scale;
-    clampPan();
     render(true);
     const duration = Number.isFinite(config.durationMs) ? Math.max(0, config.durationMs) : 3000;
     highlightTimer = setTimeout(fadeHighlight, duration);
   }
   function render(animate = false) {
+    root.toggleAttribute('data-zoomed', scale > 1);
     image.toggleAttribute('data-animate', animate);
     image.style.transform = `translate(-50%,-50%) translate3d(${x}px,${y}px,0) scale(${scale})`;
     if (highlightEl && highlightBox) {
@@ -283,6 +291,43 @@ export function openLightbox({ items, index = 0, actions = [], onClose, mount = 
     const first = sheet.querySelector('button:not(:disabled)');
     if (first) first.focus({ preventScroll: true });
   }
+  function loadThumbnail(thumb, item, isActive) {
+    const source = item.src;
+    if (typeof source === 'function') {
+      Promise.resolve().then(() => source()).then((src) => {
+        if (src && !closed && isActive()) thumb.src = src;
+      }).catch(() => {});
+    } else if (source) thumb.src = source;
+  }
+  function buildThumbnails() {
+    const mine = ++thumbnailVersion;
+    thumbnailStrip.replaceChildren();
+    items.forEach((item, at) => {
+      const button = document.createElement('button'), thumb = document.createElement('img');
+      button.type = 'button';
+      button.className = 'znl-thumb';
+      button.dataset.znlPage = String(at);
+      button.setAttribute('aria-label', `Go to page ${at + 1}`);
+      thumb.alt = '';
+      thumb.setAttribute('loading', 'lazy');
+      thumb.setAttribute('decoding', 'async');
+      loadThumbnail(thumb, item, () => mine === thumbnailVersion);
+      button.appendChild(thumb);
+      thumbnailStrip.appendChild(button);
+    });
+  }
+  function updatePageControls() {
+    let selected = null;
+    for (const button of thumbnailStrip.children) {
+      if (Number(button.dataset.znlPage) === current) {
+        button.setAttribute('aria-current', 'page');
+        selected = button;
+      } else button.removeAttribute('aria-current');
+    }
+    previousButton.disabled = current <= 0;
+    nextButton.disabled = current >= items.length - 1;
+    if (selected) selected.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
   function highlightExplorer(at, scroll = false) {
     const view = explorerView;
     if (!view) return;
@@ -377,12 +422,7 @@ export function openLightbox({ items, index = 0, actions = [], onClose, mount = 
       thumb.alt = '';
       thumb.setAttribute('loading', 'lazy');
       thumb.setAttribute('decoding', 'async');
-      const source = item.src;
-      if (typeof source === 'function') {
-        Promise.resolve().then(() => source()).then((src) => {
-          if (src && !closed && explorerView === view) thumb.src = src;
-        }).catch(() => {});
-      } else if (source) thumb.src = source;
+      loadThumbnail(thumb, item, () => explorerView === view);
       number.textContent = `Page ${at + 1}`;
       frame.appendChild(thumb);
       button.append(frame, number);
@@ -488,6 +528,7 @@ export function openLightbox({ items, index = 0, actions = [], onClose, mount = 
     count.hidden = items.length < 2;
     count.textContent = `${current + 1} / ${items.length}`;
     highlightExplorer(current);
+    updatePageControls();
     render();
     try {
       const source = items[current].src;
@@ -510,6 +551,7 @@ export function openLightbox({ items, index = 0, actions = [], onClose, mount = 
     items = nextItems;
     closeMenu(false);
     closeExplorer(false, true);
+    buildThumbnails();
     show(nextIndex);
   }
   function close() {
@@ -538,6 +580,15 @@ export function openLightbox({ items, index = 0, actions = [], onClose, mount = 
     actionRow.appendChild(button);
   }
   actionRow.hidden = !actions.length;
+  listen(previousButton, 'click', (event) => { event.stopPropagation(); show(current - 1); });
+  listen(nextButton, 'click', (event) => { event.stopPropagation(); show(current + 1); });
+  listen(thumbnailStrip, 'click', (event) => {
+    const button = event.target.closest('.znl-thumb');
+    if (!button || !thumbnailStrip.contains(button)) return;
+    event.stopPropagation();
+    show(Number(button.dataset.znlPage));
+  });
+  listen(thumbnailStrip, 'touchmove', (event) => event.stopPropagation(), { passive: true });
   listen(closeButton, 'click', (event) => { event.stopPropagation(); close(); });
   if (menuButton) listen(menuButton, 'click', (event) => { event.stopPropagation(); openMenu(); });
   if (exploreButton) listen(exploreButton, 'click', (event) => { event.stopPropagation(); openExplorer(); });
@@ -635,6 +686,7 @@ export function openLightbox({ items, index = 0, actions = [], onClose, mount = 
   const sizes = new ResizeObserver(() => { if (image.hasAttribute('data-ready')) fitImage(); });
   sizes.observe(stage);
   closeButton.focus({ preventScroll: true });
+  buildThumbnails();
   show(current);
   return { close, replaceItems };
 }

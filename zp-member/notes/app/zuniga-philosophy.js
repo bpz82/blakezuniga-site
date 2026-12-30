@@ -459,11 +459,15 @@ export function renderItem(book, note, opts = {}) {
   if (note.attribution) h += `<p class="zp-attr">— ${esc(note.attribution)}</p>`;
   if (note.aside) h += `<p class="zp-aside"><span class="zp-tag">Blake</span><span class="zp-aside-text">${esc(note.aside)}</span></p>`;
   if (opts.credit) {
-    const askQuote = opts.thumb === true && !isNote;
     h += `<button type="button" class="zp-credit" data-act="open" data-book="${esc(book.id)}" data-note="${esc(note.id)}">` +
       `<span class="zp-credit-title">${esc(book.title)}</span>${book.author ? `<span class="zp-credit-author">${esc(book.author)}</span>` : ''}</button>`;
-    if (askQuote) h += `<button type="button" class="zp-btn zp-quote-ask" data-act="ask-quote" data-book="${esc(book.id)}" data-note="${esc(note.id)}">What does this mean?</button>`;
-    if (opts.thumb === true && !isNote && opts.anchors && opts.anchors[note.id]) h += `<button type="button" class="zp-btn zp-quote-handwritten" data-act="open-notebook-anchor" data-note="${esc(note.id)}">See handwritten</button>`;
+  }
+  if (!isNote && !String(note.id).endsWith('-line')) {
+    const askQuote = `<button type="button" class="zp-btn zp-quote-ask" data-act="ask-quote" data-book="${esc(book.id)}" data-note="${esc(note.id)}">What does this mean?</button>`;
+    const handwritten = opts.anchors && opts.anchors[note.id]
+      ? `<button type="button" class="zp-btn zp-quote-handwritten" data-act="open-notebook-anchor" data-note="${esc(note.id)}">See handwritten</button>`
+      : '';
+    h += handwritten ? `<span class="zp-quote-actions">${askQuote}${handwritten}</span>` : askQuote;
   }
   return h + '</li>';
 }
@@ -536,9 +540,9 @@ export function renderBook(lib, book, opts = {}) {
     const overridden = typeof n.sessionLine === 'string';
     const s = sessionLineText(n);
     const continued = lastSessionNote && isSessionContinuation(lastSessionNote, n);
-    if (s.trim() && (overridden || !continued) && !isHiddenSessionLabel(book.id, n.session && n.session.label, n.id)) h += renderItem(book, { id: sessionLineId(n.id), text: s });   // pt883u: his own line, the normal note card, before the note that carried it
+    if (s.trim() && (overridden || !continued) && !isHiddenSessionLabel(book.id, n.session && n.session.label, n.id)) h += renderItem(book, { id: sessionLineId(n.id), text: s }, { anchors: opts.anchors });   // pt883u: his own line, the normal note card, before the note that carried it
     if (original) lastSessionNote = n;   // a suppressed override must not move the original header to the next note
-    h += renderItem(book, n);
+    h += renderItem(book, n, { anchors: opts.anchors });
   }
   h += '</ol>';
   if (!notes.length) h += `<p class="zp-empty">No notes for this book yet.</p>`;
@@ -813,7 +817,7 @@ export function mountZunigaPhilosophy(el, opts = {}) {
       frame(feedHtml(first));
       watchFeed();
     } else if (state.view === 'books') frame(booksHtml());
-    else frame(renderBook(visible, visible.books.find((b) => b.id === state.bookId), { privateScope: state.privateScope }));
+    else frame(renderBook(visible, visible.books.find((b) => b.id === state.bookId), { privateScope: state.privateScope, anchors: notebookAnchors }));
   }
 
   function moreFeed() {

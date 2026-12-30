@@ -36,7 +36,20 @@ body { margin: 0; height: auto; min-height: 100%; overflow: visible; background:
 .zp-ask .zpc--bar .zpc-beta-tag { font-family: 'Zuniga Mission', system-ui, sans-serif; letter-spacing: .1em; text-transform: uppercase; color: var(--zp-oxblood-deep); }
 .zp-ask .zpc--bar .zpc-act, .zp-ask .zpc--bar .zpc-report, .zp-ask .zpc--bar .zpc-viewall { font-family: 'Zuniga Mission', system-ui, sans-serif; letter-spacing: .06em; }
 
-/* Feed quote -> handwritten notebook: the same compact pill as the quote Ask control, on its own line below it. */
+/* Quote actions: Ask first, then handwritten beside it in one wrapping row. */
+.zp .zp-quote-actions {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  margin: 12px 0 0;
+}
+.zp .zp-quote-actions > .zp-quote-ask,
+.zp .zp-quote-actions > .zp-quote-handwritten {
+  margin: 0;
+}
 .zp .zp-quote-handwritten {
   -webkit-appearance: none;
   appearance: none;
@@ -70,7 +83,7 @@ body { margin: 0; height: auto; min-height: 100%; overflow: visible; background:
   outline-offset: 2px;
 }
 @media (min-width: 701px) {
-  .zp .zp-item--thumb > .zp-quote-handwritten {
+  .zp .zp-item--thumb > .zp-quote-actions {
     grid-column: 2;
     justify-self: start;
   }
