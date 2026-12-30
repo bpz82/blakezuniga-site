@@ -82,12 +82,6 @@ body { margin: 0; height: auto; min-height: 100%; overflow: visible; background:
   outline: 2px solid var(--zp-accent);
   outline-offset: 2px;
 }
-@media (min-width: 701px) {
-  .zp .zp-item--thumb > .zp-quote-actions {
-    grid-column: 2;
-    justify-self: start;
-  }
-}
 
 /* 3. the password step */
 .zpn-pw { max-width: 26rem; margin: 0 auto; padding: 44px 18px 56px; }

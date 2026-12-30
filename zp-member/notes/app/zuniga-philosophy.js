@@ -172,6 +172,7 @@ export const CSS = `
   .zp-item--thumb .zp-feed-thumb{grid-column:1;grid-row:1 / span 5;align-self:start;justify-self:start;margin:0}
   .zp-item--thumb .zp-feed-flow>.zp-tag,.zp-item--thumb .zp-feed-flow>.zp-text,.zp-item--thumb>.zp-attr,.zp-item--thumb>.zp-aside,.zp-item--thumb>.zp-credit{grid-column:2}
   .zp-item--thumb>.zp-credit{justify-self:start}
+  .zp .zp-item--thumb>.zp-quote-actions{grid-column:2;justify-self:start}
   .zp-item--thumb>.zpe-inline-form{grid-column:1/-1}
 }
 .zp-feed-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 16px}
@@ -467,7 +468,7 @@ export function renderItem(book, note, opts = {}) {
     const handwritten = opts.anchors && opts.anchors[note.id]
       ? `<button type="button" class="zp-btn zp-quote-handwritten" data-act="open-notebook-anchor" data-note="${esc(note.id)}">See handwritten</button>`
       : '';
-    h += handwritten ? `<span class="zp-quote-actions">${askQuote}${handwritten}</span>` : askQuote;
+    h += handwritten ? '<span class="zp-quote-actions">' + askQuote + handwritten + '</span>' : askQuote;
   }
   return h + '</li>';
 }

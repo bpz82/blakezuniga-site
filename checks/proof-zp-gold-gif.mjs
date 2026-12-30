@@ -252,8 +252,9 @@ if (wOk) {
   // the fetch list is exact (GET zp-session, the password endpoint, the library through PATHS.library), no ?t=, no token from location, and no status literal other than 200 / 401 (none left at all).
   // t888u RE-TARGET (Blake OK 5:33 PM ET Dec 8 2026; pt880u): the notes page ALSO fetches '/api/zp-access' now (the Join pill "JOIN . N HRS LEFT" reads the acceptance-cookie trial expiry from it). The fetch list is still EXACT (one more entry, in source order),
   // the access fetch is a bare '/api/zp-access' string literal (no query), and every other pin is unchanged (no ?t=, no token from location, status literals only 200 / 401).
+  // MEASUREMENT CHANGE (WB-116, Blake approved See handwritten): plus the one GET of app/data/notebook-anchors.json
   t('e: [t803u RE-TARGET, t888u RE-TARGET of "the page fetches exactly zp-session, zp-access, zp-library"] the page fetches exactly the page POST helper (url), the password endpoint, the session, /api/zp-access (the trial Join pill expiry, pt880u) and (through the notebook) the library; no ?t=, no token from location',
-    [...jsc.matchAll(/fetch\(\s*([^,)]+)/g)].map((m) => m[1].trim()).join() === "url,SIGNIN_PATHS.password,'/api/zp-session','/api/zp-access'" && /fullUrl: PATHS\.library/.test(jsc)
+    [...jsc.matchAll(/fetch\(\s*([^,)]+)/g)].map((m) => m[1].trim()).join() === "url,SIGNIN_PATHS.password,'/api/zp-session','/api/zp-access',new URL('./app/data/notebook-anchors.json'" && /fullUrl: PATHS\.library/.test(jsc)
     && !/location\.(search|href|hash)|URLSearchParams|searchParams|[?&]t=/.test(jsc)
     && !/r\.status\s*(?:===|!==|==|!=|<|>|<=|>=)\s*(?!200\b|401\b)\d{3}/.test(jsc));
   t('e: [t803u RE-TARGET of "the importmap three line equals the home page line"] the notes page has no importmap at all (no three on this page: the gold scene is gone)', !/<script type="importmap">/.test(h));
