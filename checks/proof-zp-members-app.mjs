@@ -240,7 +240,9 @@ if (!M.__err) {
   const hOk = exprs.filter((e) => e === 'h').length === 1 && hLines.length === 1 && /const h = Math\.floor\(msLeft \/ 3600000\)/.test(hLines[0]);
   const unsafe = exprs.filter((e) => /^[\w.]+$/.test(e) && !BARE.has(e));
   t(`no \${...} in the render functions (${exprs.length} of them) is a bare data field: every bare one is a fixed fragment (${[...BARE].join(', ')}; h only as the trial pill's Math.floor hour count, pt880u)`, exprs.length > 40 && unsafe.length === 0 && hOk, unsafe.slice(0, 4).join(' || ') + (hOk ? '' : ' h-not-the-hour-count'));
-  const risky = exprs.filter((e) => /\b(?:note|book|b|n)\.(?:text|title|author|blurb|aside|attribution|id|cover|amazon)\b/.test(e) && !/esc\(/.test(e) && !/^(book\.cover|book\.author|book\.title)\s*\?/.test(e) && !/^hue\(/.test(e) && !/^b\.author|^n\.id/.test(e));
+  // MEASUREMENT CHANGE (t1528u): exempt only renderComment(note.aside), and only with its exact shared import and esc(value) wrapper.
+  const sharedRenderComment = /import\s*\{(?:[^}]*,\s*)?renderComment(?:\s*,[^}]*)?\s*\}\s*from\s*'\.\.\/\.\.\/\.\.\/shared\/zp-comment-text\.js'/.test(newText) && /export function renderComment\(value\)\s*\{\s*return esc\(value\);\s*\}/.test(strip(rd('shared/zp-comment-text.js')));
+  const risky = exprs.filter((e) => /\b(?:note|book|b|n)\.(?:text|title|author|blurb|aside|attribution|id|cover|amazon)\b/.test(e) && !/esc\(/.test(e) && !(e === 'renderComment(note.aside)' && sharedRenderComment) && !/^(book\.cover|book\.author|book\.title)\s*\?/.test(e) && !/^hue\(/.test(e) && !/^b\.author|^n\.id/.test(e));
   t('no data field (text / title / author / blurb / aside / attribution / id / cover / amazon) is interpolated without esc() in the render functions', risky.length === 0, risky.slice(0, 3).join(' || '));
 }
 
