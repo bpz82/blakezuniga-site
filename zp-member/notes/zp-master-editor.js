@@ -3,6 +3,7 @@
 import { PATHS } from '../../shared/zp-pay-config.js';
 import { sessionLineCarrierId, sessionLineText } from '../../shared/zp-session-lines.js';
 import { joinQuoteLines } from '../../shared/zp-quote-lines.js';
+import { cleanComment } from '../../shared/zp-comment-text.js';
 
 const CSS = `
 .zpe-control{font-family:'Zuniga Mission',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
@@ -569,9 +570,9 @@ export function mountMasterEditor(initialContext) {
     const text = (name) => String(values.get(name) || '');
     const kind = form.dataset.zpeForm;
     if (kind === 'book') {
-      await save({ action: 'add-book', title: text('title'), author: text('author'), blurb: text('blurb'), cover: text('cover'), amazon: text('amazon') }, form);
+      await save({ action: 'add-book', title: text('title'), author: text('author'), blurb: cleanComment(text('blurb')), cover: text('cover'), amazon: text('amazon') }, form);
     } else if (kind === 'edit-book') {
-      await save({ action: 'edit_book', bookId: form.dataset.bookId, title: text('title'), author: text('author'), blurb: text('blurb'), cover: text('cover'), amazon: text('amazon') }, form);
+      await save({ action: 'edit_book', bookId: form.dataset.bookId, title: text('title'), author: text('author'), blurb: cleanComment(text('blurb')), cover: text('cover'), amazon: text('amazon') }, form);
     } else if (kind === 'quote') {
       const texts = splitQuotes(text('text'));
       if (!texts.length) return;
@@ -580,7 +581,7 @@ export function mountMasterEditor(initialContext) {
       const item = itemForCard(quoteById(inlineId));
       if (item) await save(editItemAction(item, text('text')), form);
     } else if (kind === 'comment') {
-      await save({ action: 'edit_quote_aside', bookId: form.dataset.bookId, noteId: form.dataset.noteId, aside: text('aside') }, form);
+      await save({ action: 'edit_quote_aside', bookId: form.dataset.bookId, noteId: form.dataset.noteId, aside: cleanComment(text('aside')) }, form);
     } else if (kind === 'format') {
       const items = orderedSelection();
       if (!items.length) return;

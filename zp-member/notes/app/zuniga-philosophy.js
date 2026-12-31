@@ -36,7 +36,8 @@
 import { safeAmazon, safeCover } from '../../../shared/zp-book-links.js';
 import { buildQuoteAnalysisQuestion } from '../../../shared/zp-chat-history.js';
 import { isSessionContinuation, sessionLabel, sessionLineId, sessionLineText } from '../../../shared/zp-session-lines.js';
-export { safeAmazon, safeCover, sessionLabel };
+import { COMMENT_TEXT_CSS, esc, renderComment } from '../../../shared/zp-comment-text.js';
+export { safeAmazon, safeCover, sessionLabel, esc };
 
 export const BODY_FONT = "'Times New Roman', Times, serif";
 export const UI_FONT = "'Zuniga Mission', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
@@ -95,7 +96,7 @@ export const CSS = `
 .zp-attr{margin:8px 0 0;font-family:${BODY_FONT};font-size:16px;font-style:italic;letter-spacing:0;color:var(--zp-dim)}
 .zp-aside{margin:10px 0 0;padding:8px 12px;border-radius:8px;background:rgba(42,34,29,.05)}
 .zp-aside .zp-tag{margin:0 8px 0 0}
-.zp-aside-text{font-family:${BODY_FONT};font-size:16px;font-style:italic;letter-spacing:0;color:var(--zp-ink);white-space:pre-wrap;overflow-wrap:break-word}
+.zp-aside-text{font-family:${BODY_FONT};font-size:16px;font-style:italic;letter-spacing:0;color:var(--zp-ink);overflow-wrap:break-word}
 .zp-credit{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;margin:12px 0 0;padding:0;background:none;border:0;text-align:left;cursor:pointer;
   font-family:${UI_FONT}}
 .zp-credit-title{font-family:${UI_FONT};font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--zp-ink-hi)}
@@ -146,6 +147,7 @@ export const CSS = `
 @media (max-width:520px){.zp-book-head{flex-direction:column;align-items:flex-start}.zp-book-head .zp-cover{width:120px;flex-basis:auto}.zp-title{font-size:18px}}
 .zp-blurb{margin:0 0 22px;padding:18px 20px;border-radius:12px;background:rgba(184,58,40,.06);border:1px solid rgba(184,58,40,.25)}
 .zp-blurb-text{margin:0;font-family:${BODY_FONT};font-size:19px;line-height:1.55;letter-spacing:0;font-style:italic;color:var(--zp-ink-hi)}
+${COMMENT_TEXT_CSS}
 .zp-buy{display:inline-block;margin:14px 0 0;padding:10px 20px;min-height:40px;background:var(--zp-accent);color:var(--zp-on-oxblood);border:1px solid var(--zp-accent);border-radius:999px;
   font-family:${UI_FONT};font-size:13px;letter-spacing:.1em;text-transform:uppercase;text-decoration:none}
 .zp-buy:hover{background:var(--zp-oxblood-deep);border-color:var(--zp-oxblood-deep)}
@@ -180,10 +182,6 @@ export const CSS = `
 `;
 
 /* ---------- pure helpers (exported for Node checks) ---------- */
-
-export function esc(s) {
-  return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-}
 
 const str = (v) => (typeof v === 'string' ? v : '');
 
@@ -458,7 +456,7 @@ export function renderItem(book, note, opts = {}) {
   if (opts.thumb) h += `<div class="zp-feed-body"><div class="zp-feed-flow">${flow}</div>${renderFeedThumb(book)}</div>`;
   else h += flow;
   if (note.attribution) h += `<p class="zp-attr">— ${esc(note.attribution)}</p>`;
-  if (note.aside) h += `<p class="zp-aside"><span class="zp-tag">Blake</span><span class="zp-aside-text">${esc(note.aside)}</span></p>`;
+  if (note.aside) h += `<p class="zp-aside"><span class="zp-tag">Blake</span><span class="zp-aside-text">${renderComment(note.aside)}</span></p>`;
   if (opts.credit) {
     h += `<button type="button" class="zp-credit" data-act="open" data-book="${esc(book.id)}" data-note="${esc(note.id)}">` +
       `<span class="zp-credit-title">${esc(book.title)}</span>${book.author ? `<span class="zp-credit-author">${esc(book.author)}</span>` : ''}</button>`;
@@ -532,7 +530,7 @@ export function renderBook(lib, book, opts = {}) {
   const blurb = blurbNote ? blurbNote.text : book.blurb;
   if (blurb && blurb.trim()) {
     h += `<section class="zp-blurb"${blurbNote ? ` data-note-id="${esc(blurbNote.id)}"` : ''}><span class="zp-tag">Blake · on this book</span>` +
-      `<p class="zp-blurb-text">${esc(blurb)}</p></section>`;
+      `<p class="zp-blurb-text">${renderComment(blurb)}</p></section>`;
   }
   h += '<ol class="zp-list zp-notes">';
   let lastSessionNote = null;

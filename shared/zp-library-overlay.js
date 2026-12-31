@@ -7,6 +7,7 @@ import { BOOK_LINK_LIMITS, safeAmazon, safeCover } from './zp-book-links.js';
 import { EMBED, embedTexts, packVectors, base64FromBytes, bytesFromBase64, unpackVectors, idsHash } from './zp-chat-embed.js';
 import { SESSION_LABEL_SEPARATOR, sessionLabel, sessionLineCarrierId, sessionLineId, sessionLineText } from './zp-session-lines.js';
 import { joinQuoteLines } from './zp-quote-lines.js';
+import { cleanComment } from './zp-comment-text.js';
 
 export { joinQuoteLines };
 
@@ -25,7 +26,6 @@ export const LIBRARY_EDIT_LIMITS = Object.freeze({
 
 const clone = (value) => JSON.parse(JSON.stringify(value));
 const clean = (value) => String(value ?? '').replace(/\s+/g, ' ').trim();
-const cleanAside = (value) => String(value ?? '').replace(/\r\n?/g, '\n').trim();
 const emptyLog = () => ({ v: 1, next: 1, entries: [] });
 const kvOf = (env) => {
   const kv = env && env[ENV_NAMES.membersKv];
@@ -64,7 +64,7 @@ const uniqueText = (values, separator) => [...new Set(values.map(clean).filter(B
 function combinedNote(notes, id, text) {
   const note = { id, text };
   if (notes.some((note) => note.starred === true)) note.starred = true;
-  const aside = [...new Set(notes.map((note) => cleanAside(note.aside)).filter(Boolean))].join('\n');
+  const aside = [...new Set(notes.map((note) => cleanComment(note.aside)).filter(Boolean))].join('\n');
   const attribution = uniqueText(notes.map((note) => note.attribution), '; ');
   if (aside) note.aside = aside;
   if (attribution) note.attribution = attribution;
@@ -246,17 +246,19 @@ export async function publishedRetrieval(index, vectors, env) {
   return applyRetrievalOverlay(index, vectors, await readEditLog(env));
 }
 
-function limited(input, key, max, required = false) {
-  const value = clean(input && input[key]);
+function limited(input, key, max, required = false, normalize = clean) {
+  const value = normalize(input && input[key]);
   if (required && !value) throw problem(400, `${key} required`);
   if (value.length > max) throw problem(400, `${key} too long`);
   return value;
 }
 
+function limitedComment(input, key) {
+  return limited(input, key, LIBRARY_EDIT_LIMITS.fieldChars, false, cleanComment);
+}
+
 function limitedAside(input) {
-  const value = cleanAside(input && input.aside);
-  if (value.length > LIBRARY_EDIT_LIMITS.fieldChars) throw problem(400, 'aside too long');
-  return value;
+  return limitedComment(input, 'aside');
 }
 
 // v2 editing/formatting is deliberately lossless. Validation uses trim() only to reject an empty quote;
@@ -342,7 +344,7 @@ export async function publishEdit(env, baseLibrary, input, options = {}) {
       : uniqueId(`${slug(title)}-master-${seq}`, new Set(library.books.map((book) => book.id)));
     const tocPage = library.books.reduce((max, book) => Number.isFinite(book.toc_page) ? Math.max(max, book.toc_page) : max, 0) + 1;
     const book = { id: bookId, title, author, toc_page: tocPage, notes: [], ...(privateScope ? { private: true } : {}) };
-    const blurb = limited(input, 'blurb', LIBRARY_EDIT_LIMITS.fieldChars);
+    const blurb = limitedComment(input, 'blurb');
     const cover = optionalUrl(input, 'cover', safeCover);
     const amazon = optionalUrl(input, 'amazon', safeAmazon);
     if (blurb) book.blurb = blurb;
@@ -356,7 +358,7 @@ export async function publishEdit(env, baseLibrary, input, options = {}) {
       seq, action: input.action, bookId,
       title: limited(input, 'title', LIBRARY_EDIT_LIMITS.titleChars, true),
       author: limited(input, 'author', LIBRARY_EDIT_LIMITS.authorChars, true),
-      blurb: limited(input, 'blurb', LIBRARY_EDIT_LIMITS.fieldChars),
+      blurb: limitedComment(input, 'blurb'),
       cover: optionalUrl(input, 'cover', safeCover),
       amazon: optionalUrl(input, 'amazon', safeAmazon),
     };
