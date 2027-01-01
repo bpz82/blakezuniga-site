@@ -2,7 +2,7 @@
 set -euo pipefail
 
 ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
-DATA_DIR=/workspace/website/task-temp/WB-116
+DATA_DIR=/workspace/website/zp-notebook-data
 PAGES_MANIFEST=${1:-$DATA_DIR/pages-manifest.json}
 QUOTES=${2:-$DATA_DIR/quotes.json}
 OCR_CACHE=${3:-$DATA_DIR/ocr-cache.json}
